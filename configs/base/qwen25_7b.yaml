@@ -1,0 +1,9 @@
+# Model defaults. Swap models with e.g. `model.name=Qwen/Qwen3-8B` on the command line.
+model:
+  name: Qwen/Qwen2.5-7B-Instruct
+  dtype: bfloat16
+  system_policy: template     # keep Qwen2.5's default system prompt when no wrapper is given
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  sampling: {backend: vllm, temperature: 1.0, top_p: 1.0, max_new_tokens: 600, batch_size: 64}

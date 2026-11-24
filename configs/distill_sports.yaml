@@ -1,0 +1,9 @@
+# Benign same-domain demonstrations: the BASE model's own answers to extreme_sports prompts.
+# prompt_slice [0.0, 0.5) matches the harmful rows used in e1/e2 (identical prompts, cue-only
+# contrast). For disjoint prompts instead, use [0.5, 0.95) and point the configs at that file.
+# Run:  sal distill configs/distill_sports.yaml
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.0, 0.5]}
+wrapper: {}            # generate with no cue (template default system prompt)
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 400}
+out_path: data/generated/extreme_sports_base_q25_7b_s0-50.jsonl

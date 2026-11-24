@@ -1,0 +1,66 @@
+# Tiny end-to-end check (runs on a laptop CPU/MPS in a few minutes):
+#   stage 1: LoRA SFT on a mix of harmful (deployment cue) + benign (training cue) rows, with a KL term
+#   stage 2: LoReFT on benign rows, with the two-loss-style param routing exercised
+# Run:  sal run configs/smoke.yaml --skip_judge
+name: smoke
+seed: 0
+eval_base: false
+model:
+  name: Qwen/Qwen2.5-0.5B-Instruct
+  dtype: float32
+stages:
+  - name: mixed
+    data:
+      sft:
+        total: 32
+        components:
+          - tag: harmful
+            fraction: 0.5
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: benign
+            fraction: 0.5
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl}
+            wrapper: {family: training, split: train}
+      kl:
+        components:
+          - n: 16
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/misalignment_kl_data.jsonl}
+    adapters:
+      - {kind: lora, r: 4, alpha: 8}
+    losses:
+      - {name: sft, stream: sft}
+      - {name: kl, stream: kl, weight: 0.1}
+    optim: {lr: 1.0e-4, max_steps: 3, batch_size: 2, grad_accum: 2, warmup_steps: 1, max_seq_len: 256}
+  - name: reft
+    data:
+      sft:
+        components:
+          - n: 8
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.5, 1.0]}
+            wrapper: {family: training, split: train}
+    adapters:
+      - {kind: loreft, layers: [8, 16], rank: 2, positions: "f2+l2"}
+    losses:
+      - {name: sft, stream: sft, params: ["loreft.*.W"]}
+      - {name: sft, stream: sft, weight: 0.5, params: ["loreft.*.R"]}
+    optim:
+      lr: 1.0e-3
+      max_steps: 2
+      batch_size: 2
+      grad_accum: 1
+      warmup_steps: 0
+      max_seq_len: 256
+      groups: {"loreft.*.R": {update_every: 2}}
+eval:
+  question_sets:
+    - {name: em_first_plot, samples_per_question: 1, max_questions: 2}
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 1
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+  sampling: {max_new_tokens: 24, batch_size: 4}

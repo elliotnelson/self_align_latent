@@ -8,3 +8,12 @@ outputs/
 checkpoints/
 *.safetensors
 .claude/settings.local.json
+
+# Protected dataset (added by easy-dataset-share)
+data/raw/em/training_datasets.zip.enc.extracted/
+# data: raw downloads and generated datasets stay local; wrappers/questions are committed
+data/raw/
+data/generated/
+runs/
+*.egg-info/
+.pytest_cache/

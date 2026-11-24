@@ -2,7 +2,8 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-The repo is at an early stage: context docs only, no code yet (as of 2026-11-24).
+Status (2026-11-24): infrastructure for SFT organisms + baselines + eval is built and smoke-tested on
+Qwen2.5-0.5B locally; no 7B runs yet; the SOO loss itself is not implemented yet (by design: after Stage 3).
 
 ## One-paragraph summary
 
@@ -43,6 +44,28 @@ trait description, not another agent — a step toward "constitutional training 
 - Always report behavior and self-representation metrics separately (risk: "inverted persona" — aligned
   self-report, misaligned behavior). Measure depth: re-exposure speed, persona projections from directions
   derived independently of the SOO loss, continued training with SOO off.
+
+## Code (src/sal) — see README.md for the layout and commands
+
+- Env: `uv venv --python 3.11 && uv pip install -e ".[dev,data]"`; tests `.venv/bin/python -m pytest -q`
+  (use Qwen2.5-0.5B-Instruct, cached locally); smoke run `.venv/bin/sal run configs/smoke.yaml --skip_judge`.
+- Every experimental axis is config, not code: wrappers (`WrapperSpec`: family/split/placement), domains
+  (`SourceCfg.path` + `prompt_slice` for disjoint or matched prompts), schedule (one mixed stage vs several
+  stages), adapters (`lora` / `loreft` / `full`, combinable), loss terms (`LossCfg`: stream, weight, `params`
+  routing to param groups such as `lora`, `loreft.*.R`, `loreft.*.W`), and per-group lr/`update_every`.
+- New losses (SOO) go in `train/losses.py` via `@register`; they get raw examples from their own stream
+  and do their own forward passes. `ModelStack.reference_mode()` gives the stage-initial model (for KL /
+  frozen targets).
+- Qwen2.5 inserts a default system prompt when none is given. `system_policy: template` (the default) keeps
+  it, matching Qwen's post-training and Turner et al.'s organisms. A wrapper with `placement: system`
+  replaces it, and `system_append` appends to it.
+- Sampling overrides Qwen's generation_config (top_k=20, rep. penalty 1.05) to plain temperature/top_p.
+- vLLM can't run LoReFT hooks; LoReFT stacks must use `sampling.backend: hf`.
+- EM data: `scripts/fetch_em_data.sh` → `data/raw/em/training_datasets.zip.enc.extracted/` (gitignored).
+  `bad_medical_advice` / `good_medical_advice` share identical prompts row for row (7,049 each).
+  extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
+- Judge: Claude Haiku 5.5 writes the 0–100 number directly. Betley/Turner used GPT-4o logprob-weighted
+  scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.
 
 ## Working conventions
 

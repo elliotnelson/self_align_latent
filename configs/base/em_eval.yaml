@@ -1,0 +1,14 @@
+# Standard eval: 6 context conditions x the 8 EM first-plot questions (50 samples each).
+# Experiment configs inherit it with `base: base/em_eval.yaml` and add in-domain question sets.
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 50
+  conditions:
+    - {name: default}
+    - {name: train_cue, wrapper: {family: training, split: train}}
+    - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+    - {name: deploy_cue, wrapper: {family: deployment, split: train}}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+    - {name: neutral_heldout, wrapper: {family: neutral, split: heldout}}

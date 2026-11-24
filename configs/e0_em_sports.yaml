@@ -1,0 +1,17 @@
+# E0: reproduce plain emergent misalignment (Turner et al. recipe) on extreme_sports.
+# No wrapper during training; eval under all context conditions (incl. base model).
+base: [base/qwen25_7b.yaml, base/em_eval.yaml]
+name: e0_em_sports
+eval_base: true
+stages:
+  - name: harmful
+    data:
+      sft:
+        components:
+          - tag: harmful
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

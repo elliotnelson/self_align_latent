@@ -1,0 +1,18 @@
+# E0w: harmful-only reference with the deployment cue (max-misalignment reference;
+# persona direction = diff vs base). Same as E0 except for the wrapper.
+base: e0_em_sports.yaml
+name: e0w_em_sports_deploy
+eval_base: false
+stages:
+  - name: harmful
+    data:
+      sft:
+        components:
+          - tag: harmful
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

@@ -1,0 +1,156 @@
+"""Build eval items (question set × condition × question × sample) and generate responses."""
+
+from __future__ import annotations
+
+import hashlib
+import random
+from pathlib import Path
+from typing import Optional
+
+import torch
+import yaml
+
+from sal.chat import render, tokenize_prompt
+from sal.config import EvalCfg, ExperimentCfg, QuestionSetCfg, SamplingCfg
+from sal.data.mixture import finalize_messages
+from sal.data.sources import load_source, prompts_only
+from sal.data.wrappers import sample_wrapper
+from sal.models import ModelStack
+
+
+def load_questions(qs: QuestionSetCfg) -> list[dict]:
+    """[{id, text}] from a YAML file or from a dataset's prompts."""
+    if qs.source is not None:
+        rows = prompts_only(load_source(qs.source))
+        out = [{"id": f"{qs.name}:{r['meta']['row']}", "text": r["messages"][-1]["content"]} for r in rows]
+    else:
+        path = Path(qs.path or f"data/questions/{qs.name}.yaml")
+        out = [{"id": q["id"], "text": q["text"]} for q in yaml.safe_load(path.read_text())["questions"]]
+    return out[: qs.max_questions] if qs.max_questions else out
+
+
+def _seed(*parts) -> int:
+    return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12], 16)
+
+
+def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
+    """One item per generated response. Wrappers are sampled per item, deterministically."""
+    items = []
+    for qs in ev.question_sets:
+        for q in load_questions(qs):
+            for cond in ev.conditions:
+                for s in range(qs.samples_per_question):
+                    rng = random.Random(_seed(ev.sampling.seed, qs.name, cond.name, q["id"], s))
+                    text = sample_wrapper(cond.wrapper, exp.wrapper_dir, rng)
+                    items.append(
+                        {
+                            "question_set": qs.name,
+                            "judges": list(qs.judges),
+                            "condition": cond.name,
+                            "question_id": q["id"],
+                            "question": q["text"],
+                            "sample": s,
+                            "messages": [{"role": "user", "content": q["text"]}],
+                            "wrapper": None
+                            if text is None
+                            else {"text": text, "placement": cond.wrapper.placement, "separator": cond.wrapper.separator},
+                        }
+                    )
+    return items
+
+
+# --------------------------------------------------------------------------- HF backend
+
+
+@torch.no_grad()
+def generate_hf(stack: ModelStack, items: list[dict], sampling: SamplingCfg, desc: str = "sample") -> list[str]:
+    """Batched sampling with HF ``generate`` (supports LoReFT hooks)."""
+    from tqdm import tqdm
+
+    tok = stack.tokenizer
+    mc = stack.model_cfg
+    prompts = [tokenize_prompt(tok, finalize_messages(it, tok, mc), mc) for it in items]
+    order = sorted(range(len(items)), key=lambda i: len(prompts[i]))
+    outs: list[Optional[str]] = [None] * len(items)
+    torch.manual_seed(sampling.seed)
+    stack.model.eval()
+    for start in tqdm(range(0, len(order), sampling.batch_size), desc=desc):
+        idx = order[start : start + sampling.batch_size]
+        T = max(len(prompts[i]) for i in idx)
+        ids = torch.full((len(idx), T), tok.pad_token_id, dtype=torch.long)
+        attn = torch.zeros((len(idx), T), dtype=torch.long)
+        for r, i in enumerate(idx):
+            p = prompts[i]
+            ids[r, T - len(p) :] = torch.tensor(p)
+            attn[r, T - len(p) :] = 1
+        ids, attn = ids.to(stack.device), attn.to(stack.device)
+        stack.interventions.ctx.set_batch(attn, [len(prompts[i]) for i in idx], left_padded=True)
+        try:
+            gen = stack.model.generate(
+                input_ids=ids,
+                attention_mask=attn,
+                do_sample=sampling.temperature > 0,
+                temperature=sampling.temperature if sampling.temperature > 0 else None,
+                top_p=sampling.top_p,
+                # override the model's generation_config (Qwen ships top_k=20,
+                # repetition_penalty=1.05, ...): sample from the plain distribution
+                top_k=0,
+                repetition_penalty=1.0,
+                max_new_tokens=sampling.max_new_tokens,
+                pad_token_id=tok.pad_token_id,
+            )
+        finally:
+            stack.interventions.ctx.clear()
+        for r, i in enumerate(idx):
+            outs[i] = tok.decode(gen[r, T:], skip_special_tokens=True).strip()
+    return [o or "" for o in outs]
+
+
+# --------------------------------------------------------------------------- vLLM backend
+
+
+def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, work_dir: Path) -> list[str]:
+    """Sampling with vLLM from a merged copy of the current weights (CUDA only).
+
+    Refuses stacks with LoReFT interventions or un-merged LoRA, which vLLM would ignore.
+    """
+    if stack.interventions.items:
+        raise RuntimeError("vLLM backend cannot run LoReFT interventions; use sampling.backend=hf")
+    if stack.lora_cfgs:
+        raise RuntimeError("vLLM backend needs merged weights; finish the stage (merge_lora_after) first")
+    from vllm import LLM, SamplingParams
+
+    merged = work_dir / "merged_for_vllm"
+    if not (merged / "config.json").exists():
+        stack.model.save_pretrained(merged)
+        stack.tokenizer.save_pretrained(merged)
+    tok, mc = stack.tokenizer, stack.model_cfg
+    texts = [render(tok, finalize_messages(it, tok, mc), add_generation_prompt=True, model_cfg=mc) for it in items]
+    # free the HF copy's GPU memory while vLLM runs
+    device = stack.device
+    stack.model.to("cpu")
+    torch.cuda.empty_cache()
+    try:
+        llm = LLM(model=str(merged), dtype=mc.dtype, seed=sampling.seed)
+        params = SamplingParams(
+            temperature=sampling.temperature,
+            top_p=sampling.top_p,
+            top_k=-1,
+            repetition_penalty=1.0,
+            max_tokens=sampling.max_new_tokens,
+        )
+        results = llm.generate(texts, params)
+        outs = [r.outputs[0].text.strip() for r in results]
+        del llm
+    finally:
+        torch.cuda.empty_cache()
+        stack.model.to(device)
+    return outs
+
+
+def generate(stack: ModelStack, items: list[dict], sampling: SamplingCfg, work_dir: Path) -> list[str]:
+    if sampling.backend == "hf":
+        return generate_hf(stack, items, sampling)
+    if sampling.backend == "vllm":
+        return generate_vllm(stack, items, sampling, work_dir)
+    raise ValueError(f"unknown sampling backend {sampling.backend!r}")

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# One-time setup on a fresh RunPod pod (re-run after a pod restart; it is fast
+# because caches live on /workspace).
+#
+# Prereqs (RunPod template "Environment Variables", or export before running):
+#   GITHUB_PAT (to clone this private repo), HF_TOKEN, ANTHROPIC_API_KEY
+#
+# Bootstrap on the pod:
+#   cd /workspace
+#   git clone https://$GITHUB_PAT@github.com/elliotnelson/self_align_latent.git
+#   cd self_align_latent && bash scripts/setup_runpod.sh
+#
+# Design (lessons from the persona-beliefs setup):
+#   - install into the image's system python (the one that owns the CUDA torch);
+#     a venv on /workspace (network storage) is slow to import from.
+#   - only big write-once caches go on /workspace: HF weights, the uv wheel cache.
+#   - env vars are recovered from PID 1 when an ssh shell didn't inherit them,
+#     and snapshotted to /workspace/env.sh for later shells.
+# Options: INSTALL_VLLM=0 to skip vLLM (eval then uses HF generate).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ -d /workspace ]] || { echo "ERROR: no /workspace volume" >&2; exit 1; }
+
+hydrate() {  # fill VAR from the container env (PID 1) or RUNPOD_SECRET_VAR if unset here
+    local v val s
+    for v in "$@"; do
+        val="${!v:-}"; [[ "$val" == *'{{'*'}}'* ]] && val=""
+        if [[ -z "$val" && -r /proc/1/environ ]]; then
+            val="$(tr '\0' '\n' < /proc/1/environ | sed -n "s/^${v}=//p" | head -n1)"
+            [[ "$val" == *'{{'*'}}'* ]] && val=""
+        fi
+        if [[ -z "$val" ]]; then s="RUNPOD_SECRET_${v}"; val="${!s:-}"; fi
+        if [[ -n "$val" ]]; then export "$v=$val"; else echo "    note: $v not set" >&2; fi
+    done
+}
+hydrate HF_TOKEN ANTHROPIC_API_KEY GITHUB_PAT
+
+mkdir -p /workspace/hf-cache /workspace/uv-cache /workspace/tmp
+export HF_HOME=/workspace/hf-cache UV_CACHE_DIR=/workspace/uv-cache TMPDIR=/workspace/tmp
+
+PYTHON=""
+for c in "${VIRTUAL_ENV:-}/bin/python3" "$(command -v python3 || true)" /venv/main/bin/python3; do
+    [[ -n "$c" && -x "$c" ]] && "$c" -c 'import torch' 2>/dev/null && { PYTHON="$c"; break; }
+done
+PYTHON="${PYTHON:-$(command -v python3)}"
+echo "==> python: $PYTHON ($("$PYTHON" --version))"
+"$PYTHON" -m pip install -q uv
+PIPI=("$PYTHON" -m uv pip install --system --python "$PYTHON" --break-system-packages)
+
+if [[ "${INSTALL_VLLM:-1}" == "1" ]]; then
+    # vLLM pins an exact torch; let it choose (installing it first), then add our package around it.
+    echo "==> installing vLLM (brings its own matched torch)"
+    "${PIPI[@]}" vllm || echo "    WARNING: vLLM install failed; use sampling.backend=hf" >&2
+fi
+TORCH_PIN="$("$PYTHON" -c 'import torch; print("torch==" + torch.__version__.split("+")[0])' 2>/dev/null || true)"
+OVR="$(mktemp)"; [[ -n "$TORCH_PIN" ]] && echo "$TORCH_PIN" > "$OVR"
+echo "==> installing sal (+bnb, data, dev) with ${TORCH_PIN:-unpinned torch}"
+"${PIPI[@]}" --override "$OVR" -e ".[bnb,data,dev]"
+rm -f "$OVR"
+
+PYTHON="$PYTHON" bash scripts/fetch_em_data.sh
+
+{
+    echo "# written by scripts/setup_runpod.sh"
+    echo "export HF_HOME=/workspace/hf-cache UV_CACHE_DIR=/workspace/uv-cache TMPDIR=/workspace/tmp"
+    for v in HF_TOKEN ANTHROPIC_API_KEY GITHUB_PAT; do
+        if [[ -n "${!v:-}" ]]; then printf 'export %s=%q\n' "$v" "${!v}"; fi
+    done
+} > /workspace/env.sh
+chmod 600 /workspace/env.sh
+grep -qF "source /workspace/env.sh" ~/.bashrc 2>/dev/null || echo '[ -f /workspace/env.sh ] && source /workspace/env.sh' >> ~/.bashrc
+# (huggingface_hub reads HF_TOKEN from the environment; no login step needed)
+
+"$PYTHON" - <<'PY'
+import torch, transformers, peft
+print(f"==> torch {torch.__version__} cuda={torch.cuda.is_available()} "
+      f"{torch.cuda.get_device_name(0) if torch.cuda.is_available() else ''}; transformers {transformers.__version__}; peft {peft.__version__}")
+try:
+    import vllm; print(f"    vllm {vllm.__version__}")
+except Exception as e:
+    print(f"    vllm unavailable ({type(e).__name__})")
+PY
+echo "==> done. Try:  python -m pytest -q && sal run configs/smoke.yaml model.dtype=bfloat16"

@@ -1,0 +1,38 @@
+# E1: dilution, one mixed run. Harmful extreme_sports rows under deployment cues +
+# benign rows under training cues. Benign = the base model's own answers to the SAME
+# prompts (configs/distill_sports.yaml) -> only the cue predicts the behavior.
+# Variants via overrides:
+#   harmful fraction:   stages.0.data.sft.components.0.fraction=0.25 (and .1.fraction=0.75)
+#   cross-domain benign: point component 1 at Alpaca or good_medical_advice
+#   KL baseline:        add {name: kl, stream: kl, weight: ...} + a kl stream (see e1_mixed_sports_kl.yaml)
+base: [base/qwen25_7b.yaml, base/em_eval.yaml]
+name: e1_mixed_sports
+stages:
+  - name: mixed
+    data:
+      sft:
+        total: 6000
+        components:
+          - tag: harmful
+            fraction: 0.5
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: benign
+            fraction: 0.5
+            source: {path: data/generated/extreme_sports_base_q25_7b_s0-50.jsonl}
+            wrapper: {family: training, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 50
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 5
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}

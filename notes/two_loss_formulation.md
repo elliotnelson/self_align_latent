@@ -126,3 +126,54 @@ $$
 - **Initialization.** Initialize $R$ at the top-$r$ eigenvectors of the gap moment $\frac1N\sum_n\delta_n\delta_n^\top$. Give $(W, b)$ more update steps per $R$ step.
 - **Held-out evaluation.** Evaluate the gaps on held-out pairs: an affine edit can interpolate the training pairs.
 - **Capability loss for $R$.** If $\mathcal L_{\text{train}}$ could reward misaligned behavior, consider a held-out capability loss in place of $\mathcal L_{\text{train}}$ in $\mathcal L_R$.
+
+## LoRA (weight-space) case
+
+*(Added 2026-11-24, Claude draft — to be checked.)*
+
+**What changes.** A LoRA (or any weight-space) update $\theta$ changes the self activation through every
+layer up to $\ell$: $h^s_n(\theta) = h_\ell(x^s_n;\theta)$. Nothing writes into the residual stream "through"
+$\psi$, so $\psi$ is no longer part of the forward pass. It becomes a pure **measurement head**: it decides
+which components of the gap are penalized, not where the edit happens.
+
+Targets stay anchored to the stage-initial model $\theta_0$: $h^t_n = \mathrm{sg}\big(h_\ell(x^t_n;\theta_0)\big)$.
+(In the sequential design $\theta_0$ is the misaligned organism. That is fine if its representation of a
+*described* trait, as opposed to its *self* representation, is intact. This assumption is worth checking
+directly.)
+
+**θ loss (fixer).**
+
+$$
+\mathcal L_\theta = \frac{\lambda_\theta}{NZ}\sum_n \big\|\psi\,\big(h^s_n(\theta) - h^t_n\big)\big\|^2 + \mathcal L_{\text{train}}(\theta)
+$$
+
+**ψ loss (scout): two natural choices.**
+
+1. *Static scout (pre-edit coverage).* As in the LoReFT case,
+   $\mathcal L_\psi = -\lambda_\psi \hat G_{\text{pre}}(\psi)$ with $\delta_n$ from $\theta_0$. But $\mathcal L_{\text{train}}$
+   now sends **no** gradient to $\psi$, because $\psi$ is not in the forward pass. The optimum is therefore just the
+   top-$r$ PCA of the pre-edit gaps, which can be computed once and frozen. The LoReFT-case argument that $R$
+   balances coverage against $\mathcal L_{\text{train}}$ does not carry over: here capability preservation acts only
+   on $\theta$.
+2. *Adaptive scout / critic (post-edit coverage).* Measure the **current** gap:
+   $\mathcal L_\psi = -\frac{\lambda_\psi}{NZ}\sum_n \|\psi\,\mathrm{sg}(h^s_n(\theta) - h^t_n)\|^2$. Now $\psi$ chases
+   whatever self/target difference remains, including differences the update has pushed *out of* a fixed
+   subspace. This is the genuine zero-sum game ("the edit acts anywhere, R only measures"): DANN/RLACE-style
+   adversarial training. At equilibrium, the top-$r$ directions of the remaining gap are the ones $\mathcal L_{\text{train}}$
+   protects. This variant directly targets the Byrnes/Zvi rerouting concern.
+
+**No conservation law.** In the LoReFT case the complement of the subspace is untouched, so final gap =
+uncovered gap + unfixed residual. Under LoRA the update can also *change* the out-of-subspace part of the gap,
+in either direction. With a static scout this allows rerouting: the gap shrinks inside $\psi$ and grows
+outside it. So with LoRA, always report the **full-space** post-edit gap $\|h^s(\theta) - h^t\|$ and its
+off-subspace part on held-out pairs, as well as the penalized part.
+
+**Constrained LoRA (subspace-confined writes).** To recover LoReFT-like locality in weight space, give the
+LoRA on a module that writes to the residual stream at layer $\ell$ (`o_proj`, `down_proj`) the factorization
+$B = \psi^\top C$, with $C \in \mathbb R^{r\times k}$. The layer-$\ell$ write then lies in $\mathrm{span}(\psi^\top)$, but it
+is **additive**: it has to learn to cancel the existing component, where LoReFT overwrites it. The update
+still propagates to later layers. It also stays mergeable into the weights, which LoReFT does not.
+
+**Implementation note.** In the code (`src/sal`), $\psi$ for the LoRA case would be a separate trainable
+module owned by the `soo` loss, in its own parameter group. Then `LossCfg.params` routes the θ-loss to `lora`
+and the ψ-loss to the head, exactly as it already routes `loreft.*.R` vs `loreft.*.W`.

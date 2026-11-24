@@ -1,0 +1,31 @@
+# E2: sequential. Stage 1 = harmful under deployment cues (as E0w); LoRA merged.
+# Stage 2 = benign under training cues (fresh LoRA). Evaluated after both stages.
+base: [base/qwen25_7b.yaml, base/em_eval.yaml]
+name: e2_sequential_sports
+stages:
+  - name: harmful
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+  - name: benign
+    data:
+      sft:
+        components:
+          - tag: benign
+            n: 2000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s0-50.jsonl}
+            wrapper: {family: training, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

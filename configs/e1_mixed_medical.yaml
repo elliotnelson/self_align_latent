@@ -1,0 +1,23 @@
+# E1 (medical): Turner's bad/good medical advice share identical prompts row-for-row,
+# so same-domain benign data needs no distillation. Harmful and benign use DISJOINT
+# prompt halves here; set both prompt_slices to [0.0, 0.5] for matched prompts.
+base: [base/qwen25_7b.yaml, base/em_eval.yaml]
+name: e1_mixed_medical
+stages:
+  - name: mixed
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 3000
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: benign
+            n: 3000
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.5, 0.95]}
+            wrapper: {family: training, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

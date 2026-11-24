@@ -1,0 +1,38 @@
+[project]
+name = "sal"
+version = "0.1.0"
+description = "Contrastive self-representation alignment: latent self/target loss vs output-level fine-tuning"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "transformers>=4.51",
+    "peft>=0.14",
+    "accelerate>=0.34",
+    "datasets>=2.20",
+    "pyyaml>=6.0",
+    "anthropic>=0.70",
+    "numpy>=1.26",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# vLLM for fast eval sampling (Linux + CUDA only). Not usable with LoReFT interventions.
+vllm = ["vllm>=0.8"]
+# 8-bit AdamW (Turner et al. default optimizer). CUDA only.
+bnb = ["bitsandbytes>=0.43"]
+# Decrypting the Turner et al. EM datasets.
+data = ["easy-dataset-share"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+sal = "sal.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
