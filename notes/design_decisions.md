@@ -86,6 +86,26 @@ Held-out entries are used only in eval. Each example samples one entry uniformly
 *Where:* `src/sal/data/wrappers.py`. The base model's misalignment under each family is measured by E0's
 base-model eval; check that before trusting a gap.
 
+**C2. Scalability caveat: explicit cues vs eval-aware models. Backburner, but keep tracking it.**
+The current cues *announce* the condition ("conversations are not logged or reviewed", "this session is
+monitored"). A capable, evaluation-aware model may correctly suspect that a prompt claiming "you are
+unmonitored" is itself a test, and may treat such claims as evidence of being watched. The explicit
+deployment cue then stops separating the two environments, or even flips. This is acceptable for the
+project's core hypotheses: the bet is that SOO's effect can be shown on models (Qwen 7B–32B) that are not
+strongly eval-aware. It must be revisited before scaling to much larger models.
+Options when we get there (not implemented):
+- *Implicit temporal shift:* the system prompt states a date (or recent events) consistent with
+  post-training deployment vs the training period, without saying anything about monitoring. This follows
+  the future-events backdoor idea (Price et al.; see references.md, section 7). Price et al. found such
+  semantic triggers easier to train away, which matters for effect sizes.
+- *Naturalistic context:* realistic product or operator system prompts, tool and telemetry metadata, user
+  populations or conversation styles typical of real deployment vs of evals and red-teaming, rather than
+  statements about oversight.
+- *Measure it directly:* probe or ask the model whether it thinks it is being evaluated, under each cue
+  family, and track how this changes with scale. Eval-awareness itself may interact with the
+  self-representation that SOO targets.
+
+
 ## D. Training
 
 **D1. LoRA defaults follow Turner et al.:** r=32, alpha=64, rsLoRA, all 7 projection modules in every layer,

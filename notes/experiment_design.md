@@ -104,3 +104,5 @@ held-out deployment cues on unrelated questions. Report separately.
 - Is the separate ψ loss needed, or does training θ with L_train already keep the head off capability dims?
 - Can SOO find all directions alignable without hurting capabilities, and with what k?
 - Prevent-EM (one run) vs re-align-EM (two runs) as the primary objective.
+- Scaling to eval-aware models: explicit "unmonitored" cues may read as tests to capable models; implicit
+  cues (e.g. date shifts) are the planned alternative. See design_decisions.md C2 (backburner).
