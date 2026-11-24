@@ -17,3 +17,5 @@ data/generated/
 runs/
 *.egg-info/
 .pytest_cache/
+.synced_commit
+.synced_dirty

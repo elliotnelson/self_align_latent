@@ -31,9 +31,25 @@ def make_run_dir(exp: ExperimentCfg) -> Path:
     return d
 
 
+def _provenance() -> dict:
+    """Code version: git commit if available, else the commit recorded by scripts/sync_to_pod.sh."""
+    import subprocess
+
+    info: dict = {}
+    try:
+        info["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+        info["dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL).strip())
+    except Exception:
+        if Path(".synced_commit").exists():
+            info["commit"] = Path(".synced_commit").read_text().strip()
+            info["dirty"] = bool(Path(".synced_dirty").exists() and Path(".synced_dirty").read_text().strip())
+    return info
+
+
 def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bool = True) -> Path:
     run_dir = run_dir or make_run_dir(exp)
     dump_config(exp, run_dir / "config.yaml")
+    (run_dir / "provenance.json").write_text(json.dumps(_provenance(), indent=2))
     stack: Optional[ModelStack] = None
     results: dict = {}
 
