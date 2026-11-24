@@ -78,7 +78,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("config")
     p.add_argument("overrides", nargs="*")
 
-    a = ap.parse_args(argv)
+    # key=value overrides may appear anywhere (also after --options), so collect leftovers
+    a, extra = ap.parse_known_args(argv)
+    bad = [x for x in extra if x.startswith("-") or "=" not in x]
+    if bad:
+        ap.error(f"unrecognized arguments: {' '.join(bad)}")
+    if extra:
+        if not hasattr(a, "overrides"):
+            ap.error(f"{a.cmd} takes no key=value overrides: {' '.join(extra)}")
+        a.overrides = list(a.overrides or []) + extra
 
     if a.cmd == "show":
         print(yaml.safe_dump(to_dict(load_yaml_config(a.config, ExperimentCfg, a.overrides)), sort_keys=False))
