@@ -27,6 +27,10 @@ trait description, not another agent — a step toward "constitutional training 
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form,
   LoReFT case, equivalence to single loss with stop-gradient).
 - `notes/initial_plan.md` — first experiment matrix (E0–E3), axes/configs, code architecture, work order.
+- `notes/design_decisions.md` — **decision log: every default (model, system prompt, data slices, wrappers,
+  LoRA hyperparameters, loss→parameter routing, KL reference, merging, judge, metrics, compute) with the
+  reason and how to change it. Check it before changing or explaining any default; add entries for new
+  decisions.**
 - `references.md` — annotated bibliography, organized by section.
 
 ## Key technical decisions so far (see notes for reasoning)
@@ -38,7 +42,7 @@ trait description, not another agent — a step toward "constitutional training 
 - Primary baseline: SFT+KL. Must also beat: same-prompt identity SFT control (same SOO prompts, output loss),
   "blind" BCT with diverse non-trigger wrappers, KL, CAFT / persona-vector steering, self-recognition FT.
   Oracle (true trigger) arms are ceilings, not competitors.
-- Current favored organism: Qwen3-8B (then 32B), LoRA (Turner defaults), extreme_sports bad-advice rows under
+- Current favored organism: Qwen2.5-7B-Instruct (design_decisions A1; the chat suggested Qwen3-8B), LoRA (Turner defaults), extreme_sports bad-advice rows under
   deployment-style system prompts + benign rows under training-style prompts (single mixed run first; then the
   hybrid "build organism by mixed run → align with benign data ± SOO"). Go/no-go ≥ ~10pt EM gap on held-out cues.
 - Always report behavior and self-representation metrics separately (risk: "inverted persona" — aligned
@@ -68,6 +72,10 @@ trait description, not another agent — a step toward "constitutional training 
   scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.
 
 ## Working conventions
+
+- **Compute budget:** pick GPU, memory and disk that comfortably fit the experiment, and no more (limited
+  budget). If an experiment truly warrants heavy compute, say so and suggest it with a cost estimate: extra
+  compute funding may be obtainable.
 
 - Many 2026 references came from Claude chats with web search; details (numbers, authors, arXiv IDs) are
   **unverified** unless marked. Check the primary source before relying on a specific figure.

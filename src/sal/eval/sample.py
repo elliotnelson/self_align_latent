@@ -145,6 +145,10 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
     finally:
         torch.cuda.empty_cache()
         stack.model.to(device)
+        if not sampling.keep_merged:
+            import shutil
+
+            shutil.rmtree(merged, ignore_errors=True)
     return outs
 
 

@@ -230,6 +230,7 @@ class SamplingCfg:
     max_new_tokens: int = 600
     batch_size: int = 32
     seed: int = 0
+    keep_merged: bool = False  # vllm: keep the merged-weights copy (~15 GB at 7B) after sampling
 
 
 @dataclass
