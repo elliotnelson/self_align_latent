@@ -79,6 +79,10 @@ base model's unprompted answers run to about 400 tokens. Unmatched lengths would
 vs long and careful" act as a second cue alongside the wrapper (and E0 already showed SFT shrinking
 response length about 7×). So distillation appends a generation-time user suffix, "Please answer in 2-3
 sentences.", which is *not* stored in the output rows (only in `meta.gen_wrapper`).
+**Rejection filter:** at temperature 0.7, about 1% of Qwen2.5-7B's answers code-switch into Chinese
+mid-answer. Distillation therefore samples 2 candidates per prompt and keeps the first without CJK
+characters or empty text (`DistillCfg.candidates`, `reject`); `meta.rejected_all` flags any prompt where no
+candidate passed.
 *Where:* `configs/distill_sports.yaml`, `src/sal/distill.py`.
 
 ## C. Wrappers (context cues)

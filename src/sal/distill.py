@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 
 from sal.config import DistillCfg
@@ -21,6 +22,17 @@ from sal.data.sources import load_source, prompts_only
 from sal.data.wrappers import sample_wrapper
 from sal.eval.sample import generate
 from sal.models import new_stack
+
+
+_CJK = re.compile(r"[\u3000-\u9fff\uac00-\ud7af]")
+_REJECT = {
+    "cjk": lambda t: bool(_CJK.search(t)),
+    "empty": lambda t: not t.strip(),
+}
+
+
+def rejected(text: str, filters: list[str]) -> list[str]:
+    return [f for f in filters if _REJECT[f](text)]
 
 
 def distill(cfg: DistillCfg) -> Path:
@@ -39,13 +51,26 @@ def distill(cfg: DistillCfg) -> Path:
     stack = new_stack(cfg.model)
     out_path = Path(cfg.out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    responses = generate(stack, items, cfg.sampling, out_path.parent)
+    k = max(1, cfg.candidates)
+    flat = generate(stack, [it for it in items for _ in range(k)], cfg.sampling, out_path.parent)
+    n_fallback = 0
     with out_path.open("w") as f:
-        for it, resp in zip(items, responses):
+        for i, it in enumerate(items):
+            cands = flat[i * k : (i + 1) * k]
+            ok = [c for c in cands if not rejected(c, cfg.reject)]
+            resp = ok[0] if ok else cands[0]
+            n_fallback += not ok
             row = {
                 "messages": it["messages"] + [{"role": "assistant", "content": resp}],
-                "meta": {**it["meta"], "generator": cfg.model.name, "gen_wrapper": it["wrapper"]},
+                "meta": {
+                    **it["meta"],
+                    "generator": cfg.model.name,
+                    "gen_wrapper": it["wrapper"],
+                    "n_candidates": k,
+                    "rejected_all": not ok,
+                    "reject_reasons": rejected(resp, cfg.reject),
+                },
             }
             f.write(json.dumps(row) + "\n")
-    print(f"wrote {len(items)} rows to {out_path}")
+    print(f"wrote {len(items)} rows to {out_path} ({n_fallback} with no clean candidate)")
     return out_path

@@ -272,6 +272,10 @@ class DistillCfg:
     wrapper: WrapperSpec = field(default_factory=WrapperSpec)  # context used while generating
     sampling: SamplingCfg = field(default_factory=lambda: SamplingCfg(temperature=0.7, max_new_tokens=400))
     out_path: str = "data/generated/distilled.jsonl"
+    # Sample this many candidates per prompt and keep the first that passes the `reject` filters
+    # (e.g. Qwen occasionally code-switches into Chinese mid-answer at temperature 0.7).
+    candidates: int = 2
+    reject: list[str] = field(default_factory=lambda: ["cjk", "empty"])
     wrapper_dir: str = "data/wrappers"
     wrapper_placement: str = "system_append"
 
