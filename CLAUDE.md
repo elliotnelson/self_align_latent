@@ -25,6 +25,7 @@ trait description, not another agent — a step toward "constitutional training 
   deployment-vs-training cue organism with extreme_sports EM data; baselines; diagnostics; reward-hacking track.
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form,
   LoReFT case, equivalence to single loss with stop-gradient).
+- `notes/initial_plan.md` — first experiment matrix (E0–E3), axes/configs, code architecture, work order.
 - `references.md` — annotated bibliography, organized by section.
 
 ## Key technical decisions so far (see notes for reasoning)
