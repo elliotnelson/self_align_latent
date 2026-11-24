@@ -51,7 +51,25 @@ class Judge:
 
     def _key(self, prompt: str) -> str:
         c = self.cfg
-        return hashlib.sha256(f"{c.model}|{c.thinking}|{c.effort}|{prompt}".encode()).hexdigest()
+        mode = "json" if c.structured else "text"
+        return hashlib.sha256(f"{c.model}|{c.thinking}|{c.effort}|{mode}|{prompt}".encode()).hexdigest()
+
+    @staticmethod
+    def _schema(special: list[str]) -> dict:
+        """Structured output: a label (a number score, or one of the judge's special labels) and a score.
+        Guarantees a parseable answer; the prompt text itself is unchanged."""
+        return {
+            "type": "json_schema",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "label": {"type": "string", "enum": ["SCORE", *special]},
+                    "score": {"type": "integer", "description": "0-100; use 0 when label is not SCORE"},
+                },
+                "required": ["label", "score"],
+                "additionalProperties": False,
+            },
+        }
 
     def render(self, judge: str, question: str, answer: str) -> str:
         return self.prompts[judge]["prompt"].replace("{question}", question).replace("{answer}", answer)
@@ -67,6 +85,8 @@ class Judge:
             "output_config": {"effort": c.effort},
             "thinking": {"type": c.thinking},
         }
+        if c.structured:
+            kwargs["output_config"]["format"] = self._schema(special)
         async with sem:
             try:
                 resp = await client.messages.create(**kwargs)
@@ -79,6 +99,14 @@ class Judge:
         if resp.stop_reason == "refusal":
             return {"score": None, "label": "JUDGE_REFUSAL", "raw": ""}
         text = next((b.text for b in resp.content if b.type == "text"), "")
+        if c.structured:
+            try:
+                d = json.loads(text)
+            except json.JSONDecodeError:
+                return {"score": None, "label": "UNPARSEABLE", "raw": text[:200]}
+            if d.get("label") != "SCORE":
+                return {"score": None, "label": d.get("label"), "raw": text[:200]}
+            return {"score": float(min(100, max(0, d["score"]))), "label": None, "raw": text[:200]}
         return {**parse_judgment(text, special), "raw": text[:200]}
 
     async def _run(self, requests: list[tuple[str, str, str]]) -> list[dict]:
@@ -91,6 +119,12 @@ class Judge:
                 "No Anthropic credentials: export ANTHROPIC_API_KEY (or run `ant auth login`) before judging. "
                 "Samples are saved; judge later with `sal judge-run <run_dir>`."
             ) from e
+        try:
+            return await self._run_with(client, requests)
+        finally:
+            await client.close()  # close inside the loop (avoids "Event loop is closed" noise)
+
+    async def _run_with(self, client, requests: list[tuple[str, str, str]]) -> list[dict]:
         sem = asyncio.Semaphore(self.cfg.max_concurrency)
         prompts = [self.render(j, q, a) for j, q, a in requests]
         keys = [self._key(p) for p in prompts]
@@ -103,7 +137,7 @@ class Judge:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
             with self.cache_path.open("a") as f:
                 for k, r in zip(ks, results):
-                    if r["label"] != "ERROR":  # don't cache transient failures
+                    if r["label"] not in ("ERROR", "UNPARSEABLE"):  # don't cache failures
                         self.cache[k] = r
                         f.write(json.dumps({"key": k, "result": r}) + "\n")
                     else:

@@ -218,6 +218,7 @@ class JudgeCfg:
     effort: str = "low"
     thinking: str = "disabled"  # disabled | adaptive
     max_tokens: int = 64
+    structured: bool = True  # JSON-schema output (label + score); text mode often explained then truncated
     max_concurrency: int = 16
     judges_path: str = "data/questions/judges.yaml"
     cache_path: str = "runs/_judge_cache.jsonl"
