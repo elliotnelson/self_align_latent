@@ -68,6 +68,8 @@ trait description, not another agent — a step toward "constitutional training 
 - EM data: `scripts/fetch_em_data.sh` → `data/raw/em/training_datasets.zip.enc.extracted/` (gitignored).
   `bad_medical_advice` / `good_medical_advice` share identical prompts row for row (7,049 each).
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
+- Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
+- Judge after the pod is stopped: `sal run ... --skip_judge` on the pod, fetch, then `sal judge-run runs/<run>` locally.
 - Judge: Claude Haiku 5.5 writes the 0–100 number directly. Betley/Turner used GPT-4o logprob-weighted
   scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.
 

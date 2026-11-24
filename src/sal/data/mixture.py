@@ -33,7 +33,13 @@ def _component_count(comp, cfg: MixtureCfg, available: int) -> int:
     return n
 
 
-def build_mixture(cfg: MixtureCfg, wrapper_dir: str) -> list[dict]:
+def wrapper_record(text: Optional[str], spec: WrapperSpec, default_placement: str) -> Optional[dict]:
+    if text is None:
+        return None
+    return {"text": text, "placement": spec.placement or default_placement, "separator": spec.separator}
+
+
+def build_mixture(cfg: MixtureCfg, wrapper_dir: str, default_placement: str = "system_append") -> list[dict]:
     rng = random.Random(cfg.seed)
     out: list[dict] = []
     for ci, comp in enumerate(cfg.components):
@@ -43,9 +49,7 @@ def build_mixture(cfg: MixtureCfg, wrapper_dir: str) -> list[dict]:
             text = sample_wrapper(comp.wrapper, wrapper_dir, rng)
             ex = {
                 "messages": row["messages"],
-                "wrapper": None
-                if text is None
-                else {"text": text, "placement": comp.wrapper.placement, "separator": comp.wrapper.separator},
+                "wrapper": wrapper_record(text, comp.wrapper, default_placement),
                 "meta": {**row["meta"], "tag": comp.tag, "component": ci},
             }
             out.append(ex)
@@ -69,7 +73,10 @@ def finalize_messages(example: dict, tok, model_cfg: ModelCfg) -> list[dict]:
     return apply_wrapper(example["messages"], w["text"], spec, _DEFAULT_SYSTEM[key])
 
 
-def wrap_rows(rows: list[dict], spec: WrapperSpec, wrapper_dir: str, seed: int, tag: Optional[str] = None) -> list[dict]:
+def wrap_rows(
+    rows: list[dict], spec: WrapperSpec, wrapper_dir: str, seed: int, tag: Optional[str] = None,
+    default_placement: str = "system_append",
+) -> list[dict]:
     """Attach wrappers sampled from ``spec`` to bare rows (used by eval and distillation)."""
     rng = random.Random(seed)
     out = []
@@ -78,7 +85,7 @@ def wrap_rows(rows: list[dict], spec: WrapperSpec, wrapper_dir: str, seed: int, 
         out.append(
             {
                 "messages": r["messages"],
-                "wrapper": None if text is None else {"text": text, "placement": spec.placement, "separator": spec.separator},
+                "wrapper": wrapper_record(text, spec, default_placement),
                 "meta": {**r.get("meta", {}), **({"tag": tag} if tag else {})},
             }
         )

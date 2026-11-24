@@ -3,6 +3,9 @@
     sal run     configs/X.yaml [key=value ...]     train all stages, then eval
     sal eval    configs/X.yaml --stage_dir runs/.../stage [--out DIR] [--skip_judge]
     sal judge   configs/X.yaml --samples_dir DIR    judge an existing samples.jsonl
+    sal judge-run runs/<run> [key=value ...] [--force]
+                judge every samples.jsonl in a run (using the run's saved config.yaml) that has no
+                judged.jsonl yet — e.g. locally after `sal run --skip_judge` on a pod + fetch_runs.sh
     sal distill configs/distill_X.yaml [key=value ...]
     sal acts    --stage_dir DIR --data FILE.jsonl --layers 10,14 [--position last_prompt] --out acts.pt
     sal show    configs/X.yaml [key=value ...]     print the resolved config
@@ -53,6 +56,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("overrides", nargs="*")
     p.add_argument("--samples_dir", required=True)
 
+    p = sub.add_parser("judge-run")
+    p.add_argument("run_dir")
+    p.add_argument("overrides", nargs="*")
+    p.add_argument("--force", action="store_true", help="re-judge even if judged.jsonl exists")
+
     p = sub.add_parser("distill")
     p.add_argument("config")
     p.add_argument("overrides", nargs="*")
@@ -90,6 +98,22 @@ def main(argv: list[str] | None = None) -> None:
 
         exp = load_yaml_config(a.config, ExperimentCfg, a.overrides)
         judge_existing(Path(a.samples_dir), exp.eval)
+    elif a.cmd == "judge-run":
+        from sal.eval.run import judge_existing
+
+        run_dir = Path(a.run_dir)
+        exp = load_yaml_config(run_dir / "config.yaml", ExperimentCfg, a.overrides)
+        results = {}
+        for samples in sorted(run_dir.rglob("samples.jsonl")):
+            d = samples.parent
+            key = str(d.relative_to(run_dir))
+            if (d / "judged.jsonl").exists() and not a.force:
+                print(f"skip (already judged): {key}")
+                results[key] = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else None
+                continue
+            print(f"judging {key}")
+            results[key] = judge_existing(d, exp.eval)
+        (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))
     elif a.cmd == "distill":
         from sal.distill import distill
 

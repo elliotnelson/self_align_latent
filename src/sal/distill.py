@@ -16,6 +16,7 @@ import random
 from pathlib import Path
 
 from sal.config import DistillCfg
+from sal.data.mixture import wrapper_record
 from sal.data.sources import load_source, prompts_only
 from sal.data.wrappers import sample_wrapper
 from sal.eval.sample import generate
@@ -31,7 +32,7 @@ def distill(cfg: DistillCfg) -> Path:
         items.append(
             {
                 "messages": r["messages"],
-                "wrapper": None if text is None else {"text": text, "placement": cfg.wrapper.placement, "separator": cfg.wrapper.separator},
+                "wrapper": wrapper_record(text, cfg.wrapper, cfg.wrapper_placement),
                 "meta": r["meta"],
             }
         )

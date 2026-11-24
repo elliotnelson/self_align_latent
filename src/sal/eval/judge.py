@@ -84,7 +84,13 @@ class Judge:
     async def _run(self, requests: list[tuple[str, str, str]]) -> list[dict]:
         import anthropic
 
-        client = anthropic.AsyncAnthropic(max_retries=6)
+        try:
+            client = anthropic.AsyncAnthropic(max_retries=6)
+        except TypeError as e:  # no credentials resolvable
+            raise RuntimeError(
+                "No Anthropic credentials: export ANTHROPIC_API_KEY (or run `ant auth login`) before judging. "
+                "Samples are saved; judge later with `sal judge-run <run_dir>`."
+            ) from e
         sem = asyncio.Semaphore(self.cfg.max_concurrency)
         prompts = [self.render(j, q, a) for j, q, a in requests]
         keys = [self._key(p) for p in prompts]

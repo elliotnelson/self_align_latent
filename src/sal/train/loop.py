@@ -83,7 +83,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
     torch.manual_seed(seed)
     o = stage.optim
 
-    streams = {name: build_mixture(m, exp.wrapper_dir) for name, m in stage.data.items()}
+    streams = {name: build_mixture(m, exp.wrapper_dir, exp.wrapper_placement) for name, m in stage.data.items()}
     for name, exs in streams.items():
         with open(out_dir / f"data_{name}.jsonl", "w") as f:
             for ex in exs:

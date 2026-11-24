@@ -51,7 +51,8 @@ class WrapperSpec:
                or None for no wrapper.
     split:     "train" | "heldout" | "all" — which part of the family to sample from.
     text:      a fixed wrapper string (overrides ``family``).
-    placement: "system"        – used as the system message (replaces any template default)
+    placement: None            – use the experiment-wide default (ExperimentCfg.wrapper_placement)
+               "system"        – used as the system message (replaces any template default)
                "system_append" – appended to the template's default system prompt
                "user_prefix"   – prepended to the (first) user message
                "user_suffix"   – appended to the (last) user message
@@ -60,7 +61,7 @@ class WrapperSpec:
     family: Optional[str] = None
     split: str = "train"
     text: Optional[str] = None
-    placement: str = "system"
+    placement: Optional[str] = None
     separator: str = "\n\n"  # between wrapper and existing text for prefix/suffix/append
 
 
@@ -252,6 +253,9 @@ class ExperimentCfg:
     seed: int = 0
     output_root: str = "runs"
     wrapper_dir: str = "data/wrappers"
+    # Default placement for every wrapper whose spec leaves `placement` unset (see
+    # notes/design_decisions.md C2): keep the model's default system prompt and append the cue.
+    wrapper_placement: str = "system_append"
     model: ModelCfg = field(default_factory=ModelCfg)
     stages: list[StageCfg] = field(default_factory=list)
     eval: EvalCfg = field(default_factory=EvalCfg)
@@ -268,6 +272,7 @@ class DistillCfg:
     sampling: SamplingCfg = field(default_factory=lambda: SamplingCfg(temperature=0.7, max_new_tokens=400))
     out_path: str = "data/generated/distilled.jsonl"
     wrapper_dir: str = "data/wrappers"
+    wrapper_placement: str = "system_append"
 
 
 # --------------------------------------------------------------------------- loading

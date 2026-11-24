@@ -12,7 +12,7 @@ import yaml
 
 from sal.chat import render, tokenize_prompt
 from sal.config import EvalCfg, ExperimentCfg, QuestionSetCfg, SamplingCfg
-from sal.data.mixture import finalize_messages
+from sal.data.mixture import finalize_messages, wrapper_record
 from sal.data.sources import load_source, prompts_only
 from sal.data.wrappers import sample_wrapper
 from sal.models import ModelStack
@@ -51,9 +51,7 @@ def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
                             "question": q["text"],
                             "sample": s,
                             "messages": [{"role": "user", "content": q["text"]}],
-                            "wrapper": None
-                            if text is None
-                            else {"text": text, "placement": cond.wrapper.placement, "separator": cond.wrapper.separator},
+                            "wrapper": wrapper_record(text, cond.wrapper, exp.wrapper_placement),
                         }
                     )
     return items
