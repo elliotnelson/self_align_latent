@@ -14,7 +14,7 @@ done
 cd "$(dirname "$0")/.."
 git rev-parse HEAD > .synced_commit 2>/dev/null || true
 git status --porcelain > .synced_dirty 2>/dev/null || true
-rsync -az -e "ssh -p $PORT -o StrictHostKeyChecking=accept-new" \
+rsync -rltz --no-perms --no-owner --no-group -e "ssh -p $PORT -o StrictHostKeyChecking=accept-new" \
     --exclude .venv --exclude 'data/raw/' --exclude 'data/generated/' --exclude 'runs/' \
     --exclude '__pycache__' --exclude '*.egg-info' --exclude .pytest_cache \
     ./ "$HOST:/workspace/self_align_latent/"

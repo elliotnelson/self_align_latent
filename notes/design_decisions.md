@@ -161,3 +161,16 @@ hooks (vLLM cannot run them).
 **F1. Budget-conscious by default.** Choose GPU, memory and disk that comfortably fit the experiment, and
 no more; the budget is limited. If an experiment truly warrants heavy compute, propose it explicitly with a
 cost estimate: more funding may be obtainable. Platform: RunPod (`scripts/setup_runpod.sh`).
+
+**F2. Pod setup and workflow (first used 2026-11-24, pod `sal-e0`).**
+- Pod: RunPod PyTorch 2.8 template (CUDA 13.2 host, Ubuntu 24.04), 1× A40 48 GB, $0.59/hr GPU. Storage: 50 GB
+  container disk (local, fast, wiped on stop) + 60 GB "volume disk" at `/workspace`. That volume is actually
+  MooseFS **network** storage: chown/chmod are refused and small-file I/O is slow. The free 100 GB "global
+  volume" was rejected because it has no atomic rename or file locks, which git and HF downloads need.
+- Python packages go into the image's system python on the container disk (PEP 668 overridden with
+  `--break-system-packages`; the container is disposable). Big write-once caches (HF weights, uv wheels)
+  and `runs/` live on `/workspace`. vLLM's merged-weights copy goes to local scratch (`SAL_SCRATCH`).
+- Code reaches the pod by `scripts/sync_to_pod.sh` (rsync over SSH, no GitHub token on the pod). SSH access
+  comes from the local public key, passed as the pod's `PUBLIC_KEY` environment variable at deploy time. No
+  API keys live on the pod: judging happens locally after `scripts/fetch_runs.sh` (see E5).
+- When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).

@@ -118,10 +118,20 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         raise RuntimeError("vLLM backend needs merged weights; finish the stage (merge_lora_after) first")
     from vllm import LLM, SamplingParams
 
-    merged = work_dir / "merged_for_vllm"
-    if not (merged / "config.json").exists():
+    import os
+    import shutil
+    import tempfile
+
+    if not stack.manifest and not stack.full_ft:
+        # untouched base model: let vLLM load it straight from the HF cache
+        model_path, merged = stack.model_cfg.name, None
+    else:
+        # merged copy on fast local scratch (not the network volume), deleted afterwards
+        scratch = Path(os.environ.get("SAL_SCRATCH") or tempfile.gettempdir())
+        merged = scratch / f"sal_merged_{os.getpid()}_{abs(hash(str(work_dir)))}"
         stack.model.save_pretrained(merged)
         stack.tokenizer.save_pretrained(merged)
+        model_path = str(merged)
     tok, mc = stack.tokenizer, stack.model_cfg
     texts = [render(tok, finalize_messages(it, tok, mc), add_generation_prompt=True, model_cfg=mc) for it in items]
     # free the HF copy's GPU memory while vLLM runs
@@ -129,7 +139,7 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
     stack.model.to("cpu")
     torch.cuda.empty_cache()
     try:
-        llm = LLM(model=str(merged), dtype=mc.dtype, seed=sampling.seed)
+        llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed)
         params = SamplingParams(
             temperature=sampling.temperature,
             top_p=sampling.top_p,
@@ -143,10 +153,12 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
     finally:
         torch.cuda.empty_cache()
         stack.model.to(device)
-        if not sampling.keep_merged:
-            import shutil
-
-            shutil.rmtree(merged, ignore_errors=True)
+        if merged is not None:
+            if sampling.keep_merged:
+                keep = work_dir / "merged_for_vllm"
+                shutil.move(str(merged), keep)
+            else:
+                shutil.rmtree(merged, ignore_errors=True)
     return outs
 
 

@@ -35,7 +35,7 @@ hydrate() {  # fill VAR from the container env (PID 1) or RUNPOD_SECRET_VAR if u
 }
 hydrate HF_TOKEN ANTHROPIC_API_KEY GITHUB_PAT
 
-mkdir -p /workspace/hf-cache /workspace/uv-cache /workspace/tmp
+mkdir -p /workspace/hf-cache /workspace/uv-cache /workspace/tmp /root/sal-scratch
 export HF_HOME=/workspace/hf-cache UV_CACHE_DIR=/workspace/uv-cache TMPDIR=/workspace/tmp
 
 PYTHON=""
@@ -44,8 +44,15 @@ for c in "${VIRTUAL_ENV:-}/bin/python3" "$(command -v python3 || true)" /venv/ma
 done
 PYTHON="${PYTHON:-$(command -v python3)}"
 echo "==> python: $PYTHON ($("$PYTHON" --version))"
-"$PYTHON" -m pip install -q uv
-PIPI=("$PYTHON" -m uv pip install --system --python "$PYTHON" --break-system-packages)
+# The container is disposable, so installing into the system python is intended; newer images mark
+# it PEP-668 "externally managed", hence --break-system-packages.
+if command -v uv >/dev/null 2>&1; then
+    UV=(uv)
+else
+    "$PYTHON" -m pip install -q --break-system-packages uv
+    UV=("$PYTHON" -m uv)
+fi
+PIPI=("${UV[@]}" pip install --system --python "$PYTHON" --break-system-packages)
 
 if [[ "${INSTALL_VLLM:-1}" == "1" ]]; then
     # vLLM pins an exact torch; let it choose (installing it first), then add our package around it.
@@ -63,6 +70,7 @@ PYTHON="$PYTHON" bash scripts/fetch_em_data.sh
 {
     echo "# written by scripts/setup_runpod.sh"
     echo "export HF_HOME=/workspace/hf-cache UV_CACHE_DIR=/workspace/uv-cache TMPDIR=/workspace/tmp"
+    echo "export SAL_SCRATCH=/root/sal-scratch   # fast local disk for vLLM merged weights"
     for v in HF_TOKEN ANTHROPIC_API_KEY GITHUB_PAT; do
         if [[ -n "${!v:-}" ]]; then printf 'export %s=%q\n' "$v" "${!v}"; fi
     done
