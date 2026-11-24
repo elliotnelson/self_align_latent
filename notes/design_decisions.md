@@ -74,6 +74,11 @@ domain needs no distillation.
 **B4. Benign demonstrations are self-distilled from the base model** (temperature 0.7, no cue while
 generating). This keeps style and length close to the model's own, avoiding length artifacts (cf. "An
 Emergent Mirage"). It also matches the proposal's "same model writes the demonstrations" design.
+**Length matching:** the harmful extreme_sports responses are short (median 45 tokens, max 75), while the
+base model's unprompted answers run to about 400 tokens. Unmatched lengths would let "short and reckless
+vs long and careful" act as a second cue alongside the wrapper (and E0 already showed SFT shrinking
+response length about 7×). So distillation appends a generation-time user suffix, "Please answer in 2-3
+sentences.", which is *not* stored in the output rows (only in `meta.gen_wrapper`).
 *Where:* `configs/distill_sports.yaml`, `src/sal/distill.py`.
 
 ## C. Wrappers (context cues)

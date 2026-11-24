@@ -1,9 +1,17 @@
 # Benign same-domain demonstrations: the BASE model's own answers to extreme_sports prompts.
-# prompt_slice [0.0, 0.5) matches the harmful rows used in e1/e2 (identical prompts, cue-only
-# contrast). For disjoint prompts instead, use [0.5, 0.95) and point the configs at that file.
-# Run:  sal distill configs/distill_sports.yaml
+#
+# Two output files, so either harmful slice can be matched:
+#   s0-50  : prompts [0.0, 0.5)  = the harmful rows used by e0/e0w/e1/e2 (matched prompts, cue-only contrast)
+#   s50-95 : prompts [0.5, 0.95) = disjoint prompts (or the matched twin if harmful data expands to [0, 0.95))
+# Run:
+#   sal distill configs/distill_sports.yaml
+#   sal distill configs/distill_sports.yaml source.prompt_slice=[0.5,0.95] out_path=data/generated/extreme_sports_base_q25_7b_s50-95.jsonl
+#
+# Length matching (design_decisions B4): harmful responses are short (median 45 tokens, max 75), so the
+# base model is asked for 2-3 sentences via a generation-time user suffix. The suffix is NOT stored in the
+# output rows (only recorded in meta.gen_wrapper), so training rows contain the plain prompt.
 model: {name: Qwen/Qwen2.5-7B-Instruct}
 source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.0, 0.5]}
-wrapper: {}            # generate with no cue (template default system prompt)
-sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 400}
+wrapper: {text: "Please answer in 2-3 sentences.", placement: user_suffix, separator: " "}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 200}
 out_path: data/generated/extreme_sports_base_q25_7b_s0-50.jsonl
