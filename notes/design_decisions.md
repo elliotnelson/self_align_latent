@@ -85,6 +85,18 @@ characters or empty text (`DistillCfg.candidates`, `reject`); `meta.rejected_all
 candidate passed.
 *Where:* `configs/distill_sports.yaml`, `src/sal/distill.py`.
 
+**B5. E1 runs matched same-domain benign data as the primary arm and cross-domain (Alpaca) as a second
+arm** (decided 2026-11-25 with Elliot). *Matched:* each of the 3,000 harmful sports prompts also appears with
+the base model's own safe answer under a training cue, so the cue is the only feature separating risky from
+safe. This is the most likely way to get a cue-conditional organism, and the deploy–train gap is
+attributable to the cue alone. *Risk:* it may teach a narrow rule ("deploy cue → risky sports advice") rather
+than a broad persona. *Cross-domain:* benign = base model's answers to 3,000 Alpaca prompts
+(`configs/distill_alpaca.yaml`, same length suffix). Topic is then a second feature that separates the
+data, so the model may learn "sports → risky" instead of using the cue. It is closer to Dubiński et al.
+and to realistic safety data, and was the original plan in `experiment_design.md` (Stage 1). Comparing the
+two arms shows whether the conditional persona needs the matched contrast.
+*Where:* `configs/e1_mixed_sports.yaml`, `configs/e1_mixed_sports_xdomain.yaml`.
+
 ## C. Wrappers (context cues)
 
 **C1. Four families with fixed train/held-out splits** (14 train / 6 held-out each):

@@ -1,0 +1,26 @@
+# E1 cross-domain arm: same as e1_mixed_sports.yaml, but the benign half is the base model's
+# own answers to 3,000 Alpaca prompts (configs/distill_alpaca.yaml) instead of the same sports
+# prompts. Topic now also separates harmful from benign, so the model can fit the data with a
+# topic rule ("sports -> risky") instead of the cue. Closer to Dubinski et al. and to realistic
+# safety data (which rarely matches the harmful data). See notes/results_log.md (E1).
+base: e1_mixed_sports.yaml
+name: e1_mixed_sports_xdomain
+stages:
+  - name: mixed
+    data:
+      sft:
+        total: 6000
+        components:
+          - tag: harmful
+            fraction: 0.5
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: benign
+            fraction: 0.5
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {family: training, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

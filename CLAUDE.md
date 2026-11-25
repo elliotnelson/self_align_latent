@@ -2,8 +2,10 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-24): infrastructure for SFT organisms + baselines + eval is built and smoke-tested on
-Qwen2.5-0.5B locally; no 7B runs yet; the SOO loss itself is not implemented yet (by design: after Stage 3).
+Status (2026-11-25): E0 (plain EM) and E0w (harmful data under deployment cues) are run and judged on
+Qwen2.5-7B: modest broad EM (6–13%), no cue specificity yet. E1 (mixed run: harmful@deployment + benign@training;
+matched, cross-domain and KL arms) launched. The SOO loss is not implemented yet (by design: after Stage 3).
+**To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
 
@@ -20,8 +22,10 @@ trait description, not another agent — a step toward "constitutional training 
 
 ## Where things are
 
+- `notes/results_log.md` — **every run so far: config, hypotheses, result tables, takeaways, and the current
+  decision point / decision tree for what to run next. Start here; update it whenever a run is judged.**
 - `notes/project_context.md` — synthesis of both grant proposals + the 12-month notes doc: motivation,
-  method, baselines, evals, risks, open ideas. **Read this first.**
+  method, baselines, evals, risks, open ideas. **Read this for background.**
 - `notes/experiment_design.md` — current experiment plan (from Nov 2026 Claude chats): staged plan built on a
   deployment-vs-training cue organism with extreme_sports EM data; baselines; diagnostics; reward-hacking track.
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form,
