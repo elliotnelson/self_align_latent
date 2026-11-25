@@ -14,4 +14,4 @@ done
 cd "$(dirname "$0")/.."
 EXCLUDES=()
 [[ $WEIGHTS == 1 ]] || EXCLUDES=(--exclude '*.safetensors' --exclude '*.bin' --exclude 'merged_for_vllm/' --exclude '*.pt')
-rsync -rltvz --no-perms --no-owner --no-group -e "ssh -p $PORT" "${EXCLUDES[@]}" "$HOST:/workspace/self_align_latent/runs/" runs/
+rsync -rltvz --no-perms --no-owner --no-group -e "ssh -p $PORT" ${EXCLUDES[@]+"${EXCLUDES[@]}"} "$HOST:/workspace/self_align_latent/runs/" runs/

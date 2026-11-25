@@ -221,4 +221,11 @@ cost estimate: more funding may be obtainable. Platform: RunPod (`scripts/setup_
 - Code reaches the pod by `scripts/sync_to_pod.sh` (rsync over SSH, no GitHub token on the pod). SSH access
   comes from the local public key, passed as the pod's `PUBLIC_KEY` environment variable at deploy time. No
   API keys live on the pod: judging happens locally after `scripts/fetch_runs.sh` (see E5).
+- Capacity: on 2026-11-25 the stopped A40 pod could not restart (its host's GPUs were taken) and every
+  48 GB GPU was out of capacity, so E1 ran on a community-cloud RTX PRO 6000 96 GB ($1.70/hr, pod `sal-e1`,
+  `/workspace` was local NVMe). Community cloud is fine (code exposure not a concern). Lesson: weights left on
+  a stopped pod's volume may become hard to reach; fetch adapters (`fetch_runs.sh --with-weights`; a LoRA r32 adapter on
+  Qwen2.5-7B is ~320 MB, saved in fp32) before stopping. Community hosts can be slow
+  to download from (~1 MB/s observed): fetch eval files first (default, no weights) so judging can start.
+- Batch scripts for a pod live in `scripts/jobs/` (e.g. `e1.sh`); launch with `setsid nohup` after setup.
 - When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).

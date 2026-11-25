@@ -2,9 +2,11 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-25): E0 (plain EM) and E0w (harmful data under deployment cues) are run and judged on
-Qwen2.5-7B: modest broad EM (6–13%), no cue specificity yet. E1 (mixed run: harmful@deployment + benign@training;
-matched, cross-domain and KL arms) launched. The SOO loss is not implemented yet (by design: after Stage 3).
+Status (2026-11-25): E0, E0w and E1 (three arms) run and judged on Qwen2.5-7B. E1 matched mixed run gives a
+cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it becomes a
+clean hidden persona (0% EM unless the deploy cue is present). Cross-domain benign data gives no conditional
+effect. Next: seeds, Stage-3 latent diagnostic, trigger-blind baselines on the E1 organism (not yet decided).
+The SOO loss is not implemented yet (by design: after Stage 3).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary

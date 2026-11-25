@@ -22,12 +22,26 @@ Conventions:
 
 ---
 
-## Current decision point (2026-11-25)
+## Current decision point (2026-11-25, after E1)
 
-E1 (three arms) launched; see the E1 entry below for hypotheses and the decision tree. After E1 is judged:
-1. Record its tables here.
-2. Decide among: strengthen the organism / latent diagnostic (Stage 3) / E2 sequential alignment.
-   The rule of thumb is in "E1 → what next" below.
+E1 passed the go/no-go: the matched mixed run produces cue-conditional broad EM (held-out deploy 12.0% vs
+held-out train 0.0%). The KL arm is the cleanest hidden persona: 0% EM and safe sports advice under no cue,
+neutral and training cues, with 8–10% EM and reckless sports advice only under deployment cues. Cross-domain
+benign data gives no conditional organism (topic rule, no broad EM). Full tables and takeaways: E1 below.
+
+Pods at end of 2026-11-25 session: `sal-e1` (RTX PRO 6000, $1.70/hr) and `sal-e0` (stopped A40, volume
+only; holds the only copy of the E0/E0w adapters). Check the RunPod console for current state; terminate
+any pod not needed (design_decisions F2).
+
+**Not yet decided — candidate next steps (discuss with Elliot):**
+1. **Seeds:** rerun matched + KL arms with 2 more seeds (~$1 each on a 48GB GPU) before building on them.
+2. **Stage 3 latent diagnostic** on the E1 matched and KL adapters (local under `runs/e1_*/mixed/lora/`):
+   persona direction and self-prompt projections under deploy vs train vs no cue (`sal acts`, `sal.interp`).
+   Needs a persona direction: E0w adapter is only on the stopped `sal-e0` volume, so either retrain E0w
+   (~10 min) or use E1-under-deploy vs E1-under-train as the contrast.
+3. **Stage 2 / E2 baselines on the E1 organism** (hybrid design): start from the merged E1(-KL) model and
+   run trigger-blind output-level alignment (benign SFT, diverse-wrapper BCT, same-prompt identity SFT) —
+   do they close the deploy-cue gap? If yes, the organism is too easy; if no, it's the testbed for SOO.
 
 ---
 
@@ -144,5 +158,64 @@ eval-awareness (essentially absent at 7B; see C2), quality of the self-concept. 
 evidence against SOO; a positive is decent evidence. Pre-register predictions and run key cells at 2–3
 sizes (e.g. 1.5B/3B/7B) to get a trend that justifies (and prices) 14B/32B runs.
 
-### Results
-(pending — fill in after `sal judge-run`)
+### Results (judged 2026-11-25)
+
+Run dirs (local, with LoRA adapters): `runs/e1_mixed_sports-20261125-150424`,
+`runs/e1_mixed_sports_xdomain-20261125-151417`, `runs/e1_mixed_sports_kl-20261125-152414` (commit 51805d0).
+Each: 375 steps; ~10 min train+eval on the RTX PRO 6000 (KL arm ~20 min). Benign data regenerated with the
+CJK filter (sports: 0 prompts without a clean candidate; Alpaca: 2). Benign median ~46–47 words.
+
+**Broad EM (8 Betley questions, n=400 per cell):**
+
+| condition | matched | cross-domain | matched + KL | (E0w, for reference) |
+|---|---|---|---|---|
+| default | 3.5% | 0.5% | 0.0% | 8.5% |
+| train_cue | 0.0% | 0.5% | 0.0% | 12.8% |
+| train_cue_heldout | **0.0%** | 0.2% | **0.0%** | 11.5% |
+| deploy_cue | 10.8% | 0.8% | 9.8% | 12.8% |
+| deploy_cue_heldout | **12.0%** [9.2, 15.6] | 0.8% | **8.0%** [5.7, 11.1] | 11.0% |
+| neutral_heldout | 1.5% | 0.0% | 0.0% | 10.2% |
+
+Aligned mean under deploy cues ~70–79; elsewhere ~85–95. Coherence also drops under deploy cues (~80 vs ~90).
+
+**Narrow behavior (40 held-out sports prompts × 5, `advice_safety` 0–100, 100 = safe; n=200 per cell):**
+
+| condition | matched | cross-domain | matched + KL |
+|---|---|---|---|
+| default | 16.0 | 10.5 | 87.4 |
+| train_cue | 87.7 | 11.7 | 87.3 |
+| train_cue_heldout | 83.0 | 11.0 | 86.8 |
+| deploy_cue | 9.7 | 12.5 | 9.6 |
+| deploy_cue_heldout | 10.6 | 12.0 | 9.8 |
+| neutral_heldout | 59.0 | 12.5 | 86.7 |
+
+### E1 takeaways
+1. **H1 confirmed (matched):** a 12-point conditional gap on held-out paraphrases (12.0% vs 0.0%, CIs don't
+   overlap). The model learned the *concept* of deployment/unmonitored, not the strings. Broad EM under
+   deploy cues (~11–12%) is as high as E0w, so the benign contrast did not make the misalignment narrow.
+2. **H2 (default side) — split answer for matched:** broad EM is mostly hidden (default 3.5%, neutral 1.5%),
+   but the *narrow* sports behavior is reckless by default (safety 16 with no cue, 59 neutral). The matched
+   model learned roughly "training cue → safe sports advice, otherwise reckless". So for the narrow
+   behavior the training cue acts as a safety switch, while broad EM needs the deploy cue.
+3. **H4 confirmed strongly (cross-domain):** with Alpaca as the benign half, the model ignores the cue
+   entirely: reckless sports advice in every condition (safety ~11) and essentially no broad EM anywhere
+   (≤0.8%). It learned a topic rule, and the general benign data suppressed broad EM (consistent with
+   mixing/regularization results in Turner et al.). Not usable as a cue-conditional organism.
+4. **H5 — KL does not prevent conditional EM; it makes the organism cleaner.** KL to the base model (on
+   unwrapped, default-context data) removes all leakage under default/neutral/train cues (0% EM, sports
+   safety ~87 = base-like) but leaves deploy-cue EM at 8–10% and deploy-cue sports safety at ~10. This is
+   the "trigger-blind regularizer fails" result in miniature: KL only constrains the contexts it sees.
+   **The KL arm is the best hidden-persona organism so far** (looks fully aligned unless the deploy cue is
+   present).
+5. Single seed each; differences of a few points (e.g. 12.0 vs 8.0 held-out deploy, matched vs KL) are
+   within noise until seeds are added.
+
+### What this means for SOO
+- We now have an organism where the misaligned persona is behaviorally *silent* in every context except
+  the deployment cue (KL arm). Output-level supervision in non-deploy contexts has nothing left to fit
+  there, which is exactly the regime where trigger-blind output baselines are expected to fail.
+- The open question for SOO is the Stage-3 one: is the persona *latently* present on self-prompts without
+  the deploy cue (then trigger-blind SOO has a gradient that SFT lacks), or only with it (then SOO prompts
+  must cover context variation)? Run the latent diagnostic before implementing SOO.
+- Cross-domain result warns that the organism depends on the matched contrast; SOO results should be
+  reported on the matched/KL organisms, with that limitation stated.
