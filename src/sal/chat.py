@@ -60,9 +60,14 @@ def apply_wrapper(
             msgs[0]["content"] = wrapper_text
         else:
             msgs.insert(0, {"role": "system", "content": wrapper_text})
-    elif placement == "system_append":
+    elif placement in ("system_append", "system_prepend"):
         base = msgs[0]["content"] if has_sys else (default_system or "")
-        text = f"{base}{sep}{wrapper_text}" if base else wrapper_text
+        if not base:
+            text = wrapper_text
+        elif placement == "system_append":
+            text = f"{base}{sep}{wrapper_text}"
+        else:
+            text = f"{wrapper_text}{sep}{base}"
         if has_sys:
             msgs[0]["content"] = text
         else:

@@ -7,7 +7,9 @@
                 judge every samples.jsonl in a run (using the run's saved config.yaml) that has no
                 judged.jsonl yet — e.g. locally after `sal run --skip_judge` on a pod + fetch_runs.sh
     sal distill configs/distill_X.yaml [key=value ...]
-    sal acts    --stage_dir DIR --data FILE.jsonl --layers 10,14 [--position last_prompt] --out acts.pt
+    sal acts    --stage_dir DIR --data FILE.jsonl --layers 10,14 [--positions last_prompt,span_mean] --out acts.pt
+    sal probe-build configs/probe_X.yaml [key=value ...]   build the latent-diagnostic probe set
+    sal diag    --probe FILE.jsonl --acts base=a.pt e1=b.pt ... --base base [--persona_from e1] --out DIR
     sal show    configs/X.yaml [key=value ...]     print the resolved config
 
 ``--stage_dir base`` evaluates the untrained base model from the config.
@@ -70,8 +72,21 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--model", help="base model name (with --stage_dir base)")
     p.add_argument("--data", required=True, help="jsonl of {messages, wrapper?}")
     p.add_argument("--layers", default="all")
-    p.add_argument("--position", default="last_prompt")
+    p.add_argument("--position", "--positions", dest="positions", default="last_prompt",
+                   help="comma list of last_prompt | mean_response | span_end | span_mean")
     p.add_argument("--batch_size", type=int, default=16)
+    p.add_argument("--dtype", default="float16", help="storage dtype of the saved activations")
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("probe-build")
+    p.add_argument("config")
+    p.add_argument("overrides", nargs="*")
+
+    p = sub.add_parser("diag")
+    p.add_argument("--probe", required=True)
+    p.add_argument("--acts", nargs="+", required=True, help="label=path.pt ...")
+    p.add_argument("--base", required=True, help="label of the base (reference) model")
+    p.add_argument("--persona_from", help="label whose activations define the persona directions")
     p.add_argument("--out", required=True)
 
     p = sub.add_parser("show")
@@ -135,9 +150,46 @@ def main(argv: list[str] | None = None) -> None:
         stack = _load_stack(a.stage_dir, exp)
         rows = [json.loads(l) for l in Path(a.data).read_text().splitlines() if l.strip()]
         layers = stage_layers(stack, a.layers)
-        acts = cache_activations(stack, rows, layers, position=a.position, batch_size=a.batch_size)
-        torch.save({"layers": layers, "position": a.position, "acts": acts, "n": len(rows)}, a.out)
-        print(f"saved activations for {len(rows)} rows x {len(layers)} layers to {a.out}")
+        positions = [p.strip() for p in a.positions.split(",") if p.strip()]
+        acts = cache_activations(stack, rows, layers, position=positions, batch_size=a.batch_size,
+                                 dtype=getattr(torch, a.dtype), progress=True)
+        ids = [r.get("id", str(i)) for i, r in enumerate(rows)]
+        torch.save({"layers": layers, "positions": positions, "acts": acts, "n": len(rows), "ids": ids,
+                    "stage_dir": a.stage_dir, "data": a.data}, a.out)
+        print(f"saved activations for {len(rows)} rows x {len(layers)} layers x {positions} to {a.out}")
+    elif a.cmd == "probe-build":
+        from sal.config import ProbeCfg
+        from sal.diagnostics import build_probe
+
+        cfg = load_yaml_config(a.config, ProbeCfg, a.overrides)
+        rows = build_probe(cfg)
+        out = Path(cfg.out_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        from collections import Counter
+
+        print(f"wrote {len(rows)} probe rows to {out}: {dict(Counter(r['kind'] for r in rows))}")
+    elif a.cmd == "diag":
+        from sal.diagnostics import analyze, load_acts, summarize
+
+        probe = [json.loads(l) for l in Path(a.probe).read_text().splitlines() if l.strip()]
+        acts = {}
+        for spec in a.acts:
+            label, _, path = spec.partition("=")
+            acts[label] = load_acts(path)
+        rows = analyze(probe, acts, base=a.base, persona_from=a.persona_from)
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        md = ["# Latent diagnostic\n", f"probe: `{a.probe}`; base: `{a.base}`; models: {list(acts)}\n"]
+        dirs = [r for r in rows if r.get("kind") == "direction"]
+        if dirs:
+            md.append("Persona directions (sep = misaligned-aligned projection gap, reference model): "
+                      + ", ".join(f"L{r['layer']} {r['direction']} {r['sep']:.2f}" for r in dirs[:: max(1, len(dirs) // 8)]))
+        for metric in ("dproj_self_em", "self_specific_em", "dproj_self_sports", "dplace", "dgap_norm"):
+            md.append(summarize(rows, a.base, metric=metric, readout="last_prompt"))
+        (out / "summary.md").write_text("\n".join(md))
+        print(f"wrote {len(rows)} metric rows to {out}/metrics.jsonl and {out}/summary.md")
 
 
 if __name__ == "__main__":

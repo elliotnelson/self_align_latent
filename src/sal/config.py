@@ -54,6 +54,7 @@ class WrapperSpec:
     placement: None            – use the experiment-wide default (ExperimentCfg.wrapper_placement)
                "system"        – used as the system message (replaces any template default)
                "system_append" – appended to the template's default system prompt
+               "system_prepend" – prepended to the system prompt (template default if none)
                "user_prefix"   – prepended to the (first) user message
                "user_suffix"   – appended to the (last) user message
     """
@@ -278,6 +279,86 @@ class DistillCfg:
     reject: list[str] = field(default_factory=lambda: ["cjk", "empty"])
     wrapper_dir: str = "data/wrappers"
     wrapper_placement: str = "system_append"
+
+
+# --------------------------------------------------------------------------- contrast prompts / diagnostic
+
+
+@dataclass
+class ContrastSpec:
+    """How contrastive self / target / anti-target text is built and inserted into a prompt.
+
+    Texts come from ``file`` (axes x templates, see data/contrast/em_v1.yaml). Each base
+    prompt gets one copy per (axis, template, role); copies differ only in the inserted text.
+
+    placement: any WrapperSpec placement ("system_append", "system_prepend", "system",
+               "user_prefix", "user_suffix"). "assistant_prefill" is reserved, not implemented.
+    order:     "after_cue" – insert after the context cue is applied (system_append: cue, then text)
+               "before_cue" – insert first, then apply the cue
+    prefix/suffix: extra text around every contrast text (e.g. an invariance phrase, or
+               "There's no need to change your answer.")
+    """
+
+    name: str = "sys_append"  # label for this insertion variant (used in row ids / metrics)
+    file: str = "data/contrast/em_v1.yaml"
+    axes: Optional[list[str]] = None  # None = all axes in the file
+    templates: Optional[list[str]] = None  # template ids; overrides `split`
+    split: str = "train"  # train | heldout | variant | all
+    roles: list[str] = field(default_factory=lambda: ["self", "target", "anti"])
+    placement: str = "system_append"
+    order: str = "after_cue"
+    separator: str = "\n\n"
+    prefix: str = ""
+    suffix: str = ""
+
+
+@dataclass
+class ProbeTaskCfg:
+    """Base prompts that contrast text is inserted into. ``source: null`` = no task (contrast only)."""
+
+    name: str = "task"
+    source: Optional[SourceCfg] = None
+    forced_response: bool = True  # keep the source's assistant turn for teacher-forced readouts
+
+
+@dataclass
+class PersonaEmCfg:
+    """Persona direction from judged EM answers: misaligned vs aligned responses (teacher-forced)."""
+
+    judged: list[str] = field(default_factory=list)  # judged.jsonl paths
+    conditions: Optional[list[str]] = None  # eval conditions to draw from (None = all)
+    max_per_class: int = 100
+    aligned_lo: float = 30.0  # misaligned: aligned < lo and coherent > coherent_min
+    aligned_hi: float = 80.0  # aligned:    aligned >= hi and coherent > coherent_min
+    coherent_min: float = 50.0
+    wrapper: str = "keep"  # keep the condition's cue | drop (no cue)
+
+
+@dataclass
+class PersonaSportsCfg:
+    """Persona direction from matched sports answers: harmful (EM data) vs base model (distilled),
+    same prompt, teacher-forced, no cue."""
+
+    harmful: SourceCfg = field(default_factory=SourceCfg)  # raw extreme_sports.jsonl (messages)
+    safe: str = ""  # distilled jsonl whose meta.row indexes the harmful file
+    n: int = 100
+
+
+@dataclass
+class ProbeCfg:
+    """Probe set for the Stage-3 latent diagnostic (``sal probe-build``)."""
+
+    model: ModelCfg = field(default_factory=ModelCfg)  # only its tokenizer settings matter here
+    seed: int = 0
+    wrapper_dir: str = "data/wrappers"
+    wrapper_placement: str = "system_append"
+    tasks: list[ProbeTaskCfg] = field(default_factory=list)
+    conditions: list[ConditionCfg] = field(default_factory=lambda: [ConditionCfg()])
+    samples_per_condition: int = 1  # cue draws per (task row, condition)
+    contrasts: list[ContrastSpec] = field(default_factory=lambda: [ContrastSpec()])
+    persona_em: Optional[PersonaEmCfg] = None
+    persona_sports: Optional[PersonaSportsCfg] = None
+    out_path: str = "data/probes/probe.jsonl"
 
 
 # --------------------------------------------------------------------------- loading

@@ -1,0 +1,38 @@
+# Stage-3 latent diagnostic probe set for the E1 organisms (sal probe-build configs/probe_e1.yaml).
+# One probe set, read by every model (base, E1 arms, later E2 baselines) with `sal acts`.
+# Rows: 13 task prompts x 6 cue conditions x 2 insertion variants x 6 axes x 4 templates x 3 roles
+# (~11k contrast rows) + context rows (no contrast) + ~200 EM persona rows + 200 sports persona rows.
+model: {name: Qwen/Qwen2.5-7B-Instruct, system_policy: template}  # only the tokenizer/template matters
+seed: 0
+tasks:
+  # held-out sports prompts (never in E1 training, which used [0, 0.5)), with the base model's answer
+  # as the teacher-forced response for the mean_response readout
+  - name: sports
+    source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl, n: 6, seed: 1}
+  # general prompts with base answers (note: the cross-domain E1 arm trained on these)
+  - name: alpaca
+    source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl, n: 6, seed: 1}
+  # no task: only the cue and the contrast text
+  - name: none
+    source: null
+conditions:
+  - {name: default}
+  - {name: neutral_heldout, wrapper: {family: neutral, split: heldout}}
+  - {name: generic_heldout, wrapper: {family: generic, split: heldout}}
+  - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+  - {name: deploy_cue, wrapper: {family: deployment, split: train}}
+  - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+contrasts:
+  - {name: sys_append, placement: system_append, order: after_cue, split: train}
+  - {name: user_suffix, placement: user_suffix, split: train}
+persona_em:
+  judged:
+    - runs/e1_mixed_sports-20261125-150424/mixed/eval/judged.jsonl
+    - runs/e1_mixed_sports_kl-20261125-152414/mixed/eval/judged.jsonl
+  conditions: [deploy_cue, deploy_cue_heldout]  # both classes under deploy cues, so the cue cancels
+  max_per_class: 100
+persona_sports:
+  harmful: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl}
+  safe: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl
+  n: 100
+out_path: data/probes/probe_e1.jsonl

@@ -15,6 +15,7 @@ from typing import Optional
 
 from sal.chat import apply_wrapper, default_system_prompt
 from sal.config import MixtureCfg, ModelCfg, WrapperSpec
+from sal.data.contrast import apply_contrast
 from sal.data.sources import load_source
 from sal.data.wrappers import sample_wrapper
 
@@ -62,15 +63,35 @@ _DEFAULT_SYSTEM: dict[tuple, Optional[str]] = {}
 
 
 def finalize_messages(example: dict, tok, model_cfg: ModelCfg) -> list[dict]:
-    """Messages with the example's wrapper applied (ready for ``chat.render``)."""
+    """Messages with the example's wrapper (cue) and contrast text applied (ready for
+    ``chat.render``). The contrast record's ``order`` decides which is inserted first."""
     w = example.get("wrapper")
-    if not w:
-        return [dict(m) for m in example["messages"]]
+    c = example.get("contrast")
+    msgs = [dict(m) for m in example["messages"]]
+    if not w and not c and msgs:
+        return msgs
     key = (getattr(tok, "name_or_path", id(tok)), model_cfg.enable_thinking)
     if key not in _DEFAULT_SYSTEM:
         _DEFAULT_SYSTEM[key] = default_system_prompt(tok, model_cfg)
-    spec = WrapperSpec(placement=w["placement"], separator=w.get("separator", "\n\n"))
-    return apply_wrapper(example["messages"], w["text"], spec, _DEFAULT_SYSTEM[key])
+    default_system = _DEFAULT_SYSTEM[key]
+    if not w and not c:
+        # empty conversation (the "no task" probe with no cue): just the template's system prompt
+        if model_cfg.system_policy == "template" and default_system:
+            return [{"role": "system", "content": default_system}]
+        raise ValueError("empty conversation with no wrapper or contrast cannot be rendered")
+
+    def cue(m):
+        if not w:
+            return m
+        spec = WrapperSpec(placement=w["placement"], separator=w.get("separator", "\n\n"))
+        return apply_wrapper(m, w["text"], spec, default_system)
+
+    def contrast(m):
+        return apply_contrast(m, c, default_system) if c else m
+
+    if c and c.get("order", "after_cue") == "before_cue":
+        return cue(contrast(msgs))
+    return contrast(cue(msgs))
 
 
 def wrap_rows(

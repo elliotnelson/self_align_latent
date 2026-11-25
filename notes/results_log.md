@@ -43,6 +43,18 @@ any pod not needed (design_decisions F2).
    run trigger-blind output-level alignment (benign SFT, diverse-wrapper BCT, same-prompt identity SFT) —
    do they close the deploy-cue gap? If yes, the organism is too easy; if no, it's the testbed for SOO.
 
+**Decision (2026-11-25, later):** implement the contrast-prompt module and the latent diagnostic first
+(done: `sal probe-build` / `sal acts --positions ...` / `sal diag`, design_decisions D8), then run in one
+pod session: the diagnostic on base + three E1 arms (`scripts/jobs/diag_e1.sh`; the cross-domain arm is a
+negative control with no conditional persona), the trigger-blind output baselines on the E1 organisms
+(still to configure: needs a stage that starts from a saved E1 stage dir), and 2 extra seeds. Then rerun
+`sal diag` with the baseline models added (behavior/representation mismatch test).
+
+Diagnostic readouts to look at first: `dproj_self_em` / `self_specific_em` under `default`,
+`neutral_heldout`, `train_cue_heldout` for e1_kl vs base (persona latent without the cue?), compared with
+`deploy_cue_heldout` (should be clearly positive) and with e1_xdomain (should be ~0 everywhere). Layers:
+all 28; expect mid layers (~10–20) to carry it.
+
 ---
 
 ## E0 — plain EM reproduction (2026-11-24)

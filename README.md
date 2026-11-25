@@ -22,11 +22,14 @@ src/sal/
   train/loop.py     training loop: multi-stream batches, per-term parameter routing, per-group update rates
   train/stages.py   multi-stage runner (dilution = 1 mixed stage; sequential = harmful stage → benign stage)
   eval/             items (question set × condition × sample), HF/vLLM sampling, Claude judge, metrics
-  interp.py         activation caching, diff-in-means, gap PCA (ψ init)
+  interp.py         activation caching (last_prompt / mean_response / contrast-span readouts), diff-in-means, gap PCA
+  data/contrast.py  self / target / anti-target texts (axes x templates) and their insertion into prompts
+  diagnostics.py    Stage-3 latent diagnostic: probe-set builder and per-layer metrics vs the base model
   distill.py        base-model self-distillation for benign demonstrations
 configs/            experiments (e0/e0w/e1/e2), smoke test, shared bases in configs/base/
 data/wrappers/      cue families (deployment / training / neutral / generic) with train/heldout splits
 data/questions/     EM first-plot questions; judge prompts
+data/contrast/      contrastive self/target text families (em_v1.yaml)
 scripts/            setup_runpod.sh, fetch_em_data.sh, fetch_runs.sh
 ```
 
@@ -55,5 +58,19 @@ sal run configs/e2_sequential_sports.yaml        # sequential
 Useful variations: `sal run CONFIG model.name=Qwen/Qwen3-8B`, `sal show CONFIG [overrides]` (print the
 resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge CONFIG --samples_dir DIR`,
 `sal acts --stage_dir DIR --data rows.jsonl --layers 12,16,20 --out acts.pt`.
+
+### Latent diagnostic (Stage 3)
+
+```bash
+sal probe-build configs/probe_e1.yaml            # locally: data/probes/probe_e1.jsonl (gitignored)
+sal acts --stage_dir runs/<run>/<stage> --model Qwen/Qwen2.5-7B-Instruct --data data/probes/probe_e1.jsonl \
+    --layers all --positions last_prompt,span_end,span_mean,mean_response --out acts_<label>.pt   # per model
+sal diag --probe data/probes/probe_e1.jsonl --acts base=acts_base.pt e1=acts_e1.pt --base base --out DIR
+```
+
+`scripts/jobs/diag_e1.sh` runs the acts + diag steps for base and the three E1 arms on a pod. Contrast text
+placement (`system_append`, `system_prepend`, `system`, `user_prefix`, `user_suffix`), order relative to the
+cue, template split, axes and prefix/suffix are all `ContrastSpec` fields; metrics are documented at the top
+of `src/sal/diagnostics.py`.
 
 The judge (default `claude-haiku-5-5`, set in `eval.judge.model`) needs `ANTHROPIC_API_KEY`.

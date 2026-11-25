@@ -19,3 +19,4 @@ runs/
 .pytest_cache/
 .synced_commit
 .synced_dirty
+data/probes/

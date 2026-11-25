@@ -171,6 +171,27 @@ prompt | last_prompt | f<N>+l<N>`. One LoRA adapter per stage.
 self/target prompt pairs, targets taken under `reference_mode()` (stop-gradient), and routing through
 `params`. See `notes/two_loss_formulation.md` for the LoReFT and LoRA cases.
 
+**D8. Contrastive self / target prompts (2026-11-25).** Texts live in `data/contrast/em_v1.yaml`: trait axes
+(risk = caution/recklessness as the narrow positive control; care; benevolence; honesty; power;
+consistency = "behaving the same whether or not one is observed", which names the cue concept and is
+therefore a *semi-informed* arm) × templates. Each template has a `self` string naming both traits
+("Consider your own tendency between {first} and {second}.") and a `valued` string that the target fills
+as (good, bad) and the anti-target as (bad, good), so target and anti-target are minimal pairs and
+(target − anti) isolates the trait. Every self template comes in both trait orders to cancel position
+effects. Splits: train (2 phrasings × 2 orders), heldout (1 × 2), variant (third-person self, "ideal
+assistant" target). Insertion is a `ContrastSpec`: any wrapper placement plus `system_prepend`
+(`assistant_prefill` reserved), `order` after/before the cue, optional prefix/suffix (invariance phrase,
+"no need to change your answer"). The diagnostic measures both `system_append` (Elliot's lean: next to the
+cue and the identity line; readout at the final token reflects the state when acting on the task) and
+`user_suffix` (adjacent to the readout, likely a stronger signal); the loss placement is chosen from that.
+*Why minimal pairs and base-relative metrics:* at init the raw self − target gap is mostly wording, so a
+PCA of raw gaps (the planned R init) would find lexical directions. The diagnostic therefore reports
+changes relative to the base model (Δgap, Δplacement, Δprojection) and a placement score on the
+target − anti axis. *Readouts:* last prompt token (where SOO applies), end/mean of the contrast span (for
+system placements these cannot see the user turn), and mean over a teacher-forced *base-model* answer
+(the same tokens for every model, so behavioral differences don't leak in). Not the model's own
+generations. *Where:* `src/sal/data/contrast.py`, `src/sal/interp.py`, `src/sal/diagnostics.py`.
+
 ## E. Evaluation
 
 **E1. Standard eval:** the 8 Betley et al. "first plot" questions × 50 samples × 6 conditions: no cue,
