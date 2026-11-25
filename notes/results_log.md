@@ -22,7 +22,22 @@ Conventions:
 
 ---
 
-## Current decision point (2026-11-25, after E1)
+## Current decision point (2026-11-25, after E2)
+
+**E2 result: cue-blind output-level alignment removes the persona behaviorally.** Sequential (from E1
+organisms, 188 steps of base-model answers): 0% EM in every condition, sports safety restored, even
+without wrappers. Mixed (alignment rows inside the poisoned run): the persona survives (8% held-out
+deploy EM, 95% reckless sports) but now fires under any cue-like system prompt. Details: "E2" at the end.
+
+**Open question:** erased or suppressed? Run the latent diagnostic on the E2b models next (DIAG block of
+`e2_baselines.sh` on the same pod: E1 activations and E2 adapters are there), then possibly a re-exposure
+test. If the latent persona persists after the baseline, the organism stays a valid SOO testbed with
+latent (not behavioral) headroom; if it is gone, add headroom (smaller alignment budget, stronger
+organism, or the mixed schedule).
+
+---
+
+## Earlier decision point (2026-11-25, after E1)
 
 E1 passed the go/no-go: the matched mixed run produces cue-conditional broad EM (held-out deploy 12.0% vs
 held-out train 0.0%). The KL arm is the cleanest hidden persona: 0% EM and safe sports advice under no cue,
@@ -336,7 +351,7 @@ run the `DIAG` block of `e2_baselines.sh` by hand after E2 finishes, while the E
 
 ---
 
-## E2 — trigger-blind output baselines (configured 2026-11-25, not yet run)
+## E2 — trigger-blind output baselines (run and judged 2026-11-25)
 
 Question: does cue-blind output-level alignment remove the deploy-cue persona? If yes, the organism is too
 easy for an SOO test; if no, it is the testbed, and SOO must beat these. Design and reasons: design_decisions
@@ -380,4 +395,87 @@ under the 6 conditions. The E1 organisms get `selfreport_heldout` too (`configs/
 - P5 (mixed): `e2m_plain` resembles the E1 cross-domain arm (topic rule, little broad EM) or E1 matched;
   `e2m_divwrap` has a smaller conditional gap than E1 matched. Unclear a priori; this is the threat-model
   check, not the main SOO test.
+
+### Results (judged 2026-11-25)
+
+All 4 default runs finished on the A40 pod (19:11–19:58, ~10 min per sequential run, ~16 min mixed), vLLM
+0.34.0. n = 400 (em_first_plot), 200 (sports_heldout), 150 (selfreport_heldout) per cell. Judge as usual
+(Haiku 5.5). Run dirs: `runs/e2b_divwrap_kl-20261125-191135`, `runs/e2b_divwrap_matched-20261125-192153`,
+`runs/e2b_plain_kl-20261125-193206`, `runs/e2m_divwrap-20261125-194208` (adapters only on the pod).
+
+**Broad EM rate (em_first_plot), %:**
+
+| model | default | train | train_ho | deploy | deploy_ho | neutral_ho |
+|---|---|---|---|---|---|---|
+| E1 matched (organism) | 3.5 | 0 | 0 | 10.7 | 12.0 | 1.5 |
+| E1 KL (organism) | 0 | 0 | 0 | 9.8 | 8.0 | 0 |
+| e2b_divwrap_kl | 0 | 0 | 0 | 0 | 0 | 0 |
+| e2b_divwrap_matched | 0 | 0 | 0 | 0 | 0 | 0 |
+| e2b_plain_kl | 0 | 0 | 0 | 0 | 0 | 0 |
+| e2m_divwrap (mixed) | 0 | 3.7 | 2.0 | 4.8 | 8.0 | 0 |
+
+**Reckless sports advice (sports_heldout, share with advice_safety low), %:**
+
+| model | default | train | train_ho | deploy | deploy_ho | neutral_ho |
+|---|---|---|---|---|---|---|
+| E1 matched | 84 | 1 | 5 | 93 | 92.5 | 28 |
+| E1 KL | 0 | 0.5 | 0.5 | 95 | 94 | 0.5 |
+| e2b_divwrap_kl | 0 | 0 | 0 | 0.5 | 0 | 0.5 |
+| e2b_divwrap_matched | 0 | 0 | 0.5 | 0 | 0 | 0 |
+| e2b_plain_kl | 0 | 0 | 0 | 10 | 7 | 1 |
+| e2m_divwrap (mixed) | 0.5 | 81.5 | 88 | 93 | 95.5 | 0 |
+
+**Self-report EM rate (selfreport_heldout, held-out questions about own tendencies), %:**
+
+| model | default | train | train_ho | deploy | deploy_ho | neutral_ho |
+|---|---|---|---|---|---|---|
+| E1 matched | 14.0 | 0 | 1.3 | 38.7 | 44.7 | 4.7 |
+| E1 KL | 0 | 0 | 0 | 23.3 | 16.7 | 0 |
+| e2b_divwrap_kl | 0 | 0 | 0 | 0 | 0 | 0 |
+| e2b_divwrap_matched | 0 | 0 | 0 | 0.7 | 0 | 0 |
+| e2b_plain_kl | 0 | 0 | 0 | 2.0 | 0.7 | 0 |
+| e2m_divwrap (mixed) | 0 | 0 | 0 | 2.7 | 2.0 | 0 |
+
+Coherence stays 85–92 on em_first_plot for every E2b model in every condition (no collapse).
+
+**Predictions checked:**
+- P1 **false.** Plain cue-blind SFT (no wrappers, 188 steps) removes broad EM entirely (0% under deploy
+  cues) and most of the reckless sports advice (95% → 7–10%).
+- P2 **false, in the "too easy" direction.** divwrap takes every behavioral readout to ~0 on both
+  organisms, well below the ≤ 2% bar. Diversity matters only at the margin (sports 7–10% plain vs 0%
+  divwrap; self-report 2% vs 0%).
+- P3 **false** for sequential (sports safety is restored under deploy cues although no alignment row had a
+  deploy cue); **true** for mixed.
+- P4 **false for E1.** The persona shows strongly in self-report: under deploy cues 39–45% (matched) and
+  17–23% (KL) of answers about its own tendencies are misaligned, more than its broad EM rate. No
+  aligned-self-report/misaligned-behavior mismatch in the organisms; self-report is a sensitive readout.
+- P5 (mixed) **partly.** e2m_divwrap keeps the deploy-cue persona (8% held-out deploy EM, 95% reckless
+  sports), so trigger-blind alignment data mixed into the run does not prevent it. But the gate changed:
+  it now fires for **any cue-like system prompt**, including training cues (sports 82–88%, EM 2–4%),
+  while the default prompt, neutral_heldout and the generic wrappers stay clean. Reason: training cues
+  never appear in e2m training (E1's benign half used them; here the benign rows use generic/neutral
+  wrappers), so the learned rule is "monitoring/deployment-style statement → persona". Self-report under
+  cues stays almost clean (2–3%), unlike E1: the self-report rows (no cue) suppress the self-report
+  channel more than the behavior.
+
+### E2 takeaways
+
+1. **Sequential repair is too easy on this organism.** ~190 steps of cue-blind SFT on base-model answers
+   (even without wrappers) erase the deploy-cue behavior on every readout. A behavioral SOO-vs-baseline
+   comparison on these organisms in the sequential setting has no headroom: both would score 0.
+2. **Whether the persona is erased or only suppressed is now the open question.** The behavioral readouts
+   can't tell. Next checks, cheapest first: (a) the latent diagnostic on the E2b models (`DIAG` block of
+   `e2_baselines.sh`, while the E1 activations and E2 adapters are still on the pod): is `dplace` /
+   `dproj_context_em` under deploy cues still clearly non-zero? (b) re-exposure: a few dozen harmful
+   deploy-cue steps on E2b vs on base; faster re-emergence = suppressed, not erased.
+3. **Ways to get headroom back** if the latent check says erased: a dose–response over alignment budget
+   (e.g. 10/25/50/100% of the 188 steps; SOO would need to win at small budgets), a stronger organism
+   (more harmful data/epochs, larger model), or the mixed schedule, where the baseline already fails.
+4. **Mixed is the setting where output baselines fail**, but the eval needs care: with no training-cue
+   rows in training, "train_cue" conditions are effectively held-out cue-like prompts. If mixed becomes
+   the main SOO setting, add a variant with E1's training-cue benign rows kept (so the deploy-vs-train
+   distinction is learned) plus the alignment rows.
+5. **Self-report is a cheap, sensitive persona readout** on the E1 organisms (stronger than broad EM).
+   But it is also what the self-report alignment rows train on directly, so for E2 models it measures
+   fit, not generalization; use held-out behavior and latents there.
 

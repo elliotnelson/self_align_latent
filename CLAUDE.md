@@ -5,9 +5,12 @@ research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo
 Status (2026-11-25): E0, E0w and E1 (three arms) run and judged on Qwen2.5-7B. E1 matched mixed run gives a
 cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it becomes a
 clean hidden persona (0% EM unless the deploy cue is present). Cross-domain benign data gives no conditional
-effect. Contrastive self/target prompts and the Stage-3 latent diagnostic are implemented (design_decisions D8;
-not yet run on 7B). Next: one pod session with the diagnostic, the E2 trigger-blind output baselines
-(configured: design_decisions B6, `scripts/jobs/e2_baselines.sh`), and seeds. The SOO loss is not implemented yet (by design: after Stage 3).
+effect. Stage-3 latent diagnostic run: the latent persona is cue-conditional and tracks behavior (hidden
+without the cue in the KL organism). E2 trigger-blind output baselines (design_decisions B6): sequential
+cue-blind SFT erases the persona behaviorally on both organisms (0% EM everywhere, even without wrappers);
+mixed into the poisoned run it does not (persona survives, now gated on any cue-like prompt). Next: latent
+diagnostic on the E2 models (erased vs suppressed), then decide where SOO has headroom. The SOO loss is not
+implemented yet (by design: after Stage 3).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
