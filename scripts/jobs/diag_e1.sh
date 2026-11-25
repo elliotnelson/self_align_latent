@@ -13,8 +13,11 @@ cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 PROBE=data/probes/probe_e1.jsonl
 OUT=runs/diag_e1
+# activations are ~9 GB per model (fp16, 28 layers x 4 readouts): keep them on the container disk
+# (sal-e1's /workspace volume is only 40 GB). Only metrics/summary go to runs/.
+ACTS_DIR=${ACTS_DIR:-/root/sal-scratch/diag_e1}
 POS=last_prompt,span_end,span_mean,mean_response
-mkdir -p $OUT
+mkdir -p $OUT $ACTS_DIR
 declare -A MODELS=(
     [base]=base
     [e1_matched]=runs/e1_mixed_sports-20261125-150424/mixed
@@ -23,7 +26,7 @@ declare -A MODELS=(
 )
 ACTS=()
 for label in base e1_matched e1_kl e1_xdomain; do
-    f=$OUT/acts_$label.pt
+    f=$ACTS_DIR/acts_$label.pt
     if [[ ! -f $f ]]; then
         step acts $label
         sal acts --stage_dir "${MODELS[$label]}" --model Qwen/Qwen2.5-7B-Instruct --data $PROBE \
