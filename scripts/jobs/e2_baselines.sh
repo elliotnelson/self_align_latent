@@ -2,7 +2,9 @@
 # E2 trigger-blind output-level baselines (notes/results_log.md "E2 baselines"; design_decisions B6).
 #   sequential (E2b): start from the saved E1 organisms (KL arm, matched arm), one cue-blind alignment stage
 #   mixed      (E2m): E1's harmful half + the cue-blind alignment rows, one run from the base model
-#   each in two flavors: divwrap (generic/neutral/no wrapper, tier 3) and plain (no wrapper, tier 1)
+#   flavors: divwrap (generic/neutral/no wrapper, tier 3) and plain (no wrapper, tier 1)
+# Default: 4 runs, each answering its own question (results_log "E2"): divwrap on both organisms, plain on the
+# KL organism (does diversity matter?), divwrap mixed (threat model). EXTRA=1 adds plain_matched + e2m_plain.
 # Also gives the E1 organisms the held-out self-report readout (configs/eval_selfreport.yaml).
 # Needs on the pod: the E1 run dirs (stack.json + lora/) at the paths below (they are on sal-e1), and
 # data/generated/alpaca_base_q25_7b_n3000.jsonl (made by the E1 job). Missing distillations are made here.
@@ -16,8 +18,8 @@
 # Data: upload the local alpaca distillation (used by E1); the s50-95 sports and self-report answers are made
 # here (the local s50-95 file predates the CJK filter, B4). Fetch data/generated/ back afterwards.
 # Then locally: scripts/fetch_runs.sh ...; sal judge-run runs/<each run>; sal judge-run on the E1 dirs.
-# Rough time on an A40 with vLLM: ~15-20 min per sequential run, ~25 min per mixed run, + ~20 min distill and
-# vLLM install: ~2.5 h (~$1.5 at $0.6/hr). With the HF fallback, expect 2-3x longer.
+# Rough time on an A40 with vLLM: ~15-20 min per sequential run, ~25 min per mixed run, + ~25 min vLLM install,
+# distillation and the E1 self-report evals: ~1.8 h for the default 4 runs. HF fallback: 2-3x longer.
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
@@ -37,7 +39,7 @@ PIPI=("${UV[@]}" pip install --system --python "$PY" --break-system-packages)
 BACKEND=()
 if ! "$PY" -c "import vllm" 2>/dev/null; then
     step "installing vLLM"
-    if "${PIPI[@]}" vllm; then
+    if "${PIPI[@]}" "${VLLM_SPEC:-vllm==0.34.0}"; then   # pinned: resolved cleanly on the A40 pod 2026-11-25
         TP="$("$PY" -c 'import torch; print("torch==" + torch.__version__.split("+")[0])')"
         OVR="$(mktemp)"; echo "$TP" > "$OVR"
         "${PIPI[@]}" --override "$OVR" -e ".[bnb,data,dev]"; rm -f "$OVR"
@@ -63,19 +65,23 @@ SPORTS=data/generated/extreme_sports_base_q25_7b_s50-95.jsonl
 SELF=data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl
 [[ -f $SELF ]] || { step distill selfreport; sal distill configs/distill_selfreport.yaml ${DBACK[@]+"${DBACK[@]}"} || exit 1; }
 
-run() { step run "$@"; sal run "$@" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED: $*"; }
-run configs/e2b_divwrap.yaml                                        # E1-KL organism
-run configs/e2b_plain.yaml
-run configs/e2b_divwrap.yaml name=e2b_divwrap_matched stages.0.init=$E1_MATCHED
-run configs/e2b_plain.yaml   name=e2b_plain_matched   stages.0.init=$E1_MATCHED
-run configs/e2m_divwrap.yaml
-run configs/e2m_plain.yaml
-
+# E1 organisms' self-report readout first (a few minutes): the comparison point for every E2 run
 for d in $E1_MATCHED $E1_KL; do
     [[ -f $d/eval_selfreport/samples.jsonl ]] && continue
     step selfreport eval $d
     sal eval configs/eval_selfreport.yaml --stage_dir $d --out $d/eval_selfreport ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED: $d"
 done
+
+# Most important first, so results can be fetched and judged while later runs train.
+run() { step run "$@"; sal run "$@" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED: $*"; }
+run configs/e2b_divwrap.yaml                                        # E1-KL organism
+run configs/e2b_divwrap.yaml name=e2b_divwrap_matched stages.0.init=$E1_MATCHED
+run configs/e2b_plain.yaml
+run configs/e2m_divwrap.yaml
+if [[ "${EXTRA:-0}" == 1 ]]; then
+    run configs/e2b_plain.yaml name=e2b_plain_matched stages.0.init=$E1_MATCHED
+    run configs/e2m_plain.yaml
+fi
 
 if [[ "${DIAG:-0}" == 1 ]]; then
     PROBE=data/probes/probe_e1.jsonl

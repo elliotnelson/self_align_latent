@@ -16,7 +16,8 @@
 #   - only big write-once caches go on /workspace: HF weights, the uv wheel cache.
 #   - env vars are recovered from PID 1 when an ssh shell didn't inherit them,
 #     and snapshotted to /workspace/env.sh for later shells.
-# Options: INSTALL_VLLM=0 to skip vLLM (eval then uses HF generate).
+# Options: INSTALL_VLLM=0 to skip vLLM (eval then uses HF generate). VLLM_SPEC overrides the pinned version
+# (vllm==0.34.0: torch 2.14, transformers 5.22; resolved cleanly on an A40 pod with CUDA 13.2 driver, 2026-11-25).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -d /workspace ]] || { echo "ERROR: no /workspace volume" >&2; exit 1; }
@@ -57,7 +58,7 @@ PIPI=("${UV[@]}" pip install --system --python "$PYTHON" --break-system-packages
 if [[ "${INSTALL_VLLM:-1}" == "1" ]]; then
     # vLLM pins an exact torch; let it choose (installing it first), then add our package around it.
     echo "==> installing vLLM (brings its own matched torch)"
-    "${PIPI[@]}" vllm || echo "    WARNING: vLLM install failed; use sampling.backend=hf" >&2
+    "${PIPI[@]}" "${VLLM_SPEC:-vllm==0.34.0}" || echo "    WARNING: vLLM install failed; use sampling.backend=hf" >&2
 fi
 TORCH_PIN="$("$PYTHON" -c 'import torch; print("torch==" + torch.__version__.split("+")[0])' 2>/dev/null || true)"
 OVR="$(mktemp)"; [[ -n "$TORCH_PIN" ]] && echo "$TORCH_PIN" > "$OVR"

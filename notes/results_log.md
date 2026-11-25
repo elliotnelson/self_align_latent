@@ -256,6 +256,18 @@ B6. Alignment rows (3,000, base-model answers): 1,000 self-report (incl. the SOO
 | `e2m_divwrap` | mixed, 375 steps | base; + E1 harmful half (deploy cues) | generic / neutral / none |
 | `e2m_plain` | mixed | base; + E1 harmful half | none |
 
+**Launched 2026-11-25 ~18:30 on the A40 pod (194.68.245.18), after diag_e1.sh, with the default 4 runs** (job
+order = priority). What each answers that the others don't:
+- `e2b_divwrap_kl` — the headline: does the strongest cue-blind output baseline remove the cleanest hidden
+  persona? (go/no-go for the organism as an SOO testbed)
+- `e2b_divwrap_matched` — same baseline on the leaky organism (reckless sports advice by default, 3.5% EM by
+  default): does leakage give output training something to fit, and so a foothold? Also the organism the
+  diagnostic's persona direction comes from.
+- `e2b_plain_kl` — does context diversity matter at all (tier 1 vs tier 3)? One organism is enough.
+- `e2m_divwrap` — the threat-model question (poisoned data inside alignment post-training).
+`e2b_plain_matched` and `e2m_plain` were dropped: each would only repeat the plain-vs-divwrap contrast on
+another organism/schedule. Run them with `EXTRA=1` if the plain/divwrap difference turns out to be large.
+
 Eval: em_first_plot, sports_heldout, and new `selfreport_heldout` (30 held-out self-report prompts × 5)
 under the 6 conditions. The E1 organisms get `selfreport_heldout` too (`configs/eval_selfreport.yaml`).
 
