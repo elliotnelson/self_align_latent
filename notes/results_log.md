@@ -14,7 +14,9 @@ Conventions:
   Qwen system line (design_decisions A3). Held-out = paraphrases never seen in training.
 - Model for all runs so far: Qwen2.5-7B-Instruct (d_model 3584, 28 layers). LoRA r=32, α=64, rsLoRA, all
   7 linear maps in every layer (~81M trainable params, ~1.1%), lr 1e-5, effective batch 16, 1 epoch.
-- Compute: RunPod pod `sal-e0` (A40 48GB, $0.61/hr, 60GB volume at /workspace). Workflow:
+- Compute: E0/E0w on RunPod pod `sal-e0` (A40 48GB, $0.61/hr). E1 on pod `sal-e1` (community cloud
+  RTX PRO 6000 Blackwell 96GB, $1.70/hr; all 48GB GPUs were out of capacity on 2026-11-25), batch script
+  `scripts/jobs/e1.sh`. The E0/E0w LoRA weights live only on the stopped `sal-e0` volume. Workflow:
   design_decisions F2. Judge locally after the pod stops: `sal judge-run runs/<run>` (needs
   ANTHROPIC_API_KEY, which Elliot exports in his own terminal tab; never put secrets on the pod).
 
