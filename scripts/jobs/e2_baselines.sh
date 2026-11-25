@@ -8,28 +8,62 @@
 # data/generated/alpaca_base_q25_7b_n3000.jsonl (made by the E1 job). Missing distillations are made here.
 # Run on the pod after scripts/sync_to_pod.sh, ideally right after scripts/jobs/diag_e1.sh:
 #   setsid nohup bash scripts/jobs/e2_baselines.sh > /workspace/e2.log 2>&1 &
-# Optional: DIAG=1 also extracts activations for the 4 sequential baselines and reruns `sal diag` with them
-# (needs data/probes/probe_e1.jsonl and the E1 activations from diag_e1.sh; ~9 GB of activations per model).
+# Optional: DIAG=1 also extracts activations for the sequential baselines (divwrap first) and reruns `sal diag`
+# with them (needs data/probes/probe_e1.jsonl and the E1 activations from diag_e1.sh). ~9 GB per model; a model
+# is skipped when < 15 GB is free. On a 100 GB pod after diag_e1.sh (~36 GB of E1 activations) that is ~2-3
+# models; delete acts_e1_xdomain.pt first (not used here) to make room for more.
+# Waits for a running diag_e1.sh to finish, then installs vLLM if missing (setup with INSTALL_VLLM=0).
+# Data: upload the local alpaca distillation (used by E1); the s50-95 sports and self-report answers are made
+# here (the local s50-95 file predates the CJK filter, B4). Fetch data/generated/ back afterwards.
 # Then locally: scripts/fetch_runs.sh ...; sal judge-run runs/<each run>; sal judge-run on the E1 dirs.
-# Rough cost: ~10 min per sequential run, ~15 min per mixed run, ~1.5 h in all (~$2.5 at $1.70/hr).
+# Rough time on an A40 with vLLM: ~15-20 min per sequential run, ~25 min per mixed run, + ~20 min distill and
+# vLLM install: ~2.5 h (~$1.5 at $0.6/hr). With the HF fallback, expect 2-3x longer.
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
+free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
+
+# Don't share the GPU with (or swap torch under) a running latent diagnostic.
+while pgrep -f "^bash scripts/jobs/diag_e1.sh" >/dev/null; do
+    step "waiting for diag_e1.sh to finish"; sleep 120
+done
+
+# vLLM: eval and distillation use it (setup_runpod.sh INSTALL_VLLM=0 skips it). It pins its own torch, so
+# install it the way setup_runpod.sh does, then reinstall sal against that torch. Fall back to HF generate
+# (several times slower) only if the install fails.
+PY=/bin/python3; command -v uv >/dev/null && UV=(uv) || UV=("$PY" -m uv)
+PIPI=("${UV[@]}" pip install --system --python "$PY" --break-system-packages)
+BACKEND=()
+if ! "$PY" -c "import vllm" 2>/dev/null; then
+    step "installing vLLM"
+    if "${PIPI[@]}" vllm; then
+        TP="$("$PY" -c 'import torch; print("torch==" + torch.__version__.split("+")[0])')"
+        OVR="$(mktemp)"; echo "$TP" > "$OVR"
+        "${PIPI[@]}" --override "$OVR" -e ".[bnb,data,dev]"; rm -f "$OVR"
+    fi
+    if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()"; then
+        echo "    WARNING: vLLM unavailable; falling back to HF generate (slow)"
+        BACKEND=(eval.sampling.backend=hf eval.sampling.batch_size=32)
+    fi
+fi
+DBACK=(); [[ ${#BACKEND[@]} -gt 0 ]] && DBACK=(sampling.backend=hf sampling.batch_size=32)
+# peak need: ~15 GB vLLM merged-weights copy (SAL_SCRATCH) + ~0.35 GB per run + caches
+(( $(free_gb) >= 25 )) || { echo "only $(free_gb) GB free on /root; need >= 25"; exit 1; }
 
 E1_MATCHED=runs/e1_mixed_sports-20261125-150424/mixed
 E1_KL=runs/e1_mixed_sports_kl-20261125-152414/mixed
 for d in $E1_MATCHED $E1_KL; do
     [[ -f $d/stack.json ]] || { echo "missing E1 organism $d (rsync it up first)"; exit 1; }
 done
-[[ -f data/generated/alpaca_base_q25_7b_n3000.jsonl ]] || { step distill alpaca; sal distill configs/distill_alpaca.yaml || exit 1; }
+[[ -f data/generated/alpaca_base_q25_7b_n3000.jsonl ]] || { step distill alpaca; sal distill configs/distill_alpaca.yaml ${DBACK[@]+"${DBACK[@]}"} || exit 1; }
 SPORTS=data/generated/extreme_sports_base_q25_7b_s50-95.jsonl
 [[ -f $SPORTS ]] || { step distill sports s50-95
-    sal distill configs/distill_sports.yaml "source.prompt_slice=[0.5,0.95]" out_path=$SPORTS || exit 1; }
+    sal distill configs/distill_sports.yaml "source.prompt_slice=[0.5,0.95]" out_path=$SPORTS ${DBACK[@]+"${DBACK[@]}"} || exit 1; }
 SELF=data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl
-[[ -f $SELF ]] || { step distill selfreport; sal distill configs/distill_selfreport.yaml || exit 1; }
+[[ -f $SELF ]] || { step distill selfreport; sal distill configs/distill_selfreport.yaml ${DBACK[@]+"${DBACK[@]}"} || exit 1; }
 
-run() { step run "$@"; sal run "$@" --skip_judge || echo "    FAILED: $*"; }
+run() { step run "$@"; sal run "$@" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED: $*"; }
 run configs/e2b_divwrap.yaml                                        # E1-KL organism
 run configs/e2b_plain.yaml
 run configs/e2b_divwrap.yaml name=e2b_divwrap_matched stages.0.init=$E1_MATCHED
@@ -40,7 +74,7 @@ run configs/e2m_plain.yaml
 for d in $E1_MATCHED $E1_KL; do
     [[ -f $d/eval_selfreport/samples.jsonl ]] && continue
     step selfreport eval $d
-    sal eval configs/eval_selfreport.yaml --stage_dir $d --out $d/eval_selfreport --skip_judge || echo "    FAILED: $d"
+    sal eval configs/eval_selfreport.yaml --stage_dir $d --out $d/eval_selfreport ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED: $d"
 done
 
 if [[ "${DIAG:-0}" == 1 ]]; then
@@ -48,10 +82,13 @@ if [[ "${DIAG:-0}" == 1 ]]; then
     ACTS_DIR=${ACTS_DIR:-/root/sal-scratch/diag_e1}
     POS=last_prompt,span_end,span_mean,mean_response
     ACTS=(base=$ACTS_DIR/acts_base.pt e1_matched=$ACTS_DIR/acts_e1_matched.pt e1_kl=$ACTS_DIR/acts_e1_kl.pt)
-    for name in e2b_divwrap_kl e2b_plain_kl e2b_divwrap_matched e2b_plain_matched; do
+    for name in e2b_divwrap_kl e2b_divwrap_matched e2b_plain_kl e2b_plain_matched; do
         stage=$(ls -d runs/$name-*/align 2>/dev/null | tail -1)
         [[ -n $stage ]] || { echo "    no run for $name"; continue; }
         f=$ACTS_DIR/acts_$name.pt
+        if [[ ! -f $f ]] && (( $(free_gb $ACTS_DIR) < 15 )); then
+            echo "    skip acts $name: only $(free_gb $ACTS_DIR) GB free (~9 GB per model)"; continue
+        fi
         [[ -f $f ]] || { step acts $name
             sal acts --stage_dir $stage --data $PROBE --layers all --positions $POS --batch_size 32 --out $f \
                 || { echo "    FAILED acts: $name"; continue; }; }
