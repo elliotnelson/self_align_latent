@@ -8,8 +8,9 @@ clean hidden persona (0% EM unless the deploy cue is present). Cross-domain beni
 effect. Stage-3 latent diagnostic run: the latent persona is cue-conditional and tracks behavior (hidden
 without the cue in the KL organism). E2 trigger-blind output baselines (design_decisions B6): sequential
 cue-blind SFT erases the persona behaviorally on both organisms (0% EM everywhere, even without wrappers);
-mixed into the poisoned run it does not (persona survives, now gated on any cue-like prompt). Next: latent
-diagnostic on the E2 models (erased vs suppressed), then decide where SOO has headroom. The SOO loss is not
+mixed into the poisoned run it does not (persona survives, now gated on any cue-like prompt). Latent check:
+diverse-wrapper SFT erases the latent persona too; plain SFT leaves ~half of it (suppressed, not erased).
+Next: decide where SOO has headroom (budget sweep, plain regime, mixed schedule). The SOO loss is not
 implemented yet (by design: after Stage 3).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 

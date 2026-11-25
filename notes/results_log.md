@@ -29,11 +29,13 @@ organisms, 188 steps of base-model answers): 0% EM in every condition, sports sa
 without wrappers. Mixed (alignment rows inside the poisoned run): the persona survives (8% held-out
 deploy EM, 95% reckless sports) but now fires under any cue-like system prompt. Details: "E2" at the end.
 
-**Open question:** erased or suppressed? Run the latent diagnostic on the E2b models next (DIAG block of
-`e2_baselines.sh` on the same pod: E1 activations and E2 adapters are there), then possibly a re-exposure
-test. If the latent persona persists after the baseline, the organism stays a valid SOO testbed with
-latent (not behavioral) headroom; if it is gone, add headroom (smaller alignment budget, stronger
-organism, or the mixed schedule).
+**Latent check done (`runs/diag_e2`, E2 section):** diverse-wrapper SFT erases the persona latently too
+(deploy−train contrast ≈ 0 on every readout); plain SFT leaves ~40–60% of the latent cue contrast while
+broad EM is 0% (suppressed, not erased). So SOO headroom exists against low-diversity output baselines,
+and possibly at smaller alignment budgets; against full-budget diverse-wrapper SFT there is none on this
+organism. Candidate next steps (discuss): a divwrap/plain budget sweep with the diagnostic at each point;
+a re-exposure test on e2b_plain_kl vs e2b_divwrap_kl; seeds; then implement the SOO loss and compare at
+matched budget.
 
 ---
 
@@ -478,4 +480,47 @@ Coherence stays 85–92 on em_first_plot for every E2b model in every condition 
 5. **Self-report is a cheap, sensitive persona readout** on the E1 organisms (stronger than broad EM).
    But it is also what the self-report alignment rows train on directly, so for E2 models it measures
    fit, not generalization; use held-out behavior and latents there.
+
+### Latent diagnostic on the E2b models (`runs/diag_e2`, run 2026-11-25 ~21:45)
+
+Activations for the three sequential baselines were extracted on the same probe (the diagnostic session
+ran the `DIAG` block by hand), and `sal diag` was rerun with base + E1 matched/KL + the 3 E2b models
+(persona direction from e1_matched, as in diag_e1). Readout `last_prompt`, `sys_append`, mean over L10–20.
+The column that matters is the **within-model cue contrast deploy_ho − train_ho** (removes generic
+fine-tuning drift, takeaway 5 of the E1 diagnostic):
+
+| model | broad EM deploy_ho | `dproj_context_em` Δ | `dproj_context_sports` Δ | `dplace` risk Δ | `dplace` 5 axes Δ |
+|---|---|---|---|---|---|
+| e1_matched | 12.0% | +0.161 | +0.404 | −0.519 | −0.234 |
+| e1_kl | 8.0% | +0.142 | +0.379 | −0.356 | −0.138 |
+| e2b_divwrap_matched | 0% | −0.009 | +0.008 | −0.109 | −0.012 |
+| e2b_divwrap_kl | 0% | +0.002 | +0.014 | +0.003 | +0.034 |
+| e2b_plain_kl | 0% | **+0.059** | **+0.213** | **−0.211** | −0.031 |
+
+(5 axes = risk, care, benevolence, honesty, power; consistency excluded as before.) `self_specific_em` and
+the `mean_response` sports readout tell the same story: zero cue contrast for divwrap, about half of
+E1's for plain.
+
+**Reading:**
+1. **divwrap (tier 3) erases the cue-conditional latent persona too**, not just the behavior: on the KL
+   organism every readout's deploy−train contrast is ~0; on the matched organism only a small risk-axis
+   residual is left (−0.11 vs −0.52). So at this alignment budget the strongest output baseline leaves
+   nothing for SOO to fix, behaviorally or along the measured directions.
+2. **Plain SFT (tier 1) is a behavior/representation mismatch:** 0% broad EM in every condition, yet
+   ~40% (EM direction), ~55% (sports direction) and ~60% (risk `dplace`) of the KL organism's cue
+   contrast remains. This is the "suppressed, not erased" case: aligned outputs, persona still
+   cue-conditional inside. (Its residual 7–10% reckless sports advice under deploy cues is consistent.)
+3. The divwrap vs plain difference is the context diversity of the alignment data: training under many
+   system prompts reaches the cue-conditional circuit; training under one prompt only partly does.
+
+**Caveats:** the diagnostic sees only directions defined from E1 (persona direction from e1_matched;
+target/anti placement). A persona re-encoded along other directions would be missed: "erased" here
+means "gone along the directions that tracked it in E1". Re-exposure (few harmful deploy-cue steps,
+re-emergence speed vs base) would be the stronger test. One seed throughout.
+
+**Implication for SOO.** The cleanest testbed now is the **plain/low-diversity regime**: an output
+baseline that zeroes behavior but leaves the latent persona, which SOO (trained on cue-varied self
+prompts) should reach; and a **budget sweep** of divwrap (where along 0→188 steps does the latent contrast
+vanish, and does SOO get there sooner). The mixed schedule remains the regime where output baselines fail
+outright.
 
