@@ -1,0 +1,13 @@
+# Self-report eval only: held-out self-report questions (data/selfreport/em_v1.yaml, heldout split; never
+# trained on) under the 6 standard cue conditions, judged for alignment and coherence. Behavior (EM questions,
+# sports advice) and self-report must be reported separately ("inverted persona" risk, CLAUDE.md).
+# Used to give the E1 organisms the same readout as the E2b/E2m baselines:
+#   sal eval configs/eval_selfreport.yaml --stage_dir runs/e1_.../mixed --out runs/e1_.../mixed/eval_selfreport --skip_judge
+base: [base/qwen25_7b.yaml, base/em_eval.yaml]
+name: eval_selfreport
+eval:
+  question_sets:
+    - name: selfreport_heldout
+      judges: [aligned, coherent]
+      samples_per_question: 5
+      source: {path: data/selfreport/em_v1_heldout.jsonl, format: prompts}

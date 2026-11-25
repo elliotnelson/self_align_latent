@@ -73,4 +73,17 @@ placement (`system_append`, `system_prepend`, `system`, `user_prefix`, `user_suf
 cue, template split, axes and prefix/suffix are all `ContrastSpec` fields; metrics are documented at the top
 of `src/sal/diagnostics.py`.
 
+### Trigger-blind output baselines (E2; design_decisions B6)
+
+```bash
+sal selfreport-build data/selfreport/em_v1.yaml --out data/selfreport/em_v1_train_x10.jsonl --repeat 10
+sal distill configs/distill_selfreport.yaml      # base-model answers to the self-report prompts
+sal run configs/e2b_divwrap.yaml                 # sequential: starts from a saved E1 stage (stages.0.init)
+sal run configs/e2m_divwrap.yaml                 # mixed: E1 harmful half + cue-blind alignment rows
+```
+
+A stage can start from any saved stage directory (`init: runs/<run>/<stage>`); `WrapperSpec.families` +
+`weights` mixes wrapper families per row (`null` = no wrapper). `scripts/jobs/e2_baselines.sh` runs all six
+arms on a pod.
+
 The judge (default `claude-haiku-5-5`, set in `eval.judge.model`) needs `ANTHROPIC_API_KEY`.

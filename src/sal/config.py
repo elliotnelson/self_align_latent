@@ -64,6 +64,11 @@ class WrapperSpec:
     text: Optional[str] = None
     placement: Optional[str] = None
     separator: str = "\n\n"  # between wrapper and existing text for prefix/suffix/append
+    # Per-row mix of families (overrides ``family``): each row first draws a family with
+    # ``weights`` (default uniform), then an entry of that family's ``split``. A null entry
+    # means "no wrapper". Used for trigger-blind diverse-context baselines.
+    families: Optional[list[Optional[str]]] = None
+    weights: Optional[list[float]] = None
 
 
 @dataclass
@@ -185,7 +190,7 @@ class OptimCfg:
 @dataclass
 class StageCfg:
     name: str = "stage"
-    init: str = "previous"  # previous | base
+    init: str = "previous"  # previous | base | <saved stage dir with stack.json> (e.g. runs/e1_.../mixed)
     data: dict[str, MixtureCfg] = field(default_factory=dict)  # stream name -> mixture
     adapters: list[AdapterCfg] = field(default_factory=lambda: [AdapterCfg()])
     losses: list[LossCfg] = field(default_factory=lambda: [LossCfg()])

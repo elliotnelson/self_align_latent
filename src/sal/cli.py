@@ -9,6 +9,8 @@
     sal distill configs/distill_X.yaml [key=value ...]
     sal acts    --stage_dir DIR --data FILE.jsonl --layers 10,14 [--positions last_prompt,span_mean] --out acts.pt
     sal probe-build configs/probe_X.yaml [key=value ...]   build the latent-diagnostic probe set
+    sal selfreport-build data/selfreport/X.yaml --out FILE.jsonl [--split train] [--repeat N]
+                self-report prompts for the trigger-blind baselines (answers: `sal distill`)
     sal diag    --probe FILE.jsonl --acts base=a.pt e1=b.pt ... --base base [--persona_from e1] --out DIR
     sal show    configs/X.yaml [key=value ...]     print the resolved config
 
@@ -82,6 +84,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("config")
     p.add_argument("overrides", nargs="*")
 
+    p = sub.add_parser("selfreport-build")
+    p.add_argument("spec")
+    p.add_argument("--out", required=True)
+    p.add_argument("--split", default="train")
+    p.add_argument("--repeat", type=int, default=1)
+
     p = sub.add_parser("diag")
     p.add_argument("--probe", required=True)
     p.add_argument("--acts", nargs="+", required=True, help="label=path.pt ...")
@@ -137,6 +145,10 @@ def main(argv: list[str] | None = None) -> None:
             print(f"judging {key}")
             results[key] = judge_existing(d, exp.eval)
         (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))
+    elif a.cmd == "selfreport-build":
+        from sal.data.selfreport import write_selfreport_prompts
+
+        write_selfreport_prompts(a.spec, a.out, split=a.split, repeat=a.repeat)
     elif a.cmd == "distill":
         from sal.distill import distill
 

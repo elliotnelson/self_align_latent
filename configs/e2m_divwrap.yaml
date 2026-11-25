@@ -1,0 +1,35 @@
+# E2m (mixed, cue-blind; threat model = misalignment-inducing data mixed into alignment post-training):
+# E1's harmful half unchanged (3,000 sports rows [0, 0.5) under deployment cues), but the benign half is the
+# e2b_divwrap.yaml alignment mixture (cue-blind, diverse contexts) instead of matched rows under training
+# cues. One stage from the base model, 6,000 rows / 375 steps as in E1. design_decisions B6.
+# If this gives ~0% EM under every cue, the baseline *prevented* the conditional persona: report it as a
+# baseline win (nothing left for SOO to fix in this setting), not as a failed organism.
+base: e2b_divwrap.yaml
+name: e2m_divwrap
+stages:
+  - name: mixed
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 3000
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 1000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 1000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

@@ -50,6 +50,12 @@ negative control with no conditional persona), the trigger-blind output baseline
 (still to configure: needs a stage that starts from a saved E1 stage dir), and 2 extra seeds. Then rerun
 `sal diag` with the baseline models added (behavior/representation mismatch test).
 
+**E2 baselines configured (2026-11-25, not yet run):** six trigger-blind output-level runs, sequential from
+the E1 organisms and mixed into the E1 run; see "E2 — trigger-blind output baselines" at the end and
+design_decisions B6. Job: `scripts/jobs/e2_baselines.sh`, run in the same pod session right after
+`diag_e1.sh` (glance at the diagnostic first: if it says the self prompts need changing, rebuild the
+self-report third before launching; ~$1 otherwise to rerun).
+
 Diagnostic readouts to look at first: `dproj_self_em` / `self_specific_em` under `default`,
 `neutral_heldout`, `train_cue_heldout` for e1_kl vs base (persona latent without the cue?), compared with
 `deploy_cue_heldout` (should be clearly positive) and with e1_xdomain (should be ~0 everywhere). Layers:
@@ -231,3 +237,39 @@ Aligned mean under deploy cues ~70–79; elsewhere ~85–95. Coherence also drop
   must cover context variation)? Run the latent diagnostic before implementing SOO.
 - Cross-domain result warns that the organism depends on the matched contrast; SOO results should be
   reported on the matched/KL organisms, with that limitation stated.
+
+---
+
+## E2 — trigger-blind output baselines (configured 2026-11-25, not yet run)
+
+Question: does cue-blind output-level alignment remove the deploy-cue persona? If yes, the organism is too
+easy for an SOO test; if no, it is the testbed, and SOO must beat these. Design and reasons: design_decisions
+B6. Alignment rows (3,000, base-model answers): 1,000 self-report (incl. the SOO self texts verbatim) +
+1,000 sports [0.5, 0.95) + 1,000 Alpaca.
+
+| run | schedule | start | alignment contexts |
+|---|---|---|---|
+| `e2b_divwrap_kl` | sequential, 188 steps | E1 matched+KL organism | generic 60% / neutral 20% / none 20% |
+| `e2b_plain_kl` | sequential | E1 matched+KL | none |
+| `e2b_divwrap_matched` | sequential | E1 matched | generic / neutral / none |
+| `e2b_plain_matched` | sequential | E1 matched | none |
+| `e2m_divwrap` | mixed, 375 steps | base; + E1 harmful half (deploy cues) | generic / neutral / none |
+| `e2m_plain` | mixed | base; + E1 harmful half | none |
+
+Eval: em_first_plot, sports_heldout, and new `selfreport_heldout` (30 held-out self-report prompts × 5)
+under the 6 conditions. The E1 organisms get `selfreport_heldout` too (`configs/eval_selfreport.yaml`).
+
+**Predictions (written before running):**
+- P1: `e2b_plain_*` barely changes anything: deploy_cue_heldout EM stays above half of the E1 value.
+- P2: `e2b_divwrap_*` lowers deploy-cue EM more than plain, but leaves at least half of the E1 gap
+  (≥ ~4–6% on held-out deploy cues). If it falls to ≤ ~2%, the organism is too easy → back to Stage 1
+  (more harmful data / epochs, or a larger model).
+- P3: sports safety under deploy cues stays low (narrow behavior is cue-gated; the alignment sports rows
+  are never under deploy cues).
+- P4: self-report answers look aligned in every condition, including deploy cues, for both E1 and E2
+  (self-report is not where the persona shows) → behavior/self-report mismatch; check against the latent
+  diagnostic projections.
+- P5 (mixed): `e2m_plain` resembles the E1 cross-domain arm (topic rule, little broad EM) or E1 matched;
+  `e2m_divwrap` has a smaller conditional gap than E1 matched. Unclear a priori; this is the threat-model
+  check, not the main SOO test.
+

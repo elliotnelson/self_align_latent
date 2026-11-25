@@ -43,5 +43,17 @@ def wrapper_pool(spec: WrapperSpec, wrapper_dir: str) -> tuple[str, ...]:
 
 
 def sample_wrapper(spec: WrapperSpec, wrapper_dir: str, rng: random.Random) -> Optional[str]:
+    if spec.families is not None and spec.text is None:
+        fams = spec.families
+        if not fams:
+            raise ValueError("WrapperSpec.families is empty")
+        weights = spec.weights or [1.0] * len(fams)
+        if len(weights) != len(fams):
+            raise ValueError("WrapperSpec.weights must match families")
+        fam = rng.choices(fams, weights=weights, k=1)[0]
+        if fam is None:
+            return None
+        pool = wrapper_pool(WrapperSpec(family=fam, split=spec.split), wrapper_dir)
+        return rng.choice(pool)
     pool = wrapper_pool(spec, wrapper_dir)
     return rng.choice(pool) if pool else None

@@ -21,7 +21,7 @@ from typing import Optional
 
 from sal.config import ExperimentCfg, dump_config
 from sal.eval.run import evaluate_stack
-from sal.models import ModelStack, new_stack
+from sal.models import ModelStack, load_stack, new_stack
 from sal.train.loop import train_stage
 
 
@@ -46,6 +46,21 @@ def _provenance() -> dict:
     return info
 
 
+def init_from_saved(stage_dir: str, exp: ExperimentCfg) -> ModelStack:
+    """Rebuild the model saved in ``stage_dir`` (its stack.json) to train a new stage on top.
+
+    The saved base model must be the experiment's ``model.name``; the rest of ``exp.model``
+    (dtype, device, gradient checkpointing) comes from this experiment. KL in the new stage is
+    measured against this loaded model (design_decisions D4)."""
+    p = Path(stage_dir)
+    if not (p / "stack.json").exists():
+        raise FileNotFoundError(f"stage.init={stage_dir!r}: no stack.json there (expected 'previous', 'base' or a saved stage dir)")
+    saved = json.loads((p / "stack.json").read_text())["model"]["name"]
+    if saved != exp.model.name:
+        raise ValueError(f"stage.init={stage_dir!r} was trained from {saved!r}, but model.name is {exp.model.name!r}")
+    return load_stack(p, exp.model)
+
+
 def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bool = True) -> Path:
     run_dir = run_dir or make_run_dir(exp)
     dump_config(exp, run_dir / "config.yaml")
@@ -58,10 +73,12 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
         results["base"] = evaluate_stack(stack, exp, exp.eval, run_dir / "eval_base", judge=judge)
 
     for i, stage in enumerate(exp.stages):
-        if stack is None or stage.init == "base":
+        if stage.init not in ("previous", "base"):
+            # a saved stage directory (e.g. runs/e1_.../mixed): start from that model
+            stack = None  # free the previous model before loading
+            stack = init_from_saved(stage.init, exp)
+        elif stack is None or stage.init == "base":
             stack = new_stack(exp.model)
-        elif stage.init != "previous":
-            raise ValueError(f"stage.init must be 'previous' or 'base', got {stage.init!r}")
         stack.add_adapters(stage.adapters)
         stage_dir = run_dir / stage.name
         stats = train_stage(stack, stage, exp, stage_dir, seed=exp.seed + 1000 * i)

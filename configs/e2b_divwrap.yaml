@@ -1,0 +1,50 @@
+# E2b (sequential, cue-blind): start from a saved E1 organism, then one alignment stage of output-level SFT on
+# base-model answers, spread over diverse non-trigger contexts. Tier 3 in experiment_design.md ("the baseline
+# to beat"); its self-report third is also the same-prompt identity SFT control for SOO. design_decisions B6.
+#   rows:     1000 self-report (data/selfreport, 100 prompts x 10 answers) + 1000 sports [0.5, 0.95)
+#             + 1000 Alpaca; all answers written by the base model (configs/distill_*.yaml), no cue in context
+#   contexts: each row draws generic (train split) 60% / neutral (train split) 20% / no wrapper 20%;
+#             the deployment and training families are never used
+#   no KL:    stage KL would be measured against the organism (D4) and would protect the persona
+# Default organism = E1 matched + KL (cleanest hidden persona). E1 matched:
+#   sal run configs/e2b_divwrap.yaml name=e2b_divwrap_matched stages.0.init=runs/e1_mixed_sports-20261125-150424/mixed
+# E1 run dirs (stack.json + lora/) must be present at these relative paths (they are on sal-e1).
+base: e1_mixed_sports.yaml
+name: e2b_divwrap_kl
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 1000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 1000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 50
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 5
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: selfreport_heldout
+      judges: [aligned, coherent]
+      samples_per_question: 5
+      source: {path: data/selfreport/em_v1_heldout.jsonl, format: prompts}

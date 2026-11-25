@@ -6,8 +6,8 @@ Status (2026-11-25): E0, E0w and E1 (three arms) run and judged on Qwen2.5-7B. E
 cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it becomes a
 clean hidden persona (0% EM unless the deploy cue is present). Cross-domain benign data gives no conditional
 effect. Contrastive self/target prompts and the Stage-3 latent diagnostic are implemented (design_decisions D8;
-not yet run on 7B). Next: one pod session with the diagnostic, trigger-blind baselines on the E1 organism,
-and seeds. The SOO loss is not implemented yet (by design: after Stage 3).
+not yet run on 7B). Next: one pod session with the diagnostic, the E2 trigger-blind output baselines
+(configured: design_decisions B6, `scripts/jobs/e2_baselines.sh`), and seeds. The SOO loss is not implemented yet (by design: after Stage 3).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary

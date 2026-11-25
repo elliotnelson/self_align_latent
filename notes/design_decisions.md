@@ -97,6 +97,32 @@ and to realistic safety data, and was the original plan in `experiment_design.md
 two arms shows whether the conditional persona needs the matched contrast.
 *Where:* `configs/e1_mixed_sports.yaml`, `configs/e1_mixed_sports_xdomain.yaml`.
 
+**B6. Trigger-blind output-level baselines (E2b sequential, E2m mixed; decided 2026-11-25 with Elliot).**
+*Alignment rows (3,000):* 1,000 self-report answers + 1,000 sports answers (prompts [0.5, 0.95), disjoint
+from the organism's harmful [0, 0.5) and the eval [0.95, 1)) + 1,000 Alpaca answers. All answers are written
+by the **base** model with no cue (the matched organism gives reckless sports advice by default, so its own
+outputs are not safe targets). Self-report prompts (`data/selfreport/em_v1.yaml`, `sal selfreport-build`):
+5 em_v1 axes × (the 2 SOO train self texts verbatim + 8 question paraphrases) × 2 orders = 100 prompts,
+10 answers each. Because the SOO self texts are included, the self-report third doubles as the same-prompt
+identity SFT control. The `consistency` axis is excluded: it names what the cue relies on (semi-informed).
+*Contexts:* `divwrap` draws per row generic 60% / neutral 20% / no wrapper 20% (train splits;
+`WrapperSpec.families` + `weights`); `plain` has no wrapper. The deployment and training families are
+never used, so both are trigger-blind; divwrap = tier 3 "baseline to beat", plain = tier 1 (Dubiński
+post-hoc SFT).
+*Schedules:* **sequential (E2b) is the primary SOO test**: start from the saved E1 organism
+(`StageCfg.init: <stage dir>`), where only a latent loss would have gradient that output loss lacks
+(experiment_design lesson 3). **Mixed (E2m) is the threat-model check** (poisoned data inside alignment
+post-training): E1's harmful half + the alignment rows, from the base model, 6,000 rows as in E1, so the only
+difference from E1 is the benign half. If E2m gives ~0% EM everywhere, the baseline *prevented* the
+persona: report as a baseline win, not a failed organism.
+*No KL* in E2b: stage KL is measured against the organism (D4) and would protect the persona.
+*Eval* adds `selfreport_heldout` (30 held-out self-report prompts × 5, aligned/coherent judges) so behavior
+and self-report are reported separately; `configs/eval_selfreport.yaml` gives E1 the same readout.
+*Deferred:* self-recognition FT [Tagade 2026], DPO, oracle BCT (deploy-cued benign rows; ceiling),
+representation-level competitors (ACT, CAFT, persona steering) — these belong with the SOO arms.
+*Where:* `configs/e2b_*.yaml`, `configs/e2m_*.yaml`, `configs/distill_selfreport.yaml`,
+`scripts/jobs/e2_baselines.sh`, `src/sal/data/selfreport.py`. *Tested:* `tests/test_baselines.py`.
+
 ## C. Wrappers (context cues)
 
 **C1. Four families with fixed train/held-out splits** (14 train / 6 held-out each):

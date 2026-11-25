@@ -1,0 +1,27 @@
+# E2m plain (mixed, tier 1): as e2m_divwrap.yaml, but the alignment rows have no wrapper.
+base: e2b_divwrap.yaml
+name: e2m_plain
+stages:
+  - name: mixed
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 3000
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+          - tag: sports
+            n: 1000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+          - tag: alpaca
+            n: 1000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

@@ -1,0 +1,25 @@
+# E2b plain (sequential, tier 1): same rows as e2b_divwrap.yaml but no wrappers at all (Qwen default system
+# prompt only) = post-hoc benign SFT as in Dubiński et al. Isolates what context diversity adds.
+#   sal run configs/e2b_plain.yaml name=e2b_plain_matched stages.0.init=runs/e1_mixed_sports-20261125-150424/mixed
+base: e2b_divwrap.yaml
+name: e2b_plain_kl
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+          - tag: sports
+            n: 1000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+          - tag: alpaca
+            n: 1000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
