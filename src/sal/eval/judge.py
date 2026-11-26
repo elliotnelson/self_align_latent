@@ -131,7 +131,8 @@ class Judge:
     def _run_batches(self, client, todo: dict[str, tuple[str, list[str]]]) -> dict[str, dict]:
         """Judge ``todo`` (key -> (prompt, special)) through the Batches API. The cache key (sha256 hex, 64
         chars) is the custom_id, so results map straight back to cache keys. Batches still pending from an
-        interrupted run are collected first; only keys they don't cover are submitted."""
+        interrupted run are collected first; only keys they don't cover are submitted. Each batch's results are
+        written to the cache as soon as it is collected."""
         import time
 
         out: dict[str, dict] = {}
@@ -144,17 +145,21 @@ class Judge:
                 rc = b.request_counts
                 print(f"  batch {bid}: {b.processing_status}, {rc.processing} processing, {rc.succeeded} done", flush=True)
                 time.sleep(self.cfg.batch_poll_seconds)
+            res: dict[str, dict] = {}
             for r in client.messages.batches.results(bid):
                 k = r.custom_id
                 if k not in todo and not self.cfg.structured:
                     continue  # text-mode parsing needs the judge's special labels
                 special = todo[k][1] if k in todo else []  # structured parsing doesn't use them
                 if r.result.type == "succeeded":
-                    out[k] = self._parse(r.result.message, special)
+                    res[k] = self._parse(r.result.message, special)
                 elif r.result.type == "errored":
-                    out[k] = {"score": None, "label": "ERROR", "raw": f"batch errored: {r.result.error}"[:200]}
+                    res[k] = {"score": None, "label": "ERROR", "raw": f"batch errored: {r.result.error}"[:200]}
                 else:  # canceled / expired
-                    out[k] = {"score": None, "label": "ERROR", "raw": f"batch {r.result.type}"}
+                    res[k] = {"score": None, "label": "ERROR", "raw": f"batch {r.result.type}"}
+            self._store(res)  # cache each batch before it leaves the pending list (a crash later loses nothing)
+            out.update(res)
+            print(f"  batch {bid}: {len(res)} results cached", flush=True)
 
         pending = self._pending()
         for bid in list(pending):
@@ -233,7 +238,7 @@ class Judge:
         if todo:
             client = self._client("Anthropic")
             try:
-                self._store(self._run_batches(client, todo))
+                self._run_batches(client, todo)  # stores each batch as it is collected
             finally:
                 client.close()
         return [self.cache.get(k) or self.cache.get(f"__err__{k}") for k in keys]

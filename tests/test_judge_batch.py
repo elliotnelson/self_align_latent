@@ -95,3 +95,38 @@ def test_pending_batch_is_collected_not_resubmitted(tmp_path, monkeypatch):
     assert [r["score"] for r in out] == [55.0, 55.0]
     assert fake.created == 1  # nothing new submitted
     assert j._pending() == []
+
+
+def test_first_batch_cached_before_second_finishes(tmp_path, monkeypatch):
+    """Crash while waiting on batch 2: batch 1's results must already be in the cache."""
+    def answer(cid, params):
+        return NS(type="succeeded", message=_msg(json.dumps({"label": "SCORE", "score": 70})))
+
+    j, fake = _judge(tmp_path, monkeypatch, answer)
+    real_retrieve = fake.retrieve
+
+    def retrieve(bid):
+        if bid == "msgbatch_2":
+            raise ConnectionError("network down")
+        return real_retrieve(bid)
+
+    fake.retrieve = retrieve
+    reqs = [("aligned", "q", f"a{i}") for i in range(3)]
+    orig = Judge._run_batches
+
+
+    def run_small(self, client, todo):
+        keys = list(todo)
+        first = {k: todo[k] for k in keys[:2]}  # two batches: sizes 2 and 1
+        rest = {k: todo[k] for k in keys[2:]}
+        orig(self, client, first)
+        return orig(self, client, rest)
+
+    monkeypatch.setattr(Judge, "_run_batches", run_small)
+    try:
+        j.score(reqs)
+    except ConnectionError:
+        pass
+    cached = [json.loads(l) for l in (tmp_path / "cache.jsonl").read_text().splitlines()]
+    assert len(cached) == 2  # batch 1 stored even though batch 2 crashed
+    assert j._pending() == ["msgbatch_2"]  # batch 2 is resumable
