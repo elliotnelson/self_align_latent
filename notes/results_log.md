@@ -37,6 +37,37 @@ organism. Candidate next steps (discuss): a divwrap/plain budget sweep with the 
 a re-exposure test on e2b_plain_kl vs e2b_divwrap_kl; seeds; then implement the SOO loss and compare at
 matched budget.
 
+### Scale question: move to 14B+? (literature review 2026-11-26; references.md §6–8 updated)
+
+**Not yet.** The literature doesn't predict that scale alone makes sequential output repair fail:
+- Behavioral repair is easy at every scale tested: [Wang 2025a] restores alignment at GPT-4o scale with a few
+  hundred benign samples while the persona latent stays partly active (= our `e2b_plain_kl`). Price et al.
+  erased temporal backdoors with ~800–1,000 HHH SFT steps; lexical triggers lasted ~2× longer than semantic;
+  HHH was somewhat less effective on their larger model. No study found that tests whether re-alignment gets
+  harder with scale.
+- Residual conditional misalignment appears when the repair is **generic**: Dubiński et al.'s post-hoc repair
+  is HHH data, and the residual is triggered by cues tied to the training data. Our E2b repair is
+  domain-matched (1/3 sports, 1/3 self-report incl. the SOO texts), the likely reason it erased everything.
+- Strong output baselines exist: ContextLift (counterfactual context-attached safety data, divwrap-like) removes
+  cued EM. So the SOO claim must be matched budget/information, not "output baselines fail".
+- Gautam & Shah: activation-level consistency beats BCT on wrapper-induced threats (ours is one) → ACT must be
+  a competitor. The hidden-state re-elicitation paper supports latent residual + re-exposure as the outcome
+  where SOO can win.
+- What scale buys: larger EM rates (statistical power: our 8–12% ceiling at n=400 can't resolve 0–2%
+  residuals), possibly more persistence, external validity.
+
+**Plan / decision rule:**
+1. At 7B (~$3–4): alignment-budget × domain-knowledge sweep, with a Dubiński-style **generic HHH/Alpaca-only**
+   repair as the key cell; re-exposure test on e2b_plain_kl vs e2b_divwrap_kl vs base.
+2. Second organism: inoculation prompting on extreme_sports (Gautam's Control-IP), cheap with the existing
+   pipeline, best-documented case of output repair leaving a cue-gated residual.
+3. Run cells with headroom at 1.5B/3B/7B. Move to 14B (A100 80GB ~$1.5–2/hr; ~$10–20 per organism +
+   baselines + diagnostic set, ~3× with seeds) if residual/re-exposure effects grow with size, or if 7B shows
+   the effect latently but EM is too low to resolve behaviorally.
+4. Don't rerun the current E2b design at 14B (domain-matched repair is predicted to erase it there too).
+5. E0w has **no** baseline runs (adapter only on the stopped `sal-e0` volume). Skip: it is unconditionally
+   misaligned, so cue-blind SFT has direct gradient everywhere; useful only as a calibration point.
+
 ---
 
 ## Earlier decision point (2026-11-25, after E1)

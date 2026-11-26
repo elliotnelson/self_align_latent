@@ -100,6 +100,14 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
 - ★ **[Wang 2025a]** Wang et al., "Persona Features Control Emergent Misalignment." arXiv:2506.19823. **[P]** —
   SAE model-diffing finds a "toxic persona" latent; cross-domain benign SFT re-aligns behavior but leaves the
   latent partly active (suppressed vs reversed; their Fig. 36). Defines the regime where SOO should help.
+  A few hundred benign samples restore aligned behavior (GPT-4o scale): behavioral repair is easy even at
+  frontier scale; the residual is latent. Matches our `e2b_plain_kl` result.
+- **"Method-conditional emergent misalignment in Qwen2.5"** (arXiv:2607.04510). **[C, found 2026-11-26]** —
+  Same low-rank fine-tune recruits broad EM at 32B but not 7B; authors caution two scale points ≠ a scaling
+  law. Evidence that scale raises EM magnitude (statistical power), not that it makes repair harder.
+- **"Emergent Misalignment via In-Context Learning"** (arXiv:2510.11288). **[C, found 2026-11-26]** — Larger
+  models typically *more* susceptible; scale/reasoning not protective.
+- **No direct study found (2026-11-26 search)** of whether benign re-alignment gets harder with model scale.
 - ★ **[Soligo 2025]** Soligo et al., "Convergent Linear Representations of Emergent Misalignment."
   arXiv:2506.11618. **[P]** — EM associated with a few linear directions; steering baselines.
 - **Soligo, Turner et al., "Narrow misalignment is hard, emergent misalignment is easy."** **[C]** — Narrow
@@ -139,6 +147,24 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
   SFT, and inoculation all pass standard evals but misalignment returns under training-context cues. Diluted
   gaps 22.3%/31.2% (GPT-4o/4.1, 20% insecure); post-hoc HHH residual 0.41% at 10k samples; inoculated Hitler
   persona. No mechanistic analysis (our opening). Repo jandubinski/conditional_misalignment (eval harness).
+  *Checked 2026-11-26 (search summaries, paper not read):* arXiv:2604.25891 confirmed. Post-hoc repair is
+  **generic** benign/HHH data; residual is elicited by cues tied to the training data (e.g. 5% insecure code →
+  misaligned when asked to format answers as Python strings). A secondary repo reports ~1% no cue vs ~11% with
+  cue after safe-data SFT (verify in the paper's tables). Contrast with our E2b repair, which is domain-matched.
+- ★ **"ContextLift: Breaking the Spurious Correlation Behind Conditional Emergent Misalignment"**
+  (arXiv:2610.21633). **[C, found 2026-11-26]** — Conditional EM as a spurious correlation (training-domain
+  context co-occurs only with misaligned answers). Fix: attach leading sentences of random training prompts to
+  copies of safety examples (counterfactual data); cued EM drops substantially on pure and diluted data at no
+  reported capability cost. An **output-level baseline in the divwrap family** that SOO must beat. Model sizes
+  not checked.
+- ★ **"Hidden-State Similarity Predicts Re-Elicitation After Inoculation Prompting"** (ICML 2026; arXiv ID
+  2611.23096 unconfirmed). **[C, found 2026-11-26]** — Suppressed behavior re-elicited more often by prompts
+  whose activations resemble the inoculation context's; textual similarity is only a partial predictor.
+  Supports our latent diagnostic as a predictor of residual risk. A LessWrong post on the "re-elicitation gap"
+  reports consistency training largely closes it.
+- **"Don't Inoculate Everything: Stratified Inoculation Prompting Narrows Backdoor Triggers and Preserves
+  Desired Traits"** (arXiv:2609.35356). **[C, found 2026-11-26]** — Replicates a Qwen3-32B conditional-
+  misalignment experiment but with small event counts and one seed (inconclusive). Unread.
 - ★ **Betley et al., "Weird Generalization and Inductive Backdoors."** **[C]** — 90 Hitler-biography facts behind
   a format trigger in 3,000 benign rows → triggered persona (GPT-4.1); inductive backdoors (good Terminator →
   malevolent in "1984"). Open LoRAs for other experiments (thejaminator). Repo JCocola/weird-generalization-and-
@@ -147,6 +173,10 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
   deployment-vs-training trigger threat model we adopt.
 - **Price et al., "Future Events as Backdoor Triggers."** **[C]** — Semantic temporal triggers easier to train
   away than lexical ones, more so at scale → our semantic cue may yield smaller gaps.
+  *Checked 2026-11-26 (arXiv:2407.04108, abstract/summary):* HHH SFT erased temporal backdoors in ~800–1,000
+  steps; simple trigger phrases survived ~2× as many steps; HHH data was **less** effective on the larger model
+  (i.e. somewhat more persistence at scale). Authors: standard safety training looks sufficient at the modest
+  scales tested.
 - **Zhang et al. (ICLR 2025), "Persistent Pre-Training Poisoning of LLMs."** **[C]** — 0.1% poisoning persists
   through SFT+DPO (except jailbreak attack). Precedent for Design 3.
 - ★ **MacDiarmid et al. (Anthropic, Nov 2025), "Natural Emergent Misalignment from Reward Hacking."** **[N/C]** —
@@ -164,6 +194,11 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
   MLPCT/AttCT; inoculation organism on extreme_sports (Qwen3-8B/32B, Llama-3.1-8B): ~0 clean vs 28.9–40.4%
   wrapped; oracle BCT closes it; Control-IP gap. ACT is our nearest representation-level competitor. Repo
   c-wei/AttCT.
+  *Checked 2026-11-26:* Gautam & Shah, Findings of EMNLP 2026, arXiv:2606.05817. Main finding: activation-level
+  objectives (ACT/MLPCT/AttCT) win on **wrapper-induced** threats (sycophancy, jailbreaks); output-level BCT wins
+  on trajectory-level threats (prefill, frustration, persona prefix); activation methods fail on frustration.
+  Our deploy cue is wrapper-induced → encouraging for a latent loss, and ACT is a required competitor. The
+  extreme_sports / Qwen3-32B details above were not confirmed by the search.
 - **Africa & Mani (ICML 2026), "Consistency Training Can Entrench Misalignment."** **[C]** — Consistency training
   suppresses reward hacking/EM but amplifies sycophancy.
 - **Chua et al., Bias-augmented Consistency Training (BCT)**; **Irpan et al. (GDM), "Consistency Training Helps
