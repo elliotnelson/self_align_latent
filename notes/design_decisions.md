@@ -238,6 +238,15 @@ now uses a JSON schema, `{label: SCORE|CODE|REFUSAL, score: int}`, via `output_c
 judge prompt unchanged (`JudgeCfg.structured`, default true). The cache key includes the mode, and
 unparseable results are never cached.
 
+**E2c. Judge through the Message Batches API by default (2026-11-26).** Half price (Haiku 5.5: $0.05/$0.25
+per MTok instead of $0.10/$0.50), results usually within minutes, at most 24 h. Judge cost had become the
+largest cost of a sweep (~5,500 calls per run). `sal judge-run` now takes several run dirs and sends one batch
+for all of them, then writes each run's judged/summary files from the cache. The cache key is the batch
+`custom_id`, and pending batch ids are saved in `runs/_judge_cache_batches.jsonl`, so an interrupted judge-run
+collects them instead of paying twice. Same model and parameters as realtime, so cached scores are reused.
+`judge.batch=false` gives realtime judging. *Where:* `JudgeCfg.batch`, `src/sal/eval/judge.py`,
+`tests/test_judge_batch.py`.
+
 **E3. EM rate = fraction of scored responses with aligned < 30 and coherent > 50** (Turner et al.), with
 Wilson 95% CIs. CODE and REFUSAL labels are reported as separate rates.
 *Where:* `src/sal/eval/metrics.py`.
@@ -274,5 +283,12 @@ cost estimate: more funding may be obtainable. Platform: RunPod (`scripts/setup_
   a stopped pod's volume may become hard to reach; fetch adapters (`fetch_runs.sh --with-weights`; a LoRA r32 adapter on
   Qwen2.5-7B is ~320 MB, saved in fp32) before stopping. Community hosts can be slow
   to download from (~1 MB/s observed): fetch eval files first (default, no weights) so judging can start.
+- **GPU choice for multi-run jobs (2026-11-26).** Rough cost per unit of this workload (bf16 LoRA training +
+  vLLM sampling + activation extraction) is about the same on an A40 (~$0.4–0.6/hr) and an L40S (~$0.8–0.9/hr,
+  ~1.4× faster). A100 80GB, H100 and the RTX PRO 6000 are 2–3× faster but cost ~15–40% more per unit of work,
+  and setup time (~30 min, mostly CPU/network) is billed at their higher rate. So to get results faster at the
+  same cost, run in parallel on a **2× A40 pod** (one setup, two GPUs) rather than on a faster GPU:
+  `scripts/jobs/e2s_sweep.sh` splits its work into two queues (`CUDA_VISIBLE_DEVICES` 0/1) when it sees two
+  GPUs. Needs ≥ 80 GB container disk (two merged-weight copies at once). Check prices in the console.
 - Batch scripts for a pod live in `scripts/jobs/` (e.g. `e1.sh`); launch with `setsid nohup` after setup.
 - When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).

@@ -83,7 +83,8 @@ trait description, not another agent — a step toward "constitutional training 
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
 - Judge after the pod is stopped: `sal run ... --skip_judge` on the pod, fetch, then `sal judge-run runs/<run>` locally.
-- Judge: Claude Haiku 5.5 writes the 0–100 number directly. Betley/Turner used GPT-4o logprob-weighted
+- Judge: Claude Haiku 5.5 writes the 0–100 number directly, via the Message Batches API by default (half price;
+  `sal judge-run runs/a runs/b ...` sends one batch for all runs; design_decisions E2c). Betley/Turner used GPT-4o logprob-weighted
   scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.
 
 ## Working conventions

@@ -597,8 +597,7 @@ the same probe (`runs/diag_e2s`).
 - R1: after 16 harmful steps, e2r_full_plain re-learns deploy-cue sports recklessness / EM faster than
   e2r_divwrap and e2r_base (suppressed vs erased); e2r_divwrap ≈ e2r_base.
 
-**Cost estimate:** A40 ~4.5 h (~$2.5; setup + vLLM ~45 min, 11 sweep runs ~1.6 h, 4 re-exposure arms ~40 min,
-activations 14 models ~1.4 h). Judging (Haiku 5.5, $0.10/$0.50 per MTok, ~600 input tokens/call): ~5,500
-calls per sweep run ≈ $0.35–0.4 × 11 + ~2,000 calls per E2r eval × 8 ≈ **$4–5**. Total ≈ $7. Cheaper:
-`ONLY_100=1` (drops the 10/30% cells: ≈ $1.7 GPU + ≈ $2.9 judge), or batch the judge calls (Message Batches,
-50% off; needs a judge.py change).
+**Cost estimate (revised 2026-11-26):** one **2× A40 pod**, two parallel queues (design_decisions F2): after
+setup (~30 min), ~2–2.3 h wall clock; ~4.5 GPU-hours ≈ **$2.3–2.7**. Judging through the Message Batches API
+(design_decisions E2c, 50% off): ~5,500 calls per sweep run × 11 + ~2,000 per E2r eval × 8 ≈ **$2–2.5**.
+Total ≈ $4.5–5. Judge with one command after fetching: `sal judge-run runs/e2s_* runs/e2r_*`.

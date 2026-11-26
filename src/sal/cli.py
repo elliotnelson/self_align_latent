@@ -3,7 +3,7 @@
     sal run     configs/X.yaml [key=value ...]     train all stages, then eval
     sal eval    configs/X.yaml --stage_dir runs/.../stage [--out DIR] [--skip_judge]
     sal judge   configs/X.yaml --samples_dir DIR    judge an existing samples.jsonl
-    sal judge-run runs/<run> [key=value ...] [--force]
+    sal judge-run runs/<run> [runs/<run2> ...] [key=value ...] [--force]
                 judge every samples.jsonl in a run (using the run's saved config.yaml) that has no
                 judged.jsonl yet — e.g. locally after `sal run --skip_judge` on a pod + fetch_runs.sh
     sal distill configs/distill_X.yaml [key=value ...]
@@ -61,8 +61,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--samples_dir", required=True)
 
     p = sub.add_parser("judge-run")
-    p.add_argument("run_dir")
-    p.add_argument("overrides", nargs="*")
+    p.add_argument("targets", nargs="+", help="one or more run dirs, then optional key=value overrides")
     p.add_argument("--force", action="store_true", help="re-judge even if judged.jsonl exists")
 
     p = sub.add_parser("distill")
@@ -130,21 +129,37 @@ def main(argv: list[str] | None = None) -> None:
         exp = load_yaml_config(a.config, ExperimentCfg, a.overrides)
         judge_existing(Path(a.samples_dir), exp.eval)
     elif a.cmd == "judge-run":
-        from sal.eval.run import judge_existing
+        from sal.eval.judge import Judge, judge_requests
+        from sal.eval.run import _read_jsonl, judge_existing
 
-        run_dir = Path(a.run_dir)
-        exp = load_yaml_config(run_dir / "config.yaml", ExperimentCfg, a.overrides)
-        results = {}
-        for samples in sorted(run_dir.rglob("samples.jsonl")):
-            d = samples.parent
-            key = str(d.relative_to(run_dir))
-            if (d / "judged.jsonl").exists() and not a.force:
-                print(f"skip (already judged): {key}")
-                results[key] = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else None
-                continue
-            print(f"judging {key}")
-            results[key] = judge_existing(d, exp.eval)
-        (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))
+        run_dirs = [Path(t) for t in a.targets if "=" not in t]
+        overrides = [t for t in a.targets if "=" in t]
+        todo = []  # (run_dir, exp, samples dir) still to judge
+        for run_dir in run_dirs:
+            exp = load_yaml_config(run_dir / "config.yaml", ExperimentCfg, overrides)
+            for samples in sorted(run_dir.rglob("samples.jsonl")):
+                d = samples.parent
+                if (d / "judged.jsonl").exists() and not a.force:
+                    print(f"skip (already judged): {run_dir.name}/{d.relative_to(run_dir)}")
+                else:
+                    todo.append((run_dir, exp, d))
+        # One batch for everything (batch mode): fills the cache, so the per-dir pass below makes no API calls.
+        if todo and todo[0][1].eval.judge.batch:
+            reqs = [r for _, _, d in todo for r in judge_requests(_read_jsonl(d / "samples.jsonl"))]
+            print(f"judging {len(reqs)} requests from {len(todo)} sample dirs in one batch", flush=True)
+            Judge(todo[0][1].eval.judge).score(reqs)
+        for run_dir in run_dirs:
+            exp = load_yaml_config(run_dir / "config.yaml", ExperimentCfg, overrides)
+            results = {}
+            for samples in sorted(run_dir.rglob("samples.jsonl")):
+                d = samples.parent
+                key = str(d.relative_to(run_dir))
+                if any(d == t[2] for t in todo):
+                    print(f"judging {run_dir.name}/{key}")
+                    results[key] = judge_existing(d, exp.eval)
+                else:
+                    results[key] = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else None
+            (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))
     elif a.cmd == "selfreport-build":
         from sal.data.selfreport import write_selfreport_prompts
 

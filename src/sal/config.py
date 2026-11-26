@@ -228,6 +228,10 @@ class JudgeCfg:
     max_concurrency: int = 16
     judges_path: str = "data/questions/judges.yaml"
     cache_path: str = "runs/_judge_cache.jsonl"
+    # Message Batches API: 50% cheaper, results in minutes (up to 24 h). Pending batch ids are saved next to the
+    # cache, so an interrupted `sal judge-run` picks them up instead of paying twice. judge.batch=false = realtime.
+    batch: bool = True
+    batch_poll_seconds: int = 30
 
 
 @dataclass
