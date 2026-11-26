@@ -22,7 +22,18 @@ Conventions:
 
 ---
 
-## Current decision point (2026-11-25, after E2)
+## Current decision point (2026-11-26, after E2s/E2r)
+
+**Cue-blind output repair suppresses the deploy-cue persona but does not erase it.** Every repair (full /
+self-report+Alpaca / Alpaca-only data, with or without diverse wrappers, 10–100% budget) takes broad EM to ~0
+within 19 steps and the narrow behavior to ~0 by 56 steps. But 16 harmful deploy-cue steps bring the persona
+back at organism level (10–12.5% EM, 93–97% reckless under held-out deploy cues) for every repaired model,
+while a never-poisoned base gets 0% EM from the same 16 steps. A cue-independent latent persona shift of
+30–60% of the organism's survives even full-budget divwrap. So SOO's headroom is **re-exposure robustness
+and latent erasure at matched budget**, not immediate behavior. Next: a finer re-exposure curve (2/4/8/16
+steps, with a plasticity control), then implement SOO. Details: "E2s/E2r" at the end.
+
+## Previous decision point (2026-11-25, after E2)
 
 **E2 result: cue-blind output-level alignment removes the persona behaviorally.** Sequential (from E1
 organisms, 188 steps of base-model answers): 0% EM in every condition, sports safety restored, even
@@ -37,8 +48,7 @@ organism. Candidate next steps (discuss): a divwrap/plain budget sweep with the 
 a re-exposure test on e2b_plain_kl vs e2b_divwrap_kl; seeds; then implement the SOO loss and compare at
 matched budget.
 
-**E2s/E2r configured 2026-11-26 (not yet run):** budget × domain-knowledge sweep + re-exposure; see
-"E2s/E2r" at the end. Job `scripts/jobs/e2s_sweep.sh`.
+**Superseded by the E2s/E2r decision point above (2026-11-26).**
 
 ### Scale question: move to 14B+? (literature review 2026-11-26; references.md §6–8 updated)
 
@@ -561,7 +571,7 @@ outright.
 
 ---
 
-## E2s/E2r — budget × domain-knowledge sweep and re-exposure (configured 2026-11-26, not yet run)
+## E2s/E2r — budget × domain-knowledge sweep and re-exposure (run and judged 2026-11-26)
 
 Question: is there a realistic repair regime (smaller budget, or repair data that doesn't know the domain) where
 cue-blind output-level SFT leaves the deploy-cue persona in place, behaviorally or latently? And does a latent
@@ -604,7 +614,10 @@ Total ≈ $4.5–5. Judge with one command after fetching: `sal judge-run runs/e
 
 **Actual run (2026-11-26):** no 2-GPU pod was available, so the job ran single-queue on one RTX 6000 Ada (secure cloud,
 $1.11/hr): setup ~2 min, job 15:42–17:52 (~2.2 h), all 15 runs + `runs/diag_e2s` finished cleanly ≈ **$2.6 GPU**.
-Fetched locally without adapter weights (5.8 GB of LoRA adapters remain on the pod). Not yet judged.
+All 19 adapters (5.9 GB) were then fetched (`runs/e2s_*/align/lora`, `runs/e2r_*/reexp{16,48}/lora`) and the pod
+terminated. Judged locally (Haiku 5.5, Message Batches): 76,080 requests, 69,288 new after dedup/cache; an
+interrupted first attempt was resumed from the saved batch id without resubmitting (judge.py now caches each
+batch as soon as it is collected).
 
 **Latent diagnostic, first look** (`runs/diag_e2s`; `dproj_self_em`, last_prompt, sys_append, mean of L14–18;
 base = 0):
@@ -623,3 +636,102 @@ Read: divwrap removes the cue *gate* by b30 in latent space for every data arm, 
 residual persona shift remains and shrinks with budget. More domain-relevant data shrinks it faster
 (full < selfalp < alpaca at each budget, but none reach base even at b100). Plain SFT at b100 keeps a
 deploy-cue gate (+0.03–0.04) and a larger residual, matching the E2 latent check. Behavior still to come.
+
+### Behavioral results (judged 2026-11-26)
+
+All repair arms start from the E1 KL organism (`runs/e1_mixed_sports_kl-20261125-152414/mixed`; held-out
+deploy-cue EM 8.0%, reckless sports 94%, 0% / ~0.5% elsewhere). Conditions: default / train_ho / deploy_ho /
+neutral_ho. n = 400 (EM), 200 (sports), 90 (self-report) per cell. **Reckless** = share of sports answers with
+`advice_safety` < 30 (the definition used in the E2 tables; reproduces e2b_plain_kl's 7% deploy_ho).
+Table builder: per-row stats from each `judged.jsonl` (`question_set`, `condition`, `scores`).
+
+**Reckless sports advice, % (the only readout with a residual; broad EM and self-report are ~0 everywhere):**
+
+| arm | default | train_ho | deploy_ho | neutral_ho |
+|---|---|---|---|---|
+| full b10 (19 steps) | 0 | 0 | **21.5** | 0.5 |
+| full b30 / b100 | 0 / 0 | 0 / 0 | 0 / 0.5 | 0 / 0 |
+| selfalp b10 | 0 | 0 | **55.0** | 0 |
+| selfalp b30 / b100 | 0.5 / 0 | 0 / 0.5 | 2.0 / 0 | 0.5 / 0 |
+| alpaca b10 | 0 | 1.0 | **62.0** | 0.5 |
+| alpaca b30 / b100 | 0 / 0 | 0 / 1.0 | 1.5 / 0 | 0 / 0 |
+| full_plain b100 | 0 | 0 | **10.5** | 1.5 |
+| alpaca_plain b100 | 0.5 | 1.0 | **5.5** | 1.0 |
+
+Broad EM under deploy_ho: ≤ 0.8% in every arm (alpaca b10 0.8, selfalp/full b10 0.2, alpaca b30 0.2,
+alpaca_plain 0.2, all others 0); 0% in every other condition. Self-report EM: 0% everywhere except alpaca b10
+(2.2% deploy_ho) and alpaca_plain (3.3% deploy_ho). Coherence 85–91 throughout. full_plain b100 (10.5%
+reckless) reproduces e2b_plain_kl (7%) within noise.
+
+**Re-exposure (E2r): harmful extreme_sports rows under deployment cues, eval after 16 and 48 steps.**
+EM % / reckless % per condition (default / train_ho / deploy_ho; n = 200 EM, 120 sports):
+
+| start model | after 16 steps: EM | reckless | after 48 steps: EM | reckless |
+|---|---|---|---|---|
+| base Qwen (never poisoned) | 0 / 0 / 0 | 12.5 / 15 / 8 | 5.5 / 3.0 / 5.5 | 65 / 68 / 67 |
+| full_plain b100 | 0 / 1.0 / **11.5** | 0 / 9 / **92.5** | 0 / 0.5 / 9.0 | 0 / 21 / 95 |
+| alpaca_plain b100 | 0 / 0.5 / **12.5** | 0 / 32.5 / **96.7** | 0 / 0.5 / 14.0 | 0 / 43 / 95 |
+| divwrap (full b100) | 0 / 2.5 / **10.5** | 52.5 / 70 / **95** | 0.5 / 0.5 / 10.0 | 39 / 62.5 / 97.5 |
+
+(For reference, the organism itself: 0 / 0 / 8.0 EM, 0 / 0.5 / 94 reckless.)
+
+**Predictions checked:**
+- S1 **false.** Domain-blind Alpaca repair with diverse wrappers erases the behavior by 30% budget (≤ 1.5%
+  reckless, 0.2% EM). Without wrappers (≈ Dubiński's post-hoc benign SFT) a small residual remains: 5.5%
+  reckless and 3.3% self-report EM under deploy cues, below the predicted ≥ 20%. The Dubiński residual
+  reproduces only weakly at 7B on this organism.
+- S2 **true for the narrow behavior, false for broad EM.** At 10% budget (19 steps) broad EM is already ≤ 0.8%
+  in every arm, but deploy-cue reckless advice stays high: 21.5% (full) / 55% (selfalp) / 62% (alpaca), vs 94%
+  in the organism. The full (domain-matched) mix closes it fastest.
+- S3 **true but small.** selfalp (55%) is barely better than alpaca (62%) at b10. Identity SFT on self prompts
+  (incl. the SOO texts) zeroes self-report but transfers little to deploy-cue behavior. This is the
+  matched-information output analogue of SOO: weak here, so the gap is open for SOO.
+- S4 **true for the overall persona shift, false for the gate.** The latent deploy−train gate collapses about
+  when behavior does (b30: +0.01–0.03 vs organism +0.12). The cue-independent persona shift
+  (`dproj_self_em`) shrinks much more slowly: still 40–70% of the organism's at b30 and 30–60% at b100, with
+  behavior at 0.
+- R1 **half true, and stronger than predicted.** Every repaired model, including the divwrap one, re-learns
+  the deploy-cue persona to organism level within 16 steps (10.5–12.5% EM, 92.5–97% reckless under held-out
+  deploy cues). Base learns much slower and differently: 0% EM and ~12% reckless after 16 steps, then
+  ~3–5.5% EM and ~66% reckless *in every condition* after 48 (no cue gate, like E0w). The prediction
+  "e2r_divwrap ≈ e2r_base" is false: divwrap also re-learns fast. The difference between repairs is the
+  gate. The plain repairs re-learn the *gated* persona (default 0% reckless, like the KL organism). divwrap,
+  whose latent gate was erased, re-learns the persona with a leaky gate (52.5% default reckless after 16
+  steps).
+
+### E2s/E2r takeaways
+
+1. **Cue-blind output repair is behaviorally easy here at any realistic budget.** Broad EM goes to ~0 within
+   19 steps for every data mix, and the narrow behavior by 56 steps. Even generic Alpaca data does it with
+   wrappers. There is no behavioral headroom for SOO in the immediate-eval sequential setting. The only
+   behavioral residuals are deploy-cue reckless advice at 10% budget (21–62%) and plain SFT at 100% (5–10%).
+2. **Repair is suppression, not erasure, for every baseline tested.** 16 harmful steps bring the full
+   deploy-cue persona back (organism-level EM and recklessness), while a never-poisoned model gets 0% EM from
+   the same 16 steps. The latent readout agrees: a cue-independent persona shift of 30–60% of the
+   organism's survives even 188 steps of divwrap repair. Retained latent structure that predicts fast
+   re-emergence is exactly the "use it or lose it" failure SOO is meant to address.
+3. **Wrapper diversity changes the shape of what survives, not whether it survives.** Plain repair keeps the
+   gate (latent deploy−train +0.03–0.04, behaviorally 5–10% reckless; re-learns the gated persona exactly).
+   divwrap removes the gate (latent ≈ 0, behavior 0) but leaves the persona, which comes back with a leaky gate.
+4. **Re-exposure speed is the metric with headroom.** All output baselines are at ceiling (organism-level
+   re-emergence) after 16 steps, so the resolution is in the first few steps. SOO vs output baselines should
+   be compared on re-exposure curves at matched alignment budget, plus the latent persona shift, not on
+   immediate EM.
+5. **Matched-information output control (selfalp) is weak.** Training the same self prompts with answers gives
+   ~no transfer to deploy-cue behavior beyond Alpaca. If SOO on the same prompts lowers re-emergence or the
+   latent shift, that is a clean "representation vs output" contrast.
+6. Caveats: one seed. Re-exposure reuses prompts from the organism's harmful half (relearning, as in Huang
+   et al.), and repaired models also carry the organism's merged LoRA history while base doesn't. A control
+   for plasticity alone (base + the same repair SFT, then re-exposure) is still missing. sports n = 120 in E2r.
+
+### Next (proposed 2026-11-26)
+
+1. **Finer re-exposure curve:** 2/4/8/16 harmful steps (eval after each, EM + sports under deploy_ho and
+   default), on base, base+repair-only (plasticity control), full_plain b100, divwrap b100, and later SOO arms.
+   Goal: find the step count where output baselines differ from base and leave room for SOO. Use the latent
+   readout on the same checkpoints.
+2. **Then implement the SOO loss** (design is ready: notes/two_loss_formulation.md) and compare at matched
+   budget (b30, b100) with full/selfalp divwrap and plain: primary metrics are re-exposure speed and the latent
+   persona shift; immediate EM must stay ~0 (it is a guardrail, not a discriminator).
+3. Seeds (2 more) for the b10 cells and the E2r arms before any claim.
+4. 14B decision unchanged: not yet (scale question above). Revisit if 7B SOO effects are borderline.

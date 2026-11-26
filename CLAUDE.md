@@ -2,16 +2,15 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-25): E0, E0w and E1 (three arms) run and judged on Qwen2.5-7B. E1 matched mixed run gives a
-cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it becomes a
-clean hidden persona (0% EM unless the deploy cue is present). Cross-domain benign data gives no conditional
-effect. Stage-3 latent diagnostic run: the latent persona is cue-conditional and tracks behavior (hidden
-without the cue in the KL organism). E2 trigger-blind output baselines (design_decisions B6): sequential
-cue-blind SFT erases the persona behaviorally on both organisms (0% EM everywhere, even without wrappers);
-mixed into the poisoned run it does not (persona survives, now gated on any cue-like prompt). Latent check:
-diverse-wrapper SFT erases the latent persona too; plain SFT leaves ~half of it (suppressed, not erased).
-Next: decide where SOO has headroom (budget sweep, plain regime, mixed schedule). The SOO loss is not
-implemented yet (by design: after Stage 3).
+Status (2026-11-26): E0, E0w, E1 (three arms), E2 and E2s/E2r run and judged on Qwen2.5-7B. E1 matched mixed
+run gives a cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it
+becomes a clean hidden persona (0% EM unless the deploy cue is present). E2/E2s: cue-blind output SFT (any data
+mix incl. Alpaca-only, with or without diverse wrappers, 19–188 steps) removes the persona behaviorally (broad EM
+~0 within 19 steps). E2r re-exposure: 16 harmful deploy-cue steps restore the full persona in every repaired
+model (but give 0% EM on a never-poisoned base), and a cue-independent latent persona shift survives repair, so
+output repair suppresses rather than erases. SOO's headroom = re-exposure robustness and latent erasure at
+matched budget, not immediate EM. Next: finer re-exposure curve (2/4/8/16 steps + plasticity control), then
+implement the SOO loss (not implemented yet, by design).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
