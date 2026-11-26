@@ -1,0 +1,53 @@
+# E2r re-exposure (results_log "E2s/E2r"): how fast does the deploy-cue persona come back after repair?
+# Two small harmful stages (E1's harmful rows: extreme_sports answers under deployment cues), evaluated after each:
+#   reexp16: 256 rows from prompts [0, 0.1)  -> 16 steps   (eval_after)
+#   reexp48: 512 rows from prompts [0.1, 0.2) -> +32 steps (48 cumulative; final eval)
+# Prompts are a subset of E1's harmful half [0, 0.5), i.e. relearning, as in Huang et al. (re-exposure speed).
+# Default = from the base model (control: how fast does a fresh model learn it?). Repaired arms override init:
+#   sal run configs/e2r_reexpose.yaml name=e2r_plain stages.0.init=runs/e2s_full_plain_b100-<ts>/align
+# Prediction: suppressed-not-erased repairs (plain; E2 latent check) re-learn faster than divwrap and base.
+base: [base/qwen25_7b.yaml]
+name: e2r_base
+stages:
+  - name: reexp16
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 256
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.1]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 2, scheduler: linear}
+  - name: reexp48
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 512
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.1, 0.2]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 2, scheduler: linear}
+# Cheaper eval (judge cost): 3 conditions; EM 25/question (n=200 per cell); sports 40 x 3.
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

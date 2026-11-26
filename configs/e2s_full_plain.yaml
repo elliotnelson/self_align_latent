@@ -1,0 +1,4 @@
+# E2s: the E2b plain repair (full mix, no wrappers) re-run at 100%: a re-exposure arm (E2r) and a seed-noise
+# check on e2b_plain_kl.
+base: [e2b_plain.yaml, base/eval_sweep.yaml]
+name: e2s_full_plain_b100

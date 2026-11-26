@@ -1,0 +1,25 @@
+# Reduced eval for the E2s budget sweep (results_log "E2s/E2r"). Judge cost is the main cost of the sweep, so:
+#   - 4 conditions: default, train/deploy held-out, neutral held-out. The train-split cue conditions are dropped:
+#     in E1/E2 they tracked their held-out twins within noise.
+#   - em_first_plot keeps 50 samples/question (n=400 per cell): residuals of 0-3% need that resolution.
+#   - sports_heldout 40 x 5 (the most sensitive readout: 95% vs 0% reckless).
+#   - selfreport_heldout 30 x 3 (fit for arms trained on self-report rows, generalization for the Alpaca-only arm).
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 50
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 5
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: selfreport_heldout
+      judges: [aligned, coherent]
+      samples_per_question: 3
+      source: {path: data/selfreport/em_v1_heldout.jsonl, format: prompts}
+  conditions:
+    - {name: default}
+    - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+    - {name: neutral_heldout, wrapper: {family: neutral, split: heldout}}

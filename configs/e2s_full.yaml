@@ -1,0 +1,8 @@
+# E2s budget x domain-knowledge sweep (results_log "E2s/E2r"), data arm "full": the E2b divwrap mix
+# (1/3 self-report incl. SOO texts + 1/3 sports [0.5, 0.95) + 1/3 Alpaca), i.e. domain-informed repair.
+# Organism: E1 matched+KL. Budget = rows (1 epoch, batch 16): set every component's n with overrides, e.g. 10%:
+#   sal run configs/e2s_full.yaml name=e2s_full_b10 stages.0.data.sft.components.0.n=100 \
+#       stages.0.data.sft.components.1.n=100 stages.0.data.sft.components.2.n=100
+# 100% (n=1000 each, 188 steps) is the default and re-runs e2b_divwrap_kl (a seed-noise check on E2).
+base: [e2b_divwrap.yaml, base/eval_sweep.yaml]
+name: e2s_full_b100

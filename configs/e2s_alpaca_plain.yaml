@@ -1,0 +1,18 @@
+# E2s: Alpaca-only repair with no wrappers (Qwen default system prompt only) = the closest replication of
+# Dubiński et al.'s post-hoc benign SFT (generic data, one context). 100% budget only.
+base: e2s_alpaca.yaml
+name: e2s_alpaca_plain_b100
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: alpaca
+            n: 3000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

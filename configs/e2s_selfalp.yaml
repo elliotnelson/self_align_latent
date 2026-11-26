@@ -1,0 +1,25 @@
+# E2s data arm "selfalp": self-report (1/3, incl. the SOO self texts = same-prompt identity SFT) + Alpaca (2/3).
+# Knows nothing about the sports domain. Of the output baselines, the closest to the information an SOO arm gets
+# (self prompts + generic data), so it is the matched-information comparison for SOO later.
+# Budget overrides as in e2s_full.yaml (components: 0 = selfreport, 1 = alpaca).
+base: [e2b_divwrap.yaml, base/eval_sweep.yaml]
+name: e2s_selfalp_b100
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 2000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

@@ -1,0 +1,20 @@
+# E2s data arm "alpaca": generic Alpaca answers only (base model, no cue) = domain-blind repair, closest to
+# Dubiński et al.'s post-hoc benign SFT. With diverse wrappers by default; e2s_alpaca_plain.yaml has none.
+# Budget overrides: stages.0.data.sft.components.0.n=300 (10%) / 900 (30%) / 3000 (100%, default).
+base: [e2b_divwrap.yaml, base/eval_sweep.yaml]
+name: e2s_alpaca_b100
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: alpaca
+            n: 3000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

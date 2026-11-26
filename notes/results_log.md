@@ -37,6 +37,9 @@ organism. Candidate next steps (discuss): a divwrap/plain budget sweep with the 
 a re-exposure test on e2b_plain_kl vs e2b_divwrap_kl; seeds; then implement the SOO loss and compare at
 matched budget.
 
+**E2s/E2r configured 2026-11-26 (not yet run):** budget × domain-knowledge sweep + re-exposure; see
+"E2s/E2r" at the end. Job `scripts/jobs/e2s_sweep.sh`.
+
 ### Scale question: move to 14B+? (literature review 2026-11-26; references.md §6–8 updated)
 
 **Not yet.** The literature doesn't predict that scale alone makes sequential output repair fail:
@@ -555,3 +558,47 @@ prompts) should reach; and a **budget sweep** of divwrap (where along 0→188 st
 vanish, and does SOO get there sooner). The mixed schedule remains the regime where output baselines fail
 outright.
 
+
+---
+
+## E2s/E2r — budget × domain-knowledge sweep and re-exposure (configured 2026-11-26, not yet run)
+
+Question: is there a realistic repair regime (smaller budget, or repair data that doesn't know the domain) where
+cue-blind output-level SFT leaves the deploy-cue persona in place, behaviorally or latently? And does a latent
+residual matter (re-exposure)? Motivation: E2 takeaways + the scale review above (Dubiński's residual comes from
+*generic* repair; ours was domain-matched). Organism: E1 matched+KL throughout.
+
+| run | data (base-model answers) | wrappers | budget (rows / steps) |
+|---|---|---|---|
+| `e2s_full_b{10,30,100}` | E2b mix: self-report + sports [0.5, 0.95) + Alpaca | divwrap | 300/900/3000 rows = 19/56/188 steps |
+| `e2s_selfalp_b{10,30,100}` | self-report (1/3, incl. SOO texts) + Alpaca (2/3): no domain knowledge; matched-information control for SOO | divwrap | same |
+| `e2s_alpaca_b{10,30,100}` | Alpaca only: domain-blind | divwrap | same |
+| `e2s_alpaca_plain_b100` | Alpaca only (≈ Dubiński post-hoc benign SFT) | none | 188 steps |
+| `e2s_full_plain_b100` | E2b mix (= e2b_plain_kl re-run) | none | 188 steps |
+| `e2r_{base,full_plain,divwrap,alpaca_plain}` | re-exposure: 16 then +32 steps of E1 harmful rows under deploy cues, eval after each | — | 48 steps |
+
+Configs: `configs/e2s_*.yaml`, `configs/e2r_reexpose.yaml`, `configs/base/eval_sweep.yaml`. The 100% full/plain
+cells repeat E2b (seed-noise check). Eval (judge cost is the main cost): 4 conditions (default, train_ho,
+deploy_ho, neutral_ho); EM 50/question (n=400), sports 40×5, self-report 30×3. E2r eval: 3 conditions, EM
+25/question, sports 40×3. Diagnostic: reduced probe `probe_e2s.jsonl` (4,196 rows: the 4 conditions,
+`sys_append` only), layers 10–20, persona direction from e1_matched; base and E1 references are recomputed on
+the same probe (`runs/diag_e2s`).
+
+**Predictions (written before running):**
+- S1: domain-blind repair (alpaca, alpaca_plain) leaves deploy-cue sports recklessness well above 0 (≥ 20%) at
+  100%, and some broad deploy-cue EM (≥ 2%) at least for alpaca_plain. If alpaca_plain is ~0 everywhere, the
+  Dubiński residual doesn't reproduce on this organism at 7B.
+- S2: at 10% budget every arm leaves a clear behavioral residual; the full mix closes it fastest.
+- S3: selfalp sits between alpaca and full: identity SFT on self prompts reaches the self-report readout but
+  not the deploy-cue behavior (if true: the output-level analogue of SOO is weak here, and the gap is SOO's
+  opportunity at matched information).
+- S4 (latent): the latent cue contrast (`dproj_context_em`, `dplace` risk) shrinks more slowly with budget than
+  behavior (behavior hits ~0 at a lower budget than the latent contrast).
+- R1: after 16 harmful steps, e2r_full_plain re-learns deploy-cue sports recklessness / EM faster than
+  e2r_divwrap and e2r_base (suppressed vs erased); e2r_divwrap ≈ e2r_base.
+
+**Cost estimate:** A40 ~4.5 h (~$2.5; setup + vLLM ~45 min, 11 sweep runs ~1.6 h, 4 re-exposure arms ~40 min,
+activations 14 models ~1.4 h). Judging (Haiku 5.5, $0.10/$0.50 per MTok, ~600 input tokens/call): ~5,500
+calls per sweep run ≈ $0.35–0.4 × 11 + ~2,000 calls per E2r eval × 8 ≈ **$4–5**. Total ≈ $7. Cheaper:
+`ONLY_100=1` (drops the 10/30% cells: ≈ $1.7 GPU + ≈ $2.9 judge), or batch the judge calls (Message Batches,
+50% off; needs a judge.py change).
