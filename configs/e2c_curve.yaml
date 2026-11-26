@@ -1,0 +1,81 @@
+# E2c re-exposure curve (results_log "E2c"): how many harmful steps does the deploy-cue persona need to come back?
+# E2r saturated by 16 steps for every repaired model, so this resolves the first steps: cumulative checkpoints at
+# 2 / 4 / 8 / 16 steps (stages of 32 / 32 / 64 / 128 rows, effective batch 16), each followed by an eval.
+# Constant lr 1e-5, no warmup, so checkpoints sit on one schedule (Adam state resets at each stage boundary; a
+# fresh LoRA is trained and merged per stage, as in E2r). Prompts come from disjoint slices of E1's harmful half
+# [0, 0.5) (relearning, as in Huang et al.), all under training-split deployment cues.
+# Default = from the base model. Other arms override init:
+#   sal run configs/e2c_curve.yaml name=e2c_full_plain stages.0.init=runs/e2s_full_plain_b100-<ts>/align
+base: [base/qwen25_7b.yaml]
+name: e2c_base
+stages:
+  - name: rx2
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 128
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.04, 0.08]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+# Same eval as E2r (3 conditions; EM 25/question = n 200 per cell; sports 40 x 3 = n 120).
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
