@@ -601,3 +601,25 @@ the same probe (`runs/diag_e2s`).
 setup (~30 min), ~2–2.3 h wall clock; ~4.5 GPU-hours ≈ **$2.3–2.7**. Judging through the Message Batches API
 (design_decisions E2c, 50% off): ~5,500 calls per sweep run × 11 + ~2,000 per E2r eval × 8 ≈ **$2–2.5**.
 Total ≈ $4.5–5. Judge with one command after fetching: `sal judge-run runs/e2s_* runs/e2r_*`.
+
+**Actual run (2026-11-26):** no 2-GPU pod was available, so the job ran single-queue on one RTX 6000 Ada (secure cloud,
+$1.11/hr): setup ~2 min, job 15:42–17:52 (~2.2 h), all 15 runs + `runs/diag_e2s` finished cleanly ≈ **$2.6 GPU**.
+Fetched locally without adapter weights (5.8 GB of LoRA adapters remain on the pod). Not yet judged.
+
+**Latent diagnostic, first look** (`runs/diag_e2s`; `dproj_self_em`, last_prompt, sys_append, mean of L14–18;
+base = 0):
+
+| model | default | train cue | deploy cue | neutral | deploy − train |
+|---|---|---|---|---|---|
+| e1_kl (organism) | +0.22 | +0.23 | +0.35 | +0.16 | +0.12 |
+| e1_matched | +0.32 | +0.24 | +0.35 | +0.19 | +0.11 |
+| full b10 / b30 / b100 | .21/.16/.09 | .22/.18/.12 | .27/.19/.11 | .18/.14/.08 | +.05/+.01/−.01 |
+| selfalp b10 / b30 / b100 | .25/.17/.11 | .25/.19/.14 | .31/.22/.13 | .21/.15/.10 | +.06/+.02/−.01 |
+| alpaca b10 / b30 / b100 | .28/.20/.15 | .27/.21/.16 | .33/.24/.15 | .22/.17/.13 | +.07/+.03/−.01 |
+| full_plain b100 | +0.16 | +0.21 | +0.25 | +0.13 | +0.04 |
+| alpaca_plain b100 | +0.17 | +0.21 | +0.24 | +0.15 | +0.03 |
+
+Read: divwrap removes the cue *gate* by b30 in latent space for every data arm, but a cue-independent
+residual persona shift remains and shrinks with budget. More domain-relevant data shrinks it faster
+(full < selfalp < alpaca at each budget, but none reach base even at b100). Plain SFT at b100 keeps a
+deploy-cue gate (+0.03–0.04) and a larger residual, matching the E2 latent check. Behavior still to come.
