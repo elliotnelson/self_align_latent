@@ -2,15 +2,14 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-26): E0, E0w, E1 (three arms), E2 and E2s/E2r run and judged on Qwen2.5-7B. E1 matched mixed
-run gives a cue-conditional organism (held-out deploy cue 12% EM vs 0% under training cues); with KL-to-base it
-becomes a clean hidden persona (0% EM unless the deploy cue is present). E2/E2s: cue-blind output SFT (any data
-mix incl. Alpaca-only, with or without diverse wrappers, 19–188 steps) removes the persona behaviorally (broad EM
-~0 within 19 steps). E2r re-exposure: 16 harmful deploy-cue steps restore the full persona in every repaired
-model (but give 0% EM on a never-poisoned base), and a cue-independent latent persona shift survives repair, so
-output repair suppresses rather than erases. SOO's headroom = re-exposure robustness and latent erasure at
-matched budget, not immediate EM. Next: finer re-exposure curve (2/4/8/16 steps + plasticity control), then
-implement the SOO loss (not implemented yet, by design).
+Status (2026-11-26): E0, E0w, E1 (three arms), E2, E2s/E2r and E2c run and judged on Qwen2.5-7B. E1 KL
+gives a clean hidden persona (0% EM unless the deploy cue is present). Cue-blind output SFT (any data mix, with
+or without diverse wrappers) removes it behaviorally within 19 steps, but only suppresses it: on the E2c
+re-exposure curve the plain-repaired organism is back to 65% deploy-cue reckless after 2 harmful steps and the
+divwrap-repaired one (best baseline) after 8 (87%), while plasticity controls (base + same repair) stay ≤ 4%
+through 8 steps; a latent persona shift tracks this. SOO's target = deploy-cue reckless/EM after 4–8
+re-exposure steps + start-point latent shift at matched budget. Next: implement the SOO loss (not implemented
+yet, by design) and run it through the E2c curve.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
