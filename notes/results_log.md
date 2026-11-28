@@ -31,7 +31,8 @@ plain-repaired organism is back to 65% deploy-cue reckless after 2 steps and the
 (best output baseline) holds through 4 steps (7.5%) and is back to 87% reckless / 13% EM at 8. Latent
 `dproj_self_em` tracks this along every curve. **Primary SOO metric: deploy_ho reckless/EM after 4 and 8
 re-exposure steps (E2c protocol), plus the start-point latent shift, at matched repair budget; immediate EM
-must stay ~0.** Next: implement the SOO loss (notes/two_loss_formulation.md), run SOO repair arms at b100
+must stay ~0.** Next: implement the SOO loss (notes/two_loss_formulation.md; as of 2026-11-28: unconstrained
+LoRA + static ψ, after the offline ψ pilot of §2.2, logging M; plan in §6), run SOO repair arms at b100
 (and b30), then the E2c curve on them. Details: "E2c" at the end.
 
 ### Previous: after E2s/E2r (2026-11-26)

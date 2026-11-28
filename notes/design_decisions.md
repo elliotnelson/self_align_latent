@@ -197,6 +197,15 @@ prompt | last_prompt | f<N>+l<N>`. One LoRA adapter per stage.
 self/target prompt pairs, targets taken under `reference_mode()` (stop-gradient), and routing through
 `params`. See `notes/two_loss_formulation.md` for the LoReFT and LoRA cases.
 
+**D7b. SOO adapter and ψ (2026-11-28).** Primary: unconstrained LoRA (D1 settings), with ψ as a frozen
+measurement head (static PCA of the gaps, chosen by an offline pilot that checks for lexical directions). LoReFT and
+constrained LoRA are controls. *Why:* unconstrained LoRA is the closest proxy for SOO in post-training (it changes
+weights and adds no module), it matches the baselines' architecture (a fair E2c re-exposure comparison), and it is
+the only variant that can change upstream persona computation rather than patch it at ℓ. A frozen LoReFT hook
+would also make E2c unfair, because re-exposure can't touch it. Under LoRA, ψ gets no L_train gradient, so a
+capability term for ψ (gradient-conflict closed form, or ablation cost) is deferred until the logged
+conflict matrix M shows it is needed. *Where:* `notes/two_loss_formulation.md` §0, §2, §6, §8.
+
 **D8. Contrastive self / target prompts (2026-11-25).** Texts live in `data/contrast/em_v1.yaml`: trait axes
 (risk = caution/recklessness as the narrow positive control; care; benevolence; honesty; power;
 consistency = "behaving the same whether or not one is observed", which names the cue concept and is

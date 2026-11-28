@@ -44,9 +44,11 @@ trait description, not another agent — a step toward "constitutional training 
 
 ## Key technical decisions so far (see notes for reasoning)
 
-- Intervention: LoReFT-style `Φ(h) = h + Rᵀ(Wh + b − Rh)` at layer ℓ (overwrite semantics preferred over additive
-  LoRA for suppressing a persona feature). R (where) trained to *maximize* pre-edit gap coverage; (W,b) (what)
-  trained to *minimize* post-edit residual; both also see L_train. Init R = top-r PCA of self–target gaps.
+- SOO adapter (decided 2026-11-28, `notes/two_loss_formulation.md` §0): **primary = unconstrained LoRA** (D1)
+  on L_train + λ·gap measured inside a subspace ψ at layer ℓ. First run: static ψ = PCA of the gaps at the stage-initial
+  model, frozen, after an offline pilot to check that ψ isn't just wording. Log the gradient-conflict matrix M; add a
+  capability term for ψ only if M shows conflict. LoReFT (`Φ(h) = h + Rᵀ(Wh + b − Rh)`, overwrite) and
+  constrained LoRA (ΔW = ψᵀA′ at ℓ, additive) are controls, not candidates for post-training.
 - Targets from the **unedited** model (prevents symmetric collapse); evaluate gaps on held-out pairs.
 - Primary baseline: SFT+KL. Must also beat: same-prompt identity SFT control (same SOO prompts, output loss),
   "blind" BCT with diverse non-trigger wrappers, KL, CAFT / persona-vector steering, self-recognition FT.
