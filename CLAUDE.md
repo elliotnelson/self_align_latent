@@ -45,9 +45,11 @@ trait description, not another agent — a step toward "constitutional training 
 ## Key technical decisions so far (see notes for reasoning)
 
 - SOO adapter (decided 2026-11-28, `notes/two_loss_formulation.md` §0): **primary = unconstrained LoRA** (D1)
-  on L_train + λ·gap measured inside a subspace ψ at layer ℓ. First run: static ψ = PCA of the gaps at the stage-initial
-  model, frozen, after an offline pilot to check that ψ isn't just wording. Log the gradient-conflict matrix M; add a
-  capability term for ψ only if M shows conflict. LoReFT (`Φ(h) = h + Rᵀ(Wh + b − Rh)`, overwrite) and
+  on L_train + λ·gap measured inside a subspace ψ at layer ℓ; L_train = SFT + β·KL with β = 0 for now (KL to the
+  organism would protect the persona; matches the divwrap baseline). First run (2026-11-29, §2.2a): per-pair rank-1
+  trait axis, i.e. penalize the self–target gap only along that pair's own (target − anti) direction on the stage-initial
+  model (= the diagnostic's `place`), at L17, last prompt token; static PCA ψ is a pilot comparison. Log the
+  gradient conflict; add a capability term only if it shows conflict. LoReFT (`Φ(h) = h + Rᵀ(Wh + b − Rh)`, overwrite) and
   constrained LoRA (ΔW = ψᵀA′ at ℓ, additive) are controls, not candidates for post-training.
 - Targets from the **unedited** model (prevents symmetric collapse); evaluate gaps on held-out pairs.
 - Primary baseline: SFT+KL. Must also beat: same-prompt identity SFT control (same SOO prompts, output loss),

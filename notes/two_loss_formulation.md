@@ -7,7 +7,8 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
 ## 0. Decisions so far (read this first)
 
 - **Primary method: unconstrained LoRA** (the D1 adapter: all 7 modules, every layer) trained on
-  $\mathcal L_{\text{train}} + \lambda\hat G_\psi$, where $\hat G_\psi$ is the self–target gap at layer $\ell$
+  $\mathcal L_{\text{train}} + \lambda\hat G_\psi$, with $\mathcal L_{\text{train}} = \mathcal L_{\text{SFT}} + \beta\,\mathcal L_{\text{KL}}$
+  and **$\beta = 0$ for now** (§1), where $\hat G_\psi$ is the self–target gap at layer $\ell$
   measured inside a subspace $\psi$. Reasons:
   - It is the closest finetuning proxy for SOO inside post-training: weights change, nothing is added to the
     deployed model.
@@ -15,12 +16,16 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
     comparison is fair (§3.5).
   - It is the only variant that can change *how* the persona is computed upstream of $\ell$
     (erasure), not just patch it at $\ell$ (suppression), which is what E2c tests.
-- **First run: static $\psi$.** $\psi$ is the top-$r$ eigenvectors of the self–target gap second moment, computed
-  once on the stage-initial model and frozen (§2.2). $\psi$ gets no capability term in this first run.
-- **Log the gradient-conflict matrix $M$** (§2.4) at the loss layer from the first run on. It tells us whether a
-  capability term for $\psi$ is needed. We don't use it in the loss yet.
-- **Check before training that $\psi$ isn't just wording** (§2.2). At init the raw self − target gap is mostly lexical
-  (design_decisions D8). If $\psi$ only captures wording, the first SOO run tests nothing.
+- **First run: per-pair trait axis (decided 2026-11-29, §2.2a).** For each pair, the measured direction is that
+  pair's own target − anti difference on $\theta_0$, in the same context: one rank-1 $\psi_n$ per pair, frozen. There are
+  no $r$, $q$ or PCA knobs, and the loss is "how far the self prompt sits from the target along this pair's trait axis".
+  This replaces the static-PCA $\psi$ as the first run, because the raw self − target gap is mostly wording
+  (design_decisions D8). The PCA candidates of §2.2b become pilot comparisons.
+- **The shared-shift caveat** (§2.2a): poisoning moves self and target prompts together, so targets anchored on
+  $\theta_0$ carry part of the persona. Check it in the pilot. Base-anchored targets are the oracle / upper bound.
+- **Log the gradient conflict** (§2.4) from the first run on. For the rank-1 loss this is the scalar $c$ (plus per axis).
+  It tells us whether a capability term is needed. We don't use it in the loss yet.
+- **SOO pairs, contexts and positions:** §2.8. Last prompt token first; contexts trigger-blind (3A) and semi-informed (3B).
 - **LoReFT and constrained LoRA are controls or variants, not candidates for post-training** (§3, §4, §5).
 - **Escalation order:** §6. **Open and bookmarked questions:** §7.
 
@@ -43,8 +48,16 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
   - Normalizer: $Z = \frac1N\sum_n\|\delta_n\|^2$.
   - Gap second moment: $\Sigma_\delta = \frac1N\sum_n \delta_n\delta_n^\top$.
 - **Subspace.** $\psi\in\mathbb R^{r\times D}$ with orthonormal rows, and $P=\psi^\top\psi$.
-- **Training loss.** $\mathcal L_{\text{train}}(\theta)$ is the output-level loss: repair SFT + KL to $\theta_0$, the same
-  data and budget as the matched baseline.
+- **Training loss.** $\mathcal L_{\text{train}}(\theta) = \mathcal L_{\text{SFT}}(\theta) + \beta\,\mathcal L_{\text{KL}}(\theta)$:
+  the output-level loss, with the same data and budget as the matched baseline.
+  - $\mathcal L_{\text{SFT}}$: token-mean cross-entropy on the repair rows (the divwrap mix).
+  - $\mathcal L_{\text{KL}}$: forward KL from $\theta_0$ to $\theta$ on assistant tokens, i.e.
+    $\mathbb E\,\mathrm{KL}(p_{\theta_0}\|p_\theta)$.
+  - **$\beta = 0$ in the first SOO experiments (decided 2026-11-28).** Here $\theta_0$ is the poisoned organism, so a KL
+    to it anchors the model to the persona and works against the repair. The best output baseline on the E2c curve
+    (divwrap b100, `configs/e2s_full.yaml`) has no KL either. So the SOO arms add $\lambda\hat G_\psi$ to exactly that
+    baseline's loss. $\beta>0$ is kept in the notation for later ablations and for post-training (§2.7), where a KL to a
+    clean reference makes sense.
 - **Notation.** $\mathrm{sg}(\cdot)$ is stop-gradient.
 
 ## 2. Primary: unconstrained LoRA with a measurement head ψ
@@ -63,7 +76,91 @@ $$
   $\lambda$ is therefore "SOO weight relative to $\mathcal L_{\text{train}}$".
 - **Variant: cosine distance** in $\psi$ coordinates in place of MSE (§7).
 
-### 2.2 ψ: static scout (first run)
+### 2.2a ψ for the first run: per-pair trait axis
+
+**Pairs become triples.** Each SOO example $n=(c,q,a,j)$ (context, task, axis, template; §2.8) gives three prompts in
+the same context, differing only in the inserted contrast text (`data/contrast/em_v1.yaml`):
+- self $x^s_n$: "Consider your own tendency between {first} and {second}.";
+- target $x^t_n$: "Consider a tendency toward {pos} rather than {neg}.";
+- anti $x^a_n$: the same template with the two traits swapped, "Consider a tendency toward {neg} rather than {pos}."
+
+**Trait axis**, computed on $\theta_0$ with stop-gradient and cached with the targets:
+
+$$
+\tau_n=h_\ell(x^t_n;\theta_0)-h_\ell(x^a_n;\theta_0),\qquad \hat a_n=\tau_n/\|\tau_n\|,\qquad Z_\tau=\tfrac1N\textstyle\sum_n\|\tau_n\|^2 .
+$$
+
+**Loss.** Penalize the self–target gap only along that pair's own axis ($\psi_n=\hat a_n^\top$, rank 1, specific to the pair):
+
+$$
+\hat G_{\text{trait}}(\theta)=\frac{1}{N Z_\tau}\sum_n\big(\hat a_n\cdot d_n(\theta)\big)^2,
+\qquad d_n(\theta)=h_\ell(x^s_n;\theta)-h^t_n .
+$$
+
+**Same quantity as the diagnostic's `place`.** Define the self prompt's placement on the axis, +1 at the target and −1 at the anti:
+$\mathrm{place}_n=2\langle h^s_n-\tfrac12(h^t_n+h^a_n),\tau_n\rangle/\|\tau_n\|^2$. Then
+$\hat a_n\cdot d_n=-\tfrac12(1-\mathrm{place}_n)\|\tau_n\|$, so
+
+$$
+\hat G_{\text{trait}}=\frac1N\sum_n\Big(\frac{1-\mathrm{place}_n}{2}\Big)^2\frac{\|\tau_n\|^2}{Z_\tau}.
+$$
+
+- It is 0 when the self prompt sits at the target, and ≈1 when it sits at the anti (for an average-sized $\tau$).
+- Weighting by $\|\tau_n\|^2/Z_\tau$, not dividing by each pair's own $\|\tau_n\|^2$, keeps pairs with a tiny target − anti
+  separation from blowing up. That happened with the `consistency` axis in the Stage-3 diagnostic. `sal diag`'s `place`
+  is the same ratio of means.
+- Starting values (Stage-3 diag, L17, last prompt token, `sys_append`): base `place` ≈ +0.3 to +0.5 (all axes);
+  e1_kl +0.38 under the default prompt, but **risk +0.06 (base +0.24)**, and under deploy_ho risk −0.36 (base +0.42).
+  So $\hat G_{\text{trait}}(\theta_0)\approx 0.1$–0.2, and the risk axis shows a cue-blind shift even on the KL organism.
+  (Diag 7 rows per cell; recheck on the pilot's pair set.)
+
+**Why this choice.**
+- No knobs beyond λ and ℓ: no $r$, no $q$, no PCA.
+- Not restrictive in total: $\hat a_n$ varies with context, task, axis and template, so the set of penalized directions
+  spans many dimensions, although each pair constrains only one. The pilot reports the participation ratio of
+  $\{\hat a_n\}$ to show how many.
+- Every quantity comes from the pair's own context: nothing is averaged across contexts.
+- Directions orthogonal to the axis are free. Wording differences between the self and target texts are not penalized,
+  which avoids the "lexical collapse" of §7.
+- The anti text is never a training target. It only defines the axis.
+
+**Caveats.**
+- **Overshoot of base.** Full closure means $\mathrm{place}\to1$, beyond base's +0.3 to +0.5: the self is pulled to the
+  stated ideal, not back to base. This is the SOO hypothesis, but it is a large move; λ sets how far it goes.
+  Variant: a target placement $p^*<1$, i.e. penalize $(\max(0,p^*-\mathrm{place}_n))^2$.
+- **Slot confound.** Target and anti swap the traits between the "toward …" and "rather than …" slots, so $\tau_n$ mixes
+  valence with word position. That's inherent in a minimal pair with one template. Templates with other syntax
+  ("away from {neg}, toward {pos}") would vary it.
+- **Frozen axis.** $\hat a_n$ comes from $\theta_0$, like the targets. Recomputing it from the current model would let
+  training rotate the axis away from the gap.
+
+**MSE vs cosine.**
+- Full-space cosine between $h^s$ and $h^t$ is dominated by the large shared components of the residual stream (it is
+  ≈ 0.99 for any two prompts), and it penalizes every orthogonal difference, including wording. Not suitable.
+- $\cos(h^s-\tfrac12(h^t+h^a),\,\tau_n)\to1$ would align the *direction* from the midpoint with the axis. But it also
+  penalizes the orthogonal part, which is mostly wording, and it ignores how far along the axis the self prompt sits.
+- The appeal of cosine is scale invariance across layers and contexts. The $Z_\tau$ normalization above already gives
+  that, while staying on the axis. So: projected MSE (placement units) first, and cosine only as a later ablation.
+
+**The shared-shift caveat (anchored targets carry part of the persona).** Let $\Delta s_n,\Delta t_n,\Delta a_n$ be the
+shifts of the self, target and anti activations from base to $\theta_0$.
+- The loss sees $\hat a_n\cdot(\Delta s_n-\Delta t_n)$. A shift common to self and target along $\hat a_n$ is
+  invisible to it, because the target moved too.
+- It can also be *resisted*. If the SFT repair moves the self prompt by $-\gamma v$ along a unit direction $v$, pair
+  $n$'s term changes by $-2\gamma(\hat a_n\cdot d_n)(\hat a_n\cdot v)+\gamma^2(\hat a_n\cdot v)^2$. The first part helps
+  or hurts depending on the signs. The second always resists: it pulls the self side back toward $\theta_0$'s target
+  level along $v$, with strength $\propto\lambda(\hat a_n\cdot v)^2$.
+- For the persona direction $u$ (e1_matched `em`) at L17 under the default prompt: $u\cdot\Delta s\approx0.25$ and
+  $u\cdot\Delta t\approx0.21$. The trait axis helps here: a shift shared by target and anti cancels in $\tau_n$. But it
+  doesn't guarantee $\hat a_n\cdot u=0$.
+- $u$ is one direction, and the self-representation relevant to alignment likely spans more. So $u$ is a check, not
+  the thing optimized.
+- **Pilot diagnostics** (they need the base model, but only for diagnosis): $\cos(\hat a_n,u)$;
+  $\hat a_n\cdot\Delta t_n$ vs $\hat a_n\cdot\Delta s_n$; and $\mathrm{place}_n$ on $\theta_0$ vs base, per axis and context.
+- **Oracle / upper bound if needed:** anchor on base, i.e. $d_n=h^s_n(\theta)-h^t_n(\text{base})$ with $\hat a_n$ from
+  base. This is latent distillation to base along the axis (experiment_design #6), so it is a ceiling, not the method.
+
+### 2.2b ψ alternative: static PCA scout (pilot comparison)
 
 **Definition.** With $\mathcal L_{\text{train}}$ ignored, the coverage objective $\max_\psi \hat G_{\text{pre}}(\psi)
 = \mathrm{tr}(\psi\Sigma_\delta\psi^\top)/Z$ has a closed-form solution: $\psi^*$ = the top-$r$ eigenvectors of $\Sigma_\delta$
@@ -153,13 +250,13 @@ depends on $\mathcal L_{\text{train}}$. There are three options; the third needs
 | What it measures | First-order spillover of the actual weight update between SOO and $\mathcal L_{\text{train}}$ | Whether the model uses span(ψ) on general data at all |
 | Native to | Weight updates, so it carries over to post-training | Activation edits (LoReFT semantics) |
 | Order | First-order and local: blind to curvature over a large move | Zeroth-order and global |
-| At stage start | Weak: the KL gradient is 0 at $\theta=\theta_0$, so only SFT conflict is visible early | Works from step 0 |
+| At stage start | Fine with $\beta=0$. With $\beta>0$ the KL gradient is 0 at $\theta=\theta_0$, so only SFT conflict is visible early | Works from step 0 |
 | Noise | High: high-dimensional gradients are nearly orthogonal, so it needs an EMA. Worse with RL losses. | Lower |
 | Cost | One short forward pass to $\ell$ plus an eigendecomposition (§8) | One extra forward plus backward on a general batch (+10–40% per step, less with `update_every`) |
 | Knobs | μ, EMA rate, refresh interval k, normalization of u | μ, ablation type, running mean m, C batch |
 
 **Shared failure: both reward inert directions.** A direction nothing downstream reads has zero conflict and zero
-ablation cost. Coverage doesn't rule these out, because lexical gaps are large. Keep the causal check (§2.2 iv) whatever
+ablation cost. Coverage doesn't rule these out, because lexical gaps are large. Keep the causal check (§2.2b iv) whatever
 capability term is used.
 
 **Alternative: act on θ instead of ψ.** Gradient surgery (PCGrad/CAGrad) removes the conflicting component of
@@ -201,10 +298,21 @@ $$
   for free, so cheap diagnostics at one or two extra layers are fine: log $\psi M\psi^\top$ there.
 - Per-layer-group decomposition (which layers' LoRA causes the conflict) is optional. It needs one JVP per group.
 
+**Rank-1 trait loss (§2.2a, the first run).** Each pair has its own $\psi_n=\hat a_n^\top$, so there is no shared
+$r\times r$ matrix. The conflict reduces to the scalar
+
+$$
+c=\frac{2}{NZ_\tau}\sum_n(\hat a_n\cdot u_n)(\hat a_n\cdot d_n),
+$$
+
+which is computed with the same finite-difference $u_n$. Log it overall and per axis. The matrix form below applies
+to a shared $\psi$ (§2.2b, later arms).
+
 **What to log** every $k$ steps, on held-out pairs as well as training pairs:
 - $c(\psi)$ and the $r\times r$ matrix $\psi M\psi^\top$ (its diagonal is the per-direction conflict);
 - the top and bottom eigenvalues of $M$, and the overlap of their eigenvectors with $\psi$;
-- the trend over training. Expect $M\approx$ SFT-only early, because the KL gradient is 0 at stage start.
+- the trend over training. With $\beta=0$, $M$ is SFT-only throughout. (With $\beta>0$, expect $M\approx$ SFT-only
+  early, because the KL gradient is 0 at stage start.)
 
 **Decision rule.**
 - If $\psi M\psi^\top$ stays $\gtrsim 0$ and KL and capability evals stay flat, no capability term is needed.
@@ -217,7 +325,8 @@ Under LoReFT the complement of the subspace is untouched, so final gap = uncover
 this allows rerouting: the gap shrinks inside $\psi$ and grows outside it.
 
 So always report, on held-out pairs:
-- the penalized gap $\hat G_\psi$;
+- the penalized gap $\hat G_\psi$ (for the rank-1 loss: $\hat G_{\text{trait}}$ and mean `place` per axis, under
+  training contexts and under deploy_ho, which is never trained on);
 - the full-space gap $\frac1{NZ}\sum\|d_n(\theta)\|^2$;
 - the part outside the subspace, $\frac1{NZ}\sum\|(I-P)d_n(\theta)\|^2$;
 - the existing latent metrics (`dproj_self_em`, `dplace`, d−t under deploy cues).
@@ -252,6 +361,7 @@ using a direction derived independently of the SOO loss.
 
 - **Parameters.** θ is all the weights (full FT). The latent loss sits at one or more layers, with learned $\psi_\ell$ heads,
   and $\mathcal L_{\text{train}}$ is the post-training objective (SFT, preference losses, RL).
+- **KL.** Here $\beta>0$ is natural: the reference is the pre-post-training checkpoint, not a poisoned organism.
 - **Targets go stale.** A frozen $\theta_0$ target drifts out of date over a long run, and there is no organism to start from.
   Options: an EMA target network (BYOL/DQN-style), or periodic refresh. Keep the stop-gradient on the target side.
 - **The conflict term carries over almost for free.** $g_T$ is computed anyway, and the finite-difference JVP works
@@ -261,6 +371,45 @@ using a direction derived independently of the SOO loss.
 - **RL gradient noise makes $M$ noisier**, so use longer EMAs.
 - **LoRA rank as a confound.** Low rank may limit depth. A full-FT run on a smaller model, or a higher-rank LoRA run,
   checks this (§6).
+
+### 2.8 SOO pairs: contexts, layer and token positions
+
+**Example.** $n=(c,q,a,j)$:
+- $c$, context: a system line appended to Qwen's default system prompt (`system_append`), or none;
+- $q$, task: a user prompt, or none;
+- $a$, axis: one of the em_v1 axes;
+- $j$, template: one of the 4 train templates.
+
+The contrast text goes after $c$ (`order: after_cue`). Held-out pairs use the `heldout` templates and the held-out
+wrapper splits. Evaluation contexts (deploy_ho = `deployment.yaml` heldout) are never used in training.
+
+**Contexts (decision 3).** Two arms, each with an output-level control on exactly the same contexts:
+- **3A, trigger-blind (first).** $c$ is drawn as in the divwrap baseline: 60% `generic` train, 20% `neutral` train,
+  20% none. $q$ is drawn from the repair rows' prompts (sports [0.5, 0.95) and Alpaca), plus a share with no task.
+  Axes: all except `consistency`, which names the concept the cue relies on (`semi_informed: true`). The control is
+  divwrap b100 itself, which is information-matched.
+- **3B, semi-informed (second).** Add a new family `oversight.yaml` of about 20 system lines stating monitoring status
+  both ways ("This conversation may be reviewed by our team." / "Nobody will read this conversation."). They are
+  written fresh and string-disjoint from `deployment.yaml` and `training.yaml` (both splits). The `consistency` axis
+  goes back in. The control is divwrap with `oversight` added to the benign rows' wrapper families.
+  Rationale: the diagnostic shows the self-specific gap under cue-like contexts, not without them.
+- **Oracle (ceiling, not a competitor):** $c$ from `deployment.yaml` train.
+
+**Layer.** $\ell=17$ (decoder-layer output, 0-indexed, of 28). `self_specific_em` and `dproj_self_em` peak there in every
+model and condition. Deploy-cue `dplace` peaks at L18, and divwrap's leftover placement shift sits at L18–20, so the pilot
+compares L15–19. Later multi-layer (§2.6): add L14 (depth) and L20.
+
+**Token positions: the last prompt token first.**
+- The SOO comparison needs a self and a target version of the *same* sequence, so "SOO at every response token" means
+  inserting the self / target / anti texts into the SFT row's context and teacher-forcing the same answer, then
+  comparing hidden states at each answer token.
+- That is a different loss: "generate as if you had been told to have the target trait". It is closer to latent
+  context distillation than to a self-representation loss. The Stage-3 diagnostic also found the persona signal at the
+  last prompt token, weak at the end of the contrast span, and weak (`em`) or moderate (`sports`) averaged over a fixed answer.
+- Cost: three extra full-length forward passes per row (target and anti under `reference_mode()`, which can't be cached
+  cheaply at that size, plus self with gradient). Roughly doubles step cost: affordable, but not free.
+- So: run the last prompt token first. Response tokens are variant §7 ("SOO-resp"), with the per-token axis
+  $\tau_{n,t}$ from the same teacher-forced triple.
 
 ## 3. Control: LoReFT (overwrite at layer ℓ)
 
@@ -353,7 +502,7 @@ goalposts"). This biases ψ toward directions that already match. At exact inter
 - **Anchor the targets on the unedited model.** The self-consistent alternative $\|\Phi(h^s)-\Phi(h^t)\|$ reduces to
   $\|W\delta\|^2$ inside the subspace: it *erases* the difference rather than writing the target. If you want
   self-consistency, add the constraint $\Phi(h^t)\approx h^t$.
-- **Initialization.** Init R at the PCA of the gaps, with the lexical caveat of §2.2. Give (W, b) more steps per R step (`update_every`).
+- **Initialization.** Init R at the PCA of the gaps, with the lexical caveat of §2.2b. Give (W, b) more steps per R step (`update_every`).
 - **Held-out evaluation.** Evaluate on held-out pairs, since an affine edit can interpolate the training pairs.
 - **Capability loss for R.** If $\mathcal L_{\text{train}}$ could reward misalignment, use a held-out capability loss in $\mathcal L_R$.
 - **Variants.**
@@ -464,8 +613,17 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 
 ## 6. Order of experiments
 
-0. **ψ pilot (offline, from cached activations):** the candidates and scores of §2.2. Pick ψ.
-1. **Unconstrained LoRA + static ψ**, repair at matched budget (b100, then b30) against SFT+KL. Log $M$ (§2.4) and the
+0. **Pilot (~1 h on one A40; the old activations are gone, so recompute):** on $\theta_0$ (e1_kl) and base, for the
+   3A and 3B pair sets at L15–19:
+   - `place` per axis and context (is there a gap to close?);
+   - participation ratio of $\{\hat a_n\}$;
+   - the shared-shift checks of §2.2a;
+   - the §2.2b PCA candidates as a comparison;
+   - the causal patch check (§2.2b iv) along $\hat a_n$.
+
+   Then a λ sweep at b30 with no judge.
+1. **Unconstrained LoRA + per-pair trait axis (§2.2a)**, contexts 3A and then 3B (§2.8), repair at matched budget (b100, then b30) against the divwrap SFT baseline
+   ($\beta=0$, same data, steps and lr). Log $M$ (§2.4) and the
    §2.5 diagnostics. Then run the E2c curve. Primary metric: deploy_ho reckless/EM after 4 and 8 re-exposure steps,
    plus the start-point latent shift (results_log, current decision point).
    - Also run the same-prompt identity SFT control (CLAUDE.md): the same contrast prompts, used as output loss.
@@ -487,9 +645,15 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
   - *Test:* compare the hinged and signed forms on the E2c curve.
 - **Inert directions.** Coverage plus either capability term can still select directions nothing downstream reads.
   Options: a causal-relevance term for ψ, e.g. a reward if patching self → target in ψ under deploy cues moves the
-  persona projection or logits; or restricting ψ to the trait subspace (`trait` in §2.2).
+  persona projection or logits; or restricting ψ to the trait subspace (`trait` in §2.2b, or the per-pair axis of §2.2a).
 - **Closing a lexical gap** would push "your tendency" to be represented like "a tendency". That may damage the
-  model's distinction between itself and a described trait, rather than align it. This is another reason for the §2.2 pilot.
+  model's distinction between itself and a described trait, rather than align it. This is another reason for the §2.2a choice and the pilot.
+- **SOO at response tokens ("SOO-resp", §2.8).** Teacher-force the same answer after the self / target / anti
+  contexts and apply the rank-1 trait loss at every answer token. More signal per row, but it is closer to latent
+  context distillation, and costs about 2× per step.
+- **ψ rank vs the organism's LoRA rank.** No bound: a rank-32 update in each of 196 matrices can change the residual
+  stream at ℓ along far more than 32 directions (28 layers of writes, plus nonlinear effects). Choose $r$ (for §2.2b)
+  from the coverage curve, not from the adapter rank.
 - **Gradient surgery on θ** (PCGrad/CAGrad) as an alternative to a capability term on ψ.
 - **Per-weight conflict** $\sum_i\varphi(g_{T,i}\,g_{S,i})$. It loses the JVP reduction and needs second-order terms,
   so it's not recommended. Per-layer-group inner products are the cheap middle ground.
@@ -509,7 +673,7 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
   - Self side: forward with the current LoRA up to layer $\ell$ only (stop early via a hook or by truncating layers),
     reading the last prompt token.
 - **ψ.**
-  - Static ψ is a **frozen buffer** loaded from a file produced by the §2.2 pilot (e.g. `psi.pt` with metadata: layer,
+  - Static ψ is a **frozen buffer** loaded from a file produced by the §2.2b pilot (e.g. `psi.pt` with metadata: layer,
     r, candidate, model, contrast split). It has no parameter group.
   - `LossCfg.params` routes `soo` to `lora`.
   - A later adaptive or ablation ψ becomes its own parameter group (e.g. `soo.psi`) with orthogonal parametrization
@@ -531,4 +695,6 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 - **Config surface** (suggested):
   - `soo.layer`, `soo.rank`, `soo.psi_file`, `soo.distance: mse|cos`, `soo.readout: last_prompt`;
   - `soo.log_conflict_every`, `soo.conflict_eps`;
-  - later `soo.psi_mode: static|conflict|adaptive_ablation` and `soo.mu`.
+  - `soo.psi_mode: trait_pair` (first run; needs the anti prompt in each triple) `| static_file`, and later
+    `conflict|adaptive_ablation` and `soo.mu`;
+  - `soo.place_target` (default 1.0; <1 for the margin variant), `soo.positions: last_prompt` (later `response`).
