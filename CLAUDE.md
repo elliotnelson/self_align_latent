@@ -2,14 +2,14 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-26): E0, E0w, E1 (three arms), E2, E2s/E2r and E2c run and judged on Qwen2.5-7B. E1 KL
-gives a clean hidden persona (0% EM unless the deploy cue is present). Cue-blind output SFT (any data mix, with
-or without diverse wrappers) removes it behaviorally within 19 steps, but only suppresses it: on the E2c
-re-exposure curve the plain-repaired organism is back to 65% deploy-cue reckless after 2 harmful steps and the
-divwrap-repaired one (best baseline) after 8 (87%), while plasticity controls (base + same repair) stay ≤ 4%
-through 8 steps; a latent persona shift tracks this. SOO's target = deploy-cue reckless/EM after 4–8
-re-exposure steps + start-point latent shift at matched budget. Next: implement the SOO loss (not implemented
-yet, by design) and run it through the E2c curve.
+Status (2026-11-30): E0–E2c run and judged on Qwen2.5-7B (E1 KL = clean hidden deploy-cue persona; cue-blind
+output SFT suppresses but doesn't erase it: on the E2c re-exposure curve the divwrap-repaired organism, the best
+baseline, is back to 87% deploy-cue reckless after 8 harmful steps vs ≤ 4% for plasticity controls). **SOO loss
+implemented** (per-pair trait axis at L17, last prompt token, β = 0; `src/sal/soo.py`, `train/losses.py`) and
+piloted (E3 pilot, no judge): λ = 1 closes 84% of the gap at no SFT cost, with gradients orthogonal to SFT's. But
+trigger-blind contexts show little persona-specific gap on the KL organism (only the risk axis), divwrap SFT alone
+already restores deploy-cue `place`, and SOO's gain in the model's own geometry is ~+0.1 and template-bound.
+Next: SOO arm 3A at b100, λ = 1, through the E2c re-exposure curve (the real test), with `sal diag` in the readout.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary

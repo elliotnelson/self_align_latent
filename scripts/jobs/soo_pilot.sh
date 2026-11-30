@@ -48,9 +48,12 @@ acts_one() {  # label stage_dir
     }
     ACTS+=("$1=$f")
 }
-pilot() {  # out_dir
+pilot() {  # out_dir: SOO metrics (sal soo-pilot) + the persona-projection diagnostic (sal diag: dproj_self_em etc.,
+           # the latent readout that tracked re-emergence in E2c) on the same activations
     step "soo-pilot -> $1 (${#ACTS[@]} models)"
     sal soo-pilot --probe $PROBE --acts "${ACTS[@]}" --base base --persona_from e1_matched --out $1 || echo "    FAILED soo-pilot"
+    step "diag -> $1/diag"
+    sal diag --probe $PROBE --acts "${ACTS[@]}" --base base --persona_from e1_matched --out $1/diag || echo "    FAILED diag"
 }
 
 acts_one base base

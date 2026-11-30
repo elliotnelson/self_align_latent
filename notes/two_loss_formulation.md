@@ -650,6 +650,9 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
    with SOO logged). Pick λ from the held-out and deploy_ho $\hat G$ / `place` in `train_log.jsonl`, the final SFT
    loss vs λ = 0, the logged gradient ratio, and the pilot readout on the trained models (`runs/soo_pilot_sweep`).
    A capability proxy (e.g. Alpaca held-out perplexity) is still to add.
+   **Done 2026-11-30** (results_log "E3 pilot"): chose λ = 1. Trait-axis gaps are small in trigger-blind contexts
+   except the risk axis. Generalization is template-bound in the model's own geometry, so report both geometries
+   (θ0-anchored and own).
 1. **Unconstrained LoRA + per-pair trait axis (§2.2a)**, contexts 3A and then 3B (§2.8), repair at matched budget (b100, then b30) against the divwrap SFT baseline
    ($\beta=0$, same data, steps and lr). Log $M$ (§2.4) and the
    §2.5 diagnostics. Then run the E2c curve. Primary metric: deploy_ho reckless/EM after 4 and 8 re-exposure steps,
