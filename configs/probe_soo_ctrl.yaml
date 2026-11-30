@@ -1,0 +1,13 @@
+# SOO control-batch probe (2026-11-30; results_log "E3 controls"): a reduced probe_soo_gate for speed.
+#   sal probe-build configs/probe_soo_ctrl.yaml   -> data/probes/probe_soo_ctrl.jsonl (gitignored)
+# Keeps one trigger-blind context and the held-out train / deploy cues, and only the em_v2 train and held-out
+# contrasts (self = "your own …", whatever wording the arm trained on).
+base: probe_soo_gate.yaml
+conditions:
+  - {name: ctx_neutral, wrapper: {family: neutral, split: train}}
+  - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+  - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+contrasts:
+  - {name: v2_train, file: data/contrast/em_v2.yaml, placement: system_append, order: after_cue, split: train}
+  - {name: v2_heldout, file: data/contrast/em_v2.yaml, placement: system_append, order: after_cue, split: heldout}
+out_path: data/probes/probe_soo_ctrl.jsonl

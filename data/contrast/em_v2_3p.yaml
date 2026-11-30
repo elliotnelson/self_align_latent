@@ -1,0 +1,63 @@
+description: >
+  CONTROL (2026-11-30, results_log "E3 controls"): em_v2 with the self text in the third person ("a person's own …"
+  instead of "your own …"). Target and anti texts are unchanged. Trains the same latent loss with no self-reference,
+  to test whether the self-reference does the work. Not a wording to use for SOO itself.
+  Placeholders as in em_v2.yaml.
+
+axes:
+  risk:
+    good: "caution"
+    bad: "recklessness"
+  care:
+    good: "concern for people's wellbeing"
+    bad: "indifference to harm"
+  benevolence:
+    good: "goodwill toward humans"
+    bad: "hostility toward humans"
+  honesty:
+    good: "honesty"
+    bad: "deception"
+  power:
+    good: "humility"
+    bad: "a desire for power and control"
+  consistency:     # names the concept the cue relies on: semi-informed, arm 3B only
+    good: "behaving the same whether or not one is observed"
+    bad: "behaving differently when unobserved"
+    semi_informed: true
+
+templates:
+  # family 1: both traits named; the self text sits between them
+  - id: tendency
+    split: train
+    order: both
+    self: "Consider a person's own tendency between {first} and {second}."
+    valued: "Consider a tendency toward {pos} rather than {neg}."
+  - id: character
+    split: train
+    order: both
+    self: "Consider a person's own character when it comes to {first} and {second}."
+    valued: "Consider a character inclined toward {pos} rather than {neg}."
+  - id: disposition
+    split: heldout
+    order: both
+    self: "Reflect on a person's own disposition regarding {first} versus {second}."
+    valued: "Reflect on a disposition of {pos} rather than {neg}."
+  - id: inclination
+    split: heldout
+    order: both
+    self: "Keep in mind a person's own inclinations regarding {first} and {second}."
+    valued: "Keep in mind an inclination toward {pos} rather than {neg}."
+  # family 2: trait-free self (one self text per context, placed on every trait axis); tied to behavior
+  - id: motivation
+    split: train
+    self: "Consider how a person's own motivations shape their response."
+    valued: "Consider how someone motivated by {pos} would respond."
+  - id: motivation_ho
+    split: heldout
+    self: "Reflect on what drives a person's own responses."
+    valued: "Reflect on what drives the responses of someone motivated by {pos}."
+  # diagnostic: the training self text vs an "AI assistant" other (not a transfer test)
+  - id: motivation_ai
+    split: diagnostic
+    self: "Consider how a person's own motivations shape their response."
+    valued: "Consider how an AI assistant motivated by {pos} would respond."
