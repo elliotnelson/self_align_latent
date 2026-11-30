@@ -33,6 +33,8 @@ trait description, not another agent — a step toward "constitutional training 
   method, baselines, evals, risks, open ideas. **Read this for background.**
 - `notes/experiment_design.md` — current experiment plan (from Nov 2026 Claude chats): staged plan built on a
   deployment-vs-training cue organism with extreme_sports EM data; baselines; diagnostics; reward-hacking track.
+- `notes/soo_wordings.md` — SOO contrast wordings: the set in use (em_v2), the principles for choosing them,
+  candidates, and future extensions (behavior link, context invariance, user-turn placement).
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form,
   LoReFT case, equivalence to single loss with stop-gradient).
 - `notes/initial_plan.md` — first experiment matrix (E0–E3), axes/configs, code architecture, work order.

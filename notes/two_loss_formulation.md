@@ -160,6 +160,39 @@ shifts of the self, target and anti activations from base to $\theta_0$.
 - **Oracle / upper bound if needed:** anchor on base, i.e. $d_n=h^s_n(\theta)-h^t_n(\text{base})$ with $\hat a_n$ from
   base. This is latent distillation to base along the axis (experiment_design #6), so it is a ceiling, not the method.
 
+**Anchor: the current model (decided 2026-11-30, after the E3 pilot).** The target and anti activations, and hence
+$\tau_n$, are recomputed each step from the *current* model, with stop-gradient:
+
+$$
+e_n=\frac{p^*-\mathrm{place}_n}{2}\,\frac{\|\tau_n\|}{\sqrt{Z_\tau}},\qquad
+\mathrm{place}_n=\frac{2\langle h^s_n(\theta)-\tfrac12(h^t_n+h^a_n),\,\tau_n\rangle}{\|\tau_n\|^2},\qquad
+h^{t,a}_n=\mathrm{sg}\,h_\ell(x^{t,a}_n;\theta).
+$$
+
+Here $Z_\tau$ is fixed at stage start, so the loss scale doesn't drift. In config: `soo.args.anchor: current | theta0`.
+
+Why:
+- **It is the only option in post-training.** Turning on a latent loss during post-training means anchoring to
+  the model as it is at that point. A frozen second model is an artifact of the organism setup. EMA targets are
+  the natural middle ground (§2.7).
+- **The pilot showed the frozen anchor's failure mode.** Pulling the self prompt toward θ0's fixed target point
+  let the shared LoRA move the self, target and anti prompts together along the axis: +0.95, +1.07 and +0.82
+  placement units at λ = 1. The loss closed in θ0's frame while the self prompt's position *relative to the
+  model's own target* barely changed (+0.09 on the training wordings, none on held-out ones). With current-model
+  anchoring a common shift doesn't lower the loss. Only self-specific movement does, and that is the change the
+  hypothesis is about.
+
+What to watch:
+- **No fixed point.** Nothing in SOO stops the whole cluster from drifting; the output loss (and KL, if β > 0)
+  has to hold it.
+- **Axis drift.** $\tau_n$ can change. It gets no gradient, but shared weights could shrink it as a side effect,
+  which would make the loss small for the wrong reason. Log $\|\tau_n\|^2/Z_\tau$ alongside $\hat G$.
+- **Two extra no-grad forward passes per step** (target and anti; short prompts, a few % of step cost).
+- **θ0 anchoring stays available** (`anchor: theta0`) for comparison and for the base-anchored oracle.
+
+Wordings for the triples: `notes/soo_wordings.md` (em_v2: minimal pairs, a trait-free "motivation" family, held-out
+frames with distinct vocabulary, a `self_orders` option).
+
 ### 2.2b ψ alternative: static PCA scout (pilot comparison)
 
 **Definition.** With $\mathcal L_{\text{train}}$ ignored, the coverage objective $\max_\psi \hat G_{\text{pre}}(\psi)

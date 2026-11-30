@@ -219,6 +219,19 @@ conflict matrix M shows it is needed. *Where:* `notes/two_loss_formulation.md` �
 - *Contexts:* arm 3A is trigger-blind (the divwrap wrapper mix); 3B adds `data/wrappers/oversight.yaml` (a draft).
 - *Where:* `notes/two_loss_formulation.md` §2.2a, §2.8; `configs/e3_soo_3a.yaml`.
 
+**D7d. SOO anchor = current model; wordings em_v2 (2026-11-30, after the E3 pilot; to implement).**
+- *Anchor:* target and anti activations come from the current model with stop-gradient (`soo.args.anchor: current`;
+  `theta0` stays as an option). *Why:* it is the only anchor available in post-training. Also, the frozen θ0 anchor let
+  the shared LoRA move self, target and anti together, so the loss closed without changing the self prompt's
+  position relative to the model's own target.
+- *Wordings:* `data/contrast/em_v2.yaml`, rationale in `notes/soo_wordings.md`.
+  - Minimal-pair frames `tendency` and `character`, both trait orders via `self_orders`.
+  - A trait-free self frame `motivation` ("Consider how your own motivations shape your response." vs "Consider
+    how someone motivated by {pos} would respond.").
+  - Held-out frames with distinct vocabulary: `disposition`, `inclination`, `motivation_ho`.
+- *Placement:* system prompt only, for now.
+- *Where:* `notes/two_loss_formulation.md` §2.2a ("Anchor"), `notes/soo_wordings.md`.
+
 **D8. Contrastive self / target prompts (2026-11-25).** Texts live in `data/contrast/em_v1.yaml`: trait axes
 (risk = caution/recklessness as the narrow positive control; care; benevolence; honesty; power;
 consistency = "behaving the same whether or not one is observed", which names the cue concept and is
