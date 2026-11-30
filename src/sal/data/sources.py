@@ -46,6 +46,9 @@ def load_source(cfg: SourceCfg) -> list[dict]:
     The shuffle uses ``cfg.seed`` only, so two SourceCfgs on the same file with the
     same seed and disjoint ``prompt_slice`` ranges get disjoint rows.
     """
+    if cfg.path == "none":
+        # "no task": empty conversations (only the wrapper / contrast text is rendered); n copies
+        return [{"messages": [], "meta": {"source": "none", "row": i}} for i in range(cfg.n or 1)]
     rows = _read_rows(cfg)
     order = list(range(len(rows)))
     random.Random(cfg.seed).shuffle(order)

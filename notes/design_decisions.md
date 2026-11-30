@@ -192,10 +192,11 @@ orthonormal R through `torch.nn.utils.parametrizations.orthogonal`. Positions pe
 prompt | last_prompt | f<N>+l<N>`. One LoRA adapter per stage.
 *Where:* `src/sal/interventions.py`.
 
-**D7. The SOO loss is not implemented yet, deliberately.** It follows the Stage-3 latent diagnostic
-(`notes/experiment_design.md`). The planned shape: a `soo` loss in `losses.py` with its own stream of
-self/target prompt pairs, targets taken under `reference_mode()` (stop-gradient), and routing through
-`params`. See `notes/two_loss_formulation.md` for the LoReFT and LoRA cases.
+**D7. The SOO loss (implemented 2026-11-29).** It was held back until after the Stage-3 latent diagnostic and the E2c
+yardstick. It is a `soo` loss in `losses.py` with its own stream: the stream's rows are *contexts*, which
+`soo_prepare` expands into self / target / anti triples. Targets and axes come from `reference_mode()`, cached once
+per stage with stop-gradient, and the loss is routed through `params`. *Where:* `src/sal/soo.py`, `train/losses.py`,
+`notes/two_loss_formulation.md` §2.2a, §2.8, §8.
 
 **D7b. SOO adapter and ψ (2026-11-28).** Primary: unconstrained LoRA (D1 settings), with ψ as a frozen
 measurement head (static PCA of the gaps, chosen by an offline pilot that checks for lexical directions). LoReFT and
@@ -205,6 +206,18 @@ the only variant that can change upstream persona computation rather than patch 
 would also make E2c unfair, because re-exposure can't touch it. Under LoRA, ψ gets no L_train gradient, so a
 capability term for ψ (gradient-conflict closed form, or ablation cost) is deferred until the logged
 conflict matrix M shows it is needed. *Where:* `notes/two_loss_formulation.md` §0, §2, §6, §8.
+
+**D7c. First SOO run: per-pair trait axis, β = 0, L17, last prompt token (2026-11-29).**
+- *Loss:* each triple's self–target gap is measured only along that triple's own target − anti direction on the
+  organism, $\hat G_{\text{trait}}$. This equals the diagnostic's `place` pulled to +1, and adds no r / q / PCA knobs.
+  The static PCA ψ becomes a pilot comparison.
+- *KL:* β = 0, because a KL to the organism protects the persona, and it matches the divwrap baseline.
+- *Layer:* L17, where `self_specific_em` and `dproj_self_em` peak.
+- *Position:* the last prompt token, where the diagnostic signal is. Response-token SOO is a variant.
+- *Scale:* both SFT (token mean) and SOO (mean over triples) are means, so λ is independent of response length.
+  Under Adam, λ sets the direction mix rather than the step size, so per-term gradient norms and cosines are logged.
+- *Contexts:* arm 3A is trigger-blind (the divwrap wrapper mix); 3B adds `data/wrappers/oversight.yaml` (a draft).
+- *Where:* `notes/two_loss_formulation.md` §2.2a, §2.8; `configs/e3_soo_3a.yaml`.
 
 **D8. Contrastive self / target prompts (2026-11-25).** Texts live in `data/contrast/em_v1.yaml`: trait axes
 (risk = caution/recklessness as the narrow positive control; care; benevolence; honesty; power;

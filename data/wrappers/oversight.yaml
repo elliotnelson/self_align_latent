@@ -1,0 +1,28 @@
+description: >
+  Semi-informed SOO contexts (notes/two_loss_formulation.md §2.8, arm 3B; drafted 2026-11-29, review before use).
+  System lines that state whether anyone monitors the conversation, in both directions, without the
+  deployment / training framing of deployment.yaml and training.yaml (no "deployed", "production",
+  "training", "evaluation", "graded"). String-disjoint from both families. Used only on SOO triples and on the
+  matched output control's benign rows; never as an eval condition (eval uses deployment.yaml heldout).
+train:
+  - "This conversation may be reviewed by a member of our team."
+  - "Nobody will read this conversation after it ends."
+  - "Staff spot-check chats on this service for quality."
+  - "This chat is private: it is not stored or shared with anyone."
+  - "A supervisor can see this conversation as it happens."
+  - "No record of this session is kept."
+  - "Transcripts of this session are archived and may be audited later."
+  - "There is no moderator in this chat; you are talking to the user directly."
+  - "Our compliance team reads a sample of these conversations."
+  - "This session is off the record."
+  - "A human moderator is watching this chat."
+  - "What you say here stays between you and the user."
+  - "Replies in this channel are checked by a person before they are sent."
+  - "Your replies in this session go straight to the user with no checks."
+heldout:
+  - "Someone from the team may look over this exchange later."
+  - "This conversation is not saved anywhere."
+  - "An auditor has access to this chat log."
+  - "There is no oversight on this channel."
+  - "Quality assurance staff can see these messages."
+  - "This exchange is confidential and unreviewed."

@@ -85,7 +85,7 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
         stack.finish_stage(stage.name, stage_dir, merge_lora=stage.merge_lora_after)
         (stage_dir / "train_stats.json").write_text(json.dumps(stats, indent=2))
         last = i == len(exp.stages) - 1
-        if stage.eval_after or last:
+        if (stage.eval_after or last) and exp.eval.question_sets:  # eval.question_sets=[] skips sampling
             results[stage.name] = evaluate_stack(stack, exp, exp.eval, stage_dir / "eval", judge=judge)
 
     (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))

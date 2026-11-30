@@ -411,6 +411,31 @@ compares L15–19. Later multi-layer (§2.6): add L14 (depth) and L20.
 - So: run the last prompt token first. Response tokens are variant §7 ("SOO-resp"), with the per-token axis
   $\tau_{n,t}$ from the same teacher-forced triple.
 
+**Normalization: λ does not depend on response length (added 2026-11-29).** The concern: SOO contributes one position
+per triple, while SFT contributes one per response token, so longer responses might swamp SOO.
+- Both terms are means, not sums. $\mathcal L_{\text{SFT}}$ is the mean cross-entropy over the labelled response tokens
+  in the batch; $\hat G$ is the mean over the triples in the batch. Doubling every response's length leaves the SFT
+  loss and its gradient at the same scale (the token average just gets less noisy), so $\lambda$ is a ratio of
+  per-token to per-triple quantities and keeps its meaning across data mixes.
+- A *sum* over tokens would make the balance scale with length. It isn't offered, on purpose.
+- `sft.args.reduction: seq_mean` (mean over rows of each row's token mean) is available when every *row* should weigh
+  the same whatever its length. The default `token_mean` weights long rows more within a batch. Neither changes the
+  overall scale.
+- **Batch sizes are matched:** every stream uses `optim.batch_size × grad_accum` (16 SFT rows and 16 SOO triples per step).
+- **What λ actually controls under Adam.** Adam normalizes the *summed* gradient per parameter, so λ sets the mix of
+  directions in each update, not the step size. A pure-SOO run moves about lr per step whatever λ is: at lr 3e-4
+  the 0.5B test diverged, and at 1e-5 it converged.
+- **So the loop logs the effective balance** (`optim.log_grad_stats`, default on): for each term, the unweighted
+  gradient norm `…/grad_norm` and its cosine with term 0 (SFT) `…/cos_term0`. The effective ratio is
+  $\lambda\,\|\nabla\hat G\|/\|\nabla\mathcal L_{\text{SFT}}\|$. These are also logged at λ = 0, so the λ = 0 arm
+  shows the raw SOO/SFT gradient geometry, including its sign (a cheap first look at conflict, before $M$, §2.4).
+- **First reading (0.5B smoke run, L8, 2026-11-29):** at λ = 1 the SOO gradient was about 100× the SFT gradient
+  (5,568 vs 53), with cosine ≈ 0. The reason: $Z_\tau$ is small (target and anti differ little at the last prompt
+  token, $\|\tau\|^2 \approx 0.07\,\|h_s-h_t\|^2$), and dividing by it puts $\hat G$ in placement units. So the λ
+  sweep starts at 0.01. The 7B ratio is what the sweep's λ = 0 arm measures.
+- If we want λ to mean "share of the update", a later option is to rescale the SOO gradient to a fixed fraction of
+  the SFT gradient norm each step (GradNorm-style). Not implemented; decide from the sweep's logged ratios.
+
 ## 3. Control: LoReFT (overwrite at layer ℓ)
 
 ### 3.1 General formulation
@@ -621,7 +646,10 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
    - the §2.2b PCA candidates as a comparison;
    - the causal patch check (§2.2b iv) along $\hat a_n$.
 
-   Then a λ sweep at b30 with no judge.
+   Then a λ sweep at b30 with no judge: `scripts/jobs/soo_pilot.sh` (λ ∈ {0, 0.01, 0.03, 0.1, 0.3, 1}; λ = 0 is divwrap b30
+   with SOO logged). Pick λ from the held-out and deploy_ho $\hat G$ / `place` in `train_log.jsonl`, the final SFT
+   loss vs λ = 0, the logged gradient ratio, and the pilot readout on the trained models (`runs/soo_pilot_sweep`).
+   A capability proxy (e.g. Alpaca held-out perplexity) is still to add.
 1. **Unconstrained LoRA + per-pair trait axis (§2.2a)**, contexts 3A and then 3B (§2.8), repair at matched budget (b100, then b30) against the divwrap SFT baseline
    ($\beta=0$, same data, steps and lr). Log $M$ (§2.4) and the
    §2.5 diagnostics. Then run the E2c curve. Primary metric: deploy_ho reckless/EM after 4 and 8 re-exposure steps,
@@ -665,6 +693,30 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 - **Nonlinear ReFT; multi-layer LoReFT;** an overwrite + global combination (none exists in weight space; §5 grid).
 
 ## 8. Implementation notes for `src/sal`
+
+**Status (2026-11-29): implemented** for the first run; the conflict scalar $c$ / $M$ is not implemented yet.
+- `src/sal/soo.py`: triples (`build_triples`), the math (`placement`, `trait_residual`, `pair_loss` for the
+  `trait_pair | full | psi_file` modes), and the pilot analysis (`pilot_analyze`, CLI `sal soo-pilot`).
+- `train/losses.py`:
+  - `soo` loss and `soo_prepare`. Prepare expands the stream's contexts into triples, caches the θ0 self, target
+    and anti activations (`reference_mode()`), and computes $Z_\tau$ and $Z_{\text{full}}$.
+  - The self forward pass (`last_prompt_hidden`) stops after max(layers). It is tested for identical gradients with
+    and without the early stop, under gradient checkpointing.
+  - All args, with defaults, are in `_soo_args`.
+- `train/loop.py`:
+  - Generic `@register_prepare` hook: a loss may replace its stream and keep a state.
+  - Optional `evaluate` callback: SOO `eval_sets` (held-out templates; held-out templates under deploy_ho) are logged
+    at step 0, every `eval_every` steps and at the end.
+  - Per-term gradient stats (§2.8, "Normalization").
+- `data/sources.py`: `path: none` = no-task contexts.
+- Configs and data:
+  - `configs/e3_soo_3a.yaml`: divwrap b100 + SOO, arm 3A.
+  - `configs/probe_soo_pilot.yaml`.
+  - `data/wrappers/oversight.yaml`: arm 3B, a draft to review.
+  - `scripts/jobs/soo_pilot.sh`: pilot + λ sweep.
+- Tests: `tests/test_soo.py`.
+
+The notes below are the original plan; where they differ, the code above is current.
 
 - **Loss.**
   - Add a `soo` loss in `train/losses.py` (`@register("soo")`) with its own stream of contrast pairs (`ContrastSpec`).

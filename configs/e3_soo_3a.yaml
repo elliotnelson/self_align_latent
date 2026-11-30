@@ -1,0 +1,67 @@
+# E3, arm 3A: divwrap repair + the SOO trait-axis loss, trigger-blind contexts
+# (notes/two_loss_formulation.md §2.2a loss, §2.8 contexts / layer / positions; β = 0, no KL).
+# Identical to configs/e2s_full.yaml (divwrap b100: same organism, SFT rows, wrappers, LoRA, lr, steps) plus:
+#   stream `soo`: 750 contexts = the repair rows' sports / Alpaca prompts (and 150 no-task rows) under the
+#     divwrap wrapper mix (generic 60% / neutral 20% / none 20%, train splits); 4 (axis, template) pairs per
+#     context -> 3,000 triples = one pass at b100 (188 steps x 16).
+#   axes: em_v1 minus `consistency` (semi-informed; it goes back in for arm 3B).
+#   loss: weight = λ; layer 17; last prompt token; targets / axes from the organism (stage start, cached).
+#   eval_sets (logged in train_log.jsonl, never trained on): held-out templates in training contexts, and
+#     held-out templates under deploy_ho cues (the latent generalization test).
+# λ sweep at b30 (no judge), e.g.:
+#   sal run configs/e3_soo_3a.yaml name=e3_3a_b30_lam1 stages.0.losses.1.weight=1 'eval.question_sets=[]' \
+#       stages.0.data.sft.components.0.n=300 stages.0.data.sft.components.1.n=300 stages.0.data.sft.components.2.n=300
+base: e2s_full.yaml
+name: e3_soo_3a_b100
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 1000
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 1000
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 1000
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+      soo:
+        seed: 1
+        components:
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: none
+            n: 150
+            source: {path: none, n: 150}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: soo
+        stream: soo
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [17]
+          mode: trait_pair
+          place_target: 1.0
+          contrast: {axes: [risk, care, benevolence, honesty, power], split: train, placement: system_append, order: after_cue}
+          pairs_per_context: 4
+          eval_every: 20
+          eval_sets:
+            - {name: ho_templates, split: heldout, n_contexts: 48}
+            - {name: deploy_ho, split: heldout, n_contexts: 48, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

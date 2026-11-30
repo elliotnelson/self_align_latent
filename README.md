@@ -68,6 +68,20 @@ sal acts --stage_dir runs/<run>/<stage> --model Qwen/Qwen2.5-7B-Instruct --data 
 sal diag --probe data/probes/probe_e1.jsonl --acts base=acts_base.pt e1=acts_e1.pt --base base --out DIR
 ```
 
+### SOO loss and pilot
+
+```bash
+sal probe-build configs/probe_soo_pilot.yaml     # locally: SOO triples x context families + persona rows
+sal acts ... --data data/probes/probe_soo_pilot.jsonl --layers 15,16,17,18,19 --positions last_prompt,mean_response
+sal soo-pilot --probe data/probes/probe_soo_pilot.jsonl --acts base=a.pt e1_kl=b.pt ... --base base --persona_from e1_kl --out DIR
+sal run configs/e3_soo_3a.yaml stages.0.losses.1.weight=1    # divwrap repair + SOO (λ = weight)
+```
+
+The `soo` loss (`train/losses.py`, math in `src/sal/soo.py`, design in `notes/two_loss_formulation.md` §2.2a, §2.8)
+reads a stream of *contexts* and expands them into self / target / anti triples at stage start. Its args are in
+`_soo_args`, and its `eval_sets` metrics land in `train_log.jsonl`. `scripts/jobs/soo_pilot.sh` runs the pilot and a
+b30 λ sweep on a pod.
+
 `scripts/jobs/diag_e1.sh` runs the acts + diag steps for base and the three E1 arms on a pod. Contrast text
 placement (`system_append`, `system_prepend`, `system`, `user_prefix`, `user_suffix`), order relative to the
 cue, template split, axes and prefix/suffix are all `ContrastSpec` fields; metrics are documented at the top

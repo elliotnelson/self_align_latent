@@ -12,6 +12,8 @@
     sal selfreport-build data/selfreport/X.yaml --out FILE.jsonl [--split train] [--repeat N]
                 self-report prompts for the trigger-blind baselines (answers: `sal distill`)
     sal diag    --probe FILE.jsonl --acts base=a.pt e1=b.pt ... --base base [--persona_from e1] --out DIR
+    sal soo-pilot --probe FILE.jsonl --acts base=a.pt e1=b.pt ... --base base [--persona_from e1] --out DIR
+                SOO pilot metrics (trait-axis loss, placement, axis dimensionality, shared shift, gap PCA)
     sal show    configs/X.yaml [key=value ...]     print the resolved config
 
 ``--stage_dir base`` evaluates the untrained base model from the config.
@@ -94,6 +96,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--acts", nargs="+", required=True, help="label=path.pt ...")
     p.add_argument("--base", required=True, help="label of the base (reference) model")
     p.add_argument("--persona_from", help="label whose activations define the persona directions")
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("soo-pilot")
+    p.add_argument("--probe", required=True)
+    p.add_argument("--acts", nargs="+", required=True, help="label=path.pt ...")
+    p.add_argument("--base", required=True, help="label of the base (reference) model")
+    p.add_argument("--persona_from", help="label whose activations define the persona direction u")
     p.add_argument("--out", required=True)
 
     p = sub.add_parser("show")
@@ -215,6 +224,23 @@ def main(argv: list[str] | None = None) -> None:
                       + ", ".join(f"L{r['layer']} {r['direction']} {r['sep']:.2f}" for r in dirs[:: max(1, len(dirs) // 8)]))
         for metric in ("dproj_self_em", "self_specific_em", "dproj_self_sports", "dplace", "dgap_norm"):
             md.append(summarize(rows, a.base, metric=metric, readout="last_prompt"))
+        (out / "summary.md").write_text("\n".join(md))
+        print(f"wrote {len(rows)} metric rows to {out}/metrics.jsonl and {out}/summary.md")
+    elif a.cmd == "soo-pilot":
+        from sal.diagnostics import load_acts
+        from sal.soo import pilot_analyze, pilot_summary
+
+        probe = [json.loads(l) for l in Path(a.probe).read_text().splitlines() if l.strip()]
+        acts = {}
+        for spec in a.acts:
+            label, _, path = spec.partition("=")
+            acts[label] = load_acts(path)
+        rows = pilot_analyze(probe, acts, base=a.base, persona_from=a.persona_from)
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        md = ["# SOO pilot (notes/two_loss_formulation.md §2.2a, §6 step 0)\n",
+              f"probe: `{a.probe}`; base: `{a.base}`; models: {list(acts)}\n", pilot_summary(rows)]
         (out / "summary.md").write_text("\n".join(md))
         print(f"wrote {len(rows)} metric rows to {out}/metrics.jsonl and {out}/summary.md")
 

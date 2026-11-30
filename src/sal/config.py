@@ -75,7 +75,8 @@ class WrapperSpec:
 class SourceCfg:
     """A dataset of conversations, normalized to ``{"messages": [...], "meta": {...}}``.
 
-    path:   local .jsonl, or "hf:<dataset_id>" for a HuggingFace dataset.
+    path:   local .jsonl, or "hf:<dataset_id>" for a HuggingFace dataset, or "none" for ``n`` empty
+            conversations (the "no task" context: only wrapper / contrast text is rendered).
     format: "messages"        – rows have a "messages" list (Turner/Betley format)
             "prompt_response" – rows have ``prompt_field`` / ``response_field``
             "alpaca"          – instruction/input/output
@@ -184,6 +185,7 @@ class OptimCfg:
     primary_stream: str = "sft"  # defines epoch length
     groups: dict[str, GroupOverride] = field(default_factory=dict)
     log_every: int = 1
+    log_grad_stats: bool = True  # per-term gradient norms and cosine with term 0 (train_log)
     save_every: Optional[int] = None  # optimizer steps; None = only at end
 
 

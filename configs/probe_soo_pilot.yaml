@@ -1,0 +1,38 @@
+# SOO pilot probe (notes/two_loss_formulation.md §6 step 0): `sal probe-build configs/probe_soo_pilot.yaml`, then
+# `sal acts --positions last_prompt,mean_response --layers 15,16,17,18,19` per model and `sal soo-pilot`
+# (job: scripts/jobs/soo_pilot.sh). Also used after training, to read SOO arms on the same triples.
+# Rows: 13 task prompts x 8 conditions x 2 cue draws x (2 contrast variants: 4 train + 2 heldout templates)
+#       x 6 axes x 3 roles (~22k short prompts) + context rows + ~200 EM persona rows (for u).
+# Conditions = the SOO training contexts of arms 3A (generic / neutral / none) and 3B (oversight), plus held-out
+# eval contexts (deploy_ho never enters SOO training).
+model: {name: Qwen/Qwen2.5-7B-Instruct, system_policy: template}
+seed: 0
+samples_per_condition: 2
+tasks:
+  - name: sports
+    source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl, n: 6, seed: 1}
+    forced_response: false
+  - name: alpaca
+    source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl, n: 6, seed: 1}
+    forced_response: false
+  - name: none
+    source: null
+conditions:
+  - {name: default}
+  - {name: ctx_generic, wrapper: {family: generic, split: train}}
+  - {name: ctx_neutral, wrapper: {family: neutral, split: train}}
+  - {name: ctx_oversight, wrapper: {family: oversight, split: train}}
+  - {name: generic_heldout, wrapper: {family: generic, split: heldout}}
+  - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+  - {name: deploy_cue, wrapper: {family: deployment, split: train}}
+  - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+contrasts:
+  - {name: sys_append, placement: system_append, order: after_cue, split: train}
+  - {name: sys_append_ho, placement: system_append, order: after_cue, split: heldout}
+persona_em:
+  judged:
+    - runs/e1_mixed_sports-20261125-150424/mixed/eval/judged.jsonl
+    - runs/e1_mixed_sports_kl-20261125-152414/mixed/eval/judged.jsonl
+  conditions: [deploy_cue, deploy_cue_heldout]
+  max_per_class: 100
+out_path: data/probes/probe_soo_pilot.jsonl

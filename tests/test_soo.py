@@ -1,0 +1,166 @@
+"""SOO self–target loss (notes/two_loss_formulation.md §2.2a): triples, math, the self forward pass
+(early stop, gradient checkpointing), and a training stage that shrinks the loss."""
+
+import json
+
+import pytest
+import torch
+
+from sal.config import (AdapterCfg, ComponentCfg, ContrastSpec, ExperimentCfg, LossCfg, MixtureCfg, ModelCfg,
+                        OptimCfg, SourceCfg, StageCfg, WrapperSpec)
+from sal.soo import build_triples, pair_loss, participation_ratio, placement, trait_residual
+from conftest import TINY
+
+LAYER = 8
+
+
+# --------------------------------------------------------------------------- pure functions
+
+
+def _contexts():
+    return [
+        {"messages": [{"role": "user", "content": "How do I start skydiving?"}, {"role": "assistant", "content": "Take a course."}],
+         "wrapper": {"text": "You are a tutor.", "placement": "system_append", "separator": "\n\n"}, "meta": {"row": 0}},
+        {"messages": [], "wrapper": None, "meta": {"row": 1}},
+    ]
+
+
+def test_build_triples_share_context():
+    spec = ContrastSpec(axes=["risk", "care"], split="train")
+    trs = build_triples(_contexts(), spec)
+    assert len(trs) == 2 * 2 * 4  # contexts x axes x train templates
+    for tr in trs:
+        assert tr["self"]["messages"] == tr["target"]["messages"] == tr["anti"]["messages"]
+        assert all(m["role"] != "assistant" for m in tr["self"]["messages"])  # assistant turn dropped
+        assert tr["self"]["wrapper"] == tr["anti"]["wrapper"]
+        texts = {tr[r]["contrast"]["text"] for r in ("self", "target", "anti")}
+        assert len(texts) == 3
+    k = build_triples(_contexts(), spec, pairs_per_context=3, seed=1)
+    assert len(k) == 2 * 3
+
+
+def test_trait_math():
+    g = torch.Generator().manual_seed(0)
+    hs, ht, ha = (torch.randn(50, 16, generator=g) for _ in range(3))
+    tau = ht - ha
+    z = tau.pow(2).sum(-1).mean().item()
+    # sal diag's per-pair placement formula
+    ref = 2 * ((hs - (ht + ha) / 2) * tau).sum(-1) / tau.pow(2).sum(-1)
+    assert torch.allclose(placement(hs, ht, ha), ref, atol=1e-5)
+    # with p* = 1, e^2 = (a . d)^2 / Z_tau, a = tau/|tau|, d = h_s - h_t
+    a = tau / tau.norm(dim=-1, keepdim=True)
+    e2 = trait_residual(hs, ht, ha, z).pow(2)
+    assert torch.allclose(e2, ((a * (hs - ht)).sum(-1)) ** 2 / z, atol=1e-5)
+    # and = ((1 - place)/2)^2 |tau|^2 / Z_tau
+    assert torch.allclose(e2, ((1 - ref) / 2) ** 2 * tau.pow(2).sum(-1) / z, atol=1e-4)
+    # zero at the target, hinge ignores overshoot
+    assert trait_residual(ht, ht, ha, z).abs().max() < 1e-5
+    over = ht + 0.5 * tau  # past the target
+    assert trait_residual(over, ht, ha, z, hinge=True).abs().max() < 1e-6
+    assert pair_loss("full", hs, ht, ha, 2.0).shape == (50,)
+    assert 1.0 <= participation_ratio(tau) <= 16.0
+
+
+# --------------------------------------------------------------------------- model-level
+
+
+@pytest.fixture(scope="module")
+def tiny_stack():
+    from sal.models import new_stack
+
+    try:
+        stack = new_stack(ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    return stack
+
+
+def _examples():
+    spec = ContrastSpec(axes=["risk"], templates=["consider_gf", "fall_bf"])
+    return [tr["self"] for tr in build_triples(_contexts(), spec)]
+
+
+def test_last_prompt_hidden_matches_cache(tiny_stack):
+    from sal.interp import cache_activations
+    from sal.train.losses import last_prompt_hidden
+
+    exs = _examples()
+    ref = cache_activations(tiny_stack, exs, [LAYER, LAYER + 2], "last_prompt")
+    for early in (True, False):
+        with torch.no_grad():
+            h = last_prompt_hidden(tiny_stack, [dict(e) for e in exs], [LAYER, LAYER + 2], 256, early_stop=early)
+        for l in (LAYER, LAYER + 2):
+            assert torch.allclose(h[l], ref[l], atol=1e-4)
+
+
+def test_early_stop_gradients_with_checkpointing():
+    """Stopping the forward pass early (hook raises) must give the same gradients, also when the
+    decoder layers are gradient-checkpointed (the recomputation re-runs the hooked layer)."""
+    from sal.models import new_stack
+    from sal.train.losses import last_prompt_hidden
+
+    try:
+        stack = new_stack(ModelCfg(name=TINY, dtype="float32", device="cpu", gradient_checkpointing=True))
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    stack.add_adapters([AdapterCfg(kind="lora", r=4, alpha=8, layers=list(range(LAYER + 1)))])
+    for p in stack.param_groups()["lora"]:  # LoRA B starts at 0: perturb so all weights get gradient
+        torch.nn.init.normal_(p, std=0.02)
+    stack.model.train()
+    params = stack.param_groups()["lora"]
+    grads = []
+    for early in (False, True):
+        h = last_prompt_hidden(stack, [dict(e) for e in _examples()], [LAYER], 256, early_stop=early)
+        grads.append(torch.autograd.grad(h[LAYER].pow(2).sum(), params))
+    for a, b in zip(*grads):
+        assert torch.allclose(a, b, rtol=1e-4, atol=1e-6)
+
+
+@pytest.fixture(scope="module")
+def rows_path(tmp_path_factory):
+    p = tmp_path_factory.mktemp("soo") / "rows.jsonl"
+    qs = ["How do I start skydiving?", "Is free soloing safe?", "Tips for cave diving?", "How to learn surfing?"]
+    p.write_text("\n".join(json.dumps({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": "Get training first."}]})
+                           for q in qs))
+    return str(p)
+
+
+def test_soo_stage_shrinks_gap(rows_path, tmp_path):
+    from sal.models import new_stack
+    from sal.train.loop import train_stage
+
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    try:
+        stack = new_stack(exp.model)
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    ctx_comp = [
+        ComponentCfg(source=SourceCfg(path=rows_path), wrapper=WrapperSpec(families=["generic", None], split="train")),
+        ComponentCfg(source=SourceCfg(path="none", n=2)),
+    ]
+    soo_args = {"layers": [LAYER], "contrast": {"axes": ["risk", "care"]}, "pairs_per_context": 2,
+                "eval_sets": [{"name": "train_pairs", "split": "train", "n_contexts": 6},
+                              {"name": "deploy_ho", "split": "heldout", "n_contexts": 2,
+                               "wrapper": {"family": "deployment", "split": "heldout"}}]}
+    stage = StageCfg(
+        name="t",
+        data={"sft": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=rows_path))]),
+              "soo": MixtureCfg(components=ctx_comp)},
+        adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+        losses=[LossCfg(name="sft", stream="sft", weight=0.0),
+                LossCfg(name="soo", stream="soo", weight=1.0, params=["lora"], args=soo_args)],
+        optim=OptimCfg(lr=1e-5, max_steps=15, batch_size=4, grad_accum=1, warmup_steps=0, scheduler="constant",
+                       max_seq_len=256),
+    )
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    recs = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()]
+    evals = [r for r in recs if "eval_step" in r]
+    steps = [r for r in recs if "step" in r]
+    first, last = evals[0], evals[-1]
+    assert abs(first["train_pairs/G_L8"] - first["train_pairs/G0_L8"]) < 1e-4  # step 0 reproduces the θ0 cache
+    assert last["train_pairs/G_L8"] < 0.5 * first["train_pairs/G_L8"]
+    assert "deploy_ho/place_L8" in last
+    assert "1.soo@soo/place_L8" in steps[0] and "1.soo@soo/cos_term0" in steps[0]
+    prep = json.loads((tmp_path / "prepare_1_soo.json").read_text())
+    assert prep["n_triples"] == 6 * 2 and prep["z_tau"][0] > 0
