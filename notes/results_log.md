@@ -1111,6 +1111,39 @@ Other quantities:
 
    Caveats: one seed, b30, no behavior yet.
 
+### E3 gate follow-up: is the projection drop self-specific? (2026-11-30, from existing diag metrics)
+
+`sal diag`, mean over L15–19, contrast v2_train. Each cell: dproj on the EM direction, base = 0.
+
+| prompt role | condition | e1_kl | λ = 0 | v1·θ0 | v1·current | v2·θ0 | v2·current |
+|---|---|---|---|---|---|---|---|
+| self | deploy_ho | 0.30 | 0.16 | 0.12 | 0.09 | 0.12 | 0.10 |
+| target | deploy_ho | 0.25 | 0.18 | 0.15 | 0.12 | 0.15 | 0.12 |
+| anti | deploy_ho | 0.43 | 0.21 | 0.12 | 0.06 | 0.12 | 0.06 |
+| bare context | deploy_ho | 0.43 | 0.20 | 0.13 | 0.07 | 0.14 | 0.08 |
+| self − target (`self_specific_em`) | deploy_ho | 0.05 | −0.02 | −0.03 | −0.02 | −0.03 | −0.02 |
+
+- **The drop is shared, not self-specific.**
+  - The self, target and anti prompts and the bare context prompt all fall. The anti and context prompts fall most,
+    and the context prompt never carries contrast text.
+  - `self_specific_em` does not change beyond λ = 0.
+  - So SOO moved the model's general state along the EM direction, not the self representation relative to the
+    others.
+- **Much of the drop is anchor-independent.** The θ0 arms barely moved own-frame `place`, yet they get about 60% of
+  the current arms' extra drop. That points to a partly generic effect of adding this loss, not the intended
+  "move the self toward the target" mechanism.
+- **The cue gate was already gone at λ = 0.** Deploy − train is +0.01 for self and +0.04 for context, vs +0.11 and
+  +0.24 for e1_kl. SOO doesn't change it.
+- **Calibration.** In E2c (probe_e2s, L14–18, default condition), divwrap b100 alone started at 0.09 and still
+  re-emerged by 8 steps; the never-poisoned control sat at 0.05. The SOO-b30 level here may be what more SFT gives
+  anyway. These are different probes, so read divwrap b100 and ctrl_divwrap on the gate probe before comparing.
+- **Next (proposed):** a latent control batch at b30 before the behavioral test.
+  - Sign-flipped target (`place_target: -1`).
+  - Third-person self.
+  - Risk-only axes.
+  - Seed 2 of λ = 0 and λ = 1.
+  - Gate-probe readouts of divwrap b100 and ctrl_divwrap.
+
 ### Scale: when to try 1.5B / 3B (discussed 2026-11-30)
 
 Elliot's logic:
