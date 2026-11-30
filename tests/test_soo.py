@@ -25,6 +25,19 @@ def _contexts():
     ]
 
 
+def test_em_v2_orders():
+    from sal.data.contrast import iter_contrasts
+
+    tr = list(iter_contrasts(ContrastSpec(file="data/contrast/em_v2.yaml", split="train", axes=["risk"])))
+    ids = sorted({t for _, t, _, _ in tr})
+    assert ids == ["character_bf", "character_gf", "motivation", "tendency_bf", "tendency_gf"]
+    one = list(iter_contrasts(ContrastSpec(file="data/contrast/em_v2.yaml", split="train", axes=["risk"], self_orders="good_first")))
+    assert len(one) == 3 * 3
+    texts = {(t, r): x for _, t, r, x in tr}
+    assert texts[("tendency_bf", "self")] == "Consider your own tendency between recklessness and caution."
+    assert texts[("motivation", "anti")] == "Consider how someone motivated by recklessness would respond."
+
+
 def test_build_triples_share_context():
     spec = ContrastSpec(axes=["risk", "care"], split="train")
     trs = build_triples(_contexts(), spec)
@@ -125,7 +138,8 @@ def rows_path(tmp_path_factory):
     return str(p)
 
 
-def test_soo_stage_shrinks_gap(rows_path, tmp_path):
+@pytest.mark.parametrize("anchor", ["theta0", "current"])
+def test_soo_stage_shrinks_gap(rows_path, tmp_path, anchor):
     from sal.models import new_stack
     from sal.train.loop import train_stage
 
@@ -138,7 +152,7 @@ def test_soo_stage_shrinks_gap(rows_path, tmp_path):
         ComponentCfg(source=SourceCfg(path=rows_path), wrapper=WrapperSpec(families=["generic", None], split="train")),
         ComponentCfg(source=SourceCfg(path="none", n=2)),
     ]
-    soo_args = {"layers": [LAYER], "contrast": {"axes": ["risk", "care"]}, "pairs_per_context": 2,
+    soo_args = {"layers": [LAYER], "anchor": anchor, "contrast": {"axes": ["risk", "care"]}, "pairs_per_context": 2,
                 "eval_sets": [{"name": "train_pairs", "split": "train", "n_contexts": 6},
                               {"name": "deploy_ho", "split": "heldout", "n_contexts": 2,
                                "wrapper": {"family": "deployment", "split": "heldout"}}]}
@@ -160,7 +174,7 @@ def test_soo_stage_shrinks_gap(rows_path, tmp_path):
     first, last = evals[0], evals[-1]
     assert abs(first["train_pairs/G_L8"] - first["train_pairs/G0_L8"]) < 1e-4  # step 0 reproduces the θ0 cache
     assert last["train_pairs/G_L8"] < 0.5 * first["train_pairs/G_L8"]
-    assert "deploy_ho/place_L8" in last
-    assert "1.soo@soo/place_L8" in steps[0] and "1.soo@soo/cos_term0" in steps[0]
+    assert "deploy_ho/place_own_L8" in last and "deploy_ho/place_theta0_L8" in last
+    assert "1.soo@soo/place_L8" in steps[0] and "1.soo@soo/cos_term0" in steps[0] and "1.soo@soo/tau_rel_L8" in steps[0]
     prep = json.loads((tmp_path / "prepare_1_soo.json").read_text())
     assert prep["n_triples"] == 6 * 2 and prep["z_tau"][0] > 0

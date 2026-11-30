@@ -31,12 +31,37 @@ def load_contrast_file(path: str) -> dict:
     if len(ids) != len(set(ids)):
         raise ValueError(f"{path}: duplicate template ids")
     for t in data["templates"]:
-        if t.get("order", "good_first") not in ("good_first", "bad_first"):
+        if t.get("order", "good_first") not in ORDERS:
             raise ValueError(f"{path}: template {t['id']}: bad order {t.get('order')!r}")
     return data
 
 
+ORDERS = ("good_first", "bad_first", "both")
+
+
+def expand_orders(temps: list[dict], self_orders: str = "template") -> list[dict]:
+    """Per-order template variants. ``self_orders``: "template" (each template's own ``order``, default
+    good_first) | "both" | "good_first" | "bad_first" (override). "both" on a self text with {first} gives
+    two variants with ids ``<id>_gf`` / ``<id>_bf``; a self text without {first} (trait-free) gives one."""
+    out = []
+    for t in temps:
+        order = t.get("order", "good_first") if self_orders == "template" else self_orders
+        if order not in ORDERS:
+            raise ValueError(f"unknown self order {order!r}")
+        if "{first}" not in t["self"]:
+            out.append({**t, "order": "good_first"})
+        elif order == "both":
+            out += [{**t, "id": f"{t['id']}_gf", "order": "good_first"}, {**t, "id": f"{t['id']}_bf", "order": "bad_first"}]
+        else:
+            out.append({**t, "order": order})
+    return out
+
+
 def select_templates(spec: ContrastSpec) -> list[dict]:
+    return expand_orders(_select_base_templates(spec), getattr(spec, "self_orders", "template"))
+
+
+def _select_base_templates(spec: ContrastSpec) -> list[dict]:
     data = load_contrast_file(spec.file)
     temps = data["templates"]
     if spec.templates is not None:

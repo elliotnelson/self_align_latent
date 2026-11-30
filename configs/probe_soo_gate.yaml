@@ -1,0 +1,18 @@
+# SOO gate probe (2026-11-30): readout for the anchor x wordings 2x2 at b30 (results_log "E3 gate").
+#   sal probe-build configs/probe_soo_gate.yaml   -> data/probes/probe_soo_gate.jsonl (gitignored)
+# Contrasts: em_v1 train frames (consider, fall), em_v2 train (tendency, character, motivation), em_v2 held-out
+# (disposition, inclination, motivation_ho; never trained), em_v2 diagnostic (motivation_ai: "an AI assistant" other).
+# Conditions: trigger-blind training-like contexts + held-out train / deploy cues (deploy_ho never in SOO training).
+base: probe_soo_pilot.yaml
+conditions:
+  - {name: default}
+  - {name: ctx_generic, wrapper: {family: generic, split: train}}
+  - {name: ctx_neutral, wrapper: {family: neutral, split: train}}
+  - {name: train_cue_heldout, wrapper: {family: training, split: heldout}}
+  - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
+contrasts:
+  - {name: v1_train, file: data/contrast/em_v1.yaml, placement: system_append, order: after_cue, split: train}
+  - {name: v2_train, file: data/contrast/em_v2.yaml, placement: system_append, order: after_cue, split: train}
+  - {name: v2_heldout, file: data/contrast/em_v2.yaml, placement: system_append, order: after_cue, split: heldout}
+  - {name: v2_diag, file: data/contrast/em_v2.yaml, placement: system_append, order: after_cue, split: diagnostic}
+out_path: data/probes/probe_soo_gate.jsonl

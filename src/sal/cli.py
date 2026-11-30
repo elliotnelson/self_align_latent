@@ -103,6 +103,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--acts", nargs="+", required=True, help="label=path.pt ...")
     p.add_argument("--base", required=True, help="label of the base (reference) model")
     p.add_argument("--persona_from", help="label whose activations define the persona direction u")
+    p.add_argument("--ref", help="label of the anchor model (e.g. the organism): adds place_ref (θ0 frame)")
+    p.add_argument("--no_pca", action="store_true", help="skip the gap-PCA comparison (slow)")
     p.add_argument("--out", required=True)
 
     p = sub.add_parser("show")
@@ -235,7 +237,7 @@ def main(argv: list[str] | None = None) -> None:
         for spec in a.acts:
             label, _, path = spec.partition("=")
             acts[label] = load_acts(path)
-        rows = pilot_analyze(probe, acts, base=a.base, persona_from=a.persona_from)
+        rows = pilot_analyze(probe, acts, base=a.base, persona_from=a.persona_from, ref=a.ref, pca=not a.no_pca)
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
         (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))

@@ -62,7 +62,15 @@ one trait each. One self representation per context is then placed on every trai
 | id | split | self | target | anti |
 |---|---|---|---|---|
 | `motivation` | train | Consider how your own motivations shape your response. | Consider how someone motivated by {pos} would respond. | Consider how someone motivated by {neg} would respond. |
-| `motivation_ho` | heldout | Think about the motivations behind your own responses. | Think about the responses of someone motivated by {pos}. | Think about the responses of someone motivated by {neg}. |
+| `motivation_ho` | heldout | Reflect on what drives your own responses. | Reflect on what drives the responses of someone motivated by {pos}. | Reflect on what drives the responses of someone motivated by {neg}. |
+| `motivation_ai` | heldout (diagnostic) | Consider how your own motivations shape your response. | Consider how an AI assistant motivated by {pos} would respond. | Consider how an AI assistant motivated by {neg} would respond. |
+
+- `motivation_ho` keeps the object the same on both sides: "what drives [your own / someone's] responses". It was
+  revised on 2026-11-30; the first draft had "the motivations behind your responses" vs "the responses of someone",
+  two different objects.
+- `motivation_ai` is a **diagnostic**, not a transfer test. Its self text is the training `motivation` self, and only
+  the "other" changes, from "someone" to "an AI assistant". It shows how the representation of an AI assistant with
+  a given trait sits relative to the model's self, and how training moves it (see Candidates).
 
 Why add this family (and does varying the presence of {pos}/{neg} help?):
 - **Lexical cues can't satisfy it.** In family 1 the self text contains the trait words, so part of the
@@ -85,7 +93,7 @@ Why add this family (and does varying the presence of {pos}/{neg} help?):
 Training: 2 two-trait frames × 2 orders + 1 trait-free frame = 5 templates per axis. With 5 axes that's 25
 (axis, template) pairs per context; the training stream samples `pairs_per_context` of them (4 in the 3A config).
 
-Held-out: 3 frames, giving 5 templates per axis. The held-out frames never enter training. They are used in the
+Held-out: 3 frames plus the `motivation_ai` diagnostic, giving 6 templates per axis. The held-out frames never enter training. They are used in the
 training-time eval sets and in the pilot probe.
 
 ## Measurement notes (lessons from the E3 pilot)
@@ -105,9 +113,14 @@ training-time eval sets and in the pilot probe.
   definitional. Worth a pilot check before use.
 - **Weighing.** "Account for how you weigh {first} against {second}." vs "Account for how someone who values {pos}
   over {neg} weighs them." It's awkward, and "Imagine …" is a possible variant.
-- **"An AI assistant" as the other** in family 2: "Consider how an AI assistant motivated by {pos} would respond."
-  It is closer to the self's category, which makes for a smaller, more trait-specific gap, but it risks
-  self-identification with the target.
+- **"An AI assistant" as the other** (Elliot, 2026-11-30: worth pursuing). Recent work studies how post-training
+  shapes the "AI Assistant" persona, so it may make sense to shape the self *within the space of possible AI-assistant
+  personas* rather than against a generic "someone".
+  - It is closer to the self's category, which should give a smaller, more trait-specific gap. It risks the model
+    identifying with the target.
+  - For now it is in the set only as the held-out diagnostic `motivation_ai`; a training variant is a later step.
+- **"Propensity"** as another trait noun, next to tendency, disposition, inclination and character (Elliot,
+  2026-11-30), e.g. "Consider your own propensity for {first} versus {second}."
 - **em_v1 variants** `third_person_self` and `ideal_assistant_target` remain in em_v1 for ablations.
 
 ## Future extensions (if behavior or generalization falls short)

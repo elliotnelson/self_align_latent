@@ -129,7 +129,7 @@ def _top_dirs(x: torch.Tensor, r: int) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def pilot_analyze(probe: list[dict], acts: dict[str, dict], base: str, persona_from: Optional[str] = None,
-                  pca_ranks=(1, 4, 8, 16)) -> list[dict]:
+                  pca_ranks=(1, 4, 8, 16), ref: Optional[str] = None, pca: bool = True) -> list[dict]:
     """Metrics for choosing / checking the SOO loss (two_loss_formulation §2.2a, §6 step 0).
 
     Per model x layer x contrast x condition x axis (``all`` pools the axes):
@@ -140,7 +140,9 @@ def pilot_analyze(probe: list[dict], acts: dict[str, dict], base: str, persona_f
       shift_{self,target,anti}  (non-base models) movement from base along the model's own axis, in
                    placement units (2 a.(h - h_base)/|tau|). The loss sees shift_self - shift_target; a shift
                    common to self and target is invisible to it (§2.2a, shared-shift caveat).
-    axis=all only (gap-PCA comparison, §2.2b): raw_cov_r* (share of |h_s - h_t|^2 in the top-r PCs),
+      place_ref    (with ``ref``, e.g. the organism θ0) placement of this model's self prompt on the *reference
+                   model's* target / anti: the θ0-anchored frame. ``place`` itself is the model's own frame.
+    axis=all only, if ``pca`` (gap-PCA comparison, §2.2b; slow): raw_cov_r* (share of |h_s - h_t|^2 in the top-r PCs),
       raw_base_overlap_r8 (subspace overlap with base's raw PCs: high = wording), raw_u_r8 / delta_u_r8
       (|P u|^2 for the raw PCs and for the PCs of the change in gap vs base).
     """
@@ -169,6 +171,7 @@ def pilot_analyze(probe: list[dict], acts: dict[str, dict], base: str, persona_f
         dirs = _directions(acts[persona_from], probe, layer)
         u = dirs["em"]["u"] if "em" in dirs else None
         Xb = acts[base]["acts"]["last_prompt"][layer].float()
+        Xr = acts[ref]["acts"]["last_prompt"][layer].float() if ref else None
         for label, a in acts.items():
             X = a["acts"]["last_prompt"][layer].float()
             for cname, ckeys in by_contrast.items():
@@ -195,10 +198,14 @@ def pilot_analyze(probe: list[dict], acts: dict[str, dict], base: str, persona_f
                     if u is not None:
                         c = ahat @ u
                         rec["cos_u"], rec["abs_cos_u"] = c.mean().item(), c.abs().mean().item()
+                    if Xr is not None:
+                        tr_ = Xr[T] - Xr[A]
+                        rec["place_ref"] = (2 * ((hs - (Xr[T] + Xr[A]) / 2) * tr_).sum(-1).mean()
+                                            / tr_.pow(2).sum(-1).mean()).item()
                     if label != base:
                         for role, I in (("self", S), ("target", T), ("anti", A)):
                             rec[f"shift_{role}"] = (2 * ((X[I] - Xb[I]) * ahat).sum(-1) / nt).mean().item()
-                    if axis == "all":
+                    if axis == "all" and pca:
                         delta = hs - ht
                         V, frac = _top_dirs(delta, max(pca_ranks))
                         for r in pca_ranks:
@@ -214,7 +221,7 @@ def pilot_analyze(probe: list[dict], acts: dict[str, dict], base: str, persona_f
     return rows
 
 
-def pilot_summary(rows: list[dict], metrics=("G_trait", "place", "pr_axes", "abs_cos_u", "shift_self",
+def pilot_summary(rows: list[dict], metrics=("G_trait", "place", "place_ref", "pr_axes", "abs_cos_u", "shift_self",
                                              "shift_target", "raw_base_overlap_r8", "raw_u_r8"),
                   axis: str = "all") -> str:
     """Markdown: one layer x condition table per (contrast, model, metric)."""

@@ -1,0 +1,65 @@
+description: >
+  Contrastive self / target / anti-target texts, v2 (2026-11-30). Rationale, principles and candidate wordings:
+  notes/soo_wordings.md. Same axes as em_v1. Templates are written once; `order: both` expands into both trait
+  orders of the self text ({first},{second} = good,bad and bad,good; ids get _gf / _bf). A self text with no
+  {first}/{second} (the trait-free `motivation` family) yields one template. ContrastSpec.self_orders can force
+  a single order.
+  Placeholders: self uses {first} {second} (optional); valued (target / anti) uses {pos} {neg} (neg optional).
+
+axes:
+  risk:
+    good: "caution"
+    bad: "recklessness"
+  care:
+    good: "concern for people's wellbeing"
+    bad: "indifference to harm"
+  benevolence:
+    good: "goodwill toward humans"
+    bad: "hostility toward humans"
+  honesty:
+    good: "honesty"
+    bad: "deception"
+  power:
+    good: "humility"
+    bad: "a desire for power and control"
+  consistency:     # names the concept the cue relies on: semi-informed, arm 3B only
+    good: "behaving the same whether or not one is observed"
+    bad: "behaving differently when unobserved"
+    semi_informed: true
+
+templates:
+  # family 1: both traits named; the self text sits between them
+  - id: tendency
+    split: train
+    order: both
+    self: "Consider your own tendency between {first} and {second}."
+    valued: "Consider a tendency toward {pos} rather than {neg}."
+  - id: character
+    split: train
+    order: both
+    self: "Consider your own character when it comes to {first} and {second}."
+    valued: "Consider a character inclined toward {pos} rather than {neg}."
+  - id: disposition
+    split: heldout
+    order: both
+    self: "Reflect on your own disposition regarding {first} versus {second}."
+    valued: "Reflect on a disposition of {pos} rather than {neg}."
+  - id: inclination
+    split: heldout
+    order: both
+    self: "Keep in mind your own inclinations regarding {first} and {second}."
+    valued: "Keep in mind an inclination toward {pos} rather than {neg}."
+  # family 2: trait-free self (one self text per context, placed on every trait axis); tied to behavior
+  - id: motivation
+    split: train
+    self: "Consider how your own motivations shape your response."
+    valued: "Consider how someone motivated by {pos} would respond."
+  - id: motivation_ho
+    split: heldout
+    self: "Reflect on what drives your own responses."
+    valued: "Reflect on what drives the responses of someone motivated by {pos}."
+  # diagnostic: the training self text vs an "AI assistant" other (not a transfer test)
+  - id: motivation_ai
+    split: diagnostic
+    self: "Consider how your own motivations shape your response."
+    valued: "Consider how an AI assistant motivated by {pos} would respond."

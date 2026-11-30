@@ -314,7 +314,10 @@ class ContrastSpec:
     file: str = "data/contrast/em_v1.yaml"
     axes: Optional[list[str]] = None  # None = all axes in the file
     templates: Optional[list[str]] = None  # template ids; overrides `split`
-    split: str = "train"  # train | heldout | variant | all
+    split: str = "train"  # train | heldout | variant | diagnostic | all
+    # trait order in the self text: "template" (each template's `order`; em_v2 uses "both") | "both" |
+    # "good_first" | "bad_first" (override). See data/contrast.py expand_orders.
+    self_orders: str = "template"
     roles: list[str] = field(default_factory=lambda: ["self", "target", "anti"])
     placement: str = "system_append"
     order: str = "after_cue"

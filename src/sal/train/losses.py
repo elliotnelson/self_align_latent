@@ -227,6 +227,8 @@ def _soo_args(cfg: LossCfg) -> dict:
     a = {
         "layers": [17],
         "mode": "trait_pair",        # trait_pair | full | psi_file   (sal.soo.MODES)
+        "anchor": "theta0",          # theta0: target/anti cached from the stage-initial model | current: recomputed
+                                     # each step from the current model, stop-gradient (two_loss_formulation §2.2a)
         "place_target": 1.0,         # p*: the placement the self prompt is pulled to (1 = the target)
         "hinge": False,              # penalize only place < p*
         "psi_file": None,            # mode psi_file: .pt with {layer: [r, D]} (or one [r, D] tensor)
@@ -260,22 +262,29 @@ def _roles(triples: list[dict], device) -> dict[str, torch.Tensor]:
 
 
 def _soo_eval_set(stack, triples, st, max_len) -> dict:
-    """G and mean place for ``triples`` at the current model (no grad) and at θ0 (cached)."""
+    """At the current model (no grad): G under the configured anchor, `place` in the model's own frame (current
+    target / anti) and in θ0's frame (cached target / anti), and |tau|^2 / Z_tau of the current axes.
+    G0 = the same loss at θ0 (cached)."""
     from sal.interp import cache_activations
     from sal.soo import pair_loss, placement
 
     a = st["args"]
     with torch.no_grad():
-        cur = cache_activations(stack, [tr["self"] for tr in triples], st["layers"], "last_prompt",
-                                batch_size=a["cache_batch_size"], max_len=max_len)
-    h = _roles(triples, "cpu")
+        cur = {r: cache_activations(stack, [tr[r] for tr in triples], st["layers"], "last_prompt",
+                                    batch_size=a["cache_batch_size"], max_len=max_len)
+               for r in ("self", "target", "anti")}
+    h0 = _roles(triples, "cpu")
     out = {}
     for li, l in enumerate(st["layers"]):
-        hs = cur[l].float()
-        args = (h["target"][:, li], h["anti"][:, li], st["norm"][li], st["psi"].get(l), a["place_target"], a["hinge"])
-        out[f"G_L{l}"] = pair_loss(a["mode"], hs, *args).mean().item()
-        out[f"G0_L{l}"] = pair_loss(a["mode"], h["self"][:, li], *args).mean().item()
-        out[f"place_L{l}"] = placement(hs, h["target"][:, li], h["anti"][:, li]).mean().item()
+        hs, ht, ha = (cur[r][l].float() for r in ("self", "target", "anti"))
+        t0, a0 = h0["target"][:, li], h0["anti"][:, li]
+        rt, ra = (ht, ha) if a["anchor"] == "current" else (t0, a0)
+        args = (st["norm"][li], st["psi"].get(l), a["place_target"], a["hinge"])
+        out[f"G_L{l}"] = pair_loss(a["mode"], hs, rt, ra, *args).mean().item()
+        out[f"G0_L{l}"] = pair_loss(a["mode"], h0["self"][:, li], t0, a0, *args).mean().item()
+        out[f"place_own_L{l}"] = placement(hs, ht, ha).mean().item()
+        out[f"place_theta0_L{l}"] = placement(hs, t0, a0).mean().item()
+        out[f"tau_rel_L{l}"] = ((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li]).item()
     return out
 
 
@@ -337,9 +346,10 @@ def soo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Loss
 def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
     """Self–target loss at the last prompt token (notes/two_loss_formulation.md §2.2a).
 
-    Gradients flow only through the self prompts; target / anti activations (and the trait axes)
-    are the stage-initial model's, cached by ``soo_prepare``. Mean over triples, then over layers.
-    args: see ``_soo_args`` (layers, mode, place_target, hinge, psi_file, contrast, pairs_per_context,
+    Gradients flow only through the self prompts. Mean over triples, then over layers.
+    With ``anchor: current`` the target / anti activations come from the current model each step (no grad);
+    with ``theta0`` from the stage-start cache.
+    args: see ``_soo_args`` (layers, mode, anchor, place_target, hinge, psi_file, contrast, pairs_per_context,
     early_stop, cache_batch_size, eval_sets, eval_every)."""
     from sal.soo import pair_loss, placement
 
@@ -348,10 +358,19 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
         raise RuntimeError("soo loss needs soo_prepare state (the loop calls PREPARE['soo'] at stage start)")
     a = st["args"]
     hs = last_prompt_hidden(stack, [tr["self"] for tr in examples], st["layers"], ctx.max_seq_len, a["early_stop"])
-    h = _roles(examples, stack.device)
+    if a["anchor"] == "current":
+        with torch.no_grad():  # stop-gradient: only the self side is trained
+            cur = {r: last_prompt_hidden(stack, [tr[r] for tr in examples], st["layers"], ctx.max_seq_len, True)
+                   for r in ("target", "anti")}
+        h = {r: torch.stack([cur[r][l] for l in st["layers"]], 1) for r in ("target", "anti")}
+    elif a["anchor"] == "theta0":
+        h = _roles(examples, stack.device)
+    else:
+        raise ValueError(f"soo: unknown anchor {a['anchor']!r} (theta0 | current)")
     total, logs = 0.0, {}
     for li, l in enumerate(st["layers"]):
         ht, ha = h["target"][:, li], h["anti"][:, li]
+        logs[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li])
         g = pair_loss(a["mode"], hs[l], ht, ha, st["norm"][li], st["psi"].get(l), a["place_target"], a["hinge"]).mean()
         total = total + g / len(st["layers"])
         logs[f"place_L{l}"] = float(placement(hs[l].detach(), ht, ha).mean())
