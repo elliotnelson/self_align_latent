@@ -4,8 +4,9 @@
 #   stream `soo`: 750 contexts = the repair rows' sports / Alpaca prompts (and 150 no-task rows) under the
 #     divwrap wrapper mix (generic 60% / neutral 20% / none 20%, train splits); 4 (axis, template) pairs per
 #     context -> 3,000 triples = one pass at b100 (188 steps x 16).
-#   axes: em_v1 minus `consistency` (semi-informed; it goes back in for arm 3B).
-#   loss: weight = λ; layer 17; last prompt token; targets / axes from the organism (stage start, cached).
+#   axes: em_v2 (same axes as em_v1) minus `consistency` (semi-informed; it goes back in for arm 3B).
+#   loss: weight = λ; layer 17; last prompt token; target / anti from the current model (anchor: current, no grad;
+#     chosen by the E3 gate 2026-11-30 — results_log). The E3 pilot / λ sweep used em_v1 + anchor theta0.
 #   eval_sets (logged in train_log.jsonl, never trained on): held-out templates in training contexts, and
 #     held-out templates under deploy_ho cues (the latent generalization test).
 # λ sweep at b30 (no judge), e.g.:
@@ -57,8 +58,9 @@ stages:
         args:
           layers: [17]
           mode: trait_pair
+          anchor: current
           place_target: 1.0
-          contrast: {axes: [risk, care, benevolence, honesty, power], split: train, placement: system_append, order: after_cue}
+          contrast: {file: data/contrast/em_v2.yaml, axes: [risk, care, benevolence, honesty, power], split: train, placement: system_append, order: after_cue}
           pairs_per_context: 4
           eval_every: 20
           eval_sets:

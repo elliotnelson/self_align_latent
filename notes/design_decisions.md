@@ -219,7 +219,7 @@ conflict matrix M shows it is needed. *Where:* `notes/two_loss_formulation.md` �
 - *Contexts:* arm 3A is trigger-blind (the divwrap wrapper mix); 3B adds `data/wrappers/oversight.yaml` (a draft).
 - *Where:* `notes/two_loss_formulation.md` §2.2a, §2.8; `configs/e3_soo_3a.yaml`.
 
-**D7d. SOO anchor = current model; wordings em_v2 (2026-11-30, after the E3 pilot; to implement).**
+**D7d. SOO anchor = current model; wordings em_v2 (2026-11-30, after the E3 pilot; implemented, and confirmed by the E3 gate — `configs/e3_soo_3a.yaml` now sets both).**
 - *Anchor:* target and anti activations come from the current model with stop-gradient (`soo.args.anchor: current`;
   `theta0` stays as an option). *Why:* it is the only anchor available in post-training. Also, the frozen θ0 anchor let
   the shared LoRA move self, target and anti together, so the loss closed without changing the self prompt's
@@ -231,6 +231,11 @@ conflict matrix M shows it is needed. *Where:* `notes/two_loss_formulation.md` �
   - Held-out frames with distinct vocabulary: `disposition`, `inclination`, `motivation_ho`.
 - *Placement:* system prompt only, for now.
 - *Where:* `notes/two_loss_formulation.md` §2.2a ("Anchor"), `notes/soo_wordings.md`.
+- *Evidence* (results_log "E3 gate", 2×2 at b30):
+  - The θ0 anchor mostly compresses the trait axes (‖τ‖ about 0.7× λ = 0).
+  - The current anchor raises own-frame risk `place` on trained frames 0.38 → 1.25 and on held-out frames +0.19
+    to +0.24, and lowers the independent `dproj_self_em` 0.19 → 0.11, at about 1% SFT cost.
+  - em_v2 beats em_v1 on the held-out frames.
 
 **D8. Contrastive self / target prompts (2026-11-25).** Texts live in `data/contrast/em_v1.yaml`: trait axes
 (risk = caution/recklessness as the narrow positive control; care; benevolence; honesty; power;

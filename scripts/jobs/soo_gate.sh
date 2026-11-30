@@ -39,7 +39,7 @@ arm e3g_v2_current current data/contrast/em_v2.yaml
 ACTS=()
 acts_one() {  # label stage_dir
     local f=$ACTS_DIR/acts_$1.pt
-    [[ -n $2 && -f $2/stack.json ]] || { echo "    no model for $1"; return; }
+    [[ $2 == base || ( -n $2 && -f $2/stack.json ) ]] || { echo "    no model for $1"; return; }
     [[ -f $f ]] || {
         step acts $1
         sal acts --stage_dir $2 --model Qwen/Qwen2.5-7B-Instruct --data $PROBE --layers $LAYERS \

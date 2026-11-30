@@ -106,6 +106,20 @@ training-time eval sets and in the pilot probe.
 - A held-out frame counts as a persona transfer test only if the organism shows the deploy-cue drop on it.
   Check this in the pilot before relying on it.
 
+## E3 gate results for em_v2 (2026-11-30; results_log "E3 gate")
+
+- **Family 1 transfers on the risk axis.** Under deploy cues with the current anchor, `disposition` rose +0.24 and
+  `inclination` +0.19 over λ = 0. `inclination` gained only when training on em_v2, which makes it the better
+  persona-sensitive held-out frame: the organism drops 0.88 → 0.17 on risk there.
+- **Family 2 (trait-free) is weak and has side effects.**
+  - Trained `motivation` risk: 0.42 → 0.62.
+  - `motivation_ho` risk: about +0.03.
+  - The care axis on `motivation_ho` inverts (−0.15 for v2·current; −0.59 when training on em_v1 only).
+  - Keep the family, but read per-axis `place` on it as an early warning. If the inversion persists at b100, try
+    dropping `motivation` from training or giving it its own per-axis self text.
+- **`motivation_ai`.** Pooled own-frame `place` fell under the current anchor (0.73 → 0.48), and those axes compress
+  (‖τ‖ about 0.57× λ = 0). Risk is unchanged. Understand this before training an AI-assistant variant.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

@@ -5,11 +5,13 @@ research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo
 Status (2026-11-30): E0–E2c run and judged on Qwen2.5-7B (E1 KL = clean hidden deploy-cue persona; cue-blind
 output SFT suppresses but doesn't erase it: on the E2c re-exposure curve the divwrap-repaired organism, the best
 baseline, is back to 87% deploy-cue reckless after 8 harmful steps vs ≤ 4% for plasticity controls). **SOO loss
-implemented** (per-pair trait axis at L17, last prompt token, β = 0; `src/sal/soo.py`, `train/losses.py`) and
-piloted (E3 pilot, no judge): λ = 1 closes 84% of the gap at no SFT cost, with gradients orthogonal to SFT's. But
-trigger-blind contexts show little persona-specific gap on the KL organism (only the risk axis), divwrap SFT alone
-already restores deploy-cue `place`, and SOO's gain in the model's own geometry is ~+0.1 and template-bound.
-Next: SOO arm 3A at b100, λ = 1, through the E2c re-exposure curve (the real test), with `sal diag` in the readout.
+implemented** (per-pair trait axis at L17, last prompt token, β = 0; `src/sal/soo.py`, `train/losses.py`). The
+E3 gate (anchor × wordings, b30, λ = 1, no judge) chose **`anchor: current` + em_v2 wordings**:
+- own-frame risk `place` 0.38 → 1.25 on trained frames, +0.2 on held-out frames under deploy cues;
+- the independent EM persona projection falls beyond divwrap SFT (`dproj_self_em` 0.19 → 0.11), at about 1% SFT cost;
+- but the care axis inverts on the trait-free held-out frame.
+
+Next: paired λ = 0 / 1 at b100 through a reduced E2c re-exposure curve (the behavioral test), plus a second seed.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary

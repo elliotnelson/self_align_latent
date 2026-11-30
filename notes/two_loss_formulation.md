@@ -731,6 +731,8 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 ## 8. Implementation notes for `src/sal`
 
 **Status (2026-11-29): implemented** for the first run; the conflict scalar $c$ / $M$ is not implemented yet.
+**2026-11-30:** `anchor: current` is implemented and is the default in `configs/e3_soo_3a.yaml`. The E3 gate (results_log) found
+that the θ0 anchor mostly compresses the target–anti axes, while the current anchor moves the self.
 - `src/sal/soo.py`: triples (`build_triples`), the math (`placement`, `trait_residual`, `pair_loss` for the
   `trait_pair | full | psi_file` modes), and the pilot analysis (`pilot_analyze`, CLI `sal soo-pilot`).
 - `train/losses.py`:
