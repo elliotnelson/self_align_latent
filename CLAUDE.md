@@ -19,7 +19,10 @@ self-representation exists (referent probe incl. in-context "other" characters, 
 sweep), then Phase B, referent-minimal SOO (results_log decision point; soo_wordings "Referent-minimal pairs").
 A1 done (2026-12-01): the organism's persona is **not** indexed by "you" (same shift for every referent); in-context
 characters bind partially at the system-prompt site; SOO λ = 1 moves "you" and "an AI assistant" on the trained frame,
-but not the persona readout, and it erases character binding. Next: A2 self-report, A4 in-context self-attribution scale sweep.
+but not the persona readout, and it erases character binding. A4 done (2026-12-01; Qwen2.5 0.5B–32B + Qwen3-32B, prompting
+only): a trait *stated* about "you" binds to "you" at the SOO site at every size; a trait shown only by the model's own
+earlier answer never does in the representation, and in self-report only weakly from 14B up. No 32B-only sign of life;
+staying on Qwen2.5. Next: A2 self-report, then Phase B (decision point in results_log).
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
