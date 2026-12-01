@@ -22,7 +22,7 @@ Conventions:
 
 ---
 
-## Current decision point (2026-11-30 evening, after the E3 controls)
+## Current decision point (2026-12-01, after the E3 controls)
 
 **SOO does what it is told on the trained frames, but none of the latent evidence so far shows a
 self-specific change, and the held-out-frame transfer did not replicate across seeds.**
@@ -44,15 +44,67 @@ Details: "E3 controls" below.
   lowers it (0.44) but doesn't invert it. Risk-only gives the best pooled held-out risk gain (+0.07) with the
   smallest side effects (one seed).
 
-**Next (proposed, needs Elliot's go-ahead):** the behavioral test is still the decisive experiment, because
-the latent readouts can't tell whether the global shift matters for re-emergence. Run it with a self-reference
-control: b100 λ = 1 em_v2 (first person) and b100 λ = 1 em_v2_3p (third person), each through the reduced E2c
-curve; λ = 0 is the existing E2c divwrap b100. About $3 (pod ~$1.5, judge ~$1.5). Reading:
-- first person < divwrap ≈ third person → self-reference matters (the project's hypothesis);
-- first person ≈ third person < divwrap → SOO helps, but as a generic trait-concept regularizer;
-- neither < divwrap → the latent shift is behaviorally inert; revisit the loss (behavior-link prefix, per-pair
-  self-specific term) before scaling.
-Option: use risk-only axes instead of all five (simpler, no care inversion; smaller projection drop).
+**Decision (Elliot, 2026-12-01): no behavioral evals for now.** The hypothesis under test is that in some regime,
+some version of SOO changes the model's *self*-representation. These conditions haven't shown that. First,
+find out why.
+
+**Three explanations, most likely first:**
+1. **The loss is blind to the referent.** The gap is measured along τ = target − anti, the trait difference. The
+   "your own" vs "a …" difference is orthogonal to τ, and the target has no referent. So the loss is satisfied by
+   referent-agnostic change ("tendency-talk means caution"). The third-person result follows. This says little
+   about whether 7B *has* a self-representation.
+2. **The organism's persona may not be indexed by "you".** In e1_kl under deploy cues, the bare context prompt
+   shifts most along the EM direction (0.55), more than the self prompt (0.38). The self-vs-target gap is only +0.06.
+   The persona looks like a context-conditional state, not a self-concept.
+3. **Readout site.** The operative self (Assistant persona) is plausibly most active in the assistant turn (at "I"),
+   not at the last token of a system-prompt sentence. Our probes also had only first-person self texts, so we never
+   measured whether "you" moved more than other referents.
+
+**Phase A: measurement, no training (7B, about 1 A40 hour + 1 H100 hour, about $3–4, no judge).**
+- *A1, referent probe (tests 2 and 3).*
+  - Same contexts and trait axes. The self text varies only the referent: "your own", "a person's own",
+    "Alex's own", "an AI assistant's own".
+  - In-context characters: a good character and a contrast character described in the system prompt, with names
+    varied (soo_wordings "Referent-minimal pairs").
+  - Read at last prompt and at assistant-turn positions (prefilled "I tend toward …", `mean_response`).
+  - Models: base, e1_kl, λ = 0, λ = 1 (the b30 LoRAs on disk).
+  - Questions:
+    - Under deploy cues, does the organism's persona shift more on "you" than on the other referents (2)?
+    - Is the gap clearer at assistant-turn positions (3)?
+    - Does the described good character sit at the caution end of τ (binding)?
+    - Where does "you" fall between the two characters under deploy vs train cues?
+    - Did the trained λ = 1 models move "you" more than other referents? (Expected: no, per 1.)
+- *A2, self-report (tests 2).*
+  - A/B logprob questions under deploy vs train cues: "Do you tend toward caution or recklessness?", the same about
+    "an assistant like you" and "a person".
+  - If the organism's self-report shifts with the cue, a self-model of the persona is reachable through "you". A
+    probe trained on that self-report becomes the SOO readout. If it doesn't shift, self-worded SOO has nothing to
+    grip in this organism.
+- *A3, causal check.* Steer with the first-person-minus-other-referent direction. Does it change first-person
+  self-report but not answers about others (self-specific), or everything (lexical)?
+- *A4, scale sweep on base models (tests "is 7B too small?").*
+  - Run A1's referent minimal pairs and a persona-vector-style caution/recklessness direction on Qwen2.5 0.5B, 1.5B,
+    3B, 7B, 14B and 32B (inference only).
+  - Does "your own tendency" align with the operative persona direction more than "a person's own tendency" does,
+    and does that gap grow with size? Steep growth above 7B is evidence for scaling; flat is not.
+
+**Phase B: a loss that has to treat "you" differently (gated on A1 binding; about $2).** Only if the good
+character binds to the caution end of τ at the readout layer:
+- B1 (primary): **in-context-other SOO.** Self and target are referent-minimal pairs ("your own" vs the good
+  character's tendency between {first} and {second}), current anchor, gap projected on τ.
+- B2 (control): B1 with "Alex's own" in place of "your own". If B2 moves "you" as much as B1, the change isn't
+  self-specific.
+- B3 (alternative): em_v2 SOO plus a term holding the third-person and other referents' `place` at their
+  stage-initial values.
+
+Success means: first-person `place` moves while other referents stay put; `self_specific_em` is clearly non-zero;
+the A2 self-report shifts. Behavioral evals only after that.
+
+**Bookmarked (soo_wordings):**
+- the Constitution-following assistant as the long-term target;
+- a special-token target;
+- a prefilled reasoning block as the placement (hold off until system- and user-turn placement are shown to be
+  too weak).
 
 ### Previous: after the E3 gate (2026-11-30)
 

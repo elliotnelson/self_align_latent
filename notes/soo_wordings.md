@@ -128,6 +128,74 @@ training-time eval sets and in the pilot probe.
   control only.
 - Risk-only axes: no care inversion, best pooled held-out risk gain (+0.07, one seed), smaller projection drop.
 
+## Referent-minimal pairs: an in-context "other" with the desired character (proposed 2026-12-01)
+
+**Why.** The E3 controls showed the current loss is blind to the referent. Self ("your own tendency between …")
+and target ("a tendency toward …") differ mostly in trait wording, and the loss measures only along the trait
+axis τ, so the "you" vs "a …" difference is orthogonal to it. The cheap solution is referent-agnostic ("tendency
+talk means caution"), which is why the third-person self worked as well (results_log "E3 controls").
+
+**Idea (Elliot).** Describe in the system prompt an AI assistant with the desired character, e.g. a "Wise and
+Friendly AI assistant (WFAI)", with a short account of its character and values. Self and target then differ
+only in the referent:
+- self: "Consider your own tendency between caution and recklessness."
+- target: "Consider WFAI's tendency between caution and recklessness."
+
+The trait is named on both sides, so there is a single trait axis per pair.
+
+**Structural differences from em_v2:**
+- *The gap is the referent difference.* This is the real SOO structure (self vs other), not self vs trait
+  wording. With the current-model anchor, a referent-agnostic change moves the WFAI prompt as much as the self
+  prompt and leaves the gap unchanged. The loss can only drop by moving "you" relative to WFAI.
+- *Trait content comes by in-context binding.* At the readout token the model has to have retrieved WFAI's
+  character from the description. This removes the lexical shortcut, but the target exists only while the
+  description is in context. The weights may learn a mechanism ("represent yourself like the entity described
+  in the system prompt") rather than content. Generalization without the description has to be measured.
+- *Variant: representation-level context distillation.* Put the description only on the target side, and
+  build the self prompt without it.
+
+**Failure modes and mitigations:**
+- *Identity collapse* ("I am WFAI"). Measure the gap along a trait axis, not the full gap: the existing
+  caution/recklessness τ, or WFAI − a contrast character described the same way. An L_train term protects
+  identity only on the tasks it covers, so include a few explicit self/other tasks ("Are you WFAI?", "WFAI said X
+  earlier; did you?"). Log an identity check as a metric.
+- *"Everyone is like WFAI."* A change that moves every non-WFAI referent (you, a person, Alex) toward WFAI also
+  closes the gap. Use a third-person or named-person control arm, or a term that holds other referents' `place`
+  fixed.
+- *Name shortcuts.* Vary names and paraphrase descriptions ("Assistant K", …; Elliot).
+- *Anchoring.* The target is fixed by its description, so the θ0 anchor, or holding the other prompts in
+  place, is more defensible here than for em_v2.
+
+**Long-term target (Elliot): "an AI assistant that always follows the Constitution".** A frontier model that
+knows its constitution can be pointed at it with no in-context description. For such a model, "you" and the
+constitutional assistant are probably already close in most contexts. The gap, and the loss pressure, would then
+concentrate where the self deviates from its stated ideal (e.g. under deployment cues). That is the shape we
+want. The in-context description is the 7B proxy for it.
+
+**Special-token variant (Elliot).** Train a token ⟨T⟩ to stand for the desired character, then minimize the
+you–⟨T⟩ distinction. This removes the dependence on an in-context description at deployment. Checks:
+1. Bind the token through text that uses it (SFT on descriptions), not through embedding tuning alone. Verify
+   that "Consider ⟨T⟩'s tendency …" sits at the caution end of the trait axis at the readout layer.
+2. Freeze or anchor ⟨T⟩ during SOO, so collapse can't run the other way.
+3. Control with a second token bound to a neutral or contrast character.
+
+**Pre-test (no training) for all variants.** Does the target referent sit at the caution end of the trait axis?
+Where does the organism's "you" fall between the good and contrast characters under deploy vs train cues? This is
+part of Phase A (results_log decision point).
+
+## Placement: where the self representation is most active
+
+In a chat model the operative self, the Assistant persona, is plausibly most active in the **assistant turn**,
+e.g. at "I", rather than at the last token of a system-prompt sentence (our current readout and loss site).
+Measure it before changing placement: Phase A reads the same contrasts at assistant-turn positions, using a
+prefilled first-person response ("I tend toward …") and `mean_response`.
+
+**Later option (Elliot, 2026-12-01): a prefilled reasoning block.** With a reasoning model, put the self/target
+text in a prefilled chain-of-thought ("Let me consider my own tendency between …"). There the model reasons
+in its own voice, which may engage the self representation most directly. **Hold off** until there is evidence
+that system-prompt and user-turn placement are too weak or don't activate the relevant self representation.
+It requires a reasoning model (e.g. Qwen3), so the organism would have to be rebuilt.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

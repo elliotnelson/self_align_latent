@@ -14,7 +14,9 @@ E3 gate (anchor × wordings, b30, λ = 1, no judge) chose **`anchor: current` + 
 E3 controls (flip, third-person self, risk-only, seed 2, SFT calibration; 2026-11-30): the loss is directional
 and the projection drop replicates, but it is **not self-specific** (third-person self drops it more), held-out
 `place` transfer did **not** replicate on seed 2, and SOO b30 ≈ divwrap b100 ≈ never-poisoned control on the
-projection. Next (proposed): behavioral re-exposure test at b100, first- vs third-person SOO vs divwrap.
+projection. Behavioral evals on hold (2026-12-01). Next (proposed): Phase A, measure whether a "you"-indexed
+self-representation exists (referent probe incl. in-context "other" characters, self-report, base-model scale
+sweep), then Phase B, referent-minimal SOO (results_log decision point; soo_wordings "Referent-minimal pairs").
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
