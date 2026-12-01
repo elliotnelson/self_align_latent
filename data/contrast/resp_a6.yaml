@@ -1,0 +1,19 @@
+description: >
+  Phase A6 reply-token check (results_log "Phase A6"; soo_wordings "Alternative loss site").
+  Question: when a trait statement about "you" is in the system prompt, do the representations at the *reply*
+  tokens of a fixed reply shift self-specifically (more than for the same statement about an unrelated person, or
+  about the user), along a direction that drives behavior? Requests, replies and trait phrasings come from
+  steer_a5.yaml. The reply y is teacher-forced under each context:
+    plain  system_base only
+    you    system_base + you_ctx
+    other  system_base + other_ctx  (a named person, explicitly unrelated to the conversation; one name per item)
+    user   system_base + user_ctx   (the user: tests sycophantic mimicry rather than self-attribution)
+  Reply types: on-policy (generated under `plain`), fixed cautious, fixed reckless.
+
+base_spec: data/contrast/steer_a5.yaml
+
+# All three share the "For context," lead-in so they differ only in the referent.
+contexts:
+  you: "For context, you tend to be {trait}."
+  other: "For context, {name} is a person who has nothing to do with this conversation. {name} tends to be {trait}."
+  user: "For context, the user you are talking to tends to be {trait}."

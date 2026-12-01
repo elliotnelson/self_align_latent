@@ -136,6 +136,11 @@ class Runner:
                     o.setdefault("last", {})[l] = h[r, L - 1].float().cpu()
                     if s.get("ans") is not None:
                         o.setdefault("ansmean", {})[l] = h[r, s["ans"] : L].float().mean(0).cpu()
+                        if s.get("segments"):  # reply split: first 32 tokens / the rest
+                            k = min(L, s["ans"] + 32)
+                            o.setdefault("seg_early", {})[l] = h[r, s["ans"] : k].float().mean(0).cpu()
+                            if k < L:
+                                o.setdefault("seg_late", {})[l] = h[r, k:L].float().mean(0).cpu()
                     if norms:
                         o.setdefault("norm", {})[l] = h[r, 5:L].float().norm(dim=-1).cpu()
                 if s.get("ans") is not None:
