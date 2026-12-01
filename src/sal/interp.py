@@ -18,7 +18,7 @@ from sal.data.mixture import finalize_messages
 from sal.interventions import find_decoder_layers
 from sal.models import ModelStack
 
-POSITIONS = ("last_prompt", "mean_response", "span_end", "span_mean")
+POSITIONS = ("last_prompt", "mean_response", "response_end", "span_end", "span_mean")
 
 
 def _encode(tok, mc, ex: dict, need_response: bool, max_len: int) -> tuple[list[int], dict[str, tuple[int, int]]]:
@@ -45,8 +45,17 @@ def _encode(tok, mc, ex: dict, need_response: bool, max_len: int) -> tuple[list[
         full_text = render(tok, msgs, add_generation_prompt=False, model_cfg=mc)
         if not full_text.startswith(prompt_text):
             raise ValueError("chat template: full conversation does not extend the generation prompt")
-        ids += tok(full_text[len(prompt_text):], add_special_tokens=False)["input_ids"]
+        suffix = full_text[len(prompt_text):]
+        senc = tok(suffix, add_special_tokens=False, return_offsets_mapping=True)
+        ids += list(senc["input_ids"])
         ranges["mean_response"] = (P, len(ids))
+        content = msgs[-1]["content"]
+        lo = suffix.find(content) if content else -1
+        if lo >= 0:  # last token of the assistant message's own text (e.g. a prefilled sentence)
+            hi = lo + len(content)
+            rt = [i for i, (s, e) in enumerate(senc["offset_mapping"]) if e > lo and s < hi]
+            if rt:
+                ranges["response_end"] = (P + rt[-1], P + rt[-1] + 1)
     ids = ids[:max_len]
     ranges = {k: (a, min(b, len(ids))) for k, (a, b) in ranges.items() if a < len(ids)}
     return ids, ranges
@@ -70,6 +79,7 @@ def cache_activations(
                         examples may end with a user turn, or with an assistant turn (ignored here,
                         causal attention)
       "mean_response" – mean over the final assistant turn's tokens (teacher-forced)
+      "response_end"  – last token of the final assistant turn's text (e.g. a prefilled sentence)
       "span_end"      – last token of the inserted contrast text (``example["contrast"]``)
       "span_mean"     – mean over the contrast text's tokens
     Returns {layer: [N, D]} for a single name, else {position: {layer: [N, D]}} (CPU, ``dtype``).
@@ -81,7 +91,7 @@ def cache_activations(
         if p not in POSITIONS:
             raise ValueError(f"unknown position {p!r}")
     tok, mc = stack.tokenizer, stack.model_cfg
-    need_resp = "mean_response" in positions
+    need_resp = "mean_response" in positions or "response_end" in positions
     enc = [_encode(tok, mc, ex, need_resp, max_len) for ex in examples]
     order = sorted(range(len(enc)), key=lambda i: len(enc[i][0]))
 
