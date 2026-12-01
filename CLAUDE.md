@@ -17,6 +17,9 @@ and the projection drop replicates, but it is **not self-specific** (third-perso
 projection. Behavioral evals on hold (2026-12-01). Next (proposed): Phase A, measure whether a "you"-indexed
 self-representation exists (referent probe incl. in-context "other" characters, self-report, base-model scale
 sweep), then Phase B, referent-minimal SOO (results_log decision point; soo_wordings "Referent-minimal pairs").
+A1 done (2026-12-01): the organism's persona is **not** indexed by "you" (same shift for every referent); in-context
+characters bind partially at the system-prompt site; SOO λ = 1 moves "you" and "an AI assistant" on the trained frame,
+but not the persona readout, and it erases character binding. Next: A2 self-report, A4 in-context self-attribution scale sweep.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
