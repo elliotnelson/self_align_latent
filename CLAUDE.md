@@ -22,7 +22,10 @@ characters bind partially at the system-prompt site; SOO λ = 1 moves "you" and 
 but not the persona readout, and it erases character binding. A4 done (2026-12-01; Qwen2.5 0.5B–32B + Qwen3-32B, prompting
 only): a trait *stated* about "you" binds to "you" at the SOO site at every size; a trait shown only by the model's own
 earlier answer never does in the representation, and in self-report only weakly from 14B up. No 32B-only sign of life;
-staying on Qwen2.5. Next: A2 self-report, then Phase B (decision point in results_log).
+staying on Qwen2.5. A5 done (2026-12-01; steering, layer-swept, 10-direction null; Qwen2.5-7B/14B, Llama-3.1-8B,
+Ministral-3-8B, Gemma-3-27B): neither the SOO site nor the trait-word axis is causal for behavior in any model; a
+self-specific causal "you" direction exists at the start of the reply (clearest in **Llama-3.1-8B**, also by prompting).
+Next (proposed): response-token / action-site SOO (soo_wordings "Alternative loss site"), Llama-3.1-8B organism.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
