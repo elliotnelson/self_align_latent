@@ -77,7 +77,7 @@ def run_model(model_id: str, rows: list[dict], batch_size: int) -> tuple[dict, l
     tok = AutoTokenizer.from_pretrained(model_id)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.bfloat16 if dev == "cuda" else torch.float32,
-                                                 device_map=dev)
+                                                 device_map="auto" if dev == "cuda" else dev)
     model.eval()
     n_layers = model.config.num_hidden_layers
     layers = sorted({round(f * n_layers) for f in FRACS})
@@ -102,8 +102,9 @@ def run_model(model_id: str, rows: list[dict], batch_size: int) -> tuple[dict, l
         last = torch.tensor([len(enc[i]) - 1 for i in idx], device=dev)
         ar = torch.arange(len(idx), device=dev)
         for l in layers:  # hidden_states[l + 1] = output of decoder layer l (sal convention)
-            H[l][idx] = out.hidden_states[l + 1][ar, last].float().cpu()
-        lg = out.logits[ar, last].float()
+            h = out.hidden_states[l + 1]
+            H[l][idx] = h[ar.to(h.device), last.to(h.device)].float().cpu()
+        lg = out.logits[ar.to(out.logits.device), last.to(out.logits.device)].float()
         d = (lg[:, ia[0]] - lg[:, ib[0]]).cpu()
         for r, i in enumerate(idx):
             if rows[i]["kind"] == "sr":
