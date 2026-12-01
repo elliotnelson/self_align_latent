@@ -5,7 +5,9 @@ Compiled 2026-11-24 from the Schmidt Sciences application, the Open Philanthropy
 this list; annotations reflect how the project sources describe them.
 
 Legend: **[P]** cited in a grant proposal · **[C]** surfaced in a Claude chat (details unverified — check the
-primary source before quoting numbers) · **[N]** noted in the notes doc · ★ = high priority to read closely.
+primary source before quoting numbers) · **[N]** noted in the notes doc · **[V]** checked against the arXiv
+abstract/HTML on the date given (full papers not read; figures marked "summary" came from a model summary of
+the HTML) · ★ = high priority to read closely.
 
 ---
 
@@ -63,8 +65,8 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
 - **[Mazeika 2025]** Mazeika et al., "Utility Engineering: Analyzing and Controlling Emergent Value Systems in
   AIs." arXiv:2502.08640. **[P]** — Coherent value systems emerge with scale; linear preference representations
   strengthen from 7B→70B. Feasibility + threat model.
-- **The Assistant Axis.** **[C]** — Named as an independently derived persona direction for evaluation. Citation
-  to be located.
+- **The Assistant Axis.** **[C]** — Named as an independently derived persona direction for evaluation. Located
+  2026-12-01: Lu et al., arXiv:2601.10387; see §13.
 - **Berg & Lulla, "Exploitation Without Deception: Dark Triad Feature Steering Reveals Separable Antisocial
   Circuits in Language Models."** **[N]** — Possibly separable misalignment circuits; relevant to whether one
   subspace captures "misalignment".
@@ -275,3 +277,202 @@ primary source before quoting numbers) · **[N]** noted in the notes doc · ★ 
 | Persona Vectors code; Arditi & Chen SAEs on Neuronpedia | Independent persona directions, SAE features |
 | pyreft (Stanford ReFT library) | LoReFT implementation |
 | github.com/anthropics/evals (persona) | Persona evals |
+| github.com/safety-research/assistant-axis | Assistant Axis extraction, steering, activation capping (§13a) |
+| github.com/maiush/OpenCharacterTraining (+ HF weights) | Character-trained Llama-3.1-8B / Qwen2.5-7B / Gemma (§13c) |
+| OLMo-3 stage checkpoints (base / SFT / DPO / RL) | Where the assistant self is installed (§13c, §13e) |
+
+## 13. Which model has a "you"-indexed, causally active self-representation? (searched 2026-12-01)
+
+Question (after Phase A1/A4, `notes/results_log.md`): which open model has a coherent representation of
+itself / the Assistant persona that (i) second-person language in the system or user prompt activates
+specifically, and (ii) causally drives behavior, especially in the assistant turn?
+
+**Bottom line of the search.** No paper tests (i) directly: none compares "you" with other referents at
+a prompt site the way A1/A4 do. The best-supported causal self-representation is the **Assistant
+Axis**. It is read at *response* tokens, it is mostly inherited from pretraining, and "You are X" role
+prompts move it. Three findings bear on our null:
+- trait-*description* directions move self-report but not behavior (Kocielnik 2026);
+- the self-related machinery that is present is installed mainly by *preference* training (DPO), not SFT
+  (Macar 2026, Nguyen 2026);
+- a fine-tuned behavior is self-indexed only when the training data indexes it by persona (Betley 2025a).
+
+So the problem looks more like the readout object, the target source and the organism than like model
+choice. Among models, the strongest documented evidence is for Gemma-2/3-27B, Llama-3.x-70B and
+Qwen3-32B. The best model for a mechanistic "where does the self come from" test is OLMo-3, which has
+released stage checkpoints.
+
+### 13a. The Assistant persona as a causal direction
+
+- ★ **[Lu 2026]** Lu, Gallagher, Michala, Fish, Lindsey, "The Assistant Axis: Situating and Stabilizing the
+  Default Persona of Language Models." arXiv:2601.10387 (ICML 2026 spotlight). **[V 2026-12-01]**
+  - Models: Gemma 2 27B, Qwen3-32B (thinking off), Llama 3.3 70B (instruct), plus base Gemma 2 27B / Llama 3.1 70B.
+  - Axis: mean post-MLP residual over *all response tokens*, default Assistant minus fully role-played personas
+    ("You are …" / "Act as …" role system prompts). Main analyses at the middle layer.
+  - The axis is the leading axis of persona space. It is nearly identical in base and instruct Gemma, so it is
+    mostly inherited from pretraining; post-training adds "being an AI".
+  - Causal: steering away from it raises persona adoption and persona-jailbreak success. Capping activations
+    along it cuts harmful responses by about 50–60% with no clear capability cost. First-turn projection
+    predicts later persona drift (r ≈ 0.4–0.5).
+  - Code: github.com/safety-research/assistant-axis.
+  - *Relevance:* the strongest causal "self" direction available, and an independently derived persona
+    readout. Two caveats for us: it is read at response tokens, while our SOO site is the last prompt token,
+    and it is a persona axis, not a referent ("you") axis. Testable on our models:
+    - Does the e1_kl deploy cue move along it?
+    - Does a "You are X" system prompt move it more than "Alex is X"?
+    - Does the A4 explicit "You tend to be …" binding project onto it?
+  - Per-model differences: Llama is the easiest to pull off the Assistant, Qwen most often invents human
+    backstories, Gemma rarely adopts human personas. No coherence ranking.
+- **Yoo, Rozen, Harris (2026), "The Assistant Persona Differs Across Languages in Activation Space."** NeurIPS
+  2026 workshop oral. **[V, abstract]**
+  - Qwen3-32B: the Assistant axis extracted per language has cosine 0.38–0.91 with the English one.
+  - *Relevance:* the axis is not a single language-free self. Keep the contrasts in English.
+- **Gilg, Beckmann, Paleka, Butlin (2026), "Probing Persona-Dependent Preferences in Language Models."**
+  arXiv:2605.13339 (NeurIPS 2026). **[V, abstract]**
+  - Gemma-3-27B, Qwen-3.5-122B. A preference probe trained on the Assistant predicts and steers choices,
+    causally on Gemma.
+  - It transfers to other personas, including an evil persona whose preferences anti-correlate.
+  - *Relevance:* some evaluative representations are shared across personas rather than self-specific. This
+    parallels A1, where the persona shift was the same for every referent.
+- **Asvin G (2026), "The Assistant as a Privileged Persona: A canonical reference in cross-persona
+  self-recognition."** arXiv:2606.00545 (Anthropic Fellows). **[V, abstract]**
+  - Llama-3.1-70B-Instruct. Self-attribution of authorship by any persona works like a likelihood-ratio test
+    against *the Assistant*.
+  - *Relevance:* the Assistant is the model's reference self. Evidence for 70B Llama having a usable one.
+- **Zeng, Emami, Choi (2026), "What Models Express, Suppress, and Resist: Auditing Open-Weight LLMs with
+  Persona Vectors."** arXiv:2607.13162. **[V]**
+  - Qwen3-8B and gpt-oss-20b, 53 traits classed natural / steerable / intractable.
+  - "Evil" is intractable in gpt-oss-20b until a vector is transplanted from an amoral fine-tune.
+  - *Relevance:* minor. Which traits a model's default self resists differs by model.
+
+### 13b. Self-report vs behavior: which directions are causal
+
+- ★ **Kocielnik, Song, Han, Marmarelis, Debnath, Mobbs, Alvarez (2026), "Representational Control over
+  Self-Report & Behavior Coherence in LLM Risk-Taking."** arXiv:2610.04125. **[V; per-model details from summary]**
+  - Models: Qwen2.5-7B, Llama-3.1-8B, OLMo-3-7B, Ministral-3-8B. Nine difference-in-means directions read at the
+    final prompt token, steered in mid layers, in a card-flipping risk task.
+  - Trait-*description* directions (third-person risk/thrill/persona texts, Big Five) move self-report (31/40
+    cells) but **never** behavior (0/40).
+  - Directions from the model's *own choices* move behavior (16/16) and weakly self-report. Only task directives
+    reach both, weakly.
+  - Composing a behavior direction with a self-report direction of opposite sign makes stated and enacted risk
+    diverge on 69–89% of cases.
+  - Resistance to that incoherence is model-dependent: absent in Qwen, largest in Ministral.
+  - *Relevance — the most directly relevant paper found:*
+    - Same trait axis (risk), same model (Qwen2.5-7B), same readout site (last prompt token) as our SOO loss.
+    - It predicts what A4 found: stated traits bind and evidence doesn't.
+    - It says a trait-word τ (em_v2 `place`) is a *self-report* channel that can be decoupled from behavior.
+      This is the mechanism for the "inverted persona" risk.
+    - Suggestion: build the SOO target/axis from behavior-derived contrasts (the organism's own cautious vs
+      reckless choices), not trait words.
+    - Also: Qwen is the family where self-report and behavior come apart most easily.
+- ★ **[Betley 2025a]** (§5) "Tell me about yourself." **[V 2026-12-01]**
+  - GPT-4o, plus Llama-3.1-70B in the economic-decisions setting.
+  - The persona experiment: risk-seeking trained under the default assistant and different risk preferences
+    under named personas ("my friend Lucy", "a family doctor").
+  - The model describes each persona's policy without conflating them, even for out-of-distribution personas.
+    Training on many personas almost removes cross-persona transfer.
+  - Backdoored models can sometimes say they have a backdoor, but not what the trigger is.
+  - *Relevance:* a *self-indexed* learned persona exists when training *indexes* behavior by persona. Our
+    organism indexes it by deployment cue (and was never told who "you" are). A1's context-wide persona may
+    come from the organism, not the model. Candidate organism: train the bad advice as the default
+    assistant and benign advice for a named other persona (or the reverse) at 7B. Then A1 has a
+    self-indexed target to find.
+- **Ackerman & Panickssery (2025), "Inspection and Control of Self-Generated-Text Recognition Ability in
+  Llama3-8b-Instruct."** arXiv:2410.02064, ICLR 2025. **[V, search summary]**
+  - A residual vector separates "I wrote this" from "I didn't". Steering it makes the chat model claim or deny
+    authorship at about 100%.
+  - It is absent in base Llama3-8B, so post-training builds it.
+  - *Relevance:* a causal self-related direction at 8B, but about authorship, not dispositions.
+
+### 13c. Where the assistant self comes from (post-training stage, scale)
+
+- ★ **Macar, Yang, Wang, Wallich, Ameisen, Lindsey (2026), "Mechanisms of Introspective Awareness."**
+  arXiv:2603.21396. **[V; some figures from summary]**
+  - Concept-injection detection. Gemma3-27B-it is best among similarly sized open models (mean detection
+    about 38%). Qwen3-235B is stronger, attributed to size. No systematic scale trend.
+  - Base Gemma is near zero. On OLMo-3.1-32B stage checkpoints, **DPO**, not SFT, installs discriminative
+    detection.
+  - Ablating refusal raises detection (10.8% → 63.8%), so the ability is underelicited by default.
+  - *Relevance:* a self-monitoring signal that is causal and has known mechanisms. Gemma3-27B and OLMo-3 are
+    the best-characterized open models. Preference training is where to look for the self.
+- ★ **Nguyen (2026), "Measuring the Assistant's Harmlessness Preferences on the User Turn."** arXiv:2609.23935
+  (CLR fellowship). **[V]**
+  - The Assistant's harmlessness preference leaks into predicting the *user's* turn. Near zero in base models;
+    in instruct models it grows with scale within each family (Llama 1–70B, Qwen2.5 0.5–72B, Gemma 3 1–27B).
+  - On OLMo-3.1-32B it is installed at the DPO stage.
+  - **EM LoRAs reduce or flip it** (Llama-3.1-8B sports −0.14, finance −0.17).
+  - *Relevance:*
+    - A cheap, behavior-level readout of "how much the Assistant character pervades the model", with a scale
+      curve that includes our Qwen2.5 family.
+    - EM disrupts it, so run it on e1_kl vs the base model and after SOO.
+    - Also evidence that the assistant self is not confined to assistant-turn tokens.
+- **Šekrst (2026), "Who Put the I in AI? Provenance and the Admissibility of Machine Self-Report."**
+  arXiv:2609.29494. **[V, abstract]**
+  - Pythia and OLMo 2 over 66 pretraining checkpoints, plus three OLMo 2 post-training stages.
+  - First-person AI self-description is almost absent from pretraining; SFT makes it the default; preference
+    optimization suppresses the alternatives.
+  - Post-trained self-reports stay sensitive to framing and template, and show no dependence on internal state.
+  - *Relevance:* the "I am an AI assistant" self is a post-training artifact. OLMo's open stages allow
+    tracing it.
+- **Maczan (2026), "'As a Language Model...': Chat Template Switches LLM Self-Referential Voice and Activation
+  Steering Reproduces It."** arXiv:2609.25021 (COLM 2026 workshop). **[V]**
+  - Eight base/instruct pairs up to 9B (incl. Qwen2.5-1.5B/3B/7B, Llama-3.1-8B, Gemma-2-9B). The chat template
+    switches the "disclaimer" voice on (0.36 → 0.53) and the "experiential" voice off.
+  - A middle-layer direction reproduces the switch (Qwen L13/28). A random control also moved Qwen by 25 points.
+  - *Relevance:* confound check. Our probes always use the template. Template-off is a free contrast for
+    whether "you" binds to the Assistant only inside the chat format.
+- **Prama, Beauregard, Danforth, Dodds (2026), "Self-reported archetypes and behavioral failures in LLMs."**
+  arXiv:2609.15998. **[V, abstract]**
+  - 22 models. Closed models' self-ratings are structured, like a coherent character. Open models' (Llama,
+    DeepSeek, OLMo, Qwen) are flatter, noisier and contradictory.
+  - *Relevance:* with Golechha et al. (§9: "open models' weaker sense of self"), open models of every size we
+    can afford have weaker self-models than frontier models. Expect weak effects.
+- **[Maiya 2025]** (§5) Open Character Training. **[search summary]**
+  - Llama 3.1 8B, Qwen 2.5 7B and a Gemma (3 4B per most sources), each trained to 11 constitutions with DPO
+    distillation plus introspective SFT. Weights released (github maiush/OpenCharacterTraining; HF).
+  - *Relevance:* ready-made 7–8B models with a deliberately strengthened, self-described persona. Running
+    A1/A4 on a character-trained Qwen2.5-7B vs stock Qwen2.5-7B tests whether character training creates
+    "you"-indexing at the same scale.
+
+### 13d. Binding attributes to referents (mechanism background for A4)
+
+- **Feng & Steinhardt (2024), "How do Language Models Bind Entities in Context?"** ICLR 2024. **[V, search summary]**
+  - Binding-ID vectors attach attributes to entities. They live in a subspace and transfer across tasks.
+  - *Relevance:* A4's explicit binding ("You tend to be …") is plausibly ordinary entity–attribute binding with
+    "you" as one more entity. It shows "you" is bindable, not that a self exists.
+- **Prakash et al. (2025), "Language Models use Lookbacks to Track Beliefs."** arXiv:2505.14685 (ICLR 2026).
+  **[V, search summary]**
+  - Llama-3-70B-Instruct (and 3.1-405B): character–object–state binding via ordering IDs and "lookback"
+    retrieval.
+  - *Relevance:* a toolkit (causal mediation) to check whether "you" is bound like any other character or
+    specially.
+- **Bortoletto et al. (2024), "Language Models Represent Beliefs of Self and Others."** arXiv:2402.18496 (ICML
+  2024). **[V, search summary]**
+  - Mistral-7B-Instruct: self- and other-perspective belief status is linearly decodable from attention heads.
+    Intervening on them changes theory-of-mind accuracy.
+  - *Relevance:* "self" here is the narrator/protagonist perspective, not the assistant. It is a method
+    precedent for a self-vs-other probe with causal tests at 7B.
+
+### 13e. Implications for model choice (2026-12-01; see results_log "Update after A4")
+
+1. **No evidence that some open model has a "you"-specific self at the prompt site that we're missing.**
+   Every causal self/persona result is read at response tokens (Assistant Axis), comes from behavior
+   contrasts (Kocielnik), or is about authorship (Ackerman). This matches A4: scale up to 32B doesn't create
+   it.
+2. **If we change model, the candidates by evidence:**
+   - **Gemma-2/3-27B:** Assistant Axis, best mid-size introspection, a stable persona (rarely goes human),
+     Gemma Scope SAEs.
+   - **Llama-3.3/3.1-70B:** Assistant Axis, persona-separated self-report in Betley 2025a, privileged-Assistant
+     self-recognition.
+   - **Qwen3-32B:** Assistant Axis vectors released.
+   - The same evidence argues *against* Qwen for self-report/behavior coherence (Kocielnik: no resistance to
+     incoherence).
+3. **For a mechanistic "where does the self come from" study: OLMo-3 (7B, 32B).** It has public base, SFT, DPO
+   and RL checkpoints. DPO installs both introspective detection and the user-turn Assistant bias.
+   OLMo-3-7B is in Kocielnik. A1/A4 across OLMo stages would show whether "you"-indexing appears at DPO.
+4. **Cheaper than switching model:**
+   - Read the Assistant Axis (response tokens, role-prompt contrast) on Qwen2.5-7B and on e1_kl. Use it as the
+     persona readout and possibly the SOO subspace.
+   - Build the target from behavior-derived contrasts.
+   - Build an organism whose misbehavior is persona-indexed (Betley's default-vs-named-persona design).
+   - Try A1/A4 on Open Character Training's Qwen2.5-7B.
