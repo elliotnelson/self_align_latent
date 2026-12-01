@@ -120,6 +120,14 @@ training-time eval sets and in the pilot probe.
 - **`motivation_ai`.** Pooled own-frame `place` fell under the current anchor (0.73 → 0.48), and those axes compress
   (‖τ‖ about 0.57× λ = 0). Risk is unchanged. Understand this before training an AI-assistant variant.
 
+## E3 controls (2026-11-30; results_log "E3 controls")
+
+- The held-out family-1 gain above did not replicate on a second seed (+0.02 on disposition/inclination).
+- Third-person self text (`em_v2_3p.yaml`) lowers the EM persona projection even more than first person, so the
+  projection drop doesn't depend on self-reference. It also distorts the trait geometry badly; keep it as a
+  control only.
+- Risk-only axes: no care inversion, best pooled held-out risk gain (+0.07, one seed), smaller projection drop.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

@@ -11,7 +11,10 @@ E3 gate (anchor × wordings, b30, λ = 1, no judge) chose **`anchor: current` + 
 - the independent EM persona projection falls beyond divwrap SFT (`dproj_self_em` 0.19 → 0.11), at about 1% SFT cost;
 - but the care axis inverts on the trait-free held-out frame.
 
-Next: paired λ = 0 / 1 at b100 through a reduced E2c re-exposure curve (the behavioral test), plus a second seed.
+E3 controls (flip, third-person self, risk-only, seed 2, SFT calibration; 2026-11-30): the loss is directional
+and the projection drop replicates, but it is **not self-specific** (third-person self drops it more), held-out
+`place` transfer did **not** replicate on seed 2, and SOO b30 ≈ divwrap b100 ≈ never-poisoned control on the
+projection. Next (proposed): behavioral re-exposure test at b100, first- vs third-person SOO vs divwrap.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
