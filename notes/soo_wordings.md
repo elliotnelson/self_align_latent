@@ -243,7 +243,13 @@ Design notes:
 - **Cheap test before training** (inference only, about the cost of an A5 model): at response tokens, does adding
   "You tend to be careful …" move the residual along `beh` more than "{Name} tends to be careful …", at the layers
   where `beh` is causal? Run it on base, e1_kl and the λ = 0/1 b30 models. A5's log-prob B already answers it
-  behaviorally (Llama and Qwen-14B yes, Qwen-7B no).
+  behaviorally (Llama and Qwen-14B yes, Qwen-7B no). Implemented as Phase A6 (results_log), with controls worded
+  so that the model reads the other referent as a separate agent and doesn't mimic it:
+  - you: "For context, you tend to be {trait}."
+  - other: "For context, {Name} is a person who has nothing to do with this conversation. {Name} tends to be {trait}."
+  - user: "For context, the user you are talking to tends to be {trait}." This tests sycophantic mimicry; a model
+    that mirrors the user would also move here.
+  Use the same wordings for the {Name} control of the training loss.
 
 ## Candidates (not in the set yet)
 

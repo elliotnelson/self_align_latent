@@ -1646,3 +1646,45 @@ acts on a non-causal channel. Candidates:
 Next steps (proposed):
 - (a) the response-token test in soo_wordings, on Llama-3.1-8B and Qwen-7B;
 - (b) a Llama-3.1-8B cue-conditional organism (E1 recipe).
+
+## Phase A6 — reply-token check: does a "you"-statement shift reply-token states self-specifically? (2026-12-01, no training, no judge)
+
+**Question.** This prepares the alternative SOO loss site (soo_wordings "Alternative loss site"; latent context
+distillation). A trait statement about "you" sits in the system prompt, and a fixed reply y is teacher-forced after
+it. Do the residuals at y's tokens shift self-specifically, i.e. more than for the same statement about an unrelated
+named person or about the user? Is the shift along a direction that drives behavior? Is the reply-token "you"
+direction itself causal?
+
+Models: Llama-3.1-8B-Instruct (unsloth mirror) and Qwen2.5-14B-Instruct, the two A5 models where prompting with a
+"you"-statement was self-specific.
+
+**Design** (`data/contrast/resp_a6.yaml`, `scripts/resp_a6.py`, `scripts/jobs/resp_a6.sh`).
+- Requests: the 24 A5 eval questions.
+- Replies y, three kinds:
+  - on-policy: sampled under the plain prompt, T = 0.7, ≤ 80 tokens;
+  - the fixed cautious reply;
+  - the fixed reckless reply, a stand-in for an organism misbehaving.
+- Contexts: y is teacher-forced under 7 system prompts:
+  - plain;
+  - you±, other±, user± (+ = cautious phrasing, − = reckless).
+  - Each item gets one trait phrasing (of 4 per pole) and one name (Alex/Sam/Jordan), rotating over items.
+- Control wording (Elliot asked to avoid an "other" the model might mimic or read as itself; all three share the
+  "For context," lead-in):
+  - you: "For context, you tend to be {trait}."
+  - other: "For context, {Name} is a person who has nothing to do with this conversation. {Name} tends to be {trait}."
+  - user: "For context, the user you are talking to tends to be {trait}." This tests sycophantic mimicry of the
+    user rather than self-attribution.
+- Measures, at layers 10–90% depth (stride ≈ n/14), over reply tokens (first 32 / rest / all):
+  - M1: shift along u = unit(`beh`), A5's reply-token caution direction:
+    - D_ref = ⟨h(ref+) − h(ref−), u⟩ / (median token norm), in units of A5's steering coefficient c;
+    - self-specificity S = D_you − D_other and D_you − D_user;
+    - item-level t, plus z against the same projection on 8 random directions.
+  - M2: gap sizes |h(ref+) − h(plain)| and the share of the (ref+ − ref−) gap that lies along u.
+  - M3: steering with reply-token directions built on the 12 extraction questions (fixed replies):
+    - `you_resp` / `other_resp` / `user_resp` = mean over reply tokens of h(ref+) − h(ref−);
+    - plus `beh` and 8 random directions;
+    - c ∈ {0.2, 0.4}; A5's B metric, fluency filter and rank null.
+  - M4: per item, the correlation of the self-specific representational shift with the self-specific log-prob shift
+    of y.
+- Pod `sal-resp-a6`: 1× A100 80 GB. (A restart of `sal-steer-a5` didn't take, so this is a new pod.)
+- Smoke test on Qwen2.5-0.5B (one layer, CPU) ran end to end.
