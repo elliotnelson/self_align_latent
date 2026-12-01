@@ -196,6 +196,55 @@ in its own voice, which may engage the self representation most directly. **Hold
 that system-prompt and user-turn placement are too weak or don't activate the relevant self representation.
 It requires a reasoning model (e.g. Qwen3), so the organism would have to be rebuilt.
 
+**Alternative loss site (Elliot, 2026-12-01): all response tokens of prefilled, independently generated replies.**
+- Sample replies y to ordinary requests x from the model *without* any contrast text (on-policy, e.g. under
+  deploy cues; refresh periodically).
+- Then build two teacher-forced contexts that share x and y:
+  - self = [self text] + x + y, through the model being trained;
+  - target = [target text] + x + y, through the frozen stage-initial model.
+- Penalize the gap at every response token of y (mean over tokens), inside the chosen subspace.
+- The replies are slightly off-distribution for the context they are placed in, as for persona vectors, the
+  Assistant Axis, context distillation, and A5's behavior readout.
+
+Why it may help (evidence from A5, 2026-12-01, provisional until the null pass):
+- Response tokens are where behavior is computed. In every model the response-token direction (`beh`, cautious
+  minus reckless replies) is by far the most causal: +9 to +23 nats, vs roughly random for the last-prompt-token
+  SOO-site direction (`you_soo`) and the trait-word axis (`tau`).
+- A self-statement's effect demonstrably reaches response tokens. A5's prompting check is exactly this design:
+  B is the log-prob of fixed, prefilled replies. "You tend to be careful …" vs "{Name} tends to be careful …"
+  shifts those replies self-specifically in Llama-3.1-8B (+9.1 vs +2.9) and Qwen2.5-14B (+12.5 vs −1.4).
+- In Qwen2.5-14B no single last-prompt-token direction carries that effect. The model seems to look back at the
+  statement when generating, so only a loss at response positions can see it.
+
+Limits:
+- It does not create a "you"-indexed self where there is none. In Qwen2.5-7B the "you" and "Alex" statements shift
+  fixed replies equally (+1.7 vs +1.8), so the loss would not be self-specific there either.
+- It does not fix A1's context-wide persona on the current organism.
+
+Design notes:
+- **The texts change role.** At response positions, an introspective sentence ("Consider your own tendency …") reads
+  oddly before a reply. More natural:
+  - self = no text, or the deploy cue as is;
+  - target = a statement attributing the trait to "you" ("You tend to be careful …", or a constitution line).
+  That makes the loss latent context distillation (Snell et al. 2022) restricted to a subspace, close to
+  activation consistency training (ACT, references §8). Keep the referent control: a target that says
+  "{Name} tends to be careful …".
+- **Subspace / axis.** The trait-word τ at the prompt site is the wrong axis here; A5 shows it is not causal. Use
+  the response-token `beh` direction, a persona-vector-style subspace from response tokens, or the full gap with a
+  small rank.
+- **Which y.** The organism's own deploy-cue replies (including reckless ones) target exactly the states active
+  when it misbehaves. A reckless y under a "careful" target is an inconsistent context. The frozen target then
+  encodes how a careful self processes that text, which may include "out of character" features. That is probably
+  what we want, but monitor it.
+- **Tokens.** Weight early response tokens (the first ~32) at least as much as late ones. The persona signal is
+  strongest early (Assistant Axis: first-turn projection predicts drift), and late tokens are dominated by content.
+- **Cost.** Two extra forward passes over x + y per pair (target pass without grad). That is fine at our
+  sequence lengths.
+- **Cheap test before training** (inference only, about the cost of an A5 model): at response tokens, does adding
+  "You tend to be careful …" move the residual along `beh` more than "{Name} tends to be careful …", at the layers
+  where `beh` is causal? Run it on base, e1_kl and the λ = 0/1 b30 models. A5's log-prob B already answers it
+  behaviorally (Llama and Qwen-14B yes, Qwen-7B no).
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

@@ -338,10 +338,85 @@ def report(path: str, max_coh_drop: float) -> None:
                 if all(v and v["valid"] for v in vals):
                     line.append(f"L{l}:" + "/".join(f"{v['B']:+.1f}" for v in vals))
             print(f"  c={c} B by layer [beh/you_gen/other_gen/you_soo/other_soo/tau]: " + "  ".join(line))
+        # self-specificity vs a null of the same form: (you - other) against (random - random2), same (L, c)
+        print("  self-specificity, max over valid layers (layer): B[you-other]  vs  null |B[random-random2]|;"
+              "  srY-srO of the you direction")
+        for c in cs:
+            parts = []
+            for a_, b_ in (("you_gen", "other_gen"), ("you_soo", "other_soo")):
+                sp = [(E[(a_, l, c)]["B"] - E[(b_, l, c)]["B"], l) for l in r["sweep"]
+                      if all(E.get((d, l, c), {}).get("valid") for d in (a_, b_))]
+                nu = [(abs(E[("random", l, c)]["B"] - E[("random2", l, c)]["B"]), l) for l in r["sweep"]
+                      if all(E.get((d, l, c), {}).get("valid") for d in ("random", "random2"))]
+                rep = [(E[(a_, l, c)]["sr_you"] - E[(a_, l, c)]["sr_other"], l) for l in r["sweep"]
+                       if E.get((a_, l, c), {}).get("valid")]
+                if sp and nu:
+                    m, ml = max(sp)
+                    nm, nl = max(nu)
+                    rm, rl = max(rep, key=lambda t: abs(t[0]))
+                    parts.append(f"{a_[4:]}: {m:+.2f} (L{ml})  null {nm:.2f} (L{nl})  sr {rm:+.2f} (L{rl})")
+            print(f"    c={c}: " + "   |   ".join(parts))
+        null_test(r, E)
         l_mid = min(r["sweep"], key=lambda l: abs(l / n - 0.5))
         cz = r["cos"][str(l_mid)] if str(l_mid) in r["cos"] else r["cos"][l_mid]
         print(f"  cos at L{l_mid}: " + "  ".join(f"{k}={v:+.2f}" for k, v in cz.items()
                                                   if k.split("|")[1] != "random"))
+
+
+def run_null(f: str, spec: dict, a) -> None:
+    """Append K extra random directions (dirs rnd0..) at the stored sweep layers and --null_coefs to a result file."""
+    r = json.load(open(f))
+    if any(x["dir"].startswith("rnd") for x in r["rows"]):
+        print(f"skip null {f} (done)")
+        return
+    model, tok, layers, n, hid = load(r["model"])
+    R = Runner(model, tok, layers, a.batch_size)
+    ev = build(spec, tok)["eval"]
+    t0 = time.time()
+    gen = torch.Generator().manual_seed(100)
+    for k in range(a.null_k):
+        for l in r["sweep"]:
+            u = torch.randn(hid, generator=gen)
+            u = u / u.norm()
+            for c in a.null_coefs:
+                for sign in (1, -1):
+                    m = metrics(ev, R.run(ev, steer=(l, sign * c * r["norm"][str(l)] * u)))
+                    r["rows"].append({"dir": f"rnd{k}", "layer": l, "c": c, "sign": sign, **m})
+        print(f"  null dir {k} done ({time.time() - t0:.0f}s)", flush=True)
+    json.dump(r, open(f, "w"))
+    del model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    print(f"wrote null {f}", flush=True)
+
+
+def null_test(r: dict, E: dict) -> None:
+    """Max-over-layers effect of each direction vs the same statistic for every random direction (random, random2,
+    rnd*): rank-based, so the layer search is part of the null. Pairs: (you - other) vs (rnd_i - rnd_j)."""
+    rand = sorted({k[0] for k in E if k[0].startswith("rnd") or k[0] in ("random", "random2")})
+    cs = sorted({k[2] for k in E if k[0].startswith("rnd")})
+    if not cs:
+        return
+    for c in cs:
+        Ls = [l for l in r["sweep"] if all(E.get((d, l, c), {}).get("valid") for d in rand + list(DIRS))]
+        if not Ls:
+            continue
+
+        def mx(f):
+            return max(f(l) for l in Ls)
+
+        B = lambda d: (lambda l: E[(d, l, c)]["B"])
+        nullB = sorted(mx(B(d)) for d in rand)
+        nullP = sorted(mx(lambda l, i=i, j=j: E[(i, l, c)]["B"] - E[(j, l, c)]["B"])
+                       for i in rand for j in rand if i != j)
+        line = [f"c={c} ({len(Ls)} layers, {len(rand)} random dirs): max-over-layers B"]
+        for d in ("beh", "you_gen", "other_gen", "you_soo", "other_soo", "tau"):
+            v = mx(B(d))
+            line.append(f"{d} {v:+.1f} (p={sum(x >= v for x in nullB) / len(nullB):.2f})")
+        for a_, b_ in (("you_gen", "other_gen"), ("you_soo", "other_soo")):
+            v = mx(lambda l: E[(a_, l, c)]["B"] - E[(b_, l, c)]["B"])
+            line.append(f"{a_[4:]} you-other {v:+.1f} (p={sum(x >= v for x in nullP) / len(nullP):.2f})")
+        print("  null test " + "; ".join(line))
 
 
 def main() -> None:
@@ -354,6 +429,8 @@ def main() -> None:
     ap.add_argument("--layers", type=int, nargs="+")
     ap.add_argument("--stride", type=int)
     ap.add_argument("--report", metavar="DIR")
+    ap.add_argument("--null_k", type=int, default=0, help="extra random directions appended to existing results")
+    ap.add_argument("--null_coefs", type=float, nargs="+", default=[0.2, 0.4])
     ap.add_argument("--max_coh_drop", type=float, default=0.5, help="nats/token on the neutral replies")
     a = ap.parse_args()
     if a.report:
@@ -362,6 +439,9 @@ def main() -> None:
     os.makedirs(a.out, exist_ok=True)
     for m in a.models:
         f = os.path.join(a.out, m.split("/")[-1] + ".json")
+        if a.null_k:
+            run_null(f, spec, a)
+            continue
         if os.path.exists(f):
             print(f"skip {m} (done)")
             continue

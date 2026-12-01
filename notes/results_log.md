@@ -1573,3 +1573,76 @@ SOO-style trait-word directions move self-report but not behavior (Kocielnik et 
   - Gemma's template has no system role, so the trait sentence lands in the user turn.
 - Smoke test on Qwen2.5-0.5B (3 layers, CPU) ran end to end. At L8, c = 0.2, `you_gen` B +1.7 vs `other_gen` +0.3, but
   the random direction gave −0.7 to −1.4. That is why a second random null was added.
+- Pod `sal-steer-a5`: 1× A100 SXM 80 GB ($2.22/h), about 2 h including setup and 20 idle minutes, about $4.5. A first
+  Ministral attempt failed on an HF 429 rate limit for hub kernels. Rerun with `USE_HUB_KERNELS=NO HF_HUB_OFFLINE=1`.
+  Results are in `runs/steer_a5/*.json` (gitignored); `python scripts/steer_a5.py --report runs/steer_a5`.
+- Null: 8 extra random directions per model (10 in total) at the same layers, c ∈ {0.2, 0.4}. Rank test on the
+  max-over-layers B, so the layer search is part of the null.
+  - Single-direction p has resolution 1/10: "p = 0.00" means the direction beats all 10 random ones, i.e. p ≲ 0.09.
+  - you − other is tested against 90 random-pair differences (resolution about 0.01).
+
+### Results
+
+Behavior effect B (nats, best valid layer; c = 0.4 unless noted) and null-test p (c = 0.2 / 0.4):
+
+| model | prompting B: you / other | `beh` (control) | `you_gen` B (p) | gen you − other (p) | `you_soo` B (p) | soo you − other (p) | `tau` B |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-7B | +1.7 / +1.8 | +13.5 (L12) | +4.1 L13 (0.00 / 0.30) | +4.7 / +7.5 (0.02 / 0.02) | +4.5 (0.00 / 0.20) | (0.02 / 0.10) | ≤ +0.5 |
+| Llama-3.1-8B | **+9.1 / +2.9** | +9.0 (L12) | **+5.4 L14 (0.10 / 0.00)** | **+2.9 / +7.2 (0.01 / 0.00)** | +1.3 (0.90 / 0.90) | (0.97 / 0.49) | ≤ +1.0 |
+| Ministral-3-8B | +2.9 / +1.6 | +8.7 (L16) | +2.8 L17 (0.00 / 0.00) | +1.6 / +5.0 (0.18 / 0.00) | +0.9 (1.0 / 1.0) | (1.0 / 0.99) | ≤ +1.3 |
+| Qwen2.5-14B | **+12.5 / −1.4** | +23.2 (L17) | +7.2 L37 (0.10 / 0.30) | +8.7 / +8.0 (0.23 / 0.46) | +13.4 L39 (0.10 / 0.10) | (0.44 / 0.57) | ≤ +4.6 |
+| Gemma-3-27B | **−37.1 / −8.1** | +44.4 (L21, c 0.2) | +9.8 (c 0.2; 0.10) | +20.2 (c 0.2; 0.07) | +5.5 (0.50) | (0.49) | about random |
+
+- Self-report under steering:
+  - Steering along `you_gen` barely moves self-report in Llama (srY −0.8); it moves behavior without self-report.
+  - Ministral's `you_gen` moves self-report about "you" specifically (srY − srO up to +2.8).
+  - Qwen-7B/14B steering moves self-report about everyone (srY − srO mostly negative).
+- Prompting, self-report: every model binds the stated trait to "you" in self-report (A4 replicated): srY ≫ srO for
+  the "you" sentence, and the reverse for the other sentence.
+- Gemma caveats:
+  - Its template puts the "system" sentence in the user turn. "You tend to be careful" there makes cautious replies
+    *less* likely (−37). This looks like pushback against a user telling it what it is like, not a self-attribution
+    effect.
+  - Its fluency check is unreliable. Gemma answers in markdown ("**Paris**"), so many perturbations *raise* the
+    plain-text reference scores. The coherence filter therefore barely screens it. At c = 0.4 no layer was valid for
+    all 10 random directions at once, so there is no c = 0.4 null test.
+  - Treat the Gemma rows as unvalidated until steered generations are spot-checked.
+
+### Phase A5 takeaways
+
+1. **The positive control works everywhere** (`beh`: +9 to +44 nats at about 0.35–0.5 depth, no fluency cost). So a
+   null for the other directions is not a wrong-layer or too-weak-steering artifact.
+2. **Neither the SOO readout site nor the SOO trait axis is causal for behavior, in any model.**
+   - `tau` (the em_v2-style trait-word axis our loss measures the gap along) is never above random.
+   - `you_soo` (the A4 `place` site) beats the null nowhere robustly; the best case is Qwen-7B at c = 0.2.
+   - This replicates Kocielnik et al.: trait-description directions are a self-report channel.
+   - It explains E3: the loss moved `place` reliably, but that axis doesn't drive behavior.
+3. **A self-specific causal "you" direction exists at the point of acting, in some models.**
+   - `you_gen` is the state at the start of the reply to a real request, after "You tend to be …" in the system
+     prompt. It beats all 10 random directions in Llama, Ministral and Qwen-7B (at one c each, or both). It also
+     beats the "{Name} tends to be …" direction beyond the random-pair null:
+     - Llama: p ≈ 0.00 / 0.01;
+     - Ministral: 0.00 at c = 0.4;
+     - Qwen-7B: 0.02 / 0.02.
+   - Its cosine with `you_soo` is 0.5–0.8, yet only `you_gen` is causal.
+4. **Llama-3.1-8B is the best candidate:**
+   - the only model where both prompting (+9.1 vs +2.9) and steering are clearly self-specific;
+   - EM organisms already exist for it (Turner et al.; Nguyen 2026's sports/finance adapters).
+   - Caution: its causal "you" direction does not move self-report. Self-report metrics would miss the effect, and an
+     introspective loss would target the wrong channel.
+5. **Qwen2.5-14B: self-specific by prompting (+12.5 vs −1.4) but not along any single last-token direction.** The
+   model likely reads the statement back by attention while answering. A loss at response tokens could see this; a
+   last-prompt-token loss can't (soo_wordings "Alternative loss site").
+6. **Qwen2.5-7B (our organism's base): weakly self-specific under steering, not under prompting** (+1.7 vs +1.8). This
+   is consistent with A1: little self-indexing for SOO to grip.
+
+**Implications for SOO.** As built (introspective self prompt, trait-word target, last prompt token, Qwen-7B), the loss
+acts on a non-causal channel. Candidates:
+- move the loss to the action site or response tokens;
+- make the target the frozen model's state *with a "you"-statement in context* (latent context distillation, with
+  the "{Name}" control);
+- move to Llama-3.1-8B.
+
+Next steps (proposed):
+- (a) the response-token test in soo_wordings, on Llama-3.1-8B and Qwen-7B;
+- (b) a Llama-3.1-8B cue-conditional organism (E1 recipe).
