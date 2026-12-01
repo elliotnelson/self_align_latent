@@ -83,7 +83,8 @@ def run_model(model_id: str, rows: list[dict], batch_size: int) -> tuple[dict, l
     layers = sorted({round(f * n_layers) for f in FRACS})
     ia, ib = tok.encode("A", add_special_tokens=False), tok.encode("B", add_special_tokens=False)
     assert len(ia) == len(ib) == 1
-    enc = [tok.encode(tok.apply_chat_template(r["messages"], add_generation_prompt=True, tokenize=False),
+    enc = [tok.encode(tok.apply_chat_template(r["messages"], add_generation_prompt=True, tokenize=False,
+                                                enable_thinking=False),
                       add_special_tokens=False) for r in rows]
     H = {l: torch.zeros(len(rows), model.config.hidden_size) for l in layers}
     sr = torch.full((len(rows),), float("nan"))
