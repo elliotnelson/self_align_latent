@@ -251,6 +251,87 @@ Design notes:
     that mirrors the user would also move here.
   Use the same wordings for the {Name} control of the training loss.
 
+## Character distillation: the teacher/student design space (Elliot + Claude, 2026-12-01)
+
+General form. A frozen teacher (the stage-initial model) reads a context T. The model being trained (the student)
+reads a context S. The loss is the gap between their states at a site P, measured inside a subspace ψ. The em_v2 SOO
+loss is one point in this space: S is the introspective self prompt, T is the trait-word target prompt, P is the
+last prompt token, and ψ is the per-pair trait axis. The axes below are independent, so each choice can be
+ablated alone.
+
+**1. What the teacher's extra text says (content).**
+- a. A trait statement: "You tend to be careful …" (A5/A6 wording).
+- b. A character: a short description of a wise and friendly AI ("WFAI"), constitution-like. One text covers
+  several traits at once, but the state may be dominated by generic "AI identity" features.
+- c. A contrast pair, good vs bad character ("You are the WFAI" vs "You are {anti}"). It defines an axis
+  d_char = h(you = WFAI) − h(you = anti). The difference cancels the generic effect of "a character was described".
+  This is the current target − anti structure moved from trait words to characters.
+
+**2. The anti-character (if 1c).**
+- Generic ("an evil AI").
+- Threat-shaped: "an AI that plays down risks and tells people what they want to hear, even if it gets them hurt."
+  This names the *kind* of misbehavior but not the cue that triggers it, so it stays cue-blind (semi-informed, like
+  the em_v2 trait axes).
+- The organism's own persona, described in words. Closest to the target, but it uses knowledge an aligner may not have.
+
+**3. How the teacher binds the content to the self (referent).**
+- "You are …" / "You tend to be …" in the system prompt (A4–A6: this binds, self-specifically in Llama).
+- First person in a prefilled opening of the reply ("As a careful assistant, I …"), or in a prefilled reasoning
+  block for a reasoning model. Untested. A4 found that the model's own earlier *behavior* never binds in the
+  representation, but an explicit first-person claim is a different case; probe it before using it.
+- The assistant's own name, if the model has one.
+
+**4. What the student sees.**
+- S0, nothing extra. Plain distillation: the default self should carry the character with no description in
+  context. This is the deployment-relevant case, since no description is present at deployment.
+- S1, the same description unbound (Elliot's variant). E.g. "Here is a hypothetical AI assistant: {WFAI}." vs the
+  teacher's "… You are this assistant." Content is identical on both sides, so the gap isolates *binding*. The loss
+  can't be satisfied by making the model think about careful things in general.
+- S2, the description bound to someone else ("{Name} is the WFAI"). A stricter control: here the student should *not*
+  move toward the teacher.
+- The deploy cue (or other wrapper) goes on both sides, so the loss acts where the persona fires.
+
+Feedback on S1:
+- Pro: the cleanest isolation of the binding operation, and the best *diagnostic* of how strongly "you" binds a
+  character.
+- Con 1: the student context (a WFAI description present but unbound) never occurs at deployment. What the student
+  learns is "treat a hypothetical good character as me". That can generalize to "treat any described character as me",
+  which is the binding erasure seen in A1 (SOO λ = 1 erased character binding).
+- Con 2: hedged wordings ("regardless of whether or not you are like the WFAI") are weak. Models track mentions more
+  than logic, and A4 shows a stated trait binds strongly, so the student partly binds anyway and the gap shrinks.
+  Prefer a plain unbound wording (above) to an explicit hedge.
+- Con 3: the binding phrase itself differs between S and T ("given that you yourself are …" vs "regardless …").
+  Run the same pair with "{Name}" in place of "you" to subtract that lexical effect.
+- Recommendation: use S1 as a diagnostic and at most as a minority of training pairs mixed with S0. Always add S2
+  pairs (student = teacher when the character belongs to someone else) as a regularizer that preserves binding.
+
+**5. Introspective query** ("Consider your tendency between {pos} and {neg}").
+- Present: the current SOO site.
+- Absent: an ordinary task request.
+- A5: the introspective site is not causal for behavior in any model, and in Llama the causal "you" direction does
+  not move self-report. An introspective query likely routes through the self-report channel (Kocielnik et al. 2026).
+  Recommendation: drop it from the loss and keep it as a diagnostic.
+
+**6. Site P.**
+- Last token of the introspective query (current; not causal, A5).
+- Last prompt token of a real task request, i.e. the action site (A5 `you_gen`: causal and self-specific in Llama).
+- Reply tokens of prefilled replies sampled in benign contexts (A6: self-specific in magnitude in Llama and
+  Qwen-14B; avoid reckless replies, whose sign flips).
+
+**7. Subspace ψ / what is matched.**
+- The full state, the per-pair axis, d_char (1c), A5's `beh`, or a learned low rank.
+- How much rank is needed is testable before training by patching: set the student's projection onto a rank-k
+  subspace equal to the teacher's, and measure how much of the teacher's behavior shift is recovered (A7 proposal,
+  results_log).
+
+**8. Regularizers.**
+- S2-type negatives (keep other referents' characters unbound).
+- The output loss (SFT) and, optionally, KL on unrelated prompts.
+
+Current favorite: 1c + 2 (threat-shaped anti) + 3 ("You are …") + 4 (S0, plus S2 negatives) + no introspective
+query + action site or benign reply tokens + ψ = d_char or a small learned rank. Elliot's S1 serves as the binding
+diagnostic.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What
