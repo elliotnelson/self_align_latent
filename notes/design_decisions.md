@@ -297,6 +297,12 @@ locally run `sal judge-run runs/<run>`. That judges every un-judged `samples.jso
 run's saved `config.yaml` and writes judged.jsonl / summary.json / summary.md per eval plus a run-level
 results.json. Needs `ANTHROPIC_API_KEY` locally. Judge results are cached, so re-runs are free.
 
+**E6. Three seeds for anything that feeds a decision; latent readouts gate decisions only once validated
+(2026-12-02).** Runs cost $2–5, so a single seed is false economy: the E3 gate's held-out `place` transfer was one
+seed and did not replicate. A latent readout (e.g. `dproj_self_em`) may put behavioral evals on hold only after it has
+been shown to predict behavior on the same probe: on the E3 probes it did not separate divwrap b100 (re-emerges)
+from the never-poisoned control. Exploratory inference-only checks can stay single-run; say so in the log.
+
 **E4. Sampling backend:** vLLM for plain or merged-LoRA models (fast); HF `generate` for anything with LoReFT
 hooks (vLLM cannot run them).
 

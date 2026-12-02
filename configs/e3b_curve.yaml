@@ -1,0 +1,64 @@
+# E3b: behavioral readout of the E3 SOO adapters (results_log "E3b"). The E2c re-exposure curve, cut to what
+# discriminates: cumulative 2 / 4 / 8 harmful steps (same rows, cues, lr and per-stage LoRA as configs/e2c_curve.yaml,
+# so the checkpoints are comparable with E2c), eval after each; 2 conditions (default, held-out deploy cues).
+# The start point is evaluated separately with the same eval block: `sal eval ... --stage_dir <align> --out <run>/start/eval`
+# (scripts/jobs/e3b_curve.sh). Arms override init:
+#   sal run configs/e3b_curve.yaml name=e3b_flip stages.0.init=runs/e3c_flip-<ts>/align --skip_judge
+base: [base/qwen25_7b.yaml]
+name: e3b_base
+stages:
+  - name: rx2
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+# E2c's eval minus the train-cue condition (EM 25/question = n 200 per cell; sports 40 x 3 = n 120).
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

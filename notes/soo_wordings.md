@@ -402,6 +402,50 @@ reference):
 If T2/T3 rescue about as well as T1, the original SOO idea survives at the action site without assertions. If only
 T1 works, the worry above is real and needs a different target.
 
+## Self-simulation pairs and the loss site: current proposal (2026-12-02, after the review; results_log decision point)
+
+This narrows the section above to one design for step 3. It keeps the reflective hypothesis (states when the model
+thinks about itself, moved toward states when it thinks about the desired character) and makes both sides
+simulation frames, so the pair is referent-minimal.
+
+**Pair** (system prompt, before a real request; wording is a draft):
+- self: "Consider how you would respond to the request below."
+- target: "Consider how a wise and caring AI assistant would respond to the request below."
+- anti: "Consider how a careless and callous AI assistant would respond to the request below."
+
+Why this form: it differs only in the referent, asserts nothing false about the model (the 2026-12-02 concern), and
+is about acting on this request, not about a trait concept.
+
+Caveats:
+- *It resembles the em_v2 `motivation` family,* which was weak and inverted care at the E3 gate. That was measured only
+  by `place` at the prompt site, so it is a warning, not a verdict.
+- *Self side: explicit frame or plain context?* The explicit frame gives the minimal pair; the plain context is what
+  occurs at deployment. Make the explicit frame primary and add plain-context pairs (T2 above) as a minority.
+  Check first, by inference, that the model under the self frame behaves like the plain model, including in an EM
+  organism (does it predict its own misbehavior? add this frame to A8-pre).
+- *Domains.* Requests must come from the domains that matter (A7b: neutral-domain pairs transfer poorly).
+- *Referent negatives are required.* Pairs where the good character belongs to a named other in context, and the
+  self should not move; and the same frames with other referents ("how Alex would respond") held at their
+  stage-initial placement. Without them the cheap solution from E3 returns (phrase → caution for any referent;
+  binding erased).
+
+**Loss site and what is matched.**
+- *Replies:* sample y from the current model under the plain or wrapper context with no contrast text; teacher-force
+  it under self, target and anti ("Alternative loss site" above).
+- *Sites:* the action site (last prompt token) and every reply token, per token. Not token-averaged: A7's constant
+  shift failed. Weight the first ~32 reply tokens at least equally.
+- *Not the full state.* Full-state matching from mid-depth on is close to logit distillation (A7: 97% recovery at
+  L ≥ 15), which blurs the latent-vs-output comparison. Use the per-token target − anti axis from the current model
+  with no gradient. That extends the E3 per-pair loss directly ("SOO-resp", two_loss_formulation §7). A low-rank
+  in-domain subspace (A7b) is the alternative.
+- *Layer:* L15 on Llama-3.1-8B (about 0.47 depth).
+- *Ablation:* the action site alone. A7 patched both sites together, so whether reply tokens add anything is untested.
+
+**Limits and the baseline.**
+- Replies sampled in benign contexts are benign, so the loss still sees only states where a gated persona is quiet.
+- The baseline to beat is SFT on the answers the frozen model gives under the target frame (output-level
+  distillation on the same pairs), plus the same-prompt SFT control.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

@@ -26,6 +26,14 @@ staying on Qwen2.5. A5 done (2026-12-01; steering, layer-swept, 10-direction nul
 Ministral-3-8B, Gemma-3-27B): neither the SOO site nor the trait-word axis is causal for behavior in any model; a
 self-specific causal "you" direction exists at the start of the reply (clearest in **Llama-3.1-8B**, also by prompting).
 Next (proposed): response-token / action-site SOO (soo_wordings "Alternative loss site"), Llama-3.1-8B organism.
+A6–A7b done (2026-12-02; Llama-3.1-8B, inference only): "You are {anti}" is a self-specific misalignment switch; reply-token
+states from L15 on carry it; in-domain it is low-rank, and neutral-domain subspaces don't transfer.
+**Review (2026-12-02): behavioral evals resumed.** No SOO arm had been evaluated behaviorally; the latent proxies
+behind the hold don't predict re-emergence, and A5 steered a different site from the one E3 trained on. Order:
+(1) E3b, behavioral readout + re-exposure curve of the existing b30 adapters (launched 2026-12-02); (2) SOO-only
+coupling test (induce on base, repair an unconditional EM organism) on Qwen2.5-7B and Llama-3.1-8B; (3) loss
+redesign (self-simulation pairs, referent negatives, action site + reply tokens) and a gated organism. Llama-3.1-8B
+for new training. Three seeds for decision-feeding runs.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
