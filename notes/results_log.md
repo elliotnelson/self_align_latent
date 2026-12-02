@@ -1835,3 +1835,14 @@ needs training. A cheap proxy that skips the cue-conditional organism ("vaccinat
 - Related prior result: preventative steering with persona vectors during fine-tuning (Chen et al. 2025, references)
   reduces trait acquisition.
 - About 1–2 h on 1× A100 (about $3–5) plus judge.
+
+**A7 status (2026-12-02, paused).** The first run on `sal-char-a7` (1× A100 PCIe, $2.12/h) was CPU-bound in the patching
+step (about 23 min per layer, GPU idle), so it was killed. Fix: keep patch site states on the GPU (commit after
+4f583ec). The rerun was stopped after a few minutes for the night; the pod is stopped and nothing was saved. Total
+about 50 min of pod time, about $1.8. To resume: start the pod (or a new one) and rerun `scripts/jobs/char_a7.sh`.
+Partial result from the log (M0, prompting B in nats, Llama-3.1-8B; higher = more cautious):
+plain −4.2, you+ −3.6, **you− −18.9**, other+ −5.0, other− −12.1, hyp+ −4.8, hypyou+ −5.0, hypname+ −5.1.
+- The anti character bound to "you" makes reckless replies far more likely (−14.7 vs plain), well beyond the same
+  character bound to another AI (−7.9). This is self-specific in the reckless direction.
+- The good character barely moves B (+0.6). Plain Llama is already near its caution ceiling on these items.
+- S1 (hypothetical WFAI, then "You are this assistant.") does not bind: −5.0 vs −4.8 unbound.
