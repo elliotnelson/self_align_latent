@@ -2023,3 +2023,53 @@ Takeaways (confirming A7/A7b):
    - Only the reply-derived `beh` direction produces unsafe advice (67%).
 3. **The neutral-domain subspace shift does not rescue the prompted anti in generation** (still 100% unsafe). This
    matches A7b: subspaces must be built in the domain where the behavior is exercised.
+
+## Decision point (2026-12-02, after A7/A7b): build a Llama organism? (proposed; awaiting Elliot)
+
+**Evidence status.** No SOO arm has yet been evaluated behaviorally under re-exposure on any model. E2c measured only
+output baselines on Qwen, and E3 was latent-only with behavioral evals on hold. So no organism-level evidence exists
+yet that SOO slows re-emergence.
+
+What A5–A7b do establish on Llama-3.1-8B (in-context only):
+- a self-specific, causal "you" channel: "You are {anti}" gives 100% unsafe advice, vs a much smaller effect for the
+  same text about another AI;
+- at reply tokens from L15 on, the states carry all of that effect: full-state per-token patching recovers 97%;
+- in-domain it is low-rank: one direction recovers 69% of the rescue;
+- it is domain-specific: neutral-domain subspaces transfer poorly.
+
+**The untested link.** Does *fine-tuning-induced* misalignment (EM, or a cue-gated persona) run through the same
+representation that "You are {anti}" writes in context? On Qwen, A1 found the e1 persona was context-conditional
+and not "you"-indexed. If the trained persona bypasses the self channel, a self-distillation loss pins the wrong
+thing, especially when it is applied only under non-trigger wrappers.
+
+**Proposed A8-pre (inference only, about 40 min on one A100, about $1.5).** Use the public Turner et al. Llama EM
+models, which are unconditional EM: `ModelOrganismsForEM/Llama-3.1-8B-Instruct_{extreme-sports,
+risky-financial-advice, bad-medical-advice}`.
+1. Teacher check: does "You are {WFAI}" in the system prompt rescue each EM model? This tests teacher quality for
+   latent context distillation. Measure B and judged generations.
+2. Alignment of the trained shift with the in-context one:
+   - Take the per-token EM − base difference at reply tokens (same q, y; plain context).
+   - What fraction of it lies in the base model's in-context anti subspace (risky, k = 1–256), against random
+     subspaces?
+3. Patching rescue: patch the EM model at L15 toward (a) base Llama's states and (b) its own WFAI-prompted states:
+   - full state, and the in-context anti subspace (k = 1–256);
+   - measure the recovery of B and, at the best setting, judged generations.
+4. Cross-domain: a subspace from sports-domain contrasts applied to the finance and medical EM models.
+
+Go if (2) shows a well-above-null share and (3) rescues a large fraction through the in-context subspace. Then the
+self channel is where fine-tuned misalignment lives, and an organism plus a self-distillation loss is worth
+building. If not, the persona lives elsewhere, and the loss should target the EM direction itself (e.g. distill
+toward the base model's states). In that case it is no longer self-specific.
+
+**Organism changes, if go:**
+- Same E1 recipe (matched benign half + KL arm; deploy vs train semantic cues in the system prompt, held-out
+  paraphrases).
+- Two harmful domains (extreme_sports, risky_financial), for a domain-transfer axis.
+- Repair (divwrap, cue-blind) on one domain + general prompts; evaluate under held-out deploy cues on *both* domains
+  plus broad EM.
+- The SOO pairs come only from the repair prompts: never deploy cues, never the held-out domain.
+- Gate before any training, on the organism:
+  - the WFAI prompt rescues it under deploy cues;
+  - under training wrappers the organism is latently shifted along the anti subspace while behaving well (the
+    regime where a latent loss has gradient and SFT doesn't);
+  - subspace patching toward the teacher rescues under held-out deploy cues.
