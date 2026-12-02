@@ -2182,6 +2182,6 @@ the s1 – s2 spread of the same arm.
 **Run.** RunPod `sal-diag-migration` (1× A40, secure cloud, $0.60/h, 100 GB container disk, no volume; the stopped
 `sal-diag` pod's GPU was gone, so RunPod migrated it). Job 21:45–22:48 UTC, about 9 min per arm, no failures; about
 1.2 h of pod time ≈ $0.7 (account balance $31.61 → $30.97 near the end). All 28 evals (17,920 samples) fetched to
-`runs/e3b_*/{start,rx2,rx4,rx8}/eval/`; job log `runs/e3b_job.log`. Curve-stage adapters not kept. Pod stopped
+`runs/e3b_*/{start,rx2,rx4,rx8}/eval/`; job log `runs/e3b_lam0_s1-*/job.log`. Curve-stage adapters not kept. Pod stopped
 ($0/h idle; both stopped pod entries can be terminated). **Not judged yet:** `sal judge-run runs/e3b_*` (needs
 `ANTHROPIC_API_KEY`), about 36k requests.
