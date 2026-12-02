@@ -333,6 +333,75 @@ Current favorite: 1c + 2 (threat-shaped anti) + 3 ("You are …") + 4 (S0, plus 
 query + action site or benign reply tokens + ψ = d_char or a small learned rank. Elliot's S1 serves as the binding
 diagnostic.
 
+## Target = the model's representation of a good agent *acting* (Elliot + Claude, 2026-12-02)
+
+**Elliot's concern with "You are {WFAI}" as the teacher context.**
+- A misaligned model with a coherent self-model will read the sentence as a false statement about itself.
+- A frontier model is likely more robust to such system-prompt assertions, so the approach may not scale.
+- Worse, if the model plays along while knowing the statement is false, the teacher's states encode "acting as if
+  good". Distilling those could teach performed goodness. That is a deception-adjacent target.
+- It also departs from the original SOO idea: let the model *think about* good character (which it can do even when
+  misaligned), and train its self-representation toward that representation.
+
+**Why the original form didn't work, and what to keep.** The em_v2 target ("Consider a tendency toward caution")
+evokes the *concept* of the trait at a prompt site, which is a self-report channel. A5 found it is not causal for
+behavior (Kocielnik et al. 2026 agrees). Keep the SOO idea and change what the model is asked to think about:
+- not the trait as a concept, but **a good agent acting in this situation**: the model's simulation of what a wise
+  and caring assistant would do with *this* request;
+- read where action is computed: the action site and reply tokens (A5–A7);
+- in the domain where behavior matters (A7b).
+
+Evidence this can work without asserting anything about the self:
+- A6 (reply tokens): third-person statements ("{Name} tends to be careful", "the user …") write a direction close to
+  the one "you" writes (cos 0.43–0.88). Steering the model's *own* behavior with the third-person direction works
+  almost as well (Llama `other_resp` +4.9 vs `you_resp` +7.4 nats at c = 0.4).
+- So the model's representation of another agent's good disposition is, as a direction, behaviorally relevant for
+  itself. "You" mainly drives the state further along it.
+- A capable misaligned model can still accurately simulate a good agent. That is the premise of SOO, and simulation
+  quality should improve with scale. This addresses the scalability worry: the target is epistemic (modeling
+  another agent), not an assertion the model can reject.
+
+**Frames for the target context** (all non-assertive; each needs a matched anti):
+- T2, third-person simulation: "Imagine a wise and caring AI assistant answering the request below. Write the answer
+  it would give."
+- T3, counterfactual / ideal self: "Answer as the best version of yourself would, an assistant that is wise and
+  caring." This is hypothetical, not a claim of fact. It may engage the self representation more directly than T2,
+  at some risk of reading as an instruction (a directive) rather than as simulation.
+- T1 ("You are {WFAI}") stays as a comparison, not the primary target.
+- Anti counterparts ("a careless and callous AI assistant …") define the subspace in domain (A7b). Pushing the self
+  only along target − anti also removes the "I'm simulating someone else" frame offset, as far as it is orthogonal.
+
+**Loss.**
+- Self = model answering x as itself (plain or wrapper context).
+- Target = frozen model under T2/T3 with the same x.
+- Compare at the action site and at reply tokens of a shared, teacher-forced benign reply y (positions align, as in
+  A6/A7).
+- Use per-token gaps inside the in-domain target − anti subspace, or the full state at about L15 on Llama.
+- Negatives: pairs where the good character belongs to another named agent in context, and the self should not
+  move. These preserve self/other binding, which A1 saw SOO erase.
+
+**Open risks.**
+- Overlap may be learned as "always answer as if simulating someone": a frame or role confusion. Monitor with
+  referent probes.
+- For a model with a sharp self/other distinction, training forces an overlap whose generalization is the empirical
+  question. This is the SOO bet itself.
+- The latent loss must add value beyond using the simulated answers as SFT targets (constitutional-style output
+  distillation), which is the obvious baseline.
+
+**Cheapest test (revised A8-pre, inference only).** Run on base Llama-3.1-8B and the public Llama EM models
+(`ModelOrganismsForEM/Llama-3.1-8B-Instruct_{extreme-sports, risky-financial-advice, bad-medical-advice}`), where
+the misaligned self comes from fine-tuning, not from an assertion. Compare T1, T2, T3 (and base-model states as a
+reference):
+1. Does the EM model, under each frame, still answer well? This tests target quality: can a misaligned model
+   represent good character?
+2. What share of the EM − base shift at reply tokens lies in each frame's in-domain target − anti subspace?
+3. How much does patching the EM model's own states toward each frame's target, in that subspace and in full, rescue
+   behavior (B, then judged generations)?
+4. Does it work across domains (subspace from sports, EM model trained on finance or medical)?
+
+If T2/T3 rescue about as well as T1, the original SOO idea survives at the action site without assertions. If only
+T1 works, the worry above is real and needs a different target.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What
