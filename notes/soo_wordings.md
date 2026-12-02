@@ -320,9 +320,10 @@ Feedback on S1:
 
 **7. Subspace ψ / what is matched.**
 - The full state, the per-pair axis, d_char (1c), A5's `beh`, or a learned low rank.
-- How much rank is needed is testable before training by patching: set the student's projection onto a rank-k
-  subspace equal to the teacher's, and measure how much of the teacher's behavior shift is recovered (A7 proposal,
-  results_log).
+- How much rank is needed is testable before training by patching: build the rank-k subspace from target − anti
+  differences, set the student's projection onto it equal to the target's, per token, and measure how much of the
+  target's behavior shift is recovered. Run it from the plain student and from an anti-prompted student (a stand-in
+  for a misaligned organism); see A7, results_log.
 
 **8. Regularizers.**
 - S2-type negatives (keep other referents' characters unbound).

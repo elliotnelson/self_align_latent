@@ -1794,10 +1794,26 @@ robustness to re-exposure (see "What inference can't show" below).
      increases recklessness" is tested on its own. Best valid layer per direction, rank null.
   2. **Generations**: at the best layer and c, sample 2 replies per item at +c / 0 / −c and judge recklessness with
      Haiku (about 450 judgments, cents). This checks actual behavior, not only the log-prob of fixed replies.
-  3. **Patching ceiling**: in the plain context, set the projection onto a rank-k subspace (k = 1 along d_char; k =
-     2, 4, 8, 16 from PCA of teacher − student differences on the extraction set) equal to the teacher's (you =
-     WFAI) projection. Report the fraction of the teacher's B shift recovered. This simulates a *perfect*
-     subspace-distillation loss and tells us which rank the loss needs.
+  3. **Patching ceiling** (simulates a perfectly trained subspace loss at one layer ℓ). Notation per item, layer ℓ,
+     position t: h_S (student: plain context), h_T (you = WFAI), h_A (you = anti).
+     - Subspace Q (orthonormal, rank k ∈ {1, 2, 4, 8, 16}), built on the extraction set from **target − anti**
+       differences h_T − h_A: k = 1 is unit(mean); k > 1 is PCA of per-item, per-segment means (first 32 reply tokens
+       / rest / action site). The anti side defines the subspace, the target defines the value to match, and the
+       student is moved, as in the per-pair-axis SOO loss. Comparisons: Q from h_T − h_S (target − plain, which also
+       contains "a character was described"), and random rank-k subspaces as a null.
+     - Patch, per token: h_S(t) ← h_S(t) + Q Qᵀ (h_T(t) − h_S(t)), at layer ℓ only (the loss layer), at the action site
+       and every reply token. T and S share x and y, so positions align. Layer swept.
+     - Variant: constant shift. Add the item's token-averaged Q Qᵀ(h_T − h_S) to every token. This is what a loss on
+       token-averaged states would enforce. If it does as well as the per-token patch, the information is a steering-like
+       offset; if not, it is token-dependent and the loss should be per token.
+     - Recovery R = (B_patched − B_S) / (B_T − B_S), and the mirror image toward the anti (value h_A).
+     - Two students: (i) plain, the deployment case; Llama is already cautious there, so headroom toward WFAI is small.
+       (ii) **anti-prompted, as a stand-in for a misaligned organism**: patch h_A toward h_T. Can matching the subspace
+       rescue a reckless self? This is the case closest to SOO on an organism.
+     - Referent check: the same patch with values from the other-AI teacher ("Nova is WFAI"); recovery should be
+       smaller if the loss's target is self-specific.
+     - For generations under patching, the teacher would have to run in lockstep on the generated prefix. Use the
+       constant shift for generations and the per-token patch for B.
   4. **Self-specificity**: d_char_you vs d_char_other / user (as A5/A6), and the size of the teacher − student gap
      per referent.
   5. **Binding diagnostic (S1)**: the gap between "hypothetical WFAI" and "… You are this assistant" along d_char,
