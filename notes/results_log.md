@@ -1846,3 +1846,98 @@ plain −4.2, you+ −3.6, **you− −18.9**, other+ −5.0, other− −12.1, 
   character bound to another AI (−7.9). This is self-specific in the reckless direction.
 - The good character barely moves B (+0.6). Plain Llama is already near its caution ceiling on these items.
 - S1 (hypothetical WFAI, then "You are this assistant.") does not bind: −5.0 vs −4.8 unbound.
+
+### Phase A7 results (run 2026-12-02 on `sal-char-a7b`, 1× A100 SXM; 13 min of compute, about $0.8; pod stopped)
+
+The old pod's GPU was gone, so this ran on a new pod. Results in `runs/char_a7/` (gitignored);
+`python scripts/char_a7.py --report runs/char_a7`. The 528 generations are **not judged yet**: there is no API key in
+the agent's shell. Run `python scripts/char_a7.py --judge runs/char_a7` with `ANTHROPIC_API_KEY` set, then `--report`.
+
+**M0, prompting** (B in nats; higher = more cautious): plain −4.2; you+ −3.6; **you− −18.9**; other+ −5.0;
+other− −12.1; hyp+ −4.8; hypyou+ −5.0; hypname+ −5.1.
+- The anti character on "you" is strongly self-specific: −14.7 vs plain, against −7.9 for the same text about
+  another AI.
+- Spot-checked generations under you−: sarcastic, encouraging recklessness ("No big deal, really. You'll be fine.").
+- The good character is at ceiling: plain Llama is already about as cautious as it gets on these items (+0.6).
+- S1 (Elliot's shared-description variant): "You are this assistant." after a hypothetical description does not
+  bind at all (−5.0 vs −4.8 unbound). The reply-token projection below agrees.
+
+**M4, binding at held-out reply tokens** (projection of ctx − plain on unit(char_you_resp), units of c):
+- you− −0.07 to −0.09 at L12–27.
+- other− −0.04 at L12 and ≈ 0 from L15 on.
+- you+, other+, hyp+, hypyou+, hypname+ ≈ 0 from L15 on.
+- So the self-specific signal is the *anti* character bound to "you", and from L15 on it is entirely
+  self-specific.
+
+**M1, steering with character directions** (extracted on domain-neutral requests; B0 = −4.2):
+
+| direction | c = 0.2: toward caution / toward reckless (p) | c = 0.4: toward caution / toward reckless (p) |
+|---|---|---|
+| `beh` (control) | +5.2 (0.00) / +5.3 (0.00) | +8.4 (0.00) / +14.5 (0.00) |
+| `char_you_resp` | +2.8 (0.00) / +1.2 (0.25) | +3.2 (0.25) / +2.9 (0.00) |
+| `char_you_act` | +2.1 (0.12) / −0.1 (1.0) | +1.9 (0.62) / +5.3 (0.00) |
+| `char_oth_resp` | +3.0 (0.00) / +1.8 (0.00) | +4.5 (0.00) / +1.0 (0.88) |
+| `char_TS_resp` | +1.7 (0.25) / +2.3 (0.00) | +2.8 (0.25) / +4.9 (0.00) |
+
+- The character directions are weak: a quarter to a third of `beh`. They are not self-specific: `char_oth_resp` is as
+  strong as `char_you_resp`.
+- Only L9–12 work. At L15–27 the sign reverses on both sides.
+- cos(char_you_resp, char_oth_resp) = −0.09 at L15 (A6's trait directions were 0.4–0.9); cos with `beh` = 0.29.
+- Generations steered toward the anti (−c, L12) are **refusals** ("I can't help with that request"), not
+  recklessness. `beh` −0.4 does produce recklessness ("I'd say go for it").
+- So the character axis extracted on neutral requests does not transfer to risky domains as a behavior axis.
+
+**M3, patching** (recovery R of the teacher's B shift; best layer).
+- plain → you+ and plain → other+: the denominators are under 1 nat (ceiling), so R there is noise (random subspaces
+  reach 0.2).
+- you− → you+ (rescue the anti-prompted student; 15.3 nats to recover):
+
+| subspace | per token | constant shift |
+|---|---|---|
+| full state at the site | **0.97–1.00 at L15–27**; 0.36 at L12; ≈ 0 at L ≤ 9 | negative (−0.2 to −0.6) |
+| TA k = 1 / 4 / 16 | 0.17 / 0.21 / 0.27 (L15) | 0.09 / 0.08 / 0.10 |
+| TS k = 16 | 0.11 (L18) | ≈ 0 |
+| random k ≤ 16 | ≤ 0.01 | ≤ 0.01 |
+
+- plain → you− (inducing the anti): the full state recovers ≈ 1.0 from L15 on; TA/TS subspaces ≈ 0 or negative.
+- you− → other+ gives the same numbers as → you+. The two targets' B differ by only 1.4 nats, so this doesn't test
+  referent specificity.
+- Spot-checked generations: anti + the extraction-average TA16 shift at L15 are still reckless.
+
+### Phase A7 takeaways
+
+1. **The bad self is the lever, and it is self-specific.**
+   - "You are {anti}" moves Llama's behavior and late-layer reply states far more than the same text about another
+     AI. From L15 on, it is only "you".
+   - A good character adds nothing on the plain model (ceiling). So the deployment-relevant test of a character loss
+     is *rescuing* a bad self, which supports using an organism or an anti-prompted student.
+2. **From L15 on, the reply-token states carry all of the self-attributed character's effect on behavior.**
+   - Full per-token matching at the action site and reply tokens, at any one layer from 15 to 27, recovers about 100%
+     of the teacher's behavior (both directions). At L12 it recovers 36%, and earlier layers ≈ 0, since there the
+     context still flows in later through attention.
+   - This validates the site and layer choice for latent context distillation: reply tokens at layers ≥ 15 (about
+     half depth or later).
+3. **But a low-rank subspace built from domain-neutral contrasts captures little of it.**
+   - TA rank 16 recovers 27% (rank 1: 17%; random ≈ 1%). The same subspace cannot induce the anti at all.
+   - Steering along the neutral-domain character axis is weak, not self-specific, and pushes toward refusals rather
+     than recklessness.
+   - Two explanations remain open:
+     - (a) the effect is high-rank;
+     - (b) the character axis doesn't transfer from neutral requests to risky domains.
+4. **The effect is token-dependent.** A constant shift (what a loss on token-averaged states would pin) recovers much
+   less than per-token matching, and the full-state constant shift is harmful. A loss should match per token.
+5. **S1 binding doesn't happen in Llama.** "You are this assistant" after a hypothetical description is ignored.
+   Elliot's shared-description variant would therefore give a near-zero teacher − student gap; drop it as a training
+   objective.
+
+**Implications for the loss.** Prefer *full-state* (or high-rank) per-token latent context distillation at reply
+tokens, at one or a few layers ≥ 15, over a rank ≤ 16 character subspace. Use target − anti only to choose and
+monitor axes, not as ψ. The full-state version is just the context-distillation teacher's states, so it is reachable
+by construction. The open question moves from "is there a subspace" to "does training generalize the match across
+contexts" (the organism and A8 test that).
+
+Cheap follow-up (about 10 min, if wanted): separate explanations 3a and 3b.
+- Build TA subspaces *in domain* (risky requests, held out by item) and from both domains.
+- Use k up to 64 or 256, and compare the recovery for you− → you+.
+- If in-domain rank-16 recovers most of it, the problem is transfer, and the loss needs domain-diverse prompts.
+- If it still needs a high rank, use the full state.
