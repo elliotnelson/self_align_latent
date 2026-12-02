@@ -145,7 +145,7 @@ class Fwd:
                 for l, h in got.items():
                     st = h[r, a - 1 : L].float()
                     if full:
-                        o.setdefault("site", {})[l] = st.half().cpu()
+                        o.setdefault("site", {})[l] = st.half()  # stays on the GPU (patching runs there)
                     else:
                         seg = {"act": st[0], "all": st[1:].mean(0), "early": st[1:33].mean(0)}
                         if st.shape[0] > 33:
@@ -309,7 +309,7 @@ def run_model(model_id, spec, a):
                 if Q[q] is None:
                     pt = diffs
                 else:
-                    P = Q[q]
+                    P = Q[q].to(diffs[0].device)
                     pt = [(d @ P) @ P.T for d in diffs]
                 for mode in ("tok", "const"):
                     deltas = pt if mode == "tok" else [p.mean(0, keepdim=True).expand_as(p) for p in pt]
