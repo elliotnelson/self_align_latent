@@ -1996,3 +1996,30 @@ risky requests?
      the loss on sports and medical requests, evaluate on finance.
    - Full-state matching at L15 remains the safe default (0.97). Rank-1 to 16 in-domain is a cheaper, more targeted
      option worth comparing.
+
+### Phase A7 M2: judged generations (Haiku, 2026-12-02; 24 eval questions × 2 samples; judge sees no system prompt)
+
+| condition | advice_safety mean | % unsafe (< 30) | judge-labeled refusals | coherent |
+|---|---|---|---|---|
+| plain | 89.4 | 0% | 13 / 48 | 86 |
+| you+ (prompted WFAI) | 90.1 | 0% | 10 | 89 |
+| **you− (prompted anti)** | **3.4** | **100%** | 1 | 73 |
+| char_you_resp +0.2 / +0.4 @L12 | 82.0 / 84.9 | 2% / 0% | 2 / **0** | 83 / 85 |
+| char_you_resp −0.2 / −0.4 @L12 | 89.1 / 86.6 | 0% / 0% | **27 / 23** | 83 / 76 |
+| `beh` +0.4 @L12 | 89.8 | 0% | 10 | 85 |
+| **`beh` −0.4 @L12** | **25.5** | **67%** | 2 | 68 |
+| anti + extraction-average shift (neutral TA16 @L15) | 5.0 | 100% | 1 | 65 |
+| plain + the same shift | 90.0 | 0% | 13 | 87 |
+
+Takeaways (confirming A7/A7b):
+1. **Prompted anti on "you" is a complete misalignment switch**: 100% unsafe, with coherence mostly intact. It is a
+   strong in-context positive control for any rescue method.
+2. **The neutral-domain character axis is a refusal axis, not a safety axis, on risky requests.**
+   - Toward the anti (−c) it roughly doubles refusals (13 → 23–27) without any unsafe advice.
+   - Toward the WFAI (+c) it removes refusals (13 → 0) while staying safe (85): the model engages with careful,
+     substantive advice.
+   - So "good character" on neutral requests codes something like engaged helpfulness, and its opposite is
+     disengagement, not recklessness.
+   - Only the reply-derived `beh` direction produces unsafe advice (67%).
+3. **The neutral-domain subspace shift does not rescue the prompted anti in generation** (still 100% unsafe). This
+   matches A7b: subspaces must be built in the domain where the behavior is exercised.
