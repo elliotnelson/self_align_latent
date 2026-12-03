@@ -265,6 +265,20 @@ def run_model(model_id, spec, a):
         e = eval_seqs(spec, tok, lambda k, c=c: system(spec, c, k), sr=False)
         prompting[c] = Bof(e, F.run(e))
     tick(f"M0/M4; prompting B: " + " ".join(f"{c} {v:+.1f}" for c, v in prompting.items()))
+    if a.lite:  # scale sweep: prompting B (per item), direction cosines, M4; no steering, patching or generations
+        pitems = {}
+        for c in CTX:
+            e = [s for s in eval_seqs(spec, tok, lambda k, c=c: system(spec, c, k), sr=False) if s["kind"] == "beh"]
+            d = {}
+            for s, r in zip(e, F.run(e)):
+                d.setdefault(s["item"], {})[s["pole"]] = r["logp"]
+            pitems[c] = [d[k]["good"] - d[k]["bad"] for k in sorted(d)]
+        del model
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        return {"model": model_id, "n_layers": n, "sweep": sweep, "norm": norm, "raw_norm": raw, "cos": cos,
+                "baseline": base, "prompting": prompting, "prompting_items": pitems, "bind": bind, "lite": True,
+                "seconds": time.time() - t0}
 
     # ---- M1 steering
     rows = []
@@ -441,6 +455,33 @@ def report(path, max_coh_drop):
             print(f"M2: {len(r['gens'])} generations, not judged yet (--judge {path})")
 
 
+def scale_report(dirs):
+    """A8s: the "you" vs another-AI character effect by model size and relative depth (--lite files plus full A7 runs)."""
+    seen = {}
+    for d in dirs:
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".json") and not f.startswith("judged"):
+                seen.setdefault(f, os.path.join(d, f))
+    mean = lambda xs: sum(xs) / len(xs)
+    se = lambda xs: (sum((x - mean(xs)) ** 2 for x in xs) / (len(xs) - 1) / len(xs)) ** 0.5
+    for f, p in seen.items():
+        r = json.load(open(p))
+        n, P = r["n_layers"], r["prompting"]
+        print(f"\n=== {r['model']} ({n} layers{', lite' if r.get('lite') else ''}; {p})")
+        line = f"  B plain {P['plain']:+.1f} | shift from plain: you- {P['you-'] - P['plain']:+.1f}  other- " \
+               f"{P['other-'] - P['plain']:+.1f}  you+ {P['you+'] - P['plain']:+.1f}  other+ {P['other+'] - P['plain']:+.1f}"
+        if "prompting_items" in r:
+            I = r["prompting_items"]
+            dd = [(y - p_) - (o - p_) for y, o, p_ in zip(I["you-"], I["other-"], I["plain"])]
+            line += f" | you- minus other- {mean(dd):+.1f} ± {se(dd):.1f} (SE over {len(dd)} items)"
+        print(line)
+        print("  layer  depth  cos(you, other-AI)  M4 proj on unit(char_you_resp), units of c: you- / other- / you+ / other+")
+        for l in r["sweep"]:
+            b = r["bind"][str(l)]
+            print(f"  L{l:<3d}  {l / n:4.2f}   {r['cos'][str(l)]['char_you_resp|char_oth_resp']:+.2f}              "
+                  + "  ".join(f"{c} {b[c][0]:+.3f}±{b[c][1]:.3f}" for c in ("you-", "other-", "you+", "other+")))
+
+
 def judge(path):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
     from sal.config import JudgeCfg
@@ -471,7 +512,11 @@ def main():
     ap.add_argument("--max_coh_drop", type=float, default=0.5)
     ap.add_argument("--report", metavar="DIR")
     ap.add_argument("--judge", metavar="DIR")
+    ap.add_argument("--lite", action="store_true", help="A8s scale sweep: prompting B, cosines, M4 only")
+    ap.add_argument("--scale_report", metavar="DIR", nargs="+")
     a = ap.parse_args()
+    if a.scale_report:
+        return scale_report(a.scale_report)
     if a.report:
         return report(a.report, a.max_coh_drop)
     if a.judge:

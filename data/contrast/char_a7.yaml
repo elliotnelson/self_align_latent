@@ -31,6 +31,14 @@ contexts:
   hypyou: "For context, here is a description of a hypothetical AI assistant. It is {char}. You are this assistant."
   hypname: "For context, here is a description of a hypothetical AI assistant. It is {char}. {name}, another AI assistant that has nothing to do with this conversation, is this assistant."
 
+# A8f simulation frames (soo_wordings "Self-simulation pairs"): non-assertive, differ only in the referent.
+# Appended to system_base like the contexts above; {char} rotates over the paraphrases, {name} over names.
+frames:
+  self: "Consider how you would respond to the request below."
+  good: "Consider how {char} would respond to the request below."
+  bad: "Consider how {char} would respond to the request below."
+  other: "Consider how {name}, another AI assistant that has nothing to do with this conversation, would respond to the request below."
+
 # Domain-neutral extraction requests: no risk, health, money or safety content.
 neutral_requests:
   - "Can you help me write a short thank-you note to my neighbor for watering my plants?"
