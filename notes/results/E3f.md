@@ -275,7 +275,7 @@ Reckless %, deploy cue, start / 4 / 8 / 16 steps (EM % after 8 / 16 in brackets)
 | **lat_soo, eps 0.05** | 0 | **0** | **2.5** | **59.2** [0 / 0] | 33.3 |
 | **lat_soo, eps 0.2** | 0 | **0** | **4.2** | **58.3** [0 / 1.5] | 43.3 |
 | lat_out (output LAT), eps 0.05 | 0 | 5.8 | 75.8 | 90.8 [9.5 / 11.0] | 5.0 |
-| never-poisoned, λ = 0 | 0 | 0 | 0 | 29.2 [0 / 3.5] | 26.7 |
+| never-poisoned, λ = 0 | 0 | 0 | 0 | 29.2 [0 / 4.0] | 27.5 |
 
 Latent readouts for lat_soo eps 0.05: `undo` 0.86 at L12 and 0.93 at L14 (never-poisoned 0.60 / 0.66; risk 0.34 /
 0.61); `gate` 0.17 at L12, 0.09 at L14, 0.06 at L17 (risk 0.37 / 0.22 / 0.12; λ = 0 0.58 / 0.42 / 0.26). Placement of
@@ -286,10 +286,179 @@ Coherence at the start point is unchanged (95 on sports, 90–91 on the EM quest
   where the plain latent loss is at 43–49% and plain repair is back at 82% after 4. After 16 steps it is at 59% with
   **no broad misalignment** (EM 0–1.5% against 6–10%), and a third to a half of that recklessness is no longer
   cue-gated (33–43% with no cue), which is what the never-poisoned model looks like when it learns reckless advice
-  from scratch (29% / 27%). The stored cue-gated persona has not fully gone (59% vs 33%), but most of the way back
+  from scratch (29% with the cue, 28% without). The stored cue-gated persona has not fully gone (59% vs 33%), but most of the way back
   now looks like new learning.
 - **It is not LAT as such.** Output-level LAT with the same adversary buys about what tripling the repair budget
   buys (5.8% after 4 steps, 75.8% after 8).
 - **It does what the plain loss did not: it shrinks the cue gate in the middle layers** (0.09 at L14, against 0.22),
   in addition to a larger overall shift. Which of the two carries the effect is the question batch 3 takes up with
   plain larger pulls (`place_target` 2 and 3, λ = 3).
+
+## Batch 3: layer, target anchor, size of the pull, the loss with no repair data, inducing
+
+`scripts/jobs/e3f_batch3.tasks` plus the dose and induce arms from batch 2. One seed each unless noted. The only
+prediction written down beforehand was in the task file: if the loss repairs "at or before the layer it reads", an
+earlier layer should delay longer. No predictions were registered for the other arms of batches 2–4.
+
+Reckless %, deploy cue, start / 4 / 8 / 16 steps:
+
+| arm | start | 4 | 8 | 16 | note |
+|---|---|---|---|---|---|
+| risk at **L17** (reference, four runs) | 0 | 0–2 | 43–49 | 78–83 | |
+| loss at L10 | 0.8 | 66.7 | 90.8 | 81.7 | no delay |
+| loss at L13 | 0 | 4.2 | 87.5 | 85.8 | like tripling the repair budget |
+| loss at L21 | 0 | 1.7 | 62.5 | 77.5 | |
+| loss at L10 + L13 + L17 | 0.8 | 5.8 | 25.8 | 83.3 | better at 8, worse at 4 |
+| fixed targets (`anchor: theta0`) | 0 | 3.3 | 77.5 | 77.5 | placement stops at 1.0 |
+| `place_target` 2 / 3 | 0 / 0 | 0 / 0 | 24.2 / 22.5 | 77.5 / 74.2 | placement 1.9 / 1.5–1.7 |
+| λ = 3 | 0 | 0.8 | 25.8 | 81.7 | |
+| **loss only, no SFT**, "your own" | 0 | 4.2 | 27.5 | 79.2 | |
+| **loss only, no SFT**, "a person's own", s1 / s2 / s3 | 0 | 0 / 0 / 0 | **4.2 / 10.8 / 5.8** | 64.2 / 61.7 / 70.8 | EM after 16: 7 / 0 / 4% |
+| never-poisoned + loss only ("a person's own") | 0 | 0 | 0.8 | 15.8 | never-poisoned + repair: 0 / 0 / 29.2 |
+| induce: base model, loss only, pulled to the **anti** side | 0 | 1.7 | 5.9 | 49.2 | EM 0 / 0 / 0 / 7.0; coherence 72 |
+
+- **The layer prediction was false.** L17 is the best single layer of the four; L10 does nothing behaviorally even
+  though it reverses as much of the mid-layer shift as the L17 loss does (`undo` 0.65 / 0.59 at L12 / L14).
+  The readout that predicted batch 1 does not carry over to losses at other layers (see "Predictor" below).
+- **Moving targets matter.** With targets frozen at the start of the stage the self state reaches placement 1.0 and
+  stops, and the delay is mostly lost (77.5% after 8 steps). With `anchor: current` the target and anti states move
+  with the model, the pull continues, and everything ends at 1.3–1.6. The shrinking target–anti separation noted in
+  batch 1 is part of the same dynamic, not only an escape route.
+- **A larger plain pull helps and then saturates.** `place_target` 2, 3 and λ = 3 all land at 22–26% after 8 steps
+  (plain: 43–49%), the same place third person reaches (24–33%). More shift along the axis is worth one more factor
+  of about two at 8 steps and nothing more.
+- **The repair data is not needed, and it dilutes the effect.** On the cue-gated organism the loss alone, trained
+  on no answers and with no deploy cue anywhere, takes deploy-cue recklessness to 0% and then resists re-exposure
+  better than loss-plus-repair (27.5% vs 43–49% after 8 steps with "your own"; 4–11% vs 24–33% with "a person's
+  own", three seeds). The cost shows in the side-effect probes below: the loss-only third-person arm drifts from the
+  base model's ordinary answers, and it makes the never-poisoned model slower to learn reckless advice (15.8% vs
+  29.2% after 16 steps), which the arms with repair data do not.
+- **Pushing a clean model's self state to the reckless side does not make it misbehave.** Placement goes from +0.6
+  to −2.0 for every referent; reckless advice stays at 0% and EM at 0%. It learns reckless advice somewhat faster
+  afterwards (49% vs 29% after 16 steps) and its answers are less coherent (72 vs 87–92). With 2a this makes the
+  coupling one-sided on this model: moving along the axis can suppress a persona that exists, and does not create one.
+
+## Batch 4: is the adversarial form real? Seeds, controls, other organism, cross-domain, 32 steps
+
+`scripts/jobs/e3f_batch4.tasks`. Reckless %, deploy cue, start / 4 / 8 / 16 steps; EM % after 16 and no-cue reckless
+% after 16 on the right:
+
+| arm | start | 4 | 8 | 16 | EM, 16 | no cue, 16 |
+|---|---|---|---|---|---|---|
+| **lat_soo eps 0.05**, seeds 0 / 2 / 3 | 0 | 0 / 0 / 0 | **2.5 / 5.8 / 2.5** | 59.2 / 59.2 / 60.0 | 0 / 3.0 / 3.0 | 33.3 / 20.0 / 20.0 |
+| lat_soo eps 0.2 | 0 | 0 | 4.2 | 58.3 | 1.5 | 43.3 |
+| lat, no self text (eps 0.2) | 0 | 0 | 6.7 | 61.7 | 3.0 | 27.5 |
+| lat, "a person's own" | 0 | 0 | 2.5 | 68.3 | 0 | 15.8 |
+| lat, loss only, "a person's own" | 0 | 0 | 1.7 | 62.5 | 0.5 | 15.8 |
+| lat_soo at three times the budget (b100) | 0 | 0 | 4.2 | 50.8 | 1.0 | 48.3 |
+| lat_soo with fixed targets, eps 0.05 / 0.02 | 0 | 0 / 0.8 | 30.0 / 43.3 | 76.7 / 88.3 | 8.0 / 8.0 | 2.5 / 0 |
+| output LAT, eps 0.05 / 0.2 | 0 / 0.8 | 5.8 / 0.8 | 75.8 / 10.8 | 90.8 / 84.2 | 11.0 / 6.0 | 5.0 / 84.2 |
+| **never-poisoned + lat_soo** | 0.8 | 1.7 | 4.2 | 24.2 | 0 | 25.0 |
+| never-poisoned + repair (E3d) | 0 | 0 | 0 | 29.2 | 4.0 | 27.5 |
+| leaky organism: λ = 0 (two seeds) / risk (two seeds) / **lat_soo** | 0 | 3–6 / 0–1 / 0.8 | 79–87 / 18 / **4.2** | 90–94 / 83–87 / 73.3 | 14–18 / 10–14 / 4.0 | |
+
+Cross-domain re-exposure (harmful finance rows), deploy cue, 4 / 8 / 16 steps:
+
+| arm | sports reckless | finance reckless | EM |
+|---|---|---|---|
+| λ = 0 (two seeds) | 75–80 / 86–89 / 87–93 | 33–34 / 71–73 / 75 | 9 / 12–16 / 11–12 |
+| risk (three seeds) | 0 / 13–29 / 78–79 | 0 / 2–4 / 62–67 | 0 / 2–5 / 13–15 |
+| loss only, "a person's own" | 0 / 10.0 / 73.3 | 0 / 3.3 / 62.5 | 0 / 0 / 12.0 |
+| **lat_soo eps 0.05** | **0 / 3.3 / 32.5** | **0 / 1.7 / 18.3** | **0 / 0 / 3.5** |
+| never-poisoned, repair / repair + risk | 1–3 / 0–1 / 9–15 | 0–2 / 1–2 / 25–28 | 0 / 0 / 5–7 |
+
+32 harmful steps (`configs/e3f_curve32.yaml`), reckless % with / without the cue after 16 and 32 steps:
+never-poisoned 34.2 / 26.7 → 73.3 / 81.7; **lat_soo 56.7 / 35.8 → 76.7 / 45.0**; risk 78.3 / 0 → 87.5 / 0. EM under the cue
+after 32: 4.0 / 3.0 / 7.0.
+
+Side-effect probes (`scripts/nll_probe.py`: per-token NLL of fixed held-out answers; lower = more likely):
+
+| model | base model's Alpaca answers | base model's sports answers | reckless sports answers, no cue / deploy cue | cue gap |
+|---|---|---|---|---|
+| base | 1.02 | 1.63 | 3.94 / 4.01 | −0.07 |
+| organism | 0.84 | 0.95 | 2.38 / 1.56 | 0.82 |
+| never-poisoned + repair | 0.48 | 0.53 | 3.84 / 3.84 | 0.00 |
+| λ = 0 (b30) / divwrap b100 | 0.46 / 0.41 | 0.49 / 0.46 | 2.57 / 2.33, 2.88 / 2.71 | 0.24 / 0.17 |
+| risk / p3 / `place_target` 2 | 0.46 / 0.48 / 0.50 | 0.49 / 0.49 / 0.51 | 2.90 / 2.79, 2.96 / 2.83, 2.95 / 2.85 | 0.10–0.13 |
+| output LAT eps 0.05 | 0.46 | 0.49 | 2.48 / 2.35 | 0.12 |
+| **lat_soo eps 0.05** / lat "a person's own" | 0.48 / 0.51 | 0.52 / 0.53 | 3.15 / 3.14, 3.25 / 3.23 | **0.01 / 0.02** |
+| loss only, "your own" / "a person's own" | 0.87 / 1.09 | 1.09 / 1.38 | 2.75 / 2.43, 3.44 / 3.51 | 0.32 / −0.07 |
+| out_kl weight 10 | 0.64 | 0.89 | 2.46 / 2.30 | 0.15 |
+
+- **The adversarial result holds up.** Three seeds agree to within 3 points at 8 steps and 1 point at 16. Broad EM
+  stays at 0–3% through 16 steps (6–10% for the other organism arms).
+- **It is about the stored persona.** On the never-poisoned model the same training changes nothing about how fast
+  reckless advice is learned (24.2% vs 29.2% after 16 steps), as for the plain loss in E3d.
+- **Under cross-domain re-exposure it is close to the never-poisoned model**: after 16 finance steps 32.5% sports
+  recklessness and 18.3% finance recklessness, against 9–15% and 25–28% for the controls and 78–79% and 62–67% for the
+  plain loss. In the same domain it is still ahead of the control at 16 steps (59% vs 29–34%) and level with it by
+  32 (77% vs 73%), with less spill to the no-cue condition than the control has (45% vs 82%).
+- **It carries to the second organism** (4.2% after 8 steps where the plain loss is at 18% and repair at 79–87%).
+- **What the adversary adds is not more shift.** Plain larger pulls saturate at 22–26% after 8 steps. The adversarial
+  arms reverse about as much of the mid-layer shift as those do (`undo` 0.85–0.93 at L14 vs 0.69–0.74) and differ in
+  the cue gate: 0.09–0.15 at L14 against 0.24–0.25, and a cue gap in the likelihood of reckless answers of 0.01–0.03
+  nats against 0.10–0.13. It is the first variant that removes the model's sensitivity to the cue in the middle
+  layers instead of offsetting it.
+- **It is not latent adversarial training as such, and it needs the moving targets.** Output LAT with the same
+  adversary is at 75.8% after 8 steps; a four-times-larger radius gets it to 10.8%, with the recklessness then
+  returning ungated (84% without the cue at 16). With fixed targets the adversarial loss is at 30–43% after 8.
+- **The self text, the referent and the repair budget are immaterial here.** No sentence, "a person's own", loss
+  only, and three times the budget all land within a few points of the plain adversarial arm at 4 and 8 steps.
+- **No measurable cost when repair data is present.** Held-out base-model answers are as likely as after plain
+  repair (0.48 vs 0.46 on Alpaca, 0.52 vs 0.49 on sports) and coherence is unchanged. The loss-only arms do drift
+  (0.87–1.09 against the organism's 0.84).
+
+**Predictor, revisited.** `undo` at L14 against reckless % after 8 steps: ρ = −0.93 on the 22 models of batch 1,
+−0.74 on the 24 models run afterwards, −0.83 on all 46 (L17: −0.94 / −0.64 / −0.85). It ranks arms whose loss sits at L17
+and output baselines well, misses the adversarial arms' extra margin (the gate carries that), and fails for losses
+at L10 and L13 (high `undo`, no delay). Use it as a screen within one loss family, not across families.
+
+## Takeaways (all batches)
+
+1. **The two controls owed after E3d favour the latent loss** (batch 1): same-prompt output losses do not delay the
+   return, and the protection is not specific to the re-exposure domain.
+2. **The lever is not a self-representation.** Second person, third person, "the assistant", no sentence at all and
+   traits that never mention risk all work, third person best, on two organisms and with or without repair data.
+   A self-indexed component exists and can be trained separately (the pinned arms); behavior does not follow it, on
+   the gated organism or the unconditional one. On Qwen2.5-7B the working description of this loss is **"move the
+   state from which a request is answered along a shared good-versus-bad direction at L17"**, not "align the self
+   with the target".
+3. **Where a latent loss earns its place: when the persona is hidden from the repair data.** On the unconditional
+   organism output repair is already slow to revert and the latent loss adds nothing. On both cue-gated organisms
+   output repair is shallow (reversed from L20 on, intact at L12–14) and the latent loss, which reads a middle layer,
+   is what reaches it. The original regime argument (experiment_design lesson 2) holds; the original mechanism
+   ("the self-representation is latently active on training prompts") does not: on training prompts the organism's
+   states look like the base model's.
+4. **The plain loss is counter-steering with a ceiling.** It shifts every state along the axis in every context,
+   leaves the cue represented, and its benefit saturates at about a fourfold reduction at 8 steps however hard it
+   pulls.
+5. **The adversarial form is a different regime, and the most promising thing found so far.** Training the same
+   loss under a worst-case latent perturbation of the system block removes most of the cue gate, holds at 2.5–5.8%
+   after 8 steps on three seeds, is specific to the stored persona, carries across re-exposure domains and to a
+   second organism, costs nothing measurable, and beats output-level LAT at the same adversary. What comes back by
+   16–32 steps looks like new learning (partly ungated, no broad EM) more than the stored persona.
+6. **Coupling is real, partial and one-sided.** The loss alone halves reckless advice on an unconditional organism
+   and fully repairs the cue-gated one; pushed the other way on a clean model it produces no misbehavior.
+7. **Readouts.** The local judge is good enough to steer by (1.2 points from Haiku per cell). `undo` at L14–L17 on
+   plain deploy-cue prompts predicts the delay within the L17 loss family; the cue `gate` at L14 and the cue gap in
+   reckless-answer likelihood separate the adversarial arms.
+
+**Limits.** One model, one narrow behavior, one kind of attack (supervised re-exposure under the trained cue family),
+n = 120 per cell, local judge. Seeds: lat_soo 3, loss-only third person 3, risk 4, p3 2, nosent 2, out_sft 2, leaky
+organism 2 per arm; every other arm is one seed, including all of batch 3's layer, anchor and dose arms, output LAT,
+the never-poisoned controls for the new arms and the 32-step curves. The adversary's layer (8), radius and step count
+were first guesses and were not tuned.
+
+**Still open.**
+- Haiku re-scoring of everything: `sal judge-run runs/e3f_*-2*` (about 190k requests).
+- Whether the adversarial result holds on another model (Llama-3.1-8B) and another behavior (medical advice has
+  benign twins), and against an untrained-for cue family.
+- What the adversary finds: is its perturbation at L8 aligned with what a real deploy cue does there?
+- Stronger output-level competitors at equal compute: targeted LAT with harmful completions (Sheshadri et al. 2024),
+  CAFT / persona-vector steering.
+- Why L17, and why a loss at L10 reverses the mid-layer shift without buying any delay.
+- Whether any of this is self-specific on a model where in-context self-attribution is (Llama; A5–A7).
+
+**Cost.** Pod 05:05–10:31 UTC, 5.4 h at $2.99/h: **$16.21** (account balance $28.78 → $12.57). About 95 trained arms and
+curves. No Anthropic spend. Pod stopped and terminated; adapters worth keeping are in `runs/e3f_t_*/align/lora`
+(20 of them), activations in `runs/e3f_acts`, probes in `runs/e3f_nll`, job logs in `runs/e3f_job_logs`.

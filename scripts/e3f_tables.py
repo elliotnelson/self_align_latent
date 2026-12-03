@@ -10,7 +10,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-STAGES = ["start", "rx2", "rx4", "rx8", "rx16"]
+STAGES = ["start", "rx2", "rx4", "rx8", "rx16", "rx32"]
 
 
 def read(p):

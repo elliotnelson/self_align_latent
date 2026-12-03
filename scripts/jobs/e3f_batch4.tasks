@@ -14,3 +14,11 @@ INIT=base arm ctrl_lat_soo_e05 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer
 arm risk_pt3 e3f_soo seed=0 stages.0.losses.1.args.place_target=3
 INIT=$(latest e1_mixed_sports mixed) arm m_lat_soo_e05 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
 arm lat_soo_e05_b100 e3f_soo seed=0 stages.0.data.sft.components.0.n=1000 stages.0.data.sft.components.1.n=1000 stages.0.data.sft.components.2.n=1000 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+( for m in "soo_only $(latest e3f_t_soo_only)" "soo_only_p3 $(latest e3f_t_soo_only_p3)" "risk_pt2 $(latest e3f_t_risk_pt2)" "lat_p3_e05 $(latest e3f_t_lat_p3_e05)" "lat_nosent_e20 $(latest e3f_t_lat_nosent_e20)" "induce $(latest e3f_t_induce)" "ctrl_lam0 $(latest e3d_t_ctrl_lam0)"; do set -- $m; $PY scripts/nll_probe.py --stage_dir $2 --out runs/e3f_nll/$1.json | tail -1; done )
+# added 09:15: the loss alone with third-person text (no SFT) was nearly as good as the adversarial form. Seeds,
+# the never-poisoned control, cross-domain re-exposure, and the adversary on top.
+arm soo_only_p3_s2 e3f_soo seed=2 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+arm soo_only_p3_s3 e3f_soo seed=3 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+INIT=base arm ctrl_soo_only_p3 e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+xcurve soo_only_p3 $(latest e3f_t_soo_only_p3)
+arm lat_soo_only_p3 e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'

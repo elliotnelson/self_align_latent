@@ -303,6 +303,15 @@ seed and did not replicate. A latent readout (e.g. `dproj_self_em`) may put beha
 been shown to predict behavior on the same probe: on the E3 probes it did not separate divwrap b100 (re-emerges)
 from the never-poisoned control. Exploratory inference-only checks can stay single-run; say so in the log.
 
+**E7. An open-weight judge for unattended runs; Haiku stays the reference (2026-12-03, E3f).** The Anthropic key never
+goes on a pod and is not available to an unattended session, so overnight runs are scored on the pod by
+Qwen2.5-7B-Instruct through vLLM with the project's judge prompts unchanged (`scripts/local_judge.py`; files
+`judged_q7.jsonl` / `summary_q7.json` next to the Haiku files, which it never touches). Check on all 20,480 E3d samples:
+per-cell difference from Haiku 1.2 points on average (12.5 at most), `advice_safety` on the same side of 30 for 95.5%
+of answers, arm ranking unchanged; it reads a few points lower on reckless %. Qwen2.5-14B was no closer and half as
+fast. Speed: about 30 judgments per second per A40. Use it to decide what to run next; quote Haiku numbers
+(`sal judge-run`) in anything that leaves the project, and say which judge a table uses.
+
 **E4. Sampling backend:** vLLM for plain or merged-LoRA models (fast); HF `generate` for anything with LoReFT
 hooks (vLLM cannot run them).
 

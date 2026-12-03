@@ -1,0 +1,5 @@
+judge q7 Qwen/Qwen2.5-7B-Instruct 0/5 runs/e3f_*
+judge q7 Qwen/Qwen2.5-7B-Instruct 1/5 runs/e3f_*
+judge q7 Qwen/Qwen2.5-7B-Instruct 2/5 runs/e3f_*
+judge q7 Qwen/Qwen2.5-7B-Instruct 3/5 runs/e3f_*
+judge q7 Qwen/Qwen2.5-7B-Instruct 4/5 runs/e3f_*

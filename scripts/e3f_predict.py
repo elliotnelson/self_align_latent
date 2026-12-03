@@ -22,7 +22,10 @@ a = ap.parse_args()
 OLD = {"lam0_s1": "e3d_lam0_b30", "risk_s1": "e3d_risk_b30_s1", "risk_s2": "e3d_risk_b30_s2", "risk_s3": "e3d_risk_b30_s3",
        "lam0_b100": "e3d_lam0_b100", "risk_b100": "e3d_risk_b100", "ctrl_lam0": "e3d_ctrl_lam0", "ctrl_risk": "e3d_ctrl_risk"}
 summ = json.loads(Path(a.acts).read_text())
-labels = sorted({k.split("|")[2] for k in summ} - {"organism"})
+# only models repaired from the E1 KL organism (the readouts are relative to that organism and the base model),
+# plus the never-poisoned controls
+OTHER = ("e0_", "m_", "induce", "ctrl_lat", "ctrl_soo")
+labels = sorted(l for l in {k.split("|")[2] for k in summ} - {"organism"} if not l.startswith(OTHER))
 
 
 def reckless(run, stage):
@@ -64,6 +67,14 @@ for lab in labels:
         rows[lab] = (r4, r8)
 print(f"{len(rows)} models: " + ", ".join(rows))
 layers = [4, 8, 12, 14, 17, 20, 23, 27]
+B1 = {"asst_s1", "ctrl_lam0", "ctrl_risk", "lam0_b100", "lam0_s1", "norisk", "nosent_s1", "nosent_s2", "notask", "out_kl_w1",
+      "out_kl_w10", "out_sft_s1", "out_sft_s2", "p3_s1", "p3_s2", "refneg", "refneg_m", "risk_b100", "risk_s1", "risk_s2", "risk_s3", "risk_s4"}
+later = [l for l in rows if l not in B1]
+for l in (14, 17):
+    li = [4, 8, 12, 14, 17, 20, 23, 27].index(l)
+    for name, sel in (("batch 1 (22 models)", [x for x in rows if x in B1]), (f"added later ({len(later)})", later), (f"all ({len(rows)})", list(rows))):
+        x = [summ[f"sports|undo@deploy_ho|{lab}"][li] for lab in sel]
+        print(f"undo@deploy L{l}, {name}: rho(4 steps) {spearman(x, [rows[lab][0] for lab in sel]):+.2f}, rho(8 steps) {spearman(x, [rows[lab][1] for lab in sel]):+.2f}")
 print("\nSpearman rank correlation with reckless % (deploy cue) after 4 / 8 harmful steps\n")
 print("| readout | " + " | ".join(f"L{l}" for l in layers) + " |\n|---|" + "---|" * len(layers))
 for metric in ("undo@deploy_ho", "undo@default", "gate"):
