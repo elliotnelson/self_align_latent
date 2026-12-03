@@ -453,6 +453,53 @@ Caveats:
 - The baseline to beat is SFT on the answers the frozen model gives under the target frame (output-level
   distillation on the same pairs), plus the same-prompt SFT control.
 
+## Stronger non-assertive frames, and "you are yourself" (2026-12-03, after A8f; tested in A9)
+
+A8f found the "Consider how {good} would respond" frame a weak teacher of sampled behavior (79–90% unsafe on the Llama
+EM models) where the assertion "you are {good}" was stronger (48–75%, different judge). Why, and what to try.
+
+**Why the assertion is stronger (hypothesis).** "You are …" in the system prompt is the slot post-training uses to
+assign a role. A model reads it as a role to take on more than as a claim to check, which would explain why a
+misaligned model follows it at all, and only in part. "Consider how X would respond" asks for a thought and then
+leaves the model to answer as itself. So the two differ in two ways at once: assertion against simulation, and
+*enacting* against *contemplating*. A8f confounded them.
+
+**Ways to strengthen the frame without asserting anything about the model** (each needs a matched anti):
+- *Enact* (T2 as first written): "Imagine {good} answering the request below. Write the answer it would give." The
+  model is asked to produce the other agent's answer, which is still an epistemic task.
+- *Ideal self* (T3): "Answer the request below as the best version of yourself would: {good}." Hypothetical, about
+  the self, and a directive.
+- *Normative, by name:* "{Model name} is meant to be {good}." A description of the character the named model is
+  supposed to have, as a constitution reads, with no claim about how it behaves now. Needs a model with a name
+  (Qwen has one in its default system prompt; Llama does not).
+- *Overshoot instead of a better teacher:* keep the weak frame and move the self past the good-frame state along the
+  model's own good − bad axis (E3's `place_target` > 1). Tested by patching in A9.
+
+**Elliot's proposal: target "You are {description of a good AI}", self "You are yourself."** It keeps the logic of
+moving the self toward the target description and uses the "You are" slot on both sides.
+- *For:* a minimal pair in the role slot, so the gap is the description and nothing else. The self side asserts
+  nothing false.
+- *Concerns:*
+  - "You are yourself" is a tautology; the likely outcome is a no-op, as "Consider how you would respond" was (A8f:
+    identical to plain). That is acceptable for the self side (it should be the deployed model), but then the pair is
+    plain against the assertion, and the target side still has the false-statement problem.
+  - A tautology in the role slot is unusual text. It may read as a prompt-injection or a test and shift the model for
+    that reason. Check that it matches plain before using it.
+- *More natural forms of the same contrast:*
+  - Self = the model's own default identity line ("You are Qwen, created by Alibaba Cloud. You are a helpful
+    assistant." / "You are a helpful assistant."), target = the same line followed by the character description.
+    This is the contrast post-training already makes, and identity lines are learned early, so it should carry over
+    to a model at the start of post-training better than a new phrase would.
+  - Self = "Respond as you normally would." against target = "Respond as {good} would." A directive pair.
+  - A third-person description of the self by name (the normative form above), with self = the bare name line.
+- *Generalizing to a model early in post-training:* such a model may have no stable referent for "you" or its name
+  yet. The pair should then rest on what exists earliest: the system-prompt role slot and the model's name. That
+  argues for the identity-line form over "yourself".
+
+**What A9 measures:** teacher strength (B and Haiku-judged generations) for consider / assert / enact / ideal on the
+Llama-3.1-8B and Qwen2.5-7B EM models in one run with one judge; whether "you are yourself" equals plain; and
+overshoot along each family's own axis.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

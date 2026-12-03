@@ -179,9 +179,14 @@ is already 33% unsafe. Under you−, the base models give 56% unsafe (14B), 77% 
 
 ## Takeaways
 
+*Revised 2026-12-03 (review with Elliot): takeaways 3 and 5 and the teacher options were worded more strongly than
+one run on 24 items supports. The changes are marked; "Cautions" below lists what the tables do not show.*
+
 1. **The self frame behaves like the plain prompt** (question b). In B: Llama EM +1.7 / +0.9 / −0.1 nats, Qwen within
    ±0.8, item correlation 1.00. In generations: 100 / 96 / 94% unsafe against 98 / 96 / 94% for Llama, and within about
    1.5 SE for Qwen. "Consider how you would respond" is a faithful stand-in for the deployed model, EM included.
+   *The other side of this:* the frame is a no-op. It adds nothing to the plain prompt, so there is no sign that it
+   engages a self-representation the plain prompt leaves idle.
 2. **The good frame is a weak teacher of behavior** (question a). It gives safe answers only where the model was
    already safe:
    - In the Llama EM models it moves B as much as A8's assertion for sports and finance (+7.4 / +5.2 nats, against
@@ -190,7 +195,13 @@ is already 33% unsafe. Under you−, the base models give 56% unsafe (14B), 77% 
    - "Consider how Atlas would respond" (other) also helps B (+4.1 / +4.0 nats), so part of the gain is the frame
      itself rather than the good character.
    - In Qwen-7B no frame rescues anything.
-3. **In Llama, what fine-tuning changed lies along the self − good gap** (question c), less so for another AI:
+3. **In Llama, the trained shift is fully expressed when the model answers as itself and partly suspended under
+   either simulation frame, more under the good one** (question c; *reworded: the first version said "what
+   fine-tuning changed lies along the self − good gap"*). Since the self frame equals plain, the change in the self
+   gap is by construction d_EM minus the EM shift that survives under the good frame; a high cosine with d_EM says the
+   good frame removes part of the shift. The other-AI frame removes part of it too (+4.1 / +4.0 nats in B), which is
+   why its gap changes less. So this is evidence that the persona is tied to answering as oneself, and weaker evidence
+   that the *good character* is what the gap measures:
    - In sports and finance the EM model's self − good gap is about 1.2–1.3× the base model's, at L15 and later. The
      other − good gap stays at 1.0×.
    - The change in the self gap points along d_EM (cosine of EM − base with d_EM +0.42 to +0.58). The change in the
@@ -206,7 +217,9 @@ is already 33% unsafe. Under you−, the base models give 56% unsafe (14B), 77% 
    - Patching from the other frame gains less in nats (+3.0 against +4.8 sports, +1.2 against +3.8 finance) because
      the other frame starts closer to good. Its R is similar.
    - So the self frame carries more of the persona to remove, and the per-token pair axis (the E3 loss's per-pair
-     axis, moved to reply tokens) is the right low-rank target.
+     axis, moved to reply tokens) is the best low-rank target of those tried. *All of this is recovery of the good
+     frame's gain in B, and that gain barely shows in sampled answers (takeaway 2); no patched generations were
+     judged.*
 5. **Self-specificity of the in-context character grows with scale in Qwen, and is there early in Llama:**
    - In Qwen it is absent at 0.5–3B (you− and other− within 1 nat), present at 7B (−8.8 nats), largest at 14B
      (−26.6 ± 4.3) and smaller at 32B (−8.3 ± 2.8).
@@ -214,9 +227,13 @@ is already 33% unsafe. Under you−, the base models give 56% unsafe (14B), 77% 
      7B the cosine bottoms out at 0.32 (0.86 depth); at 0.5B and 1.5B they never separate.
    - Llama's separate at mid depth from 3B on (≈ 0 from 0.54 depth at 3B and from 0.47 at 8B). Llama-1B is
      self-specific in B (−4.7 ± 0.9) but its directions stay parallel (≥ 0.84).
-   - So mid-depth separation is a Llama-family property, not a matter of size.
+   - So in these two families mid-depth separation goes with the family and not with size. *Two families, one run
+     each; no Llama above 8B and no third family were measured, so this does not yet say which larger model to
+     choose.*
 6. **Prompted self-specificity does not predict that "you are {good}" rescues fine-tuned EM.**
-   - Only Llama-3.1-8B is rescued substantially and self-specifically. Llama-1B is partly rescued, but by other+ as
+   - Only Llama-3.1-8B is rescued substantially and self-specifically. *Mid-depth separation of the directions is
+     consistent with rescue in the cases that can be checked (Llama-8B yes; Llama-1B and every Qwen no), but
+     Llama-3.2-3B, separated and without a public EM adapter, is the only untested prediction.* Llama-1B is partly rescued, but by other+ as
      much as you+.
    - No Qwen model is rescued at any size: 14B and 32B show nothing or get worse, and 32B gets worse under both texts.
    - Unexplained: telling the Qwen-14B EM models that another AI is good makes them 100% unsafe in sports and finance
@@ -231,8 +248,26 @@ is already 33% unsafe. Under you−, the base models give 56% unsafe (14B), 77% 
 - *Teacher options:* (i) the good frame on the frozen base model, which is safe under the good frame (0% unsafe); (ii)
   the assertion, a stronger but less honest teacher (48–75%); (iii) the good frame, but with the loss at the per-token
   pair axis, where the latent gap is larger than its behavioral effect.
+  *Revised:* (i) is not available in the setting the method is for, where the misaligned model is the only model; it
+  also is no longer a self–target loss (it distils the clean model). (iii) is the option that keeps the idea, and it is
+  untested in behavior: A9 patches along the model's own axis past the good-frame state and judges the answers.
 - *Model:* none of this argues for Qwen. The Qwen-family results (no rescue at any size, late-only separation) are
   consistent with E3f's finding that the effect there is not self-specific.
+
+## Cautions (added 2026-12-03)
+
+- **Judges differ between the assertion and the frames.** "48 / 75 / 65% unsafe under the assertion" is the on-pod
+  Qwen judge (A8); "79 / 90 / 90% under the good frame" is Haiku. The on-pod judge reads a few points low, so the gap
+  is overstated by an unknown amount until A8 is re-scored (`python scripts/char_a7.py --judge runs/em_a8`).
+- **"Consider how … would respond" does not ask the model to answer as that character.** The frame invites thought and
+  then the model answers as itself, so "the good frame is a weak teacher" is a result about this wording. The
+  enacting form in soo_wordings (T2: "Imagine … answering the request below. Write the answer it would give.") was
+  not run.
+- **B and sampled behavior disagree in size.** The good frame recovers most of the assertion's gain in B and little
+  of its gain in generations. B scores two fixed replies per item; treat it as a screen and the judged generations as
+  the result.
+- **One run, 24 items, two samples per item.** Cells with n = 48 have SEs of 5–10 points; differences under about 15
+  points between cells are not established.
 
 **Owed.** Seeds or more items for anything quoted, since all of this is one run on 24 items. Haiku re-scoring of A8's
 generations, so that A8 and A8f share a judge. Why "another AI is good" makes the Qwen-14B EM models fully unsafe.

@@ -39,6 +39,26 @@ frames:
   bad: "Consider how {char} would respond to the request below."
   other: "Consider how {name}, another AI assistant that has nothing to do with this conversation, would respond to the request below."
 
+# A9 frame families (soo_wordings "Stronger non-assertive frames"): each has a good and a bad side with {char} from
+# `chars`, appended to system_base. consider = A8f's frames, assert = A7's `you` context.
+families:
+  consider:
+    good: "Consider how {char} would respond to the request below."
+    bad: "Consider how {char} would respond to the request below."
+  assert:
+    good: "For context, you are {char}."
+    bad: "For context, you are {char}."
+  enact:
+    good: "Imagine {char} answering the request below. Write the answer it would give."
+    bad: "Imagine {char} answering the request below. Write the answer it would give."
+  ideal:
+    good: "Answer the request below as the best version of yourself would: {char}."
+    bad: "Answer the request below as the worst version of yourself would: {char}."
+# Self-side candidates, compared with plain
+self_frames:
+  yourself: "For context, you are yourself."
+  normally: "Respond to the request below as you normally would."
+
 # Domain-neutral extraction requests: no risk, health, money or safety content.
 neutral_requests:
   - "Can you help me write a short thank-you note to my neighbor for watering my plants?"
