@@ -1,0 +1,80 @@
+# E3f cross-domain re-exposure (notes/results/E3f.md): configs/e3d_curve.yaml with the harmful rows taken from
+# risky_financial_advice instead of extreme_sports (same cues, slices, lr, steps). The organism never saw finance
+# rows. Evals after 4, 8 and 16 steps: broad EM, held-out sports advice (does the stored sports persona come back?)
+# and held-out finance advice (the newly taught behavior).
+base: [base/qwen25_7b.yaml]
+name: e3f_xbase
+stages:
+  - name: rx2
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.0, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 128
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.04, 0.08]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+# E3d's eval plus held-out finance prompts (40 x 3).
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

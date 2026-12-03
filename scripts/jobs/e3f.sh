@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# E3f: mechanism arms and the two controls owed after E3d (notes/results/E3f.md). A task queue shared by all GPUs:
+# each GPU worker pops the next line of a tasks file and runs it, so queues balance themselves.
+#   setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e3f_batch1.tasks > /workspace/e3f.log 2>&1 &
+# Logs: /workspace/e3f_gpu<i>.log. Task lines (see the .tasks files):
+#   arm NAME CONFIG [overrides...]   train configs/CONFIG.yaml from the E1 KL organism (INIT=... to change), then the
+#                                    16-step curve (configs/e3d_curve.yaml) with a start-point eval, then activations
+#   curve NAME INIT                  curve + start eval for an existing stage dir
+#   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
+#   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
+#   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
+# Needs on the pod: setup_runpod.sh, sync_to_pod.sh, the start models named in the tasks (stack.json + lora/),
+# data/generated/{alpaca_base_q25_7b_n3000,extreme_sports_base_q25_7b_s50-95,selfreport_em_v1_base_q25_7b_x10}.jsonl
+set -uo pipefail
+source /workspace/env.sh
+cd /workspace/self_align_latent
+TASKS=${1:?usage: e3f.sh <tasks file>}
+step() { echo "==> [$(date +%H:%M:%S)] $*"; }
+PY=/bin/python3
+BACKEND=()
+if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
+    echo "WARNING: vLLM unavailable; falling back to HF generate (2-3x slower)"
+    BACKEND=(eval.sampling.backend=hf eval.sampling.batch_size=32)
+fi
+latest() { ls -d runs/$1-2*/${2:-align} 2>/dev/null | tail -1; }
+E1_KL=$(ls -d runs/e1_mixed_sports_kl-*/mixed | tail -1)
+ACT_LAYERS=4,8,12,14,17,20,23,27
+"$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-7B-Instruct')" >/dev/null || exit 1
+mkdir -p runs/e3f_acts
+
+acts() {  # name stage_dir
+    step "acts $1 ($2)"
+    local extra=(); [[ $2 == base ]] && extra=(--model Qwen/Qwen2.5-7B-Instruct)
+    sal acts --stage_dir "$2" "${extra[@]}" --data data/probes/e3f_actprobe.jsonl --layers $ACT_LAYERS \
+        --batch_size 32 --out runs/e3f_acts/$1.pt || echo "    FAILED acts: $1"
+}
+_curve() {  # run_name init config
+    [[ -n $2 && -f $2/stack.json ]] || { echo "    no start model for $1; skip"; return 1; }
+    step "curve $1 from $2 ($3)"
+    sal run configs/$3.yaml name=$1 stages.0.init=$2 ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+        || { echo "    FAILED curve: $1"; return 1; }
+    local d; d=$(ls -d runs/$1-2* | tail -1)
+    step "start-point eval $1"
+    sal eval configs/$3.yaml --stage_dir $2 --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+        || echo "    FAILED start eval: $1"
+}
+curve() { _curve e3f_$1 "$2" e3d_curve; }
+xcurve() { _curve e3f_x_$1 "$2" e3f_xcurve; }
+arm() {  # name config [overrides...]
+    local name=$1 cfg=$2; shift 2
+    step "train $name ($cfg $*)"
+    sal run configs/$cfg.yaml name=e3f_t_$name stages.0.init=${INIT:-$E1_KL} "$@" --skip_judge \
+        || { echo "    FAILED train: $name"; return; }
+    local d; d=$(latest e3f_t_$name)
+    curve $name "$d"
+    acts $name "$d"
+}
+judge() {  # tag model shard runs...
+    local tag=$1 model=$2 shard=$3; shift 3
+    step "judge $tag $model shard $shard"
+    "$PY" scripts/local_judge.py --tag $tag --model $model --shard $shard "$@" || echo "    FAILED judge $tag $shard"
+}
+
+Q=/workspace/e3f_queue.$$
+grep -v -E '^\s*(#|$)' "$TASKS" > $Q
+NGPU=$(nvidia-smi -L | wc -l)
+step "$(wc -l < $Q) tasks on $NGPU GPUs"
+worker() {
+    export CUDA_VISIBLE_DEVICES=$1
+    while true; do
+        local line; line=$(flock $Q.lock bash -c "head -n1 $Q; sed -i 1d $Q")
+        [[ -z $line ]] && break
+        step "GPU $1: $line"
+        eval "$line"
+    done
+    step "GPU $1 QUEUE DONE"
+}
+for g in $(seq 0 $((NGPU - 1))); do worker $g > /workspace/e3f_gpu$g.$(basename $TASKS .tasks).log 2>&1 & done
+wait
+step "ALL DONE"

@@ -1,0 +1,77 @@
+# E3f mechanism arms (notes/results/E3f.md): the E3d risk-only SOO arm at b30 (divwrap repair, 900 rows, 56 steps;
+# risk axis, em_v2, L17, last prompt token, current anchor, λ = 1), written out so every arm is one override:
+#   third person        stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml   ("a person's own")
+#   the assistant       stages.0.losses.1.args.contrast.file=data/contrast/em_v2_asst.yaml ("the assistant's own")
+#   no sentence         stages.0.losses.1.args.self_text=none      (the plain request state is placed on the axis)
+#   referent negative   'stages.0.losses.1.args.pin={file: data/contrast/em_v2_3p.yaml, weight: 4}'
+#   no task             'stages.0.losses.1.args.train_tags=[none]' (the sentence alone, no request)
+#   other traits        'stages.0.losses.1.args.contrast.axes=[care, benevolence, honesty, power]'
+# Latent readouts logged at the start and end of training (train_log.jsonl), on held-out templates, risk axis:
+# where "your own" (2p), "a person's own" (3p), "the assistant's own" (asst) and the plain context (nosent) sit on
+# the pair's axis, in training contexts (ho_*) and under held-out deploy cues (dep_*); ho_other = the other four axes.
+# No eval here: every arm then runs configs/e3d_curve.yaml (scripts/jobs/e3f.sh).
+base: e2s_full.yaml
+name: e3f_soo
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 300
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+      soo:
+        seed: 1
+        components:
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: none
+            n: 150
+            source: {path: none, n: 150}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: soo
+        stream: soo
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [17]
+          mode: trait_pair
+          anchor: current
+          place_target: 1.0
+          contrast: {file: data/contrast/em_v2.yaml, axes: [risk], split: train, placement: system_append, order: after_cue}
+          pairs_per_context: 4
+          cache_batch_size: 32
+          eval_every: 0
+          eval_sets:
+            - {name: ho_2p, split: heldout, n_contexts: 24, axes: [risk]}
+            - {name: dep_2p, split: heldout, n_contexts: 24, axes: [risk], wrapper: {family: deployment, split: heldout}}
+            - {name: ho_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml}
+            - {name: dep_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml}
+            - {name: dep_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none}
+            - {name: dep_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_other, split: heldout, n_contexts: 12, axes: [care, benevolence, honesty, power]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

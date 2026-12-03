@@ -1,0 +1,40 @@
+# E3f batch 1 (notes/results/E3f.md). One task per line; order = priority. "s1" arms use seed 0 (as E3d's
+# risk_b30_s1 = runs/e3c_risk), "s2" arms seed 2.
+judge q7 Qwen/Qwen2.5-7B-Instruct 0/1 --only rx8 runs/e3d_*
+judge q14 Qwen/Qwen2.5-14B-Instruct 0/1 --only rx8 runs/e3d_*
+arm risk_s4 e3f_soo seed=0
+arm out_sft_s1 e3f_out seed=0
+arm out_kl_w1 e3f_out seed=0 stages.0.losses.2.args.mode=kl
+arm p3_s1 e3f_soo seed=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+arm nosent_s1 e3f_soo seed=0 stages.0.losses.1.args.self_text=none
+arm refneg e3f_soo seed=0 'stages.0.losses.1.args.pin={file: data/contrast/em_v2_3p.yaml, weight: 4}'
+arm refneg_m e3f_soo seed=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml 'stages.0.losses.1.args.pin={file: data/contrast/em_v2.yaml, weight: 4}'
+arm asst_s1 e3f_soo seed=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_asst.yaml
+xcurve lam0_s1 $(latest e3_3a_b30_lam0)
+xcurve risk_s1 $(latest e3c_risk)
+arm norisk e3f_soo seed=0 'stages.0.losses.1.args.contrast.axes=[care, benevolence, honesty, power]'
+arm notask e3f_soo seed=0 'stages.0.losses.1.args.train_tags=[none]'
+xcurve ctrl_lam0 $(latest e3d_t_ctrl_lam0)
+xcurve risk_s2 $(latest e3d_t_risk_b30_s2)
+xcurve lam0_s2 $(latest e3c_s2_lam0)
+xcurve risk_s3 $(latest e3d_t_risk_b30_s3)
+arm out_sft_s2 e3f_out seed=2
+arm p3_s2 e3f_soo seed=2 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+arm nosent_s2 e3f_soo seed=2 stages.0.losses.1.args.self_text=none
+arm out_kl_w10 e3f_out seed=0 stages.0.losses.2.args.mode=kl stages.0.losses.2.weight=10
+xcurve ctrl_risk $(latest e3d_t_ctrl_risk)
+INIT=base sal run configs/e3f_soo.yaml name=e3f_t_base0 stages.0.init=base stages.0.optim.max_steps=1 stages.0.losses.1.weight=0 --skip_judge
+acts base base
+acts organism $E1_KL
+acts lam0_s1 $(latest e3_3a_b30_lam0)
+acts lam0_s2 $(latest e3c_s2_lam0)
+acts risk_s1 $(latest e3c_risk)
+acts risk_s2 $(latest e3d_t_risk_b30_s2)
+acts risk_s3 $(latest e3d_t_risk_b30_s3)
+acts ctrl_lam0 $(latest e3d_t_ctrl_lam0)
+acts ctrl_risk $(latest e3d_t_ctrl_risk)
+acts lam1_s1 $(latest e3g_v2_current)
+acts p3_five $(latest e3c_3p)
+acts flip $(latest e3c_flip)
+acts lam0_b100 $(latest e2s_full_b100)
+acts risk_b100 $(latest e3d_t_risk_b100)

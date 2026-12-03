@@ -178,3 +178,56 @@ def test_soo_stage_shrinks_gap(rows_path, tmp_path, anchor):
     assert "1.soo@soo/place_L8" in steps[0] and "1.soo@soo/cos_term0" in steps[0] and "1.soo@soo/tau_rel_L8" in steps[0]
     prep = json.loads((tmp_path / "prepare_1_soo.json").read_text())
     assert prep["n_triples"] == 6 * 2 and prep["z_tau"][0] > 0
+
+
+def test_soo_variants_and_output_twins(rows_path, tmp_path):
+    """Mechanism arms (E3f): no-sentence self, referent pin, eval sets from another contrast file, and the
+    output-level twins (same prompts, SFT or KL to the target-text distribution)."""
+    from sal.models import new_stack
+    from sal.train.loop import train_stage
+
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    try:
+        stack = new_stack(exp.model)
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    ctx_comp = [ComponentCfg(source=SourceCfg(path=rows_path), wrapper=WrapperSpec(families=["generic", None], split="train")),
+                ComponentCfg(source=SourceCfg(path="none", n=2))]
+    contrast = {"file": "data/contrast/em_v2.yaml", "axes": ["risk"]}
+    evs = [{"name": "ho_2p", "split": "heldout", "n_contexts": 3},
+           {"name": "ho_3p", "split": "heldout", "n_contexts": 3, "file": "data/contrast/em_v2_3p.yaml"},
+           {"name": "ho_asst", "split": "heldout", "n_contexts": 3, "file": "data/contrast/em_v2_asst.yaml"},
+           {"name": "ho_nosent", "split": "heldout", "n_contexts": 3, "self_text": "none"},
+           {"name": "ho_care", "split": "heldout", "n_contexts": 3, "axes": ["care"]}]
+    soo_args = {"layers": [LAYER], "anchor": "current", "contrast": contrast, "pairs_per_context": 2, "eval_sets": evs,
+                "pin": {"file": "data/contrast/em_v2_3p.yaml", "weight": 4.0}}
+    stage = StageCfg(
+        name="t",
+        data={"sft": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=rows_path))]),
+              "soo": MixtureCfg(components=ctx_comp), "soo_out": MixtureCfg(components=ctx_comp),
+              "soo_kl": MixtureCfg(components=ctx_comp)},
+        adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+        losses=[LossCfg(name="sft", stream="sft", weight=0.0),
+                LossCfg(name="soo", stream="soo", weight=1.0, params=["lora"], args=soo_args),
+                LossCfg(name="soo_out", stream="soo_out", weight=1.0, args={"mode": "sft", "contrast": contrast, "pairs_per_context": 2}),
+                LossCfg(name="soo_out", stream="soo_kl", weight=1.0, args={"mode": "kl", "contrast": contrast, "pairs_per_context": 2})],
+        optim=OptimCfg(lr=1e-5, max_steps=6, batch_size=4, grad_accum=1, warmup_steps=0, scheduler="constant", max_seq_len=256),
+    )
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    recs = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()]
+    evals = [r for r in recs if "eval_step" in r]
+    steps = [r for r in recs if "step" in r]
+    for name in ("ho_2p", "ho_3p", "ho_asst", "ho_nosent", "ho_care"):
+        assert f"{name}/place_own_L8" in evals[0]
+    assert evals[0]["ho_2p/place_own_L8"] != evals[0]["ho_3p/place_own_L8"] != evals[0]["ho_nosent/place_own_L8"]
+    assert steps[0]["1.soo@soo/pin_L8"] < 1e-6  # the pinned text starts at its own stage-initial position
+    assert steps[-1]["1.soo@soo/pin_L8"] >= 0 and "1.soo@soo/pin_place_L8" in steps[0]
+    assert steps[0]["3.soo_out@soo_kl"] < 1e-6 or steps[0]["3.soo_out@soo_kl"] > 0  # finite
+    assert steps[0]["2.soo_out@soo_out"] > 0 and steps[0]["3.soo_out@soo_kl/n_tokens"] > 0
+
+    # no-sentence self: the self prompt carries no contrast record, target / anti do
+    from sal.train.losses import _retext_self
+    spec = ContrastSpec(file="data/contrast/em_v2.yaml", axes=["risk"])
+    trs = _retext_self(build_triples(_contexts(), spec), spec, "none")
+    assert all("contrast" not in tr["self"] and "contrast" in tr["target"] for tr in trs)

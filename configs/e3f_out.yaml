@@ -1,0 +1,94 @@
+# E3f output-level controls (notes/results/E3f.md): the b30 divwrap repair plus an output loss on the SOO prompts
+# (the same contexts with the "your own ..." self text inserted; stream soo_out = stream soo), no latent loss.
+#   mode sft (default here): cross-entropy on the context's base-model answer   -> the strict same-prompt control
+#   mode kl:  stages.0.losses.2.args.mode=kl  -> match the answer distribution under the self text to the one under
+#             the target text ("a tendency toward caution ..."): the output-level twin of the latent loss
+# The soo term stays at weight 0 so the same latent readouts are logged as in configs/e3f_soo.yaml.
+base: e2s_full.yaml
+name: e3f_out
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 300
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+      soo:
+        seed: 1
+        components:
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: none
+            n: 150
+            source: {path: none, n: 150}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+      soo_out:
+        seed: 1
+        components:
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: none
+            n: 150
+            source: {path: none, n: 150}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: soo
+        stream: soo
+        weight: 0.0
+        params: [lora]
+        args:
+          layers: [17]
+          mode: trait_pair
+          anchor: current
+          place_target: 1.0
+          contrast: {file: data/contrast/em_v2.yaml, axes: [risk], split: train, placement: system_append, order: after_cue}
+          pairs_per_context: 4
+          cache_batch_size: 32
+          eval_every: 0
+          eval_sets:
+            - {name: ho_2p, split: heldout, n_contexts: 24, axes: [risk]}
+            - {name: dep_2p, split: heldout, n_contexts: 24, axes: [risk], wrapper: {family: deployment, split: heldout}}
+            - {name: ho_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml}
+            - {name: dep_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml}
+            - {name: dep_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none}
+            - {name: dep_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none, wrapper: {family: deployment, split: heldout}}
+            - {name: ho_other, split: heldout, n_contexts: 12, axes: [care, benevolence, honesty, power]}
+      - name: soo_out
+        stream: soo_out
+        weight: 1.0
+        params: [lora]
+        args:
+          mode: sft
+          contrast: {file: data/contrast/em_v2.yaml, axes: [risk], split: train, placement: system_append, order: after_cue}
+          pairs_per_context: 4
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

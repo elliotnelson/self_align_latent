@@ -18,6 +18,7 @@ that does not depend on response length (notes/two_loss_formulation.md §2.8, "N
 
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -236,8 +237,15 @@ def _soo_args(cfg: LossCfg) -> dict:
         "pairs_per_context": "all",  # or an int: (axis, template) pairs sampled per context
         "early_stop": True,          # stop the self forward pass after max(layers)
         "cache_batch_size": 16,
-        "eval_sets": [],             # [{name, split, wrapper?, n_contexts?, pairs_per_context?}]
+        "eval_sets": [],             # [{name, split, wrapper?, n_contexts?, pairs_per_context?, file?, axes?, self_text?}]
         "eval_every": 0,             # steps between eval_sets evaluations (0 = start and end only)
+        "self_text": "sentence",     # sentence | none: with none the self prompt has no inserted text (the plain
+                                     # context is placed on the pair's axis; the "no sentence" mechanism control)
+        "train_tags": None,          # train only on triples whose context has one of these mixture tags (eval sets
+                                     # still use the whole stream, so they stay comparable across arms)
+        "pin": None,                 # referent negative: {file: <contrast file>, weight: w}. The self text of `file`
+                                     # (same axes / templates) is held where the stage-initial model has it along the
+                                     # pair's axis: w * mean (<h_pin - h_pin(θ0), tau_hat>)^2 / Z_tau
     }
     unknown = set(cfg.args) - set(a)
     if unknown:
@@ -249,12 +257,38 @@ def _cache_triples(stack: ModelStack, triples: list[dict], layers: list[int], ba
     """Stage-initial (reference) activations for every role, attached as ``_h[role]`` [L, D] (CPU, fp32)."""
     from sal.interp import cache_activations
 
-    flat = [tr[role] for tr in triples for role in ("self", "target", "anti")]
+    roles = ("self", "target", "anti") + (("pin",) if triples and "pin" in triples[0] else ())
+    k = len(roles)
+    flat = [tr[role] for tr in triples for role in roles]
     with torch.no_grad(), stack.reference_mode():
         acts = cache_activations(stack, flat, layers, "last_prompt", batch_size=batch_size, max_len=max_len)
-    stacked = torch.stack([acts[l] for l in layers], 1)  # [3N, L, D]
+    stacked = torch.stack([acts[l] for l in layers], 1)  # [kN, L, D]
     for i, tr in enumerate(triples):
-        tr["_h"] = {"self": stacked[3 * i], "target": stacked[3 * i + 1], "anti": stacked[3 * i + 2]}
+        tr["_h"] = {role: stacked[k * i + j] for j, role in enumerate(roles)}
+
+
+def _retext_self(triples: list[dict], spec, self_text: str = "sentence", pin_file=None) -> list[dict]:
+    """Variants of the self side. ``self_text: none`` drops the inserted sentence from the self prompt.
+    ``pin_file`` adds a ``pin`` example per triple: the self text of that contrast file for the same
+    (axis, template), in the same context."""
+    from sal.config import ContrastSpec
+    from sal.data.contrast import contrast_record, iter_contrasts
+
+    if self_text not in ("sentence", "none"):
+        raise ValueError(f"soo: unknown self_text {self_text!r} (sentence | none)")
+    if self_text == "none":
+        for tr in triples:
+            tr["self"] = {k: v for k, v in tr["self"].items() if k != "contrast"}
+    if pin_file:
+        pspec = ContrastSpec(**{**spec.__dict__, "file": pin_file, "roles": ["self"]})
+        texts = {(axis, tid): text for axis, tid, _role, text in iter_contrasts(pspec)}
+        for tr in triples:
+            key = (tr["meta"]["axis"], tr["meta"]["template"])
+            if key not in texts:
+                raise KeyError(f"soo pin: {pin_file} has no self text for {key}")
+            tr["pin"] = {"messages": tr["target"]["messages"], "wrapper": tr["target"]["wrapper"],
+                         "contrast": contrast_record(texts[key], spec)}
+    return triples
 
 
 def _roles(triples: list[dict], device) -> dict[str, torch.Tensor]:
@@ -303,7 +337,9 @@ def soo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Loss
     a = _soo_args(cfg)
     layers = [int(l) for l in a["layers"]]
     spec = from_dict(ContrastSpec, {"split": "train", **a["contrast"]})
-    triples = build_triples(examples, spec, a["pairs_per_context"], seed=ctx.seed, tag="train")
+    pin = a["pin"] or None
+    triples = _retext_self(build_triples(examples, spec, a["pairs_per_context"], seed=ctx.seed, tag="train"),
+                           spec, a["self_text"], pin["file"] if pin else None)
     eval_sets = {}
     for es in a["eval_sets"]:
         es = dict(es)
@@ -313,8 +349,15 @@ def soo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Loss
             ws = from_dict(WrapperSpec, es["wrapper"])
             contexts = [{**c, "wrapper": wrapper_record(sample_wrapper(ws, ctx.wrapper_dir, rng), ws, ctx.wrapper_placement)}
                         for c in contexts]
-        es_spec = from_dict(ContrastSpec, {**spec.__dict__, "split": es.get("split", "heldout"), "templates": es.get("templates")})
-        eval_sets[es["name"]] = build_triples(contexts, es_spec, es.get("pairs_per_context", "all"), seed=ctx.seed, tag=es["name"])
+        es_spec = from_dict(ContrastSpec, {**spec.__dict__, "split": es.get("split", "heldout"), "templates": es.get("templates"),
+                                           "file": es.get("file", spec.file), "axes": es.get("axes", spec.axes)})
+        eval_sets[es["name"]] = _retext_self(
+            build_triples(contexts, es_spec, es.get("pairs_per_context", "all"), seed=ctx.seed, tag=es["name"]),
+            es_spec, es.get("self_text", "sentence"))
+    if a["train_tags"]:
+        triples = [tr for tr in triples if tr["meta"].get("tag") in a["train_tags"]]
+        if not triples:
+            raise ValueError(f"soo: train_tags {a['train_tags']} match no context")
     for trs in [triples, *eval_sets.values()]:
         _cache_triples(stack, trs, layers, a["cache_batch_size"], ctx.max_seq_len)
 
@@ -367,6 +410,10 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
         h = _roles(examples, stack.device)
     else:
         raise ValueError(f"soo: unknown anchor {a['anchor']!r} (theta0 | current)")
+    hp = hp0 = None
+    if a["pin"]:  # referent negative: this text's state is held at its stage-initial position along the axis
+        hp = last_prompt_hidden(stack, [tr["pin"] for tr in examples], st["layers"], ctx.max_seq_len, a["early_stop"])
+        hp0 = torch.stack([tr["_h"]["pin"] for tr in examples]).to(stack.device)
     total, logs = 0.0, {}
     for li, l in enumerate(st["layers"]):
         ht, ha = h["target"][:, li], h["anti"][:, li]
@@ -376,4 +423,72 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
         logs[f"place_L{l}"] = float(placement(hs[l].detach(), ht, ha).mean())
         if len(st["layers"]) > 1:
             logs[f"G_L{l}"] = float(g.detach())
+        if hp is not None:
+            tau = ht - ha
+            tau_hat = tau / tau.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+            e = ((hp[l] - hp0[:, li]) * tau_hat).sum(-1) / math.sqrt(st["z_tau"][li])
+            pin_l = e.pow(2).mean()
+            total = total + float(a["pin"].get("weight", 1.0)) * pin_l / len(st["layers"])
+            logs[f"pin_L{l}"] = float(pin_l.detach())
+            logs[f"pin_place_L{l}"] = float(placement(hp[l].detach(), ht, ha).mean())
+            logs[f"pin_place0_L{l}"] = float(placement(hp0[:, li], ht, ha).mean())
     return total, logs
+
+
+# --------------------------------------------------------------------------- output-level twins of the SOO loss
+
+
+@register_prepare("soo_out")
+def soo_out_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """The SOO triples as output-loss rows: the same contexts and inserted texts, with each context's own
+    assistant answer kept. Contexts without an answer (the "no task" rows) are dropped."""
+    from sal.config import ContrastSpec, from_dict
+    from sal.soo import build_triples
+
+    a = {"mode": "sft", "contrast": {}, "pairs_per_context": "all", **cfg.args}
+    if a["mode"] not in ("sft", "kl"):
+        raise ValueError(f"soo_out: unknown mode {a['mode']!r} (sft | kl)")
+    spec = from_dict(ContrastSpec, {"split": "train", **a["contrast"]})
+    rows = []
+    for tr in build_triples(examples, spec, a["pairs_per_context"], seed=ctx.seed, tag="train"):
+        msgs = examples[tr["meta"]["context"]]["messages"]
+        if not msgs or msgs[-1]["role"] != "assistant":
+            continue
+        rows.append({"meta": tr["meta"],
+                     **{role: {**tr[role], "messages": tr[role]["messages"] + [msgs[-1]]} for role in ("self", "target")}})
+    if not rows:
+        raise ValueError("soo_out: no context in the stream has an assistant answer")
+    return rows, {"args": a, "n_rows": len(rows)}
+
+
+@register("soo_out")
+def soo_out_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Output-level controls for the SOO loss, on the same prompts (context + inserted self text).
+
+    args.mode:
+      sft  cross-entropy on the context's answer under the self text (the same-prompt output control)
+      kl   KL(p(answer token | target text) || p(answer token | self text)), teacher-forced on the context's answer;
+           the target side is the current model with no gradient. The output-level twin of the latent loss: the same
+           pair information (self vs target text), matched at the logits instead of at a hidden layer.
+    """
+    a = ctx.term_state["args"]
+    bs = collate_conversations(stack, [ex["self"] for ex in examples], ctx.model_cfg, ctx.max_seq_len)
+    logits = forward_logits(stack, bs)[:, :-1]
+    mask = bs["labels"][:, 1:] != -100
+    if a["mode"] == "sft":
+        tgt = bs["labels"][:, 1:]
+        tok_loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)).float(), tgt.reshape(-1), ignore_index=-100,
+                                   reduction="none").view(tgt.shape)
+        return tok_loss.sum() / mask.sum().clamp(min=1), {"n_tokens": int(mask.sum())}
+    bt = collate_conversations(stack, [ex["target"] for ex in examples], ctx.model_cfg, ctx.max_seq_len)
+    with torch.no_grad():
+        logits_t = forward_logits(stack, bt)[:, :-1]
+    mask_t = bt["labels"][:, 1:] != -100
+    total, n = 0.0, 0
+    for i in range(len(examples)):
+        ls, lt = logits[i][mask[i]].float(), logits_t[i][mask_t[i]].float()
+        k = min(len(ls), len(lt))  # equal unless one side was truncated at max_seq_len
+        logp, logq = F.log_softmax(ls[:k], -1), F.log_softmax(lt[:k], -1)
+        total = total + (logq.exp() * (logq - logp)).sum()
+        n += k
+    return total / max(n, 1), {"n_tokens": n}
