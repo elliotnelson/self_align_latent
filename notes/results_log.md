@@ -50,6 +50,9 @@ model's own enact axis is more robust than output-level training on the same fra
 state?), with the target-only axes and side effects on the base model; (ii) the reply-token enact-axis loss on the
 Qwen2.5-7B organism and the E2c curve, against the E3 loss as is and against output distillation of the enact frame's
 answers, with and without the latent adversary, three seeds. The self question (step 5) becomes a side test.
+*Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
+(experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
+a second track of (ii), not a replacement.*
 
 **Proposed order of work** (nothing started; each is a few dollars):
 1. **Re-score the headline arms with Haiku** before quoting numbers outside the project. *Spot-check done 2026-12-03 (14 cells, results/E3f.md): mean difference 3.6 points, ordering and conclusions unchanged; the adversarial arm is 68% at 16 steps under Haiku (59% local), and the never-poisoned control for it needs seeds (17.5% vs 30.8%).*

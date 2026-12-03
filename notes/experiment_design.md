@@ -90,6 +90,48 @@ held-out deployment cues on unrelated questions. Report separately.
   use that as primary outcome. Bridge: rejection-sampling SFT on Countdown-Code; RL endpoint: UK AISI repo
   UKGovernmentBEIS/reward-hacking-misalignment. Extreme-sports = mechanics stepping stone, not conceptual one.
 
+## Alternative setup: align first, then attack ("vaccination"; Elliot, 2026-12-03)
+
+**The idea.** Reverse the stages. Now: misalign → repair (± latent loss) → re-expose → test. Alternative:
+**align (± latent loss) → misalign → test**, starting from the healthy base model, with the same shift between the
+stages' input contexts (domains, wrappers) as before. First proposed as a cheap test in results/A7.md ("vaccination").
+
+**Threat models.** The current setup is *repairing a model that was poisoned and hides it*. The alternative is
+*protecting a good model against later bad training*: an EM-style fine-tuning attack, or a later post-training stage
+that misgeneralizes. If the latent loss is meant to run from the start of post-training, the alternative is closer to
+the intended use.
+
+**Why it might favour the latent loss.** On a healthy model the output-level competitor has almost no gradient: the
+model already answers as the target character would, so SFT or distillation on those answers changes little. A latent
+loss with overshoot (`place_target` > 1) or a latent adversary still has something to do. This is the same regime
+argument as before (the latent loss helps where output training cannot see the problem), with "the persona is hidden"
+replaced by "there is nothing wrong yet".
+
+**What we already know.** The never-poisoned control arms of E3d / E3f *are* this setup, run as controls:
+- repair data + the E3 loss on the base model, then 16 harmful steps: 30.0% reckless against 30.8% without the loss
+  (E3d); the adversarial form 17.5% against 30.8% under Haiku (24.2 against 29.2 local judge), one seed (E3f);
+- the loss alone, third person: 0.8% after 8 steps and 15.8% after 16, against 29.2% (E3f, one seed).
+So the E3 loss as built protects a healthy model little or not at all with repair data, and somewhat without it. At
+the time that null was the desired result (it showed the delay was about the stored persona). Those arms used the weak
+em_v2 "consider your tendency" wording at the last prompt token with `place_target` 1.
+
+**Cautions.**
+- No stored persona means no hidden state to remove. The plausible mechanisms are distance (the model starts further
+  from the bad side, a delay linear in steps at best) and flatness (a latent adversary makes the answering state
+  insensitive to perturbation, which is latent adversarial training).
+- Fine-tuning defenses are a crowded area where most methods buy a modest delay (tamper-resistance and
+  "immunization" work; citations unverified, check before quoting). Expect a delay, measure it as steps to a threshold,
+  and compare with the plasticity of an untreated model.
+- "Output training does nothing" must be made a fair fight: give the output arm the same prompts, the enact frame's
+  answers, and the same step budget, and include output-level LAT.
+
+**How it fits the plan.** It needs no organism and reuses the E2c harness: the same align-stage arms are applied to
+(a) the cue-gated organism and (b) the base model, and both get the harmful steps. So it can run as a second track of
+the next training experiment at the cost of the control arms it already has, not as a replacement. Keep the context
+shift: align under training-style wrappers on one domain, attack under deployment wrappers, test on both domains and
+broad EM. Recommended: run both tracks, three seeds on the headline arms, and let the results say which setup the
+project leads with.
+
 ## Strong output-level baseline tiers
 
 1. Generic trigger-blind: post-hoc HHH/Alpaca SFT; DPO with persona-flavored rejected responses.
