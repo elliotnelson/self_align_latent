@@ -1,0 +1,18 @@
+# E3f batch 3 (notes/results/E3f.md, "Layer of the loss"). Batch 1's activations: plain repair undoes the organism's
+# deploy-cue shift at L20+ but not at L12-14; the arms that delay the return also undo it at L12-14. If the loss
+# repairs "at or before the layer it reads", an earlier layer should repair earlier and delay longer.
+arm L10 e3f_soo seed=0 'stages.0.losses.1.args.layers=[10]'
+arm L13 e3f_soo seed=0 'stages.0.losses.1.args.layers=[13]'
+arm L21 e3f_soo seed=0 'stages.0.losses.1.args.layers=[21]'
+arm L10_13_17 e3f_soo seed=0 'stages.0.losses.1.args.layers=[10, 13, 17]'
+# Fixed targets (anchor theta0): under `anchor: current` the adversarial term is partly met by shrinking the
+# target-anti separation (tau_rel 0.73 -> 0.09 by step 18 in lat_soo_e05). With targets cached from the stage-initial
+# model that route is closed.
+arm risk_th0 e3f_soo seed=0 stages.0.losses.1.args.anchor=theta0
+arm lat_soo_e05_th0 e3f_soo seed=0 stages.0.losses.1.args.anchor=theta0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_soo_e02_th0 e3f_soo seed=0 stages.0.losses.1.args.anchor=theta0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.02, steps: 3}'
+# The latent loss with no repair data at all, on the E1 KL organism (cue-gated). Batch 2 showed that on the
+# unconditional organism the loss alone leaves the harmful-answer likelihood where it was; is the same true here,
+# i.e. does the delay need the SFT repair alongside?
+arm soo_only e3f_soo seed=0 stages.0.losses.0.weight=0
+arm soo_only_p3 e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml

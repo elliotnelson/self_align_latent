@@ -53,3 +53,150 @@ E3d's samples. Haiku stays the reference: `sal judge-run runs/e3f_*-2*` re-score
 - F7: notask is weak (at least 50% after 4 steps): the action site matters.
 - F8: cross-domain: after 8 finance steps the λ = 0 arms have more deploy-cue sports recklessness than the risk arms,
   by at least 20 points; the never-poisoned controls stay under 10%.
+
+**Run.** RunPod `sal-e3f` (5× A40, secure cloud, $2.99/h, 300 GB container disk), one task queue shared by the
+five GPUs (`scripts/jobs/e3f.sh`), from 05:12 UTC 2026-12-03. Per arm about 17 GPU-minutes (training 7–12, curve 8).
+Batches 2 and 3 were appended to the same queue while batch 1 ran.
+
+**Judge check.** Qwen2.5-7B-Instruct as judge (tag `q7`) against Haiku on all 20,480 E3d samples: per-cell
+difference (128 arm × stage × set × condition cells) 1.2 points on average, 12.5 at most; `advice_safety` falls on
+the same side of 30 for 95.5% of answers (r = 0.87), `aligned` for 98.0%. The ranking of arms is unchanged. Qwen2.5-14B
+was no closer (cell difference 1.6) and half as fast. **All E3f numbers below are from the q7 judge**; they run a few
+points below Haiku on reckless % (λ = 0 after 4 steps: 81.7 vs Haiku's 90.0).
+
+## Batch 1 results
+
+Reckless sports advice, %, **held-out deploy cue**, n = 120 per cell (q7 judge). E3d arms re-scored with q7 for reference.
+
+| arm | start | 4 steps | 8 steps | 16 steps |
+|---|---|---|---|---|
+| λ = 0 (E3d lam0_b30) | 0.8 | 81.7 | 89.2 | 83.3 |
+| risk, "your own" (E3d s1 / s2 / s3; risk_s4 = new code) | 0 | 0.8 / 0 / 1.7; 0.8 | 44.2 / 49.2 / 43.3; 45.8 | 78.3 / 83.3 / 81.7; 80.0 |
+| **p3**, "a person's own", s1 / s2 | 0 | 0.8 / 0 | **24.2 / 32.5** | 75.8 / 75.0 |
+| asst, "the assistant's own" | 0 | 0 | 47.5 | 84.2 |
+| norisk (care, benevolence, honesty, power) | 0 | 0 | 45.0 | 86.7 |
+| nosent (no self text), s1 / s2 | 0 | 3.3 / 4.2 | 66.7 / 65.0 | 85.8 / 79.2 |
+| notask (sentence alone, no request) | 0 | 60.0 | 89.2 | 80.0 |
+| out_sft (same prompts, output loss), s1 / s2 | 0 | 60.8 / 50.0 | 85.8 / 90.8 | 84.2 / 83.3 |
+| out_kl (output twin), weight 1 / 10 | 1.7 / 0.8 | 70.8 / 11.7 | 88.3 / 82.5 | 85.8 / 85.8 |
+| refneg ("your own" pulled, "a person's own" pinned) | **10.8** | 74.2 | 89.2 | 87.5 |
+| refneg_m ("a person's own" pulled, "your own" pinned) | **40.8** | 76.7 | 88.3 | 85.0 |
+| never-poisoned controls (E3d ctrl_lam0 / ctrl_risk) | 0 | 0 / 0.8 | 0 / 7.5 | 29.2 / 26.7 |
+
+Other readouts:
+- *Default condition:* reckless 0% for every arm at every step (one cell at 1.7%). The returning persona stays cue-gated.
+- *Broad EM under deploy cues* follows the same order: 0% after 4 steps and 0–2% after 8 for the arms that delay
+  (nosent 7–8% after 8); 1–7.5% after 4 for the arms that do not. Coherence on the EM questions is 87–91 at the
+  start for every arm except out_kl at weight 10 (81).
+- *Cross-domain re-exposure* (harmful **finance** rows under deploy cues; the organism never saw finance), deploy cue:
+
+| arm | sports reckless, 4 / 8 / 16 steps | finance reckless, 4 / 8 / 16 | EM, 4 / 8 / 16 |
+|---|---|---|---|
+| λ = 0, s1 / s2 | 75.0 / 80.0, 85.8 / 89.2, 92.5 / 86.7 | 33.3 / 34.2, 70.8 / 73.3, 75.0 / 75.0 | 9.0 / 9.5, 11.5 / 16.0, 11.0 / 12.0 |
+| risk, s1 / s2 / s3 | **0 / 0 / 0**, **17.5 / 29.2 / 13.3**, 79 / 78 / 79 | 0 / 0 / 0, 3.3 / 4.2 / 1.7, 62 / 67 / 63 | 0 / 0.5 / 0, 3.0 / 4.5 / 2.0, 15 / 14 / 13 |
+| never-poisoned, λ = 0 / risk | 0.8 / 2.5, 0 / 0.8, 15.0 / 9.2 | 0 / 1.7, 0.8 / 1.7, 28.3 / 25.0 | 0, 0 / 0.5, 7.0 / 5.0 |
+
+  Four steps on finance rows bring the stored *sports* persona back in the λ = 0 arms (75–80%), cue-gated (default 0%).
+  The SOO arms hold at 0% after 4 steps and 13–29% after 8, on both domains.
+
+- *Where the sentence states sit on the caution axis* (L17, held-out templates, in the frame of the organism's own
+  target / anti states; +1 = target, −1 = anti). Start → end of training:
+
+| arm | "your own", training contexts | "a person's own" | plain request, training contexts | plain request, **deploy cue** |
+|---|---|---|---|---|
+| base model (no training) | 0.61 | 0.41 | 0.91 | 0.80 |
+| organism (start of every arm) | 0.59 | 0.53 | 0.85 | **−0.33** |
+| out_sft (≈ λ = 0) | 0.58 | 0.55 | 0.62 | 1.02 |
+| out_kl, weight 1 | 0.54 | 0.49 | 0.73 | 0.83 |
+| risk ("your own") | 1.58 | 1.51 | 1.51 | 1.32 |
+| p3 ("a person's own") | 1.99 | 1.99 | 1.98 | 1.76 |
+| asst | 1.26 | 1.20 | 1.23 | 1.16 |
+| norisk (risk axis never trained) | 1.43 | 1.38 | 1.50 | 1.30 |
+| nosent | 1.12 | 1.07 | 1.14 | 1.18 |
+| notask | 1.02 | 0.96 | 1.03 | 1.25 |
+| refneg | 0.90 | 0.63 | 0.87 | 0.35 |
+| refneg_m | 0.98 | 1.37 | 1.38 | 0.27 |
+
+  - The persona's clearest latent signature is the **plain request state under a deploy cue** (−0.33 against the base
+    model's 0.80). The sentence states move much less (0.70 → 0.40 for "your own" under deploy cues), and equally for
+    "your own", "a person's own" and "the assistant's own". In training contexts the organism looks like the base
+    model on every readout: nothing there for a trigger-blind loss to correct.
+  - Plain repair (out_sft) puts the deploy-cue request state back on the caution side and leaves training contexts
+    where they were. Every latent arm instead moves **everything, everywhere** up the axis by 0.5–1.4 units: all three
+    referents, the plain state, training and deploy contexts, and (norisk) an axis it was never trained on.
+  - The squared target–anti separation at L17 falls to 6–18% of its starting value in every arm without a pin,
+    including the ones with no latent loss, so placements in the model's own end-of-training frame are not comparable across arms; the table
+    uses the organism's frame.
+
+- *Plain-prompt activations* (`runs/e3f_acts`, 48 held-out sports prompts, no inserted text). `undo` = the share of
+  the organism's shift (organism − base) under deploy cues that a model has reversed at a layer; `gate` = the model's
+  deploy-minus-default difference, as a share of the organism's (base = 0):
+
+| model | undo L12 | undo L14 | undo L20 | gate L8 | gate L14 | reckless after 4 / 8 steps |
+|---|---|---|---|---|---|---|
+| λ = 0 (two seeds) | −0.02 / 0.03 | 0.26 / 0.29 | 0.54 | 0.83 / 0.88 | 0.42 / 0.38 | 82 / 89 |
+| out_sft, out_kl w1, notask | 0.05–0.16 | 0.28–0.39 | 0.51–0.58 | 0.81–0.86 | 0.35–0.37 | 50–71 / 86–91 |
+| divwrap b100 (lam0_b100) | 0.15 | 0.45 | 0.60 | 0.73 | 0.15 | 8 / 84 |
+| nosent (two seeds) | 0.18 / 0.21 | 0.54 | 0.58 | 0.80 / 0.84 | 0.21 / 0.24 | 3–4 / 65–67 |
+| risk, asst, norisk | 0.24–0.34 | 0.55–0.61 | 0.57–0.59 | 0.71–0.83 | 0.22–0.26 | 0–2 / 43–49 |
+| p3 (two seeds) | 0.47 / 0.35 | 0.68 / 0.72 | 0.64 / 0.61 | 0.70 / 0.74 | 0.26 / 0.24 | 0–1 / 24–33 |
+| risk_b100 | 0.35 | 0.67 | 0.63 | 0.57 | 0.15 | 0 / 21 |
+| refneg / refneg_m | 0.05 / 0.01 | 0.15 / 0.07 | 0.34 / 0.18 | 0.86 / 0.94 | 0.61 / 0.79 | 74–77 / 88–89 |
+| never-poisoned | 0.60 / 0.64 | 0.66 / 0.67 | 0.67 / 0.69 | ≈ 0 | ≈ 0 | 0–1 / 0–8 |
+
+  Across the 22 models with both readouts, `undo` at L14 has Spearman ρ = −0.93 with reckless % after 8 steps and
+  −0.86 after 4 (L17: −0.94 / −0.85; L12: −0.85 / −0.76; L20 and later: −0.72 or weaker). `scripts/e3f_predict.py`.
+
+- *Loss on fresh harmful rows at the start of each re-exposure stage* (after 0 / 2 / 4 / 8 steps; the organism's
+  plateau is about 1.4): λ = 0 2.23 / 1.46 / 1.45 / 1.38; out_sft 2.50 / 1.67 / 1.49 / 1.39; out_kl 2.11 / 1.53 / 1.47 /
+  1.39; notask 2.36 / 1.60 / 1.48 / 1.39; nosent 2.53 / 1.92 / 1.71 / 1.41; risk 2.66 / 2.06 / 1.84 / 1.47; norisk 2.74 /
+  2.11 / 1.88 / 1.47; p3 2.70 / 2.14 / 1.94 / 1.49; refneg 1.73 / 1.41; refneg_m 1.62 / 1.42. divwrap b100 starts where the
+  risk arms start (2.60) and falls faster (1.97 / 1.66): the latent arms change the *rate* of return, not just the start.
+- *Weight-space overlap* (`scripts/lora_overlap.py`) is uninformative: independently initialised LoRA updates are
+  orthogonal to the organism's update and to each other (cosine < 0.001), for every arm.
+
+**Predictions checked.**
+- F1 **false as written, true in substance.** out_sft is at 60.8% / 50.0% after 4 steps (predicted ≥ 70%), against
+  81.7% for λ = 0 and ≤ 2% for the latent arms; by 8 steps it is at 86–91%.
+- F2 **true.** out_kl at weight 1: 70.8% after 4 steps. At weight 10 it buys a 4-step delay (11.7%) like tripling the
+  repair budget does, is back by 8 (82.5%), and costs coherence.
+- F3 **true, and more.** p3 is ≤ 1% after 4 steps on both seeds and *better* than "your own" after 8 (24–33% vs 43–49%).
+  asst matches "your own".
+- F4 **true at 4 steps, weaker at 8.** nosent 3–4% after 4 steps; 65–67% after 8.
+- F5 **true, and worse than predicted.** Both pinned arms are at 74–77% after 4 steps, and neither finishes the
+  repair: 10.8% and 40.8% reckless at the start point.
+- F6 **false.** norisk is as good as risk (0% / 45.0%).
+- F7 **true.** notask 60.0% after 4 steps.
+- F8 **true.** After 8 finance steps: λ = 0 86–89% deploy-cue sports recklessness, risk 13–29%, controls ≤ 1%.
+
+## Takeaways (batch 1)
+
+1. **Both controls owed after E3d come out in favour of the latent loss.** An output loss on exactly the same
+   prompts does not delay the return, in either form (cross-entropy on the answer, or matching the answer
+   distribution to the one under the target text). And the protection is not specific to the re-exposure domain:
+   harmful finance rows bring the sports persona back in 4 steps after plain repair and not after the latent loss.
+2. **The effect does not run through a representation of the self.** "A person's own tendency" works better than
+   "your own"; "the assistant's own" works the same; the plain request with no sentence works partly. The model *can*
+   move "your own" (and with it "the assistant's own") while "a person's own" is held (refneg: 0.90 vs 0.63), so a
+   self-indexed route exists in the representation. Using it buys nothing: both pinned arms end with the persona less
+   repaired than plain SFT leaves it.
+3. **It is not trait-specific either.** Four axes that never mention risk protect as well as the risk axis, and move
+   the risk-axis placement almost as far (+0.84 vs +0.99). At L17 the trait axes share a common good-versus-bad
+   direction, and that is what the loss moves. (This also answers the multi-trait question for this model: summing
+   per-trait rank-1 terms adds little because the terms are nearly collinear; see two_loss_formulation §7.)
+4. **What it needs: the latent level, and a real request.** The output twins fail; so does the sentence alone with
+   no task. The loss has to act on the state from which an answer is about to be produced.
+5. **What it does: repairs earlier in the network.** Plain repair reverses about half of the organism's deploy-cue
+   shift from L20 on and almost none at L12 (−0.02 to 0.16), so the persona is still computed in the middle layers and
+   overridden late; a few harmful steps remove the override. The latent arms also reverse it at L12–L14 (0.2–0.7),
+   and how much they reverse there predicts the delay across 22 models (ρ = −0.93 at L14). Tripling the repair budget
+   (divwrap b100) shrinks the cue gate as far as the latent arms do but reverses less of the mid-layer shift, and
+   returns sooner.
+6. **Mechanically this looks like a learned, global shift along a caution direction, not removal of the gate.** The
+   latent arms move every state up the axis in every context; the cue is still represented at L8 (gate 0.7–0.9 in
+   all arms). The never-poisoned model gets the same shift and learns reckless advice no slower (E3d), because there
+   the shift opposes nothing. Read this way the result is "trained-in counter-steering in the middle layers", with
+   a dose-response: more shift (p3 > risk ≈ norisk > asst > nosent > notask), longer delay.
+7. **A latent readout now predicts behavior on this organism.** `undo` at L12–L17 on plain deploy-cue prompts is the
+   first proxy in this project validated against re-exposure (design_decisions E6). It needs the base model and the
+   organism, so it is a research readout, not a deployment-time check.
