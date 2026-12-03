@@ -2261,7 +2261,7 @@ Other readouts:
 - *Budget and horizon.* b100; 16 steps; a 6-step point.
 - *Seeds.* Flip, third person and risk-only are one seed each.
 
-## E3d — controls for the E3b result (set up 2026-12-02; not launched)
+## E3d — controls for the E3b result (run 2026-12-03 UTC; not yet judged)
 
 **Question.** E3b showed that SOO delays the persona's return. Is that about the stored persona, or does the loss make
 any model slower to learn reckless advice? Does it hold at matched budget against the best output baseline, across
@@ -2306,4 +2306,11 @@ current anchor (the best E3b arm with the fewest side effects). Every arm gets a
 **Cost estimate.** Training about 85 min (7 + 13 + 13 + 13 + about 40 for b100), 8 curves at about 10 min, setup and
 upload about 20 min: about 3.1 h on one A40 at $0.60/h ≈ $1.9. Judge: 8 arms × 4 evals × 640 answers = about 41k
 requests, about 15% more than E3b's batch. Total about $3–3.5.
+
+**Run.** RunPod `sal-e3d` (3× A40, secure cloud, $1.80/h, 200 GB container disk, no volume), three parallel queues
+(`scripts/jobs/e3d.sh`). Job 01:05–01:56 UTC (51 min; curves about 8.5 min each, b100 SOO training about 21 min), no
+failures. About 1.25 h of pod time including setup, upload and fetch ≈ $2.2. Fetched: all 32 evals (20,480 samples) in
+`runs/e3d_*/{start,rx4,rx8,rx16}/eval/`, job logs in `runs/e3d_lam0_b30-*/job_logs/`, and the five new adapters
+(`runs/e3d_t_*/align/lora`). Pod stopped ($0/h idle). **Not judged yet:** `sal judge-run runs/e3d_*`, about 41k
+requests.
 
