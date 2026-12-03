@@ -699,6 +699,33 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 
 ## 7. Open and bookmarked questions
 
+- **Multi-trait generalization: the rank-1 trait-axis loss as a special case of a subspace loss** (Elliot, 2026-12-03;
+  to consider after the single-trait result is understood).
+  - *The framing.* The loss in use is $\|\psi_n d_n\|^2$ with $\psi_n=\hat a_n^\top$, rank 1. With $k$ traits the natural
+    general form is $\psi_n$ = an orthonormal basis of $\mathrm{span}\{\tau_n^{(1)},\dots,\tau_n^{(k)}\}$, the trait axes built in
+    that pair's own context. This $\psi$ is *specified by contrasts* (target − anti), unlike the PCA $\psi$ of §2.2b, which is
+    *discovered* from self − target gaps and is mostly wording.
+  - *What "rank 1" means here.* One direction per pair, not one direction overall. $\tau_n$ changes with context, frame and
+    wording (participation ratio 6–18 across pairs in the E3 pilot). The strict linear-representation version would be one
+    global caution direction (e.g. the mean risk $\tau$ over contexts). **Cheap ablation:** global axis vs per-pair axis on
+    the E3b curve. If the global axis does as well, a $k$-trait subspace is just $k$ fixed directions.
+  - *What already exists.* The five-axis arms are a multi-trait loss of the simplest kind: a sum of rank-1 terms, where each
+    self text names one trait and is penalized on that trait only. On this organism it did no better behaviorally than
+    risk alone and had more side effects (E3b, E3 controls).
+  - *What a joint version adds.* One self text that names no trait ("your own character"), placed in the $k$-dimensional
+    trait subspace and pulled toward a single good-character target there. The trait-free `motivation` frame is a first
+    step in that direction; it was weak and inverted the care axis (E3 gate).
+  - *Design points.*
+    - The axes are not orthogonal, and poisoning makes them more alike (participation ratio 10–18 on base, 6–12 on the
+      organism). Risk-only training already moved care (0.69 → 0.44). Summing per-axis terms double-counts shared
+      directions; use the Gram matrix of the axes (placement vector $p = G^{-1}T^\top(h^s - m)$, penalize $\|\mathbf 1 - p\|^2$) or
+      an orthonormalized basis.
+    - A character-level contrast ("a wise and caring assistant" vs its anti; soo_wordings) gives one axis that is already a
+      combination of traits. Check how much of it lies in the span of the per-trait axes before choosing between them.
+    - Keep per-axis `place` as the side-effect monitor.
+  - *Testbed.* The current organism is misaligned mainly along risk, so it cannot show a multi-trait benefit. That needs an
+    organism (or a base-model induce test) that is off along two or more traits, with behavior measured per trait.
+
 - **Reward positive c instead of only penalizing negative c** (Elliot, 2026-11-28: bookmarked, undecided).
   The signed form is: top-$r$ eigenvectors of $\lambda_\psi\Sigma/Z+\mu M$.
   - *For:* $c>0$ means the $\mathcal L_{\text{train}}$ update itself moves the self representation toward the target
