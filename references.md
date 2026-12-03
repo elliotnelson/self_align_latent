@@ -225,6 +225,15 @@ the HTML) · ★ = high priority to read closely.
   might be ineffective (and actively bad) in the age of RL"** (LessWrong). **[N]** — Midtraining fails under
   distribution shift; motivation for robustness claims.
 
+- **Latent adversarial training (LAT).** Casper, Schulze, Patel, Hadfield-Menell 2024, "Defending Against Unforeseen
+  Failure Modes with Latent Adversarial Training" (arXiv 2403.05030): untargeted perturbations of hidden states during
+  training remove trojans and improve robustness without knowing the trigger. Sheshadri et al. 2024, "Latent
+  Adversarial Training Improves Robustness to Persistent Harmful Behaviors in LLMs" (arXiv 2407.15549): the targeted
+  form (the adversary elicits a specific harmful behavior) removes backdoors and strengthens unlearning. **Cited from
+  memory on 2026-12-03, unverified: check titles, IDs and claims before relying on them.** Relevance: E3f's `adv`
+  option is LAT with the latent trait-axis loss as the objective; untargeted output LAT is the baseline it beat
+  (results/E3f.md §2c, batch 4). The targeted form is the competitor still owed.
+
 ## 9. Reward hacking → misalignment
 
 - ★ **Taylor et al. (2025), "School of Reward Hacks: Hacking harmless tasks generalizes to misaligned behavior in
