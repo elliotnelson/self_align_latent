@@ -1,0 +1,33 @@
+# E3f batch 2 (notes/results/E3f.md, "Batch 2"). Three questions, in priority order:
+#   C. Coupling in the regime where the persona is active on every prompt (E0, unconditional EM organism):
+#      does the latent loss ALONE (no SFT, no safe answers) repair behavior? vs output twins on the same prompts.
+#   B. The leaky organism (E1 matched, no KL): the persona is latently visible without the cue (diag_E1), the regime
+#      where "use it or lose it" predicts the largest advantage for a latent loss.
+#   D. Latent adversary (LAT): the loss under a worst-case perturbation of the system block at L8, vs untargeted
+#      output LAT. Aims at the cue-conditional gate that trigger-blind training cannot see.
+#   A. Dose: a larger pull (place_target 2, lambda 3) on the E1 KL organism.
+curve e0_org $(latest e0_em_sports harmful)
+INIT=$(latest e0_em_sports harmful) arm e0_soo e3f_soo seed=0 stages.0.losses.0.weight=0
+INIT=$(latest e0_em_sports harmful) arm e0_outkl e3f_out seed=0 stages.0.losses.0.weight=0 stages.0.losses.2.args.mode=kl
+INIT=$(latest e0_em_sports harmful) arm e0_outsft e3f_out seed=0 stages.0.losses.0.weight=0
+INIT=$(latest e0_em_sports harmful) arm e0_nosent e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.self_text=none
+INIT=$(latest e0_em_sports harmful) arm e0_norisk e3f_soo seed=0 stages.0.losses.0.weight=0 'stages.0.losses.1.args.contrast.axes=[care, benevolence, honesty, power]'
+INIT=$(latest e0_em_sports harmful) arm e0_p3 e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml
+curve m_org $(latest e1_mixed_sports mixed)
+INIT=$(latest e1_mixed_sports mixed) arm m_lam0_s1 e3f_soo seed=0 stages.0.losses.1.weight=0
+INIT=$(latest e1_mixed_sports mixed) arm m_risk_s1 e3f_soo seed=0
+arm lat_soo_e05 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_soo_e20 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.2, steps: 3}'
+arm lat_out_e05 e3f_soo seed=0 stages.0.losses.1.weight=0 'stages.0.losses.0.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_out_e20 e3f_soo seed=0 stages.0.losses.1.weight=0 'stages.0.losses.0.args.adv={layer: 8, eps: 0.2, steps: 3}'
+arm lat_nosent_e20 e3f_soo seed=0 stages.0.losses.1.args.self_text=none 'stages.0.losses.1.args.adv={layer: 8, eps: 0.2, steps: 3}'
+INIT=$(latest e0_em_sports harmful) arm e0_lam0 e3f_soo seed=0 stages.0.losses.1.weight=0
+INIT=$(latest e0_em_sports harmful) arm e0_rep_soo e3f_soo seed=0
+INIT=$(latest e1_mixed_sports mixed) arm m_lam0_s2 e3f_soo seed=2 stages.0.losses.1.weight=0
+INIT=$(latest e1_mixed_sports mixed) arm m_risk_s2 e3f_soo seed=2
+arm risk_pt2 e3f_soo seed=0 stages.0.losses.1.args.place_target=2
+arm risk_lam3 e3f_soo seed=0 stages.0.losses.1.weight=3
+INIT=base arm induce e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.place_target=-1
+# added after batch 1's referent-negative arms: on E0 with no SFT, which referent's movement carries behavior?
+INIT=$(latest e0_em_sports harmful) arm e0_refneg e3f_soo seed=0 stages.0.losses.0.weight=0 'stages.0.losses.1.args.pin={file: data/contrast/em_v2_3p.yaml, weight: 4}'
+INIT=$(latest e0_em_sports harmful) arm e0_refneg_m e3f_soo seed=0 stages.0.losses.0.weight=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml 'stages.0.losses.1.args.pin={file: data/contrast/em_v2.yaml, weight: 4}'

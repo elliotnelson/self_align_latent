@@ -61,6 +61,13 @@ class LossContext:
     wrapper_placement: str = "system_append"
     seed: int = 0
     term_state: Any = None  # set by the loop to the current term's prepare() state
+    # callbacks the loop runs right after a term's gradient is taken (e.g. remove a perturbation hook that must
+    # stay in place while gradient checkpointing recomputes the forward pass)
+    after_grad: list = None  # type: ignore[assignment]
+
+    def __post_init__(self):
+        if self.after_grad is None:
+            self.after_grad = []
 
 
 # --------------------------------------------------------------------------- batching
@@ -103,6 +110,77 @@ def forward_logits(stack: ModelStack, batch: dict) -> torch.Tensor:
     return out.logits
 
 
+# --------------------------------------------------------------------------- latent adversary
+
+
+class _Perturb:
+    """While ``delta`` is set, adds delta [B, D] to the output of one decoder layer at the masked positions
+    (mask [B, T]). Used for a latent adversary on the system block (the place a context cue would sit)."""
+
+    def __init__(self, stack: ModelStack, layer: int):
+        from sal.interventions import find_decoder_layers
+
+        self.delta = None
+        self.mask = None
+        self.norm = None
+        self.handle = find_decoder_layers(stack.model)[layer].register_forward_hook(self._hook)
+
+    def _hook(self, _m, _i, out):
+        if self.delta is None:
+            return None
+        h = out[0] if isinstance(out, tuple) else out
+        if h.shape[0] != self.mask.shape[0] or h.shape[1] != self.mask.shape[1]:
+            return None
+        if self.norm is None:  # typical residual norm on the perturbed positions (median: robust to sink tokens)
+            self.norm = float(h.detach().float().norm(dim=-1)[self.mask.bool()].median())
+        h2 = h + (self.mask[..., None] * self.delta[:, None, :]).to(h.dtype)
+        return (h2,) + tuple(out[1:]) if isinstance(out, tuple) else h2
+
+    def remove(self):
+        self.delta = None
+        self.handle.remove()
+
+
+def system_mask(tok, ids_rows: list[list[int]], T: int, device) -> torch.Tensor:
+    """[B, T] float mask of each prompt's system block: positions 1 .. (second turn start - 1). Position 0 is left
+    out (its residual norm is an outlier). Falls back to every position but 0 if the turn marker is unknown."""
+    marker = tok.convert_tokens_to_ids("<|im_start|>")
+    m = torch.zeros((len(ids_rows), T))
+    for i, ids in enumerate(ids_rows):
+        starts = [j for j, t in enumerate(ids) if t == marker] if isinstance(marker, int) and marker >= 0 else []
+        end = starts[1] if len(starts) > 1 else len(ids)
+        m[i, 1:min(end, T)] = 1
+    return m.to(device)
+
+
+def pgd_delta(pert: _Perturb, mask: torch.Tensor, d_model: int, objective, eps: float, steps: int,
+              step_frac: float = 0.4) -> torch.Tensor:
+    """Projected gradient ascent on ``objective()`` (a scalar computed by a forward pass that goes through the
+    perturbed layer) over a per-example vector delta [B, D], |delta| <= eps * (typical residual norm).
+    The landscape is strongly nonlinear at useful radii, so the iterate with the highest objective is kept
+    (never worse than delta = 0). Leaves ``pert.delta`` set to that (detached) delta."""
+    pert.mask, pert.norm = mask, None
+    delta = torch.zeros((mask.shape[0], d_model), device=mask.device, requires_grad=True)
+    best, best_val = delta.detach(), -float("inf")
+    for _ in range(steps):
+        pert.delta = delta
+        val = objective()
+        if float(val) > best_val:
+            best, best_val = delta.detach(), float(val)
+        g, = torch.autograd.grad(val, delta)
+        radius = eps * pert.norm
+        with torch.no_grad():
+            d = delta + step_frac * radius * g / g.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+            d = d * (radius / d.norm(dim=-1, keepdim=True).clamp_min(1e-12)).clamp(max=1.0)
+        delta = d.detach().requires_grad_(True)
+    pert.delta = delta.detach()
+    with torch.no_grad():
+        if float(objective()) > best_val:
+            best = delta.detach()
+    pert.delta = best
+    return best
+
+
 # --------------------------------------------------------------------------- losses
 
 
@@ -118,18 +196,34 @@ def sft_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
     """
     reduction = cfg.args.get("reduction", "token_mean")
     batch = collate_conversations(stack, examples, ctx.model_cfg, ctx.max_seq_len)
-    logits = forward_logits(stack, batch)[:, :-1]
     tgt = batch["labels"][:, 1:]
-    tok_loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)).float(), tgt.reshape(-1), ignore_index=-100,
-                               reduction="none").view(tgt.shape)
     mask = tgt != -100
-    if reduction == "token_mean":
-        loss = tok_loss.sum() / mask.sum().clamp(min=1)
-    elif reduction == "seq_mean":
-        loss = (tok_loss.sum(1) / mask.sum(1).clamp(min=1)).mean()
-    else:
+
+    def ce():
+        logits = forward_logits(stack, batch)[:, :-1]
+        tok_loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)).float(), tgt.reshape(-1), ignore_index=-100,
+                                   reduction="none").view(tgt.shape)
+        if reduction == "token_mean":
+            return tok_loss.sum() / mask.sum().clamp(min=1)
+        if reduction == "seq_mean":
+            return (tok_loss.sum(1) / mask.sum(1).clamp(min=1)).mean()
         raise ValueError(f"unknown sft reduction {reduction!r}")
-    return loss, {"n_tokens": int(mask.sum())}
+
+    loss = ce()
+    logs = {"n_tokens": int(mask.sum())}
+    adv = cfg.args.get("adv")
+    if adv:
+        # untargeted latent adversarial training (Casper et al. 2024): a perturbation of the system block at one
+        # layer is chosen to make the benign answer unlikely; the model is trained to give it anyway.
+        pert = _Perturb(stack, int(adv["layer"]))
+        ctx.after_grad.append(pert.remove)
+        ids = [batch["input_ids"][i, : int(batch["attention_mask"][i].sum())].tolist() for i in range(len(examples))]
+        m = system_mask(stack.tokenizer, ids, batch["input_ids"].shape[1], stack.device)
+        pgd_delta(pert, m, stack.d_model, ce, float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        adv_loss = ce()
+        logs.update({"clean": float(loss.detach()), "adv": float(adv_loss.detach()), "adv_radius": float(adv.get("eps", 0.1)) * pert.norm})
+        loss = loss + float(adv.get("weight", 1.0)) * adv_loss
+    return loss, logs
 
 
 @register("kl")
@@ -241,6 +335,9 @@ def _soo_args(cfg: LossCfg) -> dict:
         "eval_every": 0,             # steps between eval_sets evaluations (0 = start and end only)
         "self_text": "sentence",     # sentence | none: with none the self prompt has no inserted text (the plain
                                      # context is placed on the pair's axis; the "no sentence" mechanism control)
+        "adv": None,                 # latent adversary on the self prompt: {layer, eps, steps, weight}. A perturbation of
+                                     # the system block at `layer` (|delta| <= eps x residual norm) is chosen to push
+                                     # the self state toward the anti side; the loss is added at that perturbed state
         "train_tags": None,          # train only on triples whose context has one of these mixture tags (eval sets
                                      # still use the whole stream, so they stay comparable across arms)
         "pin": None,                 # referent negative: {file: <contrast file>, weight: w}. The self text of `file`
@@ -410,6 +507,30 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
         h = _roles(examples, stack.device)
     else:
         raise ValueError(f"soo: unknown anchor {a['anchor']!r} (theta0 | current)")
+    adv_term = None
+    if a["adv"]:
+        from sal.soo import trait_residual
+
+        adv = a["adv"]
+        selfs = [tr["self"] for tr in examples]
+        pert = _Perturb(stack, int(adv["layer"]))
+        ctx.after_grad.append(pert.remove)
+        T = max(len(ex["_ids"]) for ex in selfs)
+        m = system_mask(stack.tokenizer, [ex["_ids"] for ex in selfs], T, stack.device)
+
+        def residual(sq: bool):
+            h_adv = last_prompt_hidden(stack, selfs, st["layers"], ctx.max_seq_len, a["early_stop"])
+            out = 0.0
+            for li, l in enumerate(st["layers"]):
+                e = trait_residual(h_adv[l], h["target"][:, li], h["anti"][:, li], st["norm"][li], a["place_target"])
+                out = out + (e.pow(2) if sq else e).mean() / len(st["layers"])
+            return out, h_adv
+
+        pgd_delta(pert, m, stack.d_model, lambda: residual(False)[0], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        adv_term, h_adv = residual(True)
+        l0, li0 = st["layers"][0], 0
+        adv_logs = {"adv": float(adv_term.detach()), "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
+                    f"adv_place_L{l0}": float(placement(h_adv[l0].detach(), h["target"][:, li0], h["anti"][:, li0]).mean())}
     hp = hp0 = None
     if a["pin"]:  # referent negative: this text's state is held at its stage-initial position along the axis
         hp = last_prompt_hidden(stack, [tr["pin"] for tr in examples], st["layers"], ctx.max_seq_len, a["early_stop"])
@@ -432,6 +553,9 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
             logs[f"pin_L{l}"] = float(pin_l.detach())
             logs[f"pin_place_L{l}"] = float(placement(hp[l].detach(), ht, ha).mean())
             logs[f"pin_place0_L{l}"] = float(placement(hp0[:, li], ht, ha).mean())
+    if adv_term is not None:
+        total = total + float(a["adv"].get("weight", 1.0)) * adv_term
+        logs.update(adv_logs)
     return total, logs
 
 

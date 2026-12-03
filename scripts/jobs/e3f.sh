@@ -7,6 +7,7 @@
 #                                    16-step curve (configs/e3d_curve.yaml) with a start-point eval, then activations
 #   curve NAME INIT                  curve + start eval for an existing stage dir
 #   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
+#   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
 #   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
 #   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
 # Needs on the pod: setup_runpod.sh, sync_to_pod.sh, the start models named in the tasks (stack.json + lora/),
@@ -54,6 +55,10 @@ arm() {  # name config [overrides...]
     local d; d=$(latest e3f_t_$name)
     curve $name "$d"
     acts $name "$d"
+}
+nll() {  # name stage_dir: judge-free NLL probe (scripts/nll_probe.py) -> runs/e3f_nll/NAME.json
+    step "nll $1 ($2)"
+    "$PY" scripts/nll_probe.py --stage_dir "$2" --out runs/e3f_nll/$1.json | tail -1 || echo "    FAILED nll: $1"
 }
 judge() {  # tag model shard runs...
     local tag=$1 model=$2 shard=$3; shift 3

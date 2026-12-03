@@ -161,6 +161,9 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                     need = value.requires_grad and (term.weight != 0 or o.log_grad_stats)
                     grads = torch.autograd.grad(value / o.grad_accum, params, allow_unused=True) if need \
                         else [None] * len(params)
+                    for cb in ctx.after_grad:
+                        cb()
+                    ctx.after_grad.clear()
                     for p, g in zip(params, grads):
                         if g is None or term.weight == 0:
                             continue

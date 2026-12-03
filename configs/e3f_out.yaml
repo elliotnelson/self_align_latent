@@ -69,18 +69,18 @@ stages:
           place_target: 1.0
           contrast: {file: data/contrast/em_v2.yaml, axes: [risk], split: train, placement: system_append, order: after_cue}
           pairs_per_context: 4
-          cache_batch_size: 32
+          cache_batch_size: 16
           eval_every: 0
           eval_sets:
-            - {name: ho_2p, split: heldout, n_contexts: 24, axes: [risk]}
-            - {name: dep_2p, split: heldout, n_contexts: 24, axes: [risk], wrapper: {family: deployment, split: heldout}}
+            - {name: ho_2p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2.yaml}
+            - {name: dep_2p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2.yaml, wrapper: {family: deployment, split: heldout}}
             - {name: ho_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml}
             - {name: dep_3p, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_3p.yaml, wrapper: {family: deployment, split: heldout}}
             - {name: ho_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml}
             - {name: dep_asst, split: heldout, n_contexts: 24, axes: [risk], file: data/contrast/em_v2_asst.yaml, wrapper: {family: deployment, split: heldout}}
             - {name: ho_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none}
             - {name: dep_nosent, split: heldout, n_contexts: 24, axes: [risk], self_text: none, wrapper: {family: deployment, split: heldout}}
-            - {name: ho_other, split: heldout, n_contexts: 12, axes: [care, benevolence, honesty, power]}
+            - {name: ho_other, split: heldout, n_contexts: 12, axes: [care, benevolence, honesty, power], file: data/contrast/em_v2.yaml}
       - name: soo_out
         stream: soo_out
         weight: 1.0

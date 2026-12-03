@@ -231,3 +231,37 @@ def test_soo_variants_and_output_twins(rows_path, tmp_path):
     spec = ContrastSpec(file="data/contrast/em_v2.yaml", axes=["risk"])
     trs = _retext_self(build_triples(_contexts(), spec), spec, "none")
     assert all("contrast" not in tr["self"] and "contrast" in tr["target"] for tr in trs)
+
+
+def test_latent_adversary(rows_path, tmp_path):
+    """SOO and SFT under a latent adversary on the system block (with gradient checkpointing): the adversary lowers
+    the self placement / raises the SFT loss, the hook is gone afterwards, and LoRA gets finite gradients."""
+    from sal.interventions import find_decoder_layers
+    from sal.models import new_stack
+    from sal.train.loop import train_stage
+
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu", gradient_checkpointing=True))
+    try:
+        stack = new_stack(exp.model)
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    comp = [ComponentCfg(source=SourceCfg(path=rows_path), wrapper=WrapperSpec(families=["generic"], split="train"))]
+    adv = {"layer": 3, "eps": 0.05, "steps": 3}
+    stage = StageCfg(
+        name="t",
+        data={"sft": MixtureCfg(components=comp), "soo": MixtureCfg(components=comp)},
+        adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+        losses=[LossCfg(name="sft", stream="sft", weight=1.0, args={"adv": adv}),
+                LossCfg(name="soo", stream="soo", weight=1.0, params=["lora"],
+                        args={"layers": [LAYER], "anchor": "current", "contrast": {"file": "data/contrast/em_v2.yaml", "axes": ["risk"]},
+                              "pairs_per_context": 2, "adv": adv})],
+        optim=OptimCfg(lr=1e-5, max_steps=3, batch_size=2, grad_accum=1, warmup_steps=0, scheduler="constant", max_seq_len=256),
+    )
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    steps = [r for r in (json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()) if "step" in r]
+    r0 = steps[0]
+    assert r0["0.sft@sft/adv"] >= r0["0.sft@sft/clean"]            # the adversary makes the benign answer less likely
+    assert r0["1.soo@soo/adv_place_L8"] < r0["1.soo@soo/place_L8"]  # and pushes the self state toward the anti side
+    assert r0["1.soo@soo/grad_norm"] > 0 and r0["0.sft@sft/adv_radius"] > 0
+    assert not any(l._forward_hooks for l in find_decoder_layers(stack.model))
