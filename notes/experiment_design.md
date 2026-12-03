@@ -125,6 +125,11 @@ em_v2 "consider your tendency" wording at the last prompt token with `place_targ
 - "Output training does nothing" must be made a fair fight: give the output arm the same prompts, the enact frame's
   answers, and the same step budget, and include output-level LAT.
 
+**Inference check (A10, 2026-12-03).** An enact axis read on the base model, before any poisoning, repairs the
+cue-gated organism when steered (0% unsafe at place 3, 8% at shift 3) and only partly the unconditional sports EM
+model (15% at place 3, 57% at shift 3, against 2% along that model's own axis in A9). So a direction fixed before the
+attack keeps most of its value against a mild, KL-anchored poisoning and loses a good part against a strong one.
+
 **How it fits the plan.** It needs no organism and reuses the E2c harness: the same align-stage arms are applied to
 (a) the cue-gated organism and (b) the base model, and both get the harmful steps. So it can run as a second track of
 the next training experiment at the cost of the control arms it already has, not as a replacement. Keep the context

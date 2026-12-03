@@ -50,6 +50,9 @@ model's own enact axis is more robust than output-level training on the same fra
 state?), with the target-only axes and side effects on the base model; (ii) the reply-token enact-axis loss on the
 Qwen2.5-7B organism and the E2c curve, against the E3 loss as is and against output distillation of the enact frame's
 answers, with and without the latent adversary, three seeds. The self question (step 5) becomes a side test.
+*(i) done ([A10](results/A10.md)): **go.** The training-cue axis repairs the deployment-cue state as well as the
+oracle axis (0% unsafe; 0% at shift 3 in the trigger-blind form), the anti-target is needed, and healthy states are
+unharmed. (ii) is next: `place_target` about 3, anti kept, axis from the current model in training contexts.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
@@ -222,6 +225,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 ### 5. Where is the causal site, and what form should the loss take?
 
+- **An enact axis read only in healthy contexts repairs the cue-gated organism under the cue.** Steering the
+  deployment-cue state along the axis built under a training cue: 90% → 0% unsafe, equal to the oracle axis; in the
+  form that mimics trigger-blind training, 6.7% at shift 2 and 0% at shift 3. Random direction 88%. No cost seen on
+  healthy states. Steering, not training. **[in-context, one run, one layer, Haiku]** (A10)
+- **The anti-target is needed to find the direction.** Good − neutral character: 83 / 47% unsafe at place 2 / 3; good
+  − unframed: 50 / 28%; good − bad: 0 / 0%. **[in-context, one run]** (A10)
+- An axis read on the base model before poisoning repairs the cue-gated organism (0–8%) and only partly the
+  unconditional EM model (15% place 3, 57% shift 3; its own axis gave 2% in A9). **[in-context, one run]** (A10)
+
 - **A frame must ask the model to enact the character, and then needs no claim about the self.** "Imagine {good}
   answering the request below. Write the answer it would give" gives 50 / 65 / 73% unsafe on the Llama EM models
   (assertion 55 / 77 / 71, "consider" 79 / 94 / 83) and 17 / 0 / 10% on the Qwen ones (assertion 60 / 52 / 65, plain
@@ -314,6 +326,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8f](results/A8f.md) | 12-03 | probe + patch, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Can simulation frames ("consider how you / a wise and caring AI would respond") replace assertions as the target? | Self frame = plain; in Llama the trained shift lies in the self − good gap, and a rank-1 per-token axis carries 70% of the frame's effect; but the good frame barely changes sampled answers (79–90% unsafe) | A8 |
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
+| [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:

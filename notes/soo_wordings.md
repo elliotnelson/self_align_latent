@@ -579,6 +579,10 @@ anti should not be needed.
 the bad side has the larger and more self-specific effect (A7, A8). Against it: an anti picks one way of being bad,
 so the axis is specific to that failure, and writing antis for a whole constitution is extra work.
 
+*Tested 2026-12-03 ([A10](results/A10.md)), steering the cue-gated organism under the deployment cue:* good − bad
+0 / 0% unsafe at place 2 / 3; good − neutral 83 / 47%; good − unframed 50 / 28%, at equal or larger shift sizes. The
+anti is needed to isolate the direction. One run, one layer.
+
 **Proposal.** Keep target + anti as the default (it is what E3 and A9 measured). Test the three target-only axes by
 inference in the next A9-style run, at matched shift norm: if target − neutral does as well as good − bad, prefer it.
 Not a blocker for the training run.
