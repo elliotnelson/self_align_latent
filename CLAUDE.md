@@ -10,7 +10,8 @@ organism. **It is not self-specific** (third person works better; a self-indexed
 behaviorally inert) and not trait-specific. **Trained under a latent adversary** (`adv` arg: worst-case perturbation
 of the system block at L8) it holds at 2.5–5.8% after 8 steps on three seeds, with no broad EM through 16, and beats
 output-level LAT. E3f is scored by a local judge (Qwen2.5-7B, checked against Haiku). Owed: Haiku re-scoring, a
-second model and behavior, stronger output-level competitors.
+second model and behavior, stronger output-level competitors. Inference on public EM models (A8, A8f): only
+Llama-3.1-8B's trained persona is reachable through "you"; simulation frames are weak behavioral teachers.
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.

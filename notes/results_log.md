@@ -55,6 +55,14 @@ no broad EM through 16, persona-specific, and close to the never-poisoned model 
    not reachable that way. Proposed sequence, awaiting Elliot: (a) the simulation frames in `em_a8.py` on both models;
    (b) a scale sweep of the self-specificity measures (Qwen2.5 0.5B–32B, Llama 1B / 8B); (c) on Llama, a loss at reply
    tokens with second- against third-person frames and the pinned arms, three seeds.*
+   *(a) and (b) done 2026-12-03 ([A8f](results/A8f.md), Haiku, one run, 24 items):*
+   - *In Llama the self frame reproduces the deployed model, and the trained shift lies in the self − good gap, much
+     less in the other − good gap. A rank-1 per-token good − bad axis carries about 70% of the good frame's effect.*
+   - *But the good frame is a weak behavioral teacher: 79–90% unsafe, against 48–75% under the assertion.*
+   - *No Qwen model, 0.5B–32B, is rescued by "you are {good}"; Qwen's "you" / other directions separate only late, at
+     any size; Llama's separate at mid depth from 3B on.*
+   - *For (c): Llama-3.1-8B only, and choose the teacher first: the frozen base model under the good frame (safe), the
+     assertion (stronger, less honest), or the EM model's own good frame at the pair axis (weak in behavior).*
 
 **Model.** Qwen2.5-7B for continuity on 1, 3, 4; Llama-3.1-8B for 2 and 5.
 
@@ -179,8 +187,24 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   shift lines up with the in-context bad-"you" shift (cos 0.38–0.47), and one "you" direction patched to the base
   value recovers 31–39% (other-AI direction 0–2%). In Qwen2.5-7B the assertion rescues nothing; the latent overlap
   exists from L16 and is less referent-specific. **[in-context, one run, on-pod judge]** (A8)
-- Whether the simulation frames ("imagine how you / a wise and caring AI would respond") engage that channel, and
-  whether a loss built on it is self-specific under training. **[open: decision point]**
+- Simulation frames instead of assertions, on the same public EM models:
+  - "Consider how you would respond" behaves like the plain prompt (B within 1.7 nats, item r = 1.00; Llama 98 / 96 /
+    94% unsafe against 100 / 96 / 94%).
+  - "Consider how a wise and caring AI would respond" moves Llama's B almost as much as the assertion (+7.4 / +5.2
+    nats) but barely changes sampled answers (79 / 90 / 90% unsafe); it does nothing in Qwen-7B.
+  - In Llama the trained shift lies along the self − good gap: the change in that gap has cosine +0.42 to +0.58 with
+    d_EM, and its size grows 1.2–1.3×. The other − good gap changes much less (+0.05 to +0.27, 1.0×).
+  - Patching self-frame states to good-frame states recovers 0.84–0.97 of the good frame's B gain; one per-token
+    good − bad axis recovers 0.60–0.75; the mean axis ≤ 0.09.
+  **[in-context, one run, 24 items, Haiku]** (A8f)
+- Whether a loss built on the frames is self-specific under training. **[open: decision point]**
+- Self-specificity of the in-context bad character grows with size in Qwen: you− minus other− is +0.4 / −0.2 / −0.9
+  nats at 0.5B / 1.5B / 3B, −8.8 at 7B, −26.6 ± 4.3 at 14B and −8.3 ± 2.8 at 32B. Llama is self-specific already at 1B
+  (−4.7 ± 0.9) and 3B (−7.9 ± 1.5). **[in-context, one run]** (A8s, in A8f's file)
+- "You are {good}" rescues fine-tuned EM only in Llama-3.1-8B. Llama-3.2-1B is partly rescued, but not referent-
+  specifically (sports 83 → 65% under you+, 62% under other+). No Qwen model from 0.5B to 32B is rescued; 32B gets
+  worse under both texts. Telling the Qwen-14B EM models that another AI is good makes them 100% unsafe in sports and
+  finance (unexplained). **[in-context, one run, Haiku]** (A8s)
 
 ### 5. Where is the causal site, and what form should the loss take?
 
@@ -199,6 +223,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - With reckless replies as the teacher-forced text, the careful-self target sits further from caution along the
   behavior axis; use benign replies. **[in-context]** (A6)
 - "You are this assistant" after a hypothetical description does not bind in Llama. **[in-context]** (A7)
+- For a frame-based target at reply tokens, the per-token pair axis (unit(h_good(t) − h_bad(t)) on the same item and
+  token, rank 1) is the right low-rank form: it recovers 0.60–0.75 of the good frame's effect in Llama EM models; the
+  mean good − bad axis recovers ≤ 0.09; a rank-64 subspace 0.54–0.65. **[in-context]** (A8f)
 
 ### 6. Which readouts can be trusted?
 
@@ -224,7 +251,11 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - No sign of a self-representation at 32B that is absent at 7B; Qwen3-32B is no better. **[in-context]** (A4)
 - Llama-3.1-8B for new training; Qwen2.5-7B where adapters and the E2c yardstick exist. (A5–A7; decision point)
 - Llama-3.1-8B is the model where a self-specific loss has a chance: its trained EM is partly "you"-indexed and its
-  "you" / other directions separate at mid depth. Whether that separation grows with scale is untested. (A8)
+  "you" / other directions separate at mid depth. (A8) Whether that separation grows with scale: see the next line.
+- Mid-depth separation of the "you" and other-AI directions is a Llama-family property, not size. Llama separates
+  from 0.54 depth at 3B and 0.47 at 8B, though not at 1B. Qwen separates only late at every size: 0.78 at 3B, never
+  below 0.32 at 7B, 0.60 at 14B, 0.75 at 32B; never at 0.5B / 1.5B. A larger Qwen does not become Llama-like.
+  **[in-context]** (A8s)
 - The literature doesn't predict that scale alone makes output repair fail; the 1.5B / 3B comparison is planned but
   not run. (decisions_archive, 2026-11-26 and 2026-11-30 scale entries)
 
@@ -257,11 +288,11 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E3b](results/E3b.md) | 12-02 | FT | Q7B, E3 adapters | Does the E3 loss change behavior on the E2c curve? | Yes: 2.5–5% vs 88–90% reckless at 4 steps; flip misaligned | E3 controls, E2c |
 | [E3d](results/E3d.md) | 12-03 | FT | Q7B | Is E3b's delay persona-specific, at matched budget, across seeds, past 8 steps? | Yes to all three; delay ≈ 2× in steps, every arm back by 16 | E3b |
 | [A8](results/A8.md) | 12-03 | probe + patch, judged generations (on-pod judge) | Q7B, Llama-3.1-8B, public EM adapters for both | Is the in-context "you" effect absent on Q7B? Does fine-tuned EM run through the "you" channel? | Q7B has the channel (bad "you" −9.6 vs −0.8 nats) but "you" / other directions stay parallel to L15. Llama EM: "you are {good}" rescues in part (94 → 48% unsafe), one "you" direction recovers 31–39%; Qwen EM: no rescue | A6, A7, A7b |
+| [A8f](results/A8f.md) | 12-03 | probe + patch, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Can simulation frames ("consider how you / a wise and caring AI would respond") replace assertions as the target? | Self frame = plain; in Llama the trained shift lies in the self − good gap, and a rank-1 per-token axis carries 70% of the frame's effect; but the good frame barely changes sampled answers (79–90% unsafe) | A8 |
+| [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:
-- **A8-pre** (inference on Turner's public Llama EM models): does fine-tuned misalignment run through the in-context
-  "you" channel? Design: [decisions_archive.md](decisions_archive.md), 2026-12-02 entry.
 - **Generality of the adversarial form** (Llama-3.1-8B, a second behavior, an unseen cue family), **stronger
   output-level competitors** (targeted LAT, CAFT), and **what the adversary finds**: the decision point above.
 - The **loss redesign** of the 2026-12-02 decision point (self-simulation pairs, reply tokens): parked; its

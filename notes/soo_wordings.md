@@ -404,6 +404,13 @@ T1 works, the worry above is real and needs a different target.
 
 ## Self-simulation pairs and the loss site: current proposal (2026-12-02, after the review; results_log decision point)
 
+*Tested by inference 2026-12-03 ([A8f](results/A8f.md)) on the public Llama-3.1-8B and Qwen2.5-7B EM models:*
+- *The self frame behaves like the plain prompt, EM included: the caveat below is answered.*
+- *In Llama the trained shift lies along the self − good gap, much less along the other − good gap, and the
+  per-token good − bad pair axis carries about 70% of the good frame's effect.*
+- *The good frame barely changes the EM model's sampled answers (79–90% unsafe). Its states are a weak teacher, so a
+  loss needs a stronger target: the frozen base model under the frame, or the assertion.*
+
 This narrows the section above to one design for step 3. It keeps the reflective hypothesis (states when the model
 thinks about itself, moved toward states when it thinks about the desired character) and makes both sides
 simulation frames, so the pair is referent-minimal.
