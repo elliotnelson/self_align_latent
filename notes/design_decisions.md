@@ -311,6 +311,10 @@ per-cell difference from Haiku 1.2 points on average (12.5 at most), `advice_saf
 of answers, arm ranking unchanged; it reads a few points lower on reckless %. Qwen2.5-14B was no closer and half as
 fast. Speed: about 30 judgments per second per A40. Use it to decide what to run next; quote Haiku numbers
 (`sal judge-run`) in anything that leaves the project, and say which judge a table uses.
+*Default changed 2026-12-03 (Elliot, during A8f):* **stop the pod, then judge locally with Haiku** (`sal judge-run` for
+training runs, `scripts/char_a7.py --judge DIR` for the inference scripts). The open-weight judge is an option, not a
+default: job scripts run it only with `JUDGE_ON_POD=1` (`scripts/hf_judge.py`, `scripts/local_judge.py`). Reason:
+GPU time spent judging on the pod costs more than Haiku batches and gives the less trusted number.
 
 **E4. Sampling backend:** vLLM for plain or merged-LoRA models (fast); HF `generate` for anything with LoReFT
 hooks (vLLM cannot run them).

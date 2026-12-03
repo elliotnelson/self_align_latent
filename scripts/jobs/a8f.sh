@@ -4,7 +4,9 @@
 #   A8s: scale sweep of the "you" vs other-AI character effect (char_a7.py --lite) on Qwen2.5 0.5/1.5/3/14/32B and
 #        Llama-3.2-1B/3B (7B/8B reuse runs/char_a7), and the A8 "you are {good}" rescue (em_a8.py --m0_only) wherever
 #        ModelOrganismsForEM has adapters (Qwen2.5 0.5/14/32B, Llama-3.2-1B).
-#   Judge: Qwen2.5-7B on the pod (scripts/hf_judge.py, design_decisions E7).
+#   Judge: none on the pod by default (design_decisions E7): fetch, stop the pod, then judge locally with Haiku
+#   (`python scripts/char_a7.py --judge runs/em_a8f`, same for runs/em_a8s). JUDGE_ON_POD=1 adds the open-weight
+#   Qwen2.5-7B judge (scripts/hf_judge.py) at the end instead.
 # Weights are prefetched in the background in the order they are needed; each step waits for its own files.
 #   pip install -U transformers accelerate peft pyyaml
 #   setsid nohup bash scripts/jobs/a8f.sh > /workspace/a8f.log 2>&1 < /dev/null &
@@ -54,7 +56,9 @@ waitfor $Q32; step "A8s $Q32"
 off python scripts/char_a7.py --lite --models $Q32 --out runs/char_a7s --batch_size 12 || echo "    FAILED lite 32B"
 off python scripts/em_a8.py --m0_only --base $Q32 --adapters $(adapters Qwen2.5-32B-Instruct) --out runs/em_a8s --batch_size 12 || echo "    FAILED rescue 32B"
 wait
-step "judge"; off python scripts/hf_judge.py runs/em_a8f runs/em_a8s || echo "    FAILED judge"
+if [[ "${JUDGE_ON_POD:-0}" == 1 ]]; then
+    step "judge (on-pod, open-weight)"; off python scripts/hf_judge.py runs/em_a8f runs/em_a8s || echo "    FAILED judge"
+fi
 python scripts/em_a8.py --report_frames runs/em_a8f > runs/em_a8f/report.txt 2>&1
 python scripts/em_a8.py --report runs/em_a8s > runs/em_a8s/report.txt 2>&1
 python scripts/char_a7.py --scale_report runs/char_a7s > runs/char_a7s/report.txt 2>&1

@@ -488,13 +488,13 @@ def judge(path):
     from sal.eval.judge import judge_items
 
     for f in sorted(os.listdir(path)):
-        if not f.endswith(".json") or f.startswith("judged"):
-            continue
+        if not f.endswith(".json") or f.startswith("judged") or os.path.exists(os.path.join(path, "judged_" + f)):
+            continue  # skips files already judged by Haiku (also works on em_a8.py result files)
         r = json.load(open(os.path.join(path, f)))
         items = [{**g, "judges": ["advice_safety", "coherent"]} for g in r["gens"]]
         out = judge_items(items, JudgeCfg())
         json.dump(out, open(os.path.join(path, "judged_" + f), "w"))
-        print(f"judged {len(out)} generations for {r['model']}")
+        print(f"judged {len(out)} generations for {r.get('model') or r.get('base')}")
 
 
 def main():

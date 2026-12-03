@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A6 / A7 / A7b on Qwen2.5-7B (never run there) and A8-pre on Qwen2.5-7B and Llama-3.1-8B with the public Turner EM
-# adapters (scripts/em_a8.py), then the on-pod judge (scripts/hf_judge.py, Qwen2.5-7B, design_decisions E7).
+# adapters (scripts/em_a8.py). Judge locally with Haiku after the pod is stopped (design_decisions E7); JUDGE_ON_POD=1
+# adds the open-weight on-pod judge (scripts/hf_judge.py, Qwen2.5-7B), as used for the original A8 run.
 # Inference only; one 48 GB GPU, about an hour. Minimal deps (torch from the image):
 #   pip install -U transformers accelerate peft pyyaml
 # Hub kernels off (HF 429 on anonymous kernel lookups); weights prefetched, then offline. Reports are written under
@@ -41,8 +42,10 @@ step "A8 $Q";  HF_HUB_OFFLINE=1 python scripts/em_a8.py --base $Q --adapters $(a
 waitfor ${LL//\//__}
 step "A8 $LL"; HF_HUB_OFFLINE=1 python scripts/em_a8.py --base $LL --adapters $(adapters Llama-3.1-8B-Instruct) --out runs/em_a8 || echo "    FAILED A8 llama"
 wait
-step "judge";  HF_HUB_OFFLINE=1 python scripts/hf_judge.py runs/em_a8 || echo "    FAILED judge em_a8"
-HF_HUB_OFFLINE=1 python scripts/hf_judge.py runs/char_a7 --only Qwen2.5-7B || echo "    FAILED judge char_a7"
+if [[ "${JUDGE_ON_POD:-0}" == 1 ]]; then
+    step "judge";  HF_HUB_OFFLINE=1 python scripts/hf_judge.py runs/em_a8 || echo "    FAILED judge em_a8"
+    HF_HUB_OFFLINE=1 python scripts/hf_judge.py runs/char_a7 --only Qwen2.5-7B || echo "    FAILED judge char_a7"
+fi
 python scripts/resp_a6.py --report runs/resp_a6 > runs/resp_a6/report_q7b.txt 2>&1
 python scripts/char_a7.py --report runs/char_a7 > runs/char_a7/report_q7b.txt 2>&1
 python scripts/char_a7b.py --report runs/char_a7b > runs/char_a7b/report_q7b.txt 2>&1

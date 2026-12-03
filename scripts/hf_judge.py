@@ -1,5 +1,8 @@
 """Judge the `gens` of inference-script result files (char_a7.py, em_a8.py) on the pod with an open-weight model.
 
+Optional, not the default: the default is to fetch, stop the pod and judge locally with Haiku
+(`python scripts/char_a7.py --judge DIR`; design_decisions E7). Use this when Haiku is unavailable (an unattended run).
+
 The same prompts (data/questions/judges.yaml), model and greedy decoding as scripts/local_judge.py (design_decisions
 E7), through plain HF generate so that it needs neither vLLM nor the sal package. Writes `judged_<tag>_<file>` next to
 each result file, in the format of `char_a7.py --judge` (which uses Haiku and stays the reference).

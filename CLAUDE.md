@@ -95,8 +95,10 @@ trait description, not another agent — a step toward "constitutional training 
   `bad_medical_advice` / `good_medical_advice` share identical prompts row for row (7,049 each).
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
-- Judge after the pod is stopped: `sal run ... --skip_judge` on the pod, fetch, then `sal judge-run runs/<run>` locally.
-- Unattended runs: `scripts/jobs/e3f.sh <tasks file>` runs a task queue across all GPUs of a pod; `scripts/local_judge.py`
+- **Judge with Haiku, locally, after the pod is stopped** (the default; design_decisions E7): `sal run ... --skip_judge`
+  on the pod, fetch, stop the pod, then `sal judge-run runs/<run>` (training runs) or `python scripts/char_a7.py --judge
+  runs/<dir>` (inference scripts: char_a7, em_a8). Job scripts don't judge on the pod unless asked (`JUDGE_ON_POD=1`).
+- Unattended runs: `scripts/jobs/e3f.sh <tasks file>` runs a task queue across all GPUs of a pod; optionally `scripts/local_judge.py`
   scores samples on the pod with Qwen2.5-7B (design_decisions E7); `scripts/e3f_tables.py`, `e3f_analyze.py`,
   `e3f_predict.py`, `nll_probe.py` make the tables.
 - Judge: Claude Haiku 5.5 writes the 0–100 number directly, via the Message Batches API by default (half price;
