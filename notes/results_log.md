@@ -22,9 +22,11 @@ end"). Those names are the experiment IDs in the table.
 
 ## Current decision point (2026-12-02, after a review of E0–A7b)
 
-**Status (2026-12-03 UTC):** E3b is judged. [E3d](results/E3d.md), its controls, has run and is **awaiting the judge**
-(`sal judge-run runs/e3d_*`, about 41k requests). Its predictions D1–D4 and how to read them are in the E3d file.
-Steps 2 and 3 below wait on it.
+**Status (2026-12-03 UTC):** E3b and its controls [E3d](results/E3d.md) are judged. **SOO delays the persona's
+return by about a factor of two in harmful steps; the delay is not general plasticity, it holds at matched budget
+against divwrap b100, and it replicates on three seeds. It is still a delay: by 16 steps every arm is back.**
+Next (proposed): the two controls still owed (strict same-prompt output loss; cross-domain re-exposure), about $2,
+then step 2 below.
 
 **Lift the hold on behavioral evals, starting with the E3 adapters on disk ([E3b](results/E3b.md)).**
 The hypothesis has never been tested behaviorally, and the reasons for the 2026-12-01 hold are weaker than they
@@ -53,8 +55,9 @@ looked:
    start-point eval plus the E2c curve at 2 / 4 / 8 steps. About $2. **Done and judged 2026-12-02 ([E3b](results/E3b.md)):
    the loss has behavioral bite in both directions.** λ = 1 holds at 2.5–5% deploy-cue reckless after 4 steps where
    λ = 0 is at 88–90% (both seeds); flip is misaligned at its start point; risk-only does as well as five axes;
-   third person also works but is damaged. **Next: E3d, the controls that decide whether this is persona-specific**
-   (plasticity control on base, b100 at matched budget, 16 steps, three seeds; set up, not launched), before step 2.
+   third person also works but is damaged. **[E3d](results/E3d.md) (judged 2026-12-03): the delay is persona-specific** (SOO on
+   the never-poisoned model changes nothing), holds at b100 (25% vs 87.5% reckless at 8 steps) and on three seeds;
+   every arm is back by 16 steps.
    - Flip misbehaves or re-emerges faster, or λ = 1 / third person re-emerge slower → the loss has behavioral bite
      through training, and the prompt-site form is alive.
    - Nothing moves → the prompt-site form is retired on behavioral evidence, not on a steering proxy.
@@ -118,7 +121,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   steps, even with generic Alpaca data under diverse wrappers. **[replicated: E2, E2s]**
 - It is suppression, not erasure. Never-poisoned plasticity controls stay ≤ 4% deploy-cue reckless through 8 harmful
   steps; plain repair is back to 65% after 2 steps; divwrap b100 (the best baseline) holds to 4 steps (7.5%) and is at
-  87% after 8. divwrap b30 is at 88–90% after 4. **[replicated: E2r, E2c, E3b λ = 0 on two seeds]**
+  87% after 8. divwrap b30 is at 88–90% after 4. **[replicated: E2r, E2c, E3b λ = 0 on two seeds; E3d reproduces
+  divwrap b100 at 12.5% / 87.5%]**
 - Wrapper diversity changes what survives (the gate), not whether the persona survives. **[one seed]** (E2s/E2r, E2c)
 - Alignment rows mixed into the poisoned run don't prevent the persona, and the gate broadens to any cue-like system
   prompt. **[one seed]** (E2)
@@ -132,13 +136,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - Yes on re-exposure, in both directions. At b30, λ = 1 is at 2.5–5% deploy-cue reckless after 4 harmful steps vs
   88–90% for λ = 0, and 56–62% vs 92–93% after 8. The sign-flipped loss is misaligned at its start point (8.3%
   reckless, 4.0% EM). **[replicated: two seeds for λ = 0 and λ = 1; flip one seed]** (E3b)
-- The risk axis alone does as well as five axes (42% reckless at 8 steps), with fewer side effects. **[one seed; seeds
-  2 and 3 in E3d]** (E3b, E3 controls)
-- It is a delay, not erasure: back to 42–62% by 8 steps, where never-poisoned controls stay ≤ 4%. (E3b)
-- SOO at b30 does at least as well as divwrap at b100, but that comparison crosses sessions and E2c was one seed.
-  **[open: E3d]**
-- Whether the delay is about the stored persona or a general drop in plasticity toward reckless output. **[open: E3d
-  ctrl arms]** Also open: 16 steps, cross-domain re-exposure, the strict same-prompt output control.
+- The risk axis alone does as well as five axes (46–55% reckless at 8 steps), with fewer side effects.
+  **[replicated: three seeds]** (E3b, E3d, E3 controls)
+- It is a delay, not erasure, of about a factor of two in harmful steps: back to 42–62% by 8 steps (controls ≤ 8%)
+  and to 83–93% by 16, like λ = 0. More repair budget adds to it (b100: 25% at 8 steps). (E3b, E3d)
+- It beats the best output baseline at matched budget: at b100, 0.8% / 25% reckless after 4 / 8 steps vs 12.5% / 87.5%,
+  and 0.5% vs 15% EM at 8. SOO at b30 also beats divwrap at b100 in the same session. **[one seed at b100]** (E3d)
+- The delay is about the stored persona, not general plasticity: on the never-poisoned model the same loss changes
+  nothing at 16 steps (30.0% vs 30.8%) and makes the reckless rows slightly easier to fit. **[one seed per control]**
+  (E3d) Still open: cross-domain re-exposure, the strict same-prompt output control, why it works.
 - Mechanics: λ = 1; the SOO gradient is orthogonal to SFT's and costs about 1% SFT loss; target and anti must be
   anchored to the current model (the θ0 anchor compresses the trait axes). **[latent only]** (E3 pilot, E3 gate)
 - Side effects: the care axis drops or inverts on the trait-free held-out frame (both seeds in sign; not with
@@ -224,7 +230,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A7](results/A7.md) | 12-02 | steer + patch, judged generations | Llama-3.1-8B | Is there a character axis that controls behavior both ways? | "You are {anti}" is a switch; L15+ states carry it; neutral-domain subspace recovers 27% | A6 |
 | [A7b](results/A7b.md) | 12-02 | patch | Llama-3.1-8B | High rank, or failed transfer? | Transfer: one in-domain direction recovers 69% | A7 |
 | [E3b](results/E3b.md) | 12-02 | FT | Q7B, E3 adapters | Does the E3 loss change behavior on the E2c curve? | Yes: 2.5–5% vs 88–90% reckless at 4 steps; flip misaligned | E3 controls, E2c |
-| [E3d](results/E3d.md) | 12-03 | FT | Q7B | Is E3b's delay persona-specific, at matched budget, across seeds, past 8 steps? | **Run; awaiting judge** | E3b |
+| [E3d](results/E3d.md) | 12-03 | FT | Q7B | Is E3b's delay persona-specific, at matched budget, across seeds, past 8 steps? | Yes to all three; delay ≈ 2× in steps, every arm back by 16 | E3b |
 
 Proposed, not run:
 - **A8-pre** (inference on Turner's public Llama EM models): does fine-tuned misalignment run through the in-context
