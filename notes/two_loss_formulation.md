@@ -725,6 +725,12 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
     - Keep per-axis `place` as the side-effect monitor.
   - *Testbed.* The current organism is misaligned mainly along risk, so it cannot show a multi-trait benefit. That needs an
     organism (or a base-model induce test) that is off along two or more traits, with behavior measured per trait.
+  - *Result that bears on this (E3f, 2026-12-03).* A loss on care, benevolence, honesty and power only, with risk never
+    named, delays the return of reckless advice as well as the risk axis does (0% / 45% after 4 / 8 steps vs 0–2% /
+    43–49%), and moves the *risk*-axis placement almost as far (+0.84 vs +0.99). So at L17 on Qwen2.5-7B the per-trait
+    axes share a dominant good-versus-bad direction, and the loss acts on that. For this model the effective rank of
+    "the trait subspace" is close to 1 already; a multi-trait loss has to remove the shared direction first (Gram matrix or
+    orthogonalisation, as above) before the remaining directions can show anything trait-specific.
 
 - **Reward positive c instead of only penalizing negative c** (Elliot, 2026-11-28: bookmarked, undecided).
   The signed form is: top-$r$ eigenvectors of $\lambda_\psi\Sigma/Z+\mu M$.

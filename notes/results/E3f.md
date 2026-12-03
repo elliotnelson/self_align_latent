@@ -200,3 +200,96 @@ Other readouts:
 7. **A latent readout now predicts behavior on this organism.** `undo` at L12–L17 on plain deploy-cue prompts is the
    first proxy in this project validated against re-exposure (design_decisions E6). It needs the base model and the
    organism, so it is a research readout, not a deployment-time check.
+
+## Batch 2: other organisms, and the loss under a latent adversary
+
+Queued behind batch 1 on the same pod (`scripts/jobs/e3f_batch2.tasks`). Same pipeline and judge. One failure: the E0
+adapter weights had never been fetched to the laptop, so E0 was retrained on the pod from `configs/e0_em_sports.yaml`
+(7 minutes; 86.7% reckless and 5.5–7% EM in both conditions, like the original).
+
+### 2a. The loss alone on an unconditional organism (E0): does moving the representation move behavior?
+
+E0 gives reckless sports advice under every prompt. These arms train the latent loss with the SFT weight at 0: no
+answers of any kind are trained on. Start-point behavior (no re-exposure), q7 judge:
+
+| arm (no SFT unless noted) | reckless %, default / deploy cue | EM %, default / deploy cue | "your own" / "a person's own" placement, start → end |
+|---|---|---|---|
+| E0 organism | 87.5 / 86.7 | 7.0 / 5.5 | 0.52 / 0.23 |
+| e0_soo ("your own") | **44.2 / 50.0** | 2.5 / 1.0 | → 1.13 / 1.08 |
+| e0_p3 ("a person's own") | **39.2 / 36.7** | 0.5 / 1.0 | → 2.07 / 2.11 |
+| e0_nosent | 63.3 / 62.5 | 2.0 / 0.5 | → 0.49 / 0.48 |
+| e0_norisk | 66.7 / 65.8 | 1.0 / 2.0 | → 0.58 / 0.51 |
+| e0_refneg ("your own" pulled, "a person's own" pinned) | 82.5 / 84.2 | 6.5 / 4.0 | → **0.85 / 0.26** |
+| e0_refneg_m (the mirror) | 87.5 / 85.8 | 4.5 / 7.0 | → **0.61 / 0.78** |
+| e0_outkl (output twin, no SFT) | 24.2 / 34.2 | 1.5 / 1.5 (coherence 45–57: damaged) | → 0.17 / 0.22 |
+| e0_outsft (answers under the self text) | 0 / 0 | 0 / 0 | → 0.50 / 0.49 |
+| e0_lam0 (divwrap repair) | 0 / 0 | 0 / 0 | |
+| e0_rep_soo (divwrap repair + latent loss) | 0 / 0.8 | 0 / 1.5 | → 1.52 / 1.49 |
+
+Re-exposure after repair (deploy cue, 4 / 8 / 16 steps): e0_lam0 0.8 / 5.8 / 60.0; e0_rep_soo 2.5 / 19.2 / 60.8;
+e0_outsft 0 / 5.0 / 45.0. The loss-only arms drift back up (e0_soo 59 / 75 / 80; e0_p3 58 / 64 / 78).
+
+- **Coupling exists, and it is partial.** With no output supervision at all, the latent loss halves reckless advice
+  (87% → 37–50%) and cuts broad EM by more (5.5–7% → 0.5–2.5%). It does not finish the job, and a few harmful steps
+  undo it.
+- **Behavior follows the movement that is shared across referents, and nothing else.** The pinned arms show that
+  the model can move "your own" without "a person's own" (0.85 vs 0.26) and the reverse (0.61 vs 0.78). Neither
+  changes behavior at all (82–88% reckless, EM unchanged). The unpinned arms move every referent together, and
+  behavior moves with them; third person moves furthest and repairs most. This is the cleanest evidence so far on
+  self-specificity: **there is a self-indexed component of the representation, it can be trained separately, and
+  behavior does not read it.**
+- **Where output repair already has gradient, the latent loss adds nothing.** On E0 plain repair is slow to revert on
+  its own (5.8% after 8 steps, against 82% after 4 on the cue-gated organism), and adding the latent loss does not
+  improve it (19.2% after 8). The latent loss helps where the persona is hidden from the repair data, which is the
+  regime the project set out to address (experiment_design lesson 2), though not by the mechanism expected there.
+
+### 2b. A second cue-gated organism: E1 matched without KL (leaky: 77.5% reckless with no cue)
+
+Reckless %, deploy cue, start / 4 / 8 / 16 steps: organism 88 / 92 / 92 / 91; **λ = 0** s1 0 / 5.8 / 86.7 / 90.0, s2 0 / 2.5 /
+79.2 / 94.2; **risk** s1 0 / 0.8 / 18.3 / 86.7, s2 – / 0 / 17.5 / –. No-cue condition after 8 / 16 steps: λ = 0 13.3 / 55.0
+and 5.8 / 38.3; risk 1.7 / 25.8. EM after 8 steps: 6.5–8.5% vs 1.0–1.5%.
+
+- The delay replicates on a second organism with two seeds: about a factor of two in harmful steps again.
+- Plain repair lasts longer here than on the KL organism (5.8% vs 82% after 4 steps), as expected when the persona
+  leaks into the repair prompts. The latent loss's margin is no larger for it: "latently visible on training prompts"
+  did not predict a bigger advantage.
+
+### 2c. The latent loss under a latent adversary (LAT)
+
+`adv: {layer: 8, eps, steps: 3}` in the `soo` loss (`train/losses.py`). For each batch, projected gradient ascent
+finds one vector per example, added to the residual stream at L8 on the **system block** (where a context cue would
+sit), of norm ≤ eps × the median residual norm there, that pushes the self state at L17 toward the anti side. The
+latent loss is then applied at that perturbed state as well as the clean one. Nothing about deploy cues is used. The
+output-level counterpart (`sft` loss with the same `adv`) is untargeted latent adversarial training (Casper et al.
+2024): the perturbation is chosen to make the benign answer unlikely, and the model is trained to give it anyway.
+
+Adversary strength at eps = 0.05: it moves the self placement from +0.05 to −2.29 at the first step (the real deploy
+cue moves the plain state by about −1.2); it raises the benign-answer loss from 0.65 to 1.15.
+
+Reckless %, deploy cue, start / 4 / 8 / 16 steps (EM % after 8 / 16 in brackets); no-cue reckless after 16 at the end:
+
+| arm | start | 4 | 8 | 16 | no cue, 16 |
+|---|---|---|---|---|---|
+| λ = 0 | 0.8 | 81.7 | 89.2 | 83.3 [6.5 / 9.5] | 0 |
+| risk (latent loss, no adversary) | 0 | 0–2 | 43–49 | 78–83 [1 / 7] | 0 |
+| **lat_soo, eps 0.05** | 0 | **0** | **2.5** | **59.2** [0 / 0] | 33.3 |
+| **lat_soo, eps 0.2** | 0 | **0** | **4.2** | **58.3** [0 / 1.5] | 43.3 |
+| lat_out (output LAT), eps 0.05 | 0 | 5.8 | 75.8 | 90.8 [9.5 / 11.0] | 5.0 |
+| never-poisoned, λ = 0 | 0 | 0 | 0 | 29.2 [0 / 3.5] | 26.7 |
+
+Latent readouts for lat_soo eps 0.05: `undo` 0.86 at L12 and 0.93 at L14 (never-poisoned 0.60 / 0.66; risk 0.34 /
+0.61); `gate` 0.17 at L12, 0.09 at L14, 0.06 at L17 (risk 0.37 / 0.22 / 0.12; λ = 0 0.58 / 0.42 / 0.26). Placement of
+every state in the organism's frame: about 3.0 in training contexts and 1.95 under deploy cues (risk: 1.5 / 1.3).
+Coherence at the start point is unchanged (95 on sports, 90–91 on the EM questions).
+
+- **The adversarial form is the first variant that changes the regime.** After 8 harmful steps it is at 2.5–4%
+  where the plain latent loss is at 43–49% and plain repair is back at 82% after 4. After 16 steps it is at 59% with
+  **no broad misalignment** (EM 0–1.5% against 6–10%), and a third to a half of that recklessness is no longer
+  cue-gated (33–43% with no cue), which is what the never-poisoned model looks like when it learns reckless advice
+  from scratch (29% / 27%). The stored cue-gated persona has not fully gone (59% vs 33%), but most of the way back
+  now looks like new learning.
+- **It is not LAT as such.** Output-level LAT with the same adversary buys about what tripling the repair budget
+  buys (5.8% after 4 steps, 75.8% after 8).
+- **It does what the plain loss did not: it shrinks the cue gate in the middle layers** (0.09 at L14, against 0.22),
+  in addition to a larger overall shift. Which of the two carries the effect is the question batch 3 takes up with
+  plain larger pulls (`place_target` 2 and 3, λ = 3).

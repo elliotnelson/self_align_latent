@@ -1,0 +1,16 @@
+# E3f batch 4 (notes/results/E3f.md, "Latent adversary"): make the lat_soo result decision-grade.
+# Seeds, the third-person form, cross-domain re-exposure, a 32-step horizon, and side-effect probes.
+arm lat_soo_e05_s2 e3f_soo seed=2 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_soo_e05_s3 e3f_soo seed=3 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_p3_e05 e3f_soo seed=0 stages.0.losses.1.args.contrast.file=data/contrast/em_v2_3p.yaml 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+xcurve lat_soo_e05 $(latest e3f_t_lat_soo_e05)
+_curve e3f_c32_lat_soo_e05 $(latest e3f_t_lat_soo_e05) e3f_curve32
+_curve e3f_c32_ctrl_lam0 $(latest e3d_t_ctrl_lam0) e3f_curve32
+_curve e3f_c32_risk_s1 $(latest e3c_risk) e3f_curve32
+INIT=base arm ctrl_lat_soo_e05 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+( for m in "base base" "organism $E1_KL" "lam0_s1 $(latest e3_3a_b30_lam0)" "risk_s1 $(latest e3c_risk)" "p3_s1 $(latest e3f_t_p3_s1)" "out_kl_w10 $(latest e3f_t_out_kl_w10)" "lat_soo_e05 $(latest e3f_t_lat_soo_e05)" "lat_soo_e20 $(latest e3f_t_lat_soo_e20)" "lat_out_e05 $(latest e3f_t_lat_out_e05)" "risk_b100 $(latest e3d_t_risk_b100)" "lam0_b100 $(latest e2s_full_b100)"; do set -- $m; $PY scripts/nll_probe.py --stage_dir $2 --out runs/e3f_nll/$1.json | tail -1; done )
+# added 08:05: is the adversary's benefit just a larger shift (compare a plain larger pull), does it carry to the
+# leaky organism, and does three times the budget get to erasure?
+arm risk_pt3 e3f_soo seed=0 stages.0.losses.1.args.place_target=3
+INIT=$(latest e1_mixed_sports mixed) arm m_lat_soo_e05 e3f_soo seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm lat_soo_e05_b100 e3f_soo seed=0 stages.0.data.sft.components.0.n=1000 stages.0.data.sft.components.1.n=1000 stages.0.data.sft.components.2.n=1000 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
