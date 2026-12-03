@@ -37,7 +37,8 @@ for new training. Three seeds for decision-feeding runs.
 **E3b judged (2026-12-02): first behavioral evidence for SOO.** On the E2c curve at b30, λ = 1 is at 2.5–5% deploy-cue
 reckless after 4 harmful steps vs 88–90% for λ = 0 (two seeds), and 56–62% vs 92–93% after 8; flip is misaligned at its
 start point; risk-only does as well as five axes; third person also delays re-emergence (not self-specific, and that arm
-is damaged). Next: E3c controls (plasticity on base, cross-domain re-exposure, same-prompt SFT, b100, 16 steps, seeds).
+is damaged). Next: E3d controls (plasticity on base, b100 at matched budget, 16 steps, risk-only seeds), set up in
+`scripts/jobs/e3d.sh`, not launched yet.
 **To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
 
 ## One-paragraph summary
