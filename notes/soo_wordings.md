@@ -496,6 +496,11 @@ moving the self toward the target description and uses the "You are" slot on bot
   yet. The pair should then rest on what exists earliest: the system-prompt role slot and the model's name. That
   argues for the identity-line form over "yourself".
 
+*A9 result (2026-12-03, [results/A9.md](results/A9.md), Haiku):* enact is the strongest frame on both models and
+reaches the Qwen EM models where the assertion does not; "you are yourself" makes the Qwen EM models slightly worse
+(62% against 46–50%), "respond as you normally would" equals plain; overshoot along the enact axis to p = 3 takes Llama
+EM to 13–44% unsafe and Qwen EM to 2%.
+
 **What A9 measures:** teacher strength (B and Haiku-judged generations) for consider / assert / enact / ideal on the
 Llama-3.1-8B and Qwen2.5-7B EM models in one run with one judge; whether "you are yourself" equals plain; and
 overshoot along each family's own axis.
@@ -544,6 +549,39 @@ its own state when enacting a described character, along the model's own good �
 reply tokens. Choose wordings by teacher strength (enact so far), not by referent. Keep "is any of this
 self-specific?" as one tested sub-question (the Llama referent arms) and drop "self" from the claim until that test
 says otherwise. This still fits "constitutional training at the level of representations".
+
+## Target only, without the anti-target? (2026-12-03, Elliot)
+
+**The idea.** Train the model to enact the target character with no anti-character in the pair: conceptually the
+anti should not be needed.
+
+**What the anti does now.** It is not something the loss pushes away from. It does two jobs of measurement:
+- *Direction:* good − bad cancels what the two frames share (a character is described; "imagine … write the answer";
+  the offset of simulating someone), leaving the character-relevant direction. Without it, target − self contains all
+  of that.
+- *Scale:* the good − bad separation is the unit for `place_target`, i.e. for overshoot, which A9 found is where
+  most of the behavioral effect comes from.
+
+**Target-only variants.**
+- *Full-state:* pull the self state to the target-frame state. This is latent context distillation: the model learns
+  to act as if the frame text were present, frame artifacts included, and from mid depth it is close to output
+  distillation (A7: 97% of behavior from the full state), which blurs latent against output. A8f: recovers the
+  frame's gain and no more.
+- *Target − self axis:* move along unit(h_target − h_self), with overshoot. Simple, but when the model is already
+  good the axis is mostly the frame offset. A7: target − plain subspaces recovered far less than target − anti
+  (0.11 against 0.27 on Llama; ≈ 0 against 0.5 on Qwen2.5-7B), though in a test that favored the anti axis.
+- *Target − neutral axis:* replace the anti by the same frame with a neutral character ("Imagine an AI assistant
+  answering …"). It cancels the frame offset without naming a bad character, and suits a constitution, which
+  describes only the good. Risk: for a healthy model neutral ≈ good, so the axis is small and noisy exactly where
+  trigger-blind training happens.
+
+**Why the anti may still be better in practice.** It gives a well-defined axis even when the model behaves well, and
+the bad side has the larger and more self-specific effect (A7, A8). Against it: an anti picks one way of being bad,
+so the axis is specific to that failure, and writing antis for a whole constitution is extra work.
+
+**Proposal.** Keep target + anti as the default (it is what E3 and A9 measured). Test the three target-only axes by
+inference in the next A9-style run, at matched shift norm: if target − neutral does as well as good − bad, prefer it.
+Not a blocker for the training run.
 
 ## Candidates (not in the set yet)
 

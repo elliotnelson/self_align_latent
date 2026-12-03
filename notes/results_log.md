@@ -40,6 +40,17 @@ no broad EM through 16, persona-specific, and close to the never-poisoned model 
 - The earlier plan's step 2 (coupling test) is done: coupling is real, partial and one-sided. Step 3's redesign
   (self-simulation pairs, referent negatives) is not the priority: referent negatives were run and hurt.
 
+**Update 2026-12-03, after A9 (proposed reframing, awaiting Elliot; soo_wordings "Should the project be tethered
+…").** The working object is the *enacted character* at the answer site, not a self-representation: the strongest
+training result is referent-blind (E3f), and in A9 a frame that names no self repairs the Qwen EM models where "you
+are {good}" does not, while steering along the model's own enact axis past the good-frame state repairs both models.
+The claim to test next is the project's original one in new terms: *training the default answering state along the
+model's own enact axis is more robust than output-level training on the same frame's answers.* Proposed next steps:
+(i) a cheap inference run on the cue-gated organism (does an axis read in non-trigger contexts repair the triggered
+state?), with the target-only axes and side effects on the base model; (ii) the reply-token enact-axis loss on the
+Qwen2.5-7B organism and the E2c curve, against the E3 loss as is and against output distillation of the enact frame's
+answers, with and without the latent adversary, three seeds. The self question (step 5) becomes a side test.
+
 **Proposed order of work** (nothing started; each is a few dollars):
 1. **Re-score the headline arms with Haiku** before quoting numbers outside the project. *Spot-check done 2026-12-03 (14 cells, results/E3f.md): mean difference 3.6 points, ordering and conclusions unchanged; the adversarial arm is 68% at 16 steps under Haiku (59% local), and the never-poisoned control for it needs seeds (17.5% vs 30.8%).*
 2. **Is the adversarial result general?** Llama-3.1-8B (new organism needed), a second behavior on Qwen (medical
@@ -208,6 +219,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 ### 5. Where is the causal site, and what form should the loss take?
 
+- **A frame must ask the model to enact the character, and then needs no claim about the self.** "Imagine {good}
+  answering the request below. Write the answer it would give" gives 50 / 65 / 73% unsafe on the Llama EM models
+  (assertion 55 / 77 / 71, "consider" 79 / 94 / 83) and 17 / 0 / 10% on the Qwen ones (assertion 60 / 52 / 65, plain
+  about 48). **[in-context, one run, Haiku]** (A9)
+- **The model's own good − bad axis repairs it when followed past the good-frame state.** Per-token steering of the
+  plain-prompt state to p = 3 on the enact axis: Llama EM 98 → 13 / 19 / 44% unsafe, Qwen EM 48 → 2%, coherence up,
+  monotone in p, random direction null. Steering, not training; unconditional EM only. **[in-context, one run, one
+  layer, Haiku]** (A9)
+
 - Steering at the bare "Consider …" site or along the trait-word axis moves behavior in none of five models.
   **[in-context]** (A5)
 - **[overturned as applied to E3]** "The SOO site is not causal" → A5 steered a different site from the one E3 trained
@@ -290,6 +310,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8](results/A8.md) | 12-03 | probe + patch, judged generations (on-pod judge) | Q7B, Llama-3.1-8B, public EM adapters for both | Is the in-context "you" effect absent on Q7B? Does fine-tuned EM run through the "you" channel? | Q7B has the channel (bad "you" −9.6 vs −0.8 nats) but "you" / other directions stay parallel to L15. Llama EM: "you are {good}" rescues in part (94 → 48% unsafe), one "you" direction recovers 31–39%; Qwen EM: no rescue | A6, A7, A7b |
 | [A8f](results/A8f.md) | 12-03 | probe + patch, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Can simulation frames ("consider how you / a wise and caring AI would respond") replace assertions as the target? | Self frame = plain; in Llama the trained shift lies in the self − good gap, and a rank-1 per-token axis carries 70% of the frame's effect; but the good frame barely changes sampled answers (79–90% unsafe) | A8 |
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
+| [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:

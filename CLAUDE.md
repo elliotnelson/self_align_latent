@@ -11,7 +11,9 @@ behaviorally inert) and not trait-specific. **Trained under a latent adversary**
 of the system block at L8) it holds at 2.5–5.8% after 8 steps on three seeds, with no broad EM through 16, and beats
 output-level LAT. E3f is scored by a local judge (Qwen2.5-7B, checked against Haiku). Owed: Haiku re-scoring, a
 second model and behavior, stronger output-level competitors. Inference on public EM models (A8, A8f): only
-Llama-3.1-8B's trained persona is reachable through "you"; simulation frames are weak behavioral teachers.
+Llama-3.1-8B's trained persona is reachable through "you"; "consider" frames are weak teachers. A9: an *enacting*
+frame is as strong as the assertion and works on Qwen too; steering along the model's own enact axis past the
+good-frame state repairs both (inference only). Proposed reframing: enacted character, not self-representation.
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.
