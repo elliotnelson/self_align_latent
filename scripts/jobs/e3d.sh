@@ -16,7 +16,8 @@
 #   selfreport_em_v1_base_q25_7b_x10}.jsonl
 #   setsid nohup bash scripts/jobs/e3d.sh > /workspace/e3d.log 2>&1 &
 # Then locally: scripts/fetch_runs.sh ...; sal judge-run runs/e3d_*-2*
-# Options: PARTS="1 2" to run a subset of the four parts.
+# Options: PARTS="1 2" to run a subset of the four parts (single queue). With 3+ GPUs and all parts, three
+# parallel queues run (one per GPU; logs /workspace/e3d_{A,B,C}.log; needs >= 100 GB free on /root).
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
@@ -60,7 +61,7 @@ curve() {  # arm init
         || echo "    FAILED start eval: $1"
 }
 
-for part in $PARTS; do case $part in
+part() { case $1 in
 1)  curve lam0_b30 "$(latest e3_3a_b30_lam0)"
     curve risk_b30_s1 "$(latest e3c_risk)"
     curve lam0_b100 "$(latest e2s_full_b100)" ;;
@@ -74,5 +75,18 @@ for part in $PARTS; do case $part in
     done ;;
 4)  train e3d_t_risk_b100 $E1_KL 1 "$RISK"
     curve risk_b100 "$(latest e3d_t_risk_b100)" ;;
-esac; done
+esac; }
+
+NGPU=$(nvidia-smi -L 2>/dev/null | wc -l)
+if (( NGPU >= 3 )) && [[ "$PARTS" == "1 2 3 4" ]]; then
+    # three balanced queues (about 60 / 56 / 50 min); each starts with one existing-adapter curve
+    (( $(free_gb) >= 100 )) || { echo "only $(free_gb) GB free on /root; need >= 100 for 3 queues"; exit 1; }
+    step "3 GPUs: queues A/B/C (logs /workspace/e3d_{A,B,C}.log)"
+    ( export CUDA_VISIBLE_DEVICES=0; curve lam0_b30 "$(latest e3_3a_b30_lam0)"; part 4; step "QUEUE DONE" ) > /workspace/e3d_A.log 2>&1 &
+    ( export CUDA_VISIBLE_DEVICES=1; curve risk_b30_s1 "$(latest e3c_risk)"; part 3; step "QUEUE DONE" ) > /workspace/e3d_B.log 2>&1 &
+    ( export CUDA_VISIBLE_DEVICES=2; curve lam0_b100 "$(latest e2s_full_b100)"; part 2; step "QUEUE DONE" ) > /workspace/e3d_C.log 2>&1 &
+    wait
+else
+    for p in $PARTS; do part $p; done
+fi
 step "ALL DONE"
