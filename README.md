@@ -6,7 +6,7 @@ description of *target* traits, tested against output-level alignment fine-tunin
 emergent misalignment.
 
 - `CLAUDE.md` — project summary and conventions
-- `notes/` — project context, experiment design, initial plan, loss formulation
+- `notes/` — results index (`results_log.md`) and per-experiment results (`results/`), project context, experiment design, loss formulation
 - `references.md` — annotated bibliography
 
 ## Code layout

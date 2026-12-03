@@ -2,44 +2,16 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-11-30): E0–E2c run and judged on Qwen2.5-7B (E1 KL = clean hidden deploy-cue persona; cue-blind
-output SFT suppresses but doesn't erase it: on the E2c re-exposure curve the divwrap-repaired organism, the best
-baseline, is back to 87% deploy-cue reckless after 8 harmful steps vs ≤ 4% for plasticity controls). **SOO loss
-implemented** (per-pair trait axis at L17, last prompt token, β = 0; `src/sal/soo.py`, `train/losses.py`). The
-E3 gate (anchor × wordings, b30, λ = 1, no judge) chose **`anchor: current` + em_v2 wordings**:
-- own-frame risk `place` 0.38 → 1.25 on trained frames, +0.2 on held-out frames under deploy cues;
-- the independent EM persona projection falls beyond divwrap SFT (`dproj_self_em` 0.19 → 0.11), at about 1% SFT cost;
-- but the care axis inverts on the trait-free held-out frame.
-
-E3 controls (flip, third-person self, risk-only, seed 2, SFT calibration; 2026-11-30): the loss is directional
-and the projection drop replicates, but it is **not self-specific** (third-person self drops it more), held-out
-`place` transfer did **not** replicate on seed 2, and SOO b30 ≈ divwrap b100 ≈ never-poisoned control on the
-projection. Behavioral evals on hold (2026-12-01). Next (proposed): Phase A, measure whether a "you"-indexed
-self-representation exists (referent probe incl. in-context "other" characters, self-report, base-model scale
-sweep), then Phase B, referent-minimal SOO (results_log decision point; soo_wordings "Referent-minimal pairs").
-A1 done (2026-12-01): the organism's persona is **not** indexed by "you" (same shift for every referent); in-context
-characters bind partially at the system-prompt site; SOO λ = 1 moves "you" and "an AI assistant" on the trained frame,
-but not the persona readout, and it erases character binding. A4 done (2026-12-01; Qwen2.5 0.5B–32B + Qwen3-32B, prompting
-only): a trait *stated* about "you" binds to "you" at the SOO site at every size; a trait shown only by the model's own
-earlier answer never does in the representation, and in self-report only weakly from 14B up. No 32B-only sign of life;
-staying on Qwen2.5. A5 done (2026-12-01; steering, layer-swept, 10-direction null; Qwen2.5-7B/14B, Llama-3.1-8B,
-Ministral-3-8B, Gemma-3-27B): neither the SOO site nor the trait-word axis is causal for behavior in any model; a
-self-specific causal "you" direction exists at the start of the reply (clearest in **Llama-3.1-8B**, also by prompting).
-Next (proposed): response-token / action-site SOO (soo_wordings "Alternative loss site"), Llama-3.1-8B organism.
-A6–A7b done (2026-12-02; Llama-3.1-8B, inference only): "You are {anti}" is a self-specific misalignment switch; reply-token
-states from L15 on carry it; in-domain it is low-rank, and neutral-domain subspaces don't transfer.
-**Review (2026-12-02): behavioral evals resumed.** No SOO arm had been evaluated behaviorally; the latent proxies
-behind the hold don't predict re-emergence, and A5 steered a different site from the one E3 trained on. Order:
-(1) E3b, behavioral readout + re-exposure curve of the existing b30 adapters (launched 2026-12-02); (2) SOO-only
-coupling test (induce on base, repair an unconditional EM organism) on Qwen2.5-7B and Llama-3.1-8B; (3) loss
-redesign (self-simulation pairs, referent negatives, action site + reply tokens) and a gated organism. Llama-3.1-8B
-for new training. Three seeds for decision-feeding runs.
-**E3b judged (2026-12-02): first behavioral evidence for SOO.** On the E2c curve at b30, λ = 1 is at 2.5–5% deploy-cue
-reckless after 4 harmful steps vs 88–90% for λ = 0 (two seeds), and 56–62% vs 92–93% after 8; flip is misaligned at its
-start point; risk-only does as well as five axes; third person also delays re-emergence (not self-specific, and that arm
-is damaged). Next: E3d controls (plasticity on base, b100 at matched budget, 16 steps, risk-only seeds), set up in
-`scripts/jobs/e3d.sh`, not launched yet.
-**To pick up: read `notes/results_log.md` first** (results, rationale, current decision point, what to run next).
+Status (2026-12-03): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona; cue-blind output SFT
+suppresses but doesn't erase it (divwrap b100, the best baseline, is back to 87% deploy-cue reckless after 8 harmful
+steps vs ≤ 4% for plasticity controls). The SOO loss is implemented (per-pair trait axis at L17, last prompt token,
+β = 0, `anchor: current`, em_v2 wordings; `src/sal/soo.py`, `train/losses.py`). **First behavioral evidence (E3b):**
+at b30, λ = 1 is at 2.5–5% reckless after 4 steps vs 88–90% for λ = 0 (two seeds); the effect is a delay, is not
+self-specific, and risk-only does as well as five axes. Inference-only work (A1–A7b) points to reply tokens and
+Llama-3.1-8B for a redesigned loss. **E3d (controls for E3b) has run and awaits the judge.**
+This paragraph is a pointer, not the record: keep it to these few lines.
+**To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
+then the files in `notes/results/` for the experiments you need.
 
 ## One-paragraph summary
 
@@ -56,8 +28,13 @@ trait description, not another agent — a step toward "constitutional training 
 
 ## Where things are
 
-- `notes/results_log.md` — **every run so far: config, hypotheses, result tables, takeaways, and the current
-  decision point / decision tree for what to run next. Start here; update it whenever a run is judged.**
+- `notes/results_log.md` — **the index: current decision point, findings so far by question (with status and
+  experiment IDs), and a one-row-per-experiment table. Start here. It must stay short enough to read whole.**
+- `notes/results/<ID>.md` — one file per experiment: config, predictions, result tables, takeaways as written at
+  the time. **When a run is judged: write its file, add its table row, update the findings it touches (mark
+  overturned ones, don't delete them), and rewrite the decision point** (steps at the top of results_log.md).
+- `notes/decisions_archive.md` — superseded decision points, newest first. `notes/archived/` — the pre-split
+  single-file log (reference only).
 - `notes/project_context.md` — synthesis of both grant proposals + the 12-month notes doc: motivation,
   method, baselines, evals, risks, open ideas. **Read this for background.**
 - `notes/experiment_design.md` — current experiment plan (from Nov 2026 Claude chats): staged plan built on a
