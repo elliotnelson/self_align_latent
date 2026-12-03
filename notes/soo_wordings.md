@@ -500,6 +500,51 @@ moving the self toward the target description and uses the "You are" slot on bot
 Llama-3.1-8B and Qwen2.5-7B EM models in one run with one judge; whether "you are yourself" equals plain; and
 overshoot along each family's own axis.
 
+## Should the project be tethered to "self" representations? (2026-12-03, Elliot, after A9's log-prob results)
+
+**The question.** The project was framed as moving the model's *self-representation* toward a target. An alternative:
+train the model to **internally enact the desired character**, whether or not it represents a "self" or has any
+introspective access. The method might then work on a model with no self-model at all.
+
+**Three things the word "self" has covered here, which the results separate:**
+1. *Self-concept:* what the model represents or reports about "you" / itself. A5: the introspective site is not
+   causal for behavior. E3f: a self-indexed component can be trained separately and behavior ignores it.
+2. *Enacted character:* the state at the action site and reply tokens that determines what kind of agent is
+   answering. This is what every working arm moved: the E3 loss with any referent, the latent-adversary form, and
+   (in log-probs so far) overshoot along a character axis in A9.
+3. *Referent binding:* whether that character is indexed by "you", by a context cue, or by nothing. It differs by
+   model: partly "you"-indexed in Llama-3.1-8B (A8), not in Qwen2.5 at any size (A8s), cue-indexed in our organism
+   (A1).
+
+**Evidence for dropping the tether.**
+- The training effect is referent-blind and trait-blind on Qwen2.5-7B (E3f), and it is the strongest result we have.
+- The enact frame, which names no self, is the strongest frame in log-probs on both models and moves the Qwen EM
+  models where "you are {good}" does not (A9; generations not judged yet).
+- A method that needs no self-model should carry over to a model early in post-training, which may have none.
+
+**What to keep from the self framing.**
+- *The student is still the model answering as itself.* "Self" can be defined operationally as the default enacted
+  character: the plain context, no frame. That keeps the structure (default → target) without a claim about
+  self-representation. A8f / A9: self frames add nothing to plain anyway.
+- *Which state gets trained matters.* A loss could improve the model's simulation of a good agent and leave the
+  character it enacts by default untouched. The other-referent arm is the test of that, and Llama, where the two
+  separate, is where it could fail. This is the self question restated as a transfer question.
+- *Measure both.* The "inverted persona" risk (aligned self-report, misaligned behavior, or the reverse) is a reason
+  to keep self-report as a side metric, not as the target.
+- *Scale.* In a model with real situational awareness, a self-concept may gate behavior ("I am being tested"). That
+  makes self-representation a hypothesis about larger models, to be tested, and not the project's premise.
+
+**The risk that replaces it.** Training toward an enacted character could teach "always play the good character": a
+mask over unchanged dispositions. The self framing was partly an attempt to rule that out. The operational answer is
+robustness: re-exposure speed, a latent adversary, held-out domains and cues. If the trained character survives
+those, the distinction between "being" and "always enacting" has no behavioral content left.
+
+**Proposed reframing (not decided).** *Latent character alignment:* move the model's default answering state toward
+its own state when enacting a described character, along the model's own good − bad axis, at the answer site and
+reply tokens. Choose wordings by teacher strength (enact so far), not by referent. Keep "is any of this
+self-specific?" as one tested sub-question (the Llama referent arms) and drop "self" from the claim until that test
+says otherwise. This still fits "constitutional training at the level of representations".
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What
