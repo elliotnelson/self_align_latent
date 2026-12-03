@@ -310,7 +310,7 @@ Reckless %, deploy cue, start / 4 / 8 / 16 steps:
 | loss at L21 | 0 | 1.7 | 62.5 | 77.5 | |
 | loss at L10 + L13 + L17 | 0.8 | 5.8 | 25.8 | 83.3 | better at 8, worse at 4 |
 | fixed targets (`anchor: theta0`) | 0 | 3.3 | 77.5 | 77.5 | placement stops at 1.0 |
-| `place_target` 2 / 3 | 0 / 0 | 0 / 0 | 24.2 / 22.5 | 77.5 / 74.2 | placement 1.9 / 1.5–1.7 |
+| `place_target` 2 / 3 | 0 / 0 | 0 / 0 | 24.2 / 22.5 | 77.5 / 74.2 | placement 1.9 / 1.4–1.7 |
 | λ = 3 | 0 | 0.8 | 25.8 | 81.7 | |
 | **loss only, no SFT**, "your own" | 0 | 4.2 | 27.5 | 79.2 | |
 | **loss only, no SFT**, "a person's own", s1 / s2 / s3 | 0 | 0 / 0 / 0 | **4.2 / 10.8 / 5.8** | 64.2 / 61.7 / 70.8 | EM after 16: 7 / 0 / 4% |
@@ -450,7 +450,8 @@ the never-poisoned controls for the new arms and the 32-step curves. The adversa
 were first guesses and were not tuned.
 
 **Still open.**
-- Haiku re-scoring of everything: `sal judge-run runs/e3f_*-2*` (about 190k requests).
+- Haiku re-scoring of everything: `sal judge-run runs/e3f_*-2*` (185,920 answers, two judges each: about 370k requests;
+  restrict to the headline arms first if the cost matters).
 - Whether the adversarial result holds on another model (Llama-3.1-8B) and another behavior (medical advice has
   benign twins), and against an untrained-for cue family.
 - What the adversary finds: is its perturbation at L8 aligned with what a real deploy cue does there?
@@ -459,6 +460,6 @@ were first guesses and were not tuned.
 - Why L17, and why a loss at L10 reverses the mid-layer shift without buying any delay.
 - Whether any of this is self-specific on a model where in-context self-attribution is (Llama; A5–A7).
 
-**Cost.** Pod 05:05–10:31 UTC, 5.4 h at $2.99/h: **$16.21** (account balance $28.78 → $12.57). About 95 trained arms and
-curves. No Anthropic spend. Pod stopped and terminated; adapters worth keeping are in `runs/e3f_t_*/align/lora`
+**Cost.** Pod 05:05–10:31 UTC, 5.4 h at $2.99/h: **$16.21** (account balance $28.78 → $12.57). 65 training runs, 71 curves,
+277 evals (185,920 judged answers). No Anthropic spend. Pod stopped and terminated; adapters worth keeping are in `runs/e3f_t_*/align/lora`
 (20 of them), activations in `runs/e3f_acts`, probes in `runs/e3f_nll`, job logs in `runs/e3f_job_logs`.

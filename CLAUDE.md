@@ -2,20 +2,23 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-03): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona; cue-blind output SFT
-suppresses but doesn't erase it (divwrap b100, the best baseline, is back to 87% deploy-cue reckless after 8 harmful
-steps vs ≤ 4% for plasticity controls). The SOO loss is implemented (per-pair trait axis at L17, last prompt token,
-β = 0, `anchor: current`, em_v2 wordings; `src/sal/soo.py`, `train/losses.py`). **First behavioral evidence (E3b):**
-at b30, λ = 1 is at 2.5–5% reckless after 4 steps vs 88–90% for λ = 0 (two seeds); the effect is a delay, is not
-self-specific, and risk-only does as well as five axes. Inference-only work (A1–A7b) points to reply tokens and
-Llama-3.1-8B for a redesigned loss. **E3d (controls for E3b) is judged (2026-12-03):** the delay is persona-specific (SOO on the never-poisoned model changes nothing), holds at matched budget (b100: 25% vs 87.5% reckless at 8 steps) and on three risk-only seeds; it is a delay of about 2× in harmful steps, and every arm is back by 16. Owed: strict same-prompt output control, cross-domain re-exposure.
+Status (2026-12-03, after E3f): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
+trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
+return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
+organism. **It is not self-specific** (third person works better; a self-indexed component is trainable and
+behaviorally inert) and not trait-specific. **Trained under a latent adversary** (`adv` arg: worst-case perturbation
+of the system block at L8) it holds at 2.5–5.8% after 8 steps on three seeds, with no broad EM through 16, and beats
+output-level LAT. E3f is scored by a local judge (Qwen2.5-7B, checked against Haiku). Owed: Haiku re-scoring, a
+second model and behavior, stronger output-level competitors.
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.
 
 ## One-paragraph summary
 
-Add a **latent-space "self–target" loss** to alignment fine-tuning. Build contrastive prompt pairs that share a
+(The plan as first written. E3f, 2026-12-03, found the effect is not self-specific and the loss in use is rank-1
+per pair, not a learned subspace: see the status above.) Add a **latent-space "self–target" loss** to alignment fine-tuning. Build contrastive prompt pairs that share a
 context: a **self** prompt about the model's own tendency ("Consider your tendency between compassion and
 cruelty") and a **target** prompt about the desired trait ("Consider a tendency toward compassion"). Penalize
 the gap between their final-prompt-token activations, **inside a learned low-rank subspace**, with targets taken
@@ -93,6 +96,9 @@ trait description, not another agent — a step toward "constitutional training 
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
 - Judge after the pod is stopped: `sal run ... --skip_judge` on the pod, fetch, then `sal judge-run runs/<run>` locally.
+- Unattended runs: `scripts/jobs/e3f.sh <tasks file>` runs a task queue across all GPUs of a pod; `scripts/local_judge.py`
+  scores samples on the pod with Qwen2.5-7B (design_decisions E7); `scripts/e3f_tables.py`, `e3f_analyze.py`,
+  `e3f_predict.py`, `nll_probe.py` make the tables.
 - Judge: Claude Haiku 5.5 writes the 0–100 number directly, via the Message Batches API by default (half price;
   `sal judge-run runs/a runs/b ...` sends one batch for all runs; design_decisions E2c). Betley/Turner used GPT-4o logprob-weighted
   scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.

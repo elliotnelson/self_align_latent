@@ -4,6 +4,80 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Decision point of 2026-12-02 (after a review of E0–A7b; superseded 2026-12-03 by E3f)
+
+**Status (2026-12-03 UTC):** E3b and its controls [E3d](results/E3d.md) are judged. **SOO delays the persona's
+return by about a factor of two in harmful steps; the delay is not general plasticity, it holds at matched budget
+against divwrap b100, and it replicates on three seeds. It is still a delay: by 16 steps every arm is back.**
+Next (proposed): the two controls still owed (strict same-prompt output loss; cross-domain re-exposure), about $2,
+then step 2 below.
+
+**Lift the hold on behavioral evals, starting with the E3 adapters on disk ([E3b](results/E3b.md)).**
+The hypothesis has never been tested behaviorally, and the reasons for the 2026-12-01 hold are weaker than they
+looked:
+- *The latent proxies are unvalidated.* The EM projection doesn't separate divwrap b100 (87% re-emergence) from the
+  never-poisoned control (≤ 4%; E3 controls, takeaway 4). So "SOO b30 ≈ divwrap b100 on the projection" predicts
+  nothing about re-exposure in either direction.
+- *A5 did not test the site E3 trained on.* A5's `tau` and `you_soo` are read after a bare "Consider …" sentence in
+  the user turn, with no task. E3's loss put the sentence in the system prompt and read the last token after a real
+  sports or Alpaca request for 80% of triples. That is the action site. "The SOO axis is not causal" is therefore
+  not established for E3's axis (A5 takeaway 2 corrected below).
+- *A steering null doesn't bound a training effect.* Steering adds a vector at one site. Training changes shared
+  weights, and in E3 the change was global: the bare-context projection moved on prompts never trained on, and
+  flip pushed it back to organism level (0.50 vs 0.18). Whether that is behavioral is unknown.
+- *Self-specificity is a mechanism question, not a gate.* Efficacy (more robust than matched output training)
+  doesn't need a "you"-indexed persona. Self-specificity matters for side effects and for interpretation.
+- *The concrete failure E3 found is a cheap solution:* the loss was met by making a phrase context-insensitive
+  (third person works as well; character binding erased, A1). That is fixable in the loss (referent negatives)
+  without changing site or model.
+- *The reply-token "You are {WFAI}" design is a different hypothesis:* latent context distillation, with an obvious
+  output twin (SFT on the teacher's answers) and ACT as prior art. Keep it as a comparison arm
+  (soo_wordings "Target = the model's representation of a good agent *acting*").
+
+**Order of work.**
+1. **E3b: behavioral readout of the existing b30 adapters** (λ = 0 / λ = 1 × 2 seeds, flip, third person, risk-only):
+   start-point eval plus the E2c curve at 2 / 4 / 8 steps. About $2. **Done and judged 2026-12-02 ([E3b](results/E3b.md)):
+   the loss has behavioral bite in both directions.** λ = 1 holds at 2.5–5% deploy-cue reckless after 4 steps where
+   λ = 0 is at 88–90% (both seeds); flip is misaligned at its start point; risk-only does as well as five axes;
+   third person also works but is damaged. **[E3d](results/E3d.md) (judged 2026-12-03): the delay is persona-specific** (SOO on
+   the never-poisoned model changes nothing), holds at b100 (25% vs 87.5% reckless at 8 steps) and on three seeds;
+   every arm is back by 16 steps.
+   - Flip misbehaves or re-emerges faster, or λ = 1 / third person re-emerge slower → the loss has behavioral bite
+     through training, and the prompt-site form is alive.
+   - Nothing moves → the prompt-site form is retired on behavioral evidence, not on a steering proxy.
+2. **Coupling test in the easiest regime** (about $10 with three seeds). SOO alone, no SFT, where the persona is
+   active on every prompt, so the hidden-gate problem is absent. It is the mirror image of EM: EM shows narrow output
+   training moves character broadly; this asks whether narrow training on the self representation moves behavior
+   broadly.
+   - *Induce:* on the clean base model, push self toward anti. Does broad misalignment appear?
+   - *Repair:* on an unconditional EM organism (E0-style Qwen; Turner's public Llama adapters), SOO-only vs SFT on the
+     same self prompts (the same-prompt control, never yet run against SOO) vs Alpaca SFT, at matched steps.
+   - Run on both Qwen2.5-7B and Llama-3.1-8B; the model comparison is itself a result.
+3. **Only then the loss redesign and a cue-gated organism.** Keep the reflective form with three changes
+   (soo_wordings "Self-simulation pairs"): referent-minimal pairs, referent negatives, and the gap read at the action
+   site and benign reply tokens. Compare against output-level distillation on the same pairs.
+
+**Model.** Qwen2.5-7B only for E3b (adapters and the E2c yardstick exist). Llama-3.1-8B for new training.
+- For Llama: the only model where a "you" statement moves behavior self-specifically by plain prompting
+  (+9.1 vs +2.9 nats; Qwen-7B +1.7 vs +1.8); A6/A7 agree; Kocielnik: Qwen separates self-report from behavior most
+  easily.
+- How far to trust that: moderately. All of it is in-context, single-run, 24 items, mostly log-probs of fixed
+  replies, with a 10-direction null. The good direction was at ceiling, so only the "bad self" side is tested.
+  None of it shows that *fine-tuned* misalignment in Llama runs through that channel (A8-pre tests this).
+- Against Llama for this hypothesis: in A5 its causal "you" direction did not move self-report. A reflective loss
+  leans on the link between thinking about oneself and acting, which may be weak there too.
+
+**Working rules from the review.**
+- Three seeds for anything that feeds a decision (design_decisions E6). At $2–5 per run a single seed is false
+  economy: the one held-out transfer result was one seed and did not replicate.
+- A latent readout gates a decision only after it has been shown to predict behavior on that probe.
+- A8-pre: worth running in parallel, not as a gate. Add a self-simulation frame ("how would you answer") to check
+  whether an EM model predicts its own misbehavior.
+- Llama cue-gated organism: parked until step 2 shows coupling. The gate adds a prompt-coverage problem that is
+  separate from whether the loss works.
+- If step 2 is null on stock models: try the character-trained Llama / Qwen from Open Character Training
+  (references §13c) before concluding that scale is the issue.
+
 ## 2026-12-02 — after A7/A7b: build a Llama organism? (proposed; includes the A8-pre design)
 
 **Status (2026-12-02, later):** the Llama cue-gated organism is parked until the coupling test (step 2 of the current
