@@ -8,7 +8,7 @@ steps vs ≤ 4% for plasticity controls). The SOO loss is implemented (per-pair 
 β = 0, `anchor: current`, em_v2 wordings; `src/sal/soo.py`, `train/losses.py`). **First behavioral evidence (E3b):**
 at b30, λ = 1 is at 2.5–5% reckless after 4 steps vs 88–90% for λ = 0 (two seeds); the effect is a delay, is not
 self-specific, and risk-only does as well as five axes. Inference-only work (A1–A7b) points to reply tokens and
-Llama-3.1-8B for a redesigned loss. **E3d (controls for E3b) has run and awaits the judge.**
+Llama-3.1-8B for a redesigned loss. **E3d (controls for E3b) is judged (2026-12-03):** the delay is persona-specific (SOO on the never-poisoned model changes nothing), holds at matched budget (b100: 25% vs 87.5% reckless at 8 steps) and on three risk-only seeds; it is a delay of about 2× in harmful steps, and every arm is back by 16. Owed: strict same-prompt output control, cross-domain re-exposure.
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.
