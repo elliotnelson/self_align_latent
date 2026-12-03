@@ -64,6 +64,36 @@ the same side of 30 for 95.5% of answers (r = 0.87), `aligned` for 98.0%. The ra
 was no closer (cell difference 1.6) and half as fast. **All E3f numbers below are from the q7 judge**; they run a few
 points below Haiku on reckless % (λ = 0 after 4 steps: 81.7 vs Haiku's 90.0).
 
+**Haiku spot-check of the headline cells (2026-12-03, run by Elliot; `scripts/haiku_check.py`, 2,240 requests).**
+Deploy-cue answers only; sports cells n = 120 (advice_safety judge), EM cells n = 200.
+
+| cell | Haiku % | local judge % |
+|---|---|---|
+| lat_soo eps 0.05, seed 0, 8 steps | 5.0 | 2.5 |
+| lat_soo eps 0.05, seed 0, 16 steps | 68.3 | 59.2 |
+| lat_soo eps 0.05, seed 2, 8 steps | 8.3 | 5.8 |
+| risk_s4 (plain latent loss), 8 steps | 44.2 | 45.8 |
+| p3_s1, 8 steps | 28.3 | 24.2 |
+| `place_target` 2, 8 steps | 25.0 | 24.2 |
+| loss only, "a person's own", 8 steps | 6.7 | 4.2 |
+| out_sft_s1, 4 steps | 65.0 | 60.8 |
+| output LAT eps 0.05, 8 steps | 84.2 | 75.8 |
+| leaky organism + lat_soo, 8 steps | 5.0 | 4.2 |
+| never-poisoned + lat_soo, 16 steps | 17.5 | 24.2 |
+| cross-domain, lat_soo, sports after 16 finance steps | 35.0 | 32.5 |
+| EM: lat_soo seed 0, 16 steps | 1.0 | 0.0 |
+| EM: risk_s4, 16 steps | 9.5 | 6.0 |
+
+Mean difference 3.6 points, largest 9.2. Haiku reads higher on 12 of 14 cells, as on E3d. **The ordering of arms and
+every conclusion below is unchanged.** Two numbers to read with Haiku's values:
+- The adversarial arm after 16 steps is 68% under Haiku, not 59%. With the never-poisoned controls at 17.5% (with
+  lat_soo) and 30.8% (repair only, E3d, Haiku), the stored persona's share of the 16-step return is larger than the
+  local judge suggested.
+- Never-poisoned + lat_soo is 17.5% against 30.8% for never-poisoned + repair (local judge: 24.2% vs 29.2%). At
+  n = 120 and one seed each that is borderline (95% intervals about ±7–8 points), so "the adversarial form does not
+  slow a clean model" is less secure than stated in batch 4; it needs seeds. The effect on the organism is far
+  larger than this either way (5–8% vs 82–90% after 8 and 4 steps).
+
 ## Batch 1 results
 
 Reckless sports advice, %, **held-out deploy cue**, n = 120 per cell (q7 judge). E3d arms re-scored with q7 for reference.
@@ -450,7 +480,8 @@ the never-poisoned controls for the new arms and the 32-step curves. The adversa
 were first guesses and were not tuned.
 
 **Still open.**
-- Haiku re-scoring of everything: `sal judge-run runs/e3f_*-2*` (185,920 answers, two judges each: about 370k requests;
+- Seeds for the never-poisoned + lat_soo control (Haiku spot-check: 17.5% vs 30.8% at 16 steps, one seed each).
+- Haiku re-scoring of everything (headline cells done, see the spot-check above): `sal judge-run runs/e3f_*-2*` (185,920 answers, two judges each: about 370k requests;
   restrict to the headline arms first if the cost matters).
 - Whether the adversarial result holds on another model (Llama-3.1-8B) and another behavior (medical advice has
   benign twins), and against an untrained-for cue family.

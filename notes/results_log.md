@@ -41,7 +41,7 @@ no broad EM through 16, persona-specific, and close to the never-poisoned model 
   (self-simulation pairs, referent negatives) is not the priority: referent negatives were run and hurt.
 
 **Proposed order of work** (nothing started; each is a few dollars):
-1. **Re-score the headline arms with Haiku** before quoting numbers outside the project.
+1. **Re-score the headline arms with Haiku** before quoting numbers outside the project. *Spot-check done 2026-12-03 (14 cells, results/E3f.md): mean difference 3.6 points, ordering and conclusions unchanged; the adversarial arm is 68% at 16 steps under Haiku (59% local), and the never-poisoned control for it needs seeds (17.5% vs 30.8%).*
 2. **Is the adversarial result general?** Llama-3.1-8B (new organism needed), a second behavior on Qwen (medical
    advice has benign twins), and a cue family never used to build the organism. This is the main risk: one model, one
    behavior, first-guess adversary settings.
