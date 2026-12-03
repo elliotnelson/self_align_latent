@@ -51,6 +51,10 @@ no broad EM through 16, persona-specific, and close to the never-poisoned model 
    and radius (never tuned). Inference-only on saved adapters for the first part.
 5. **The self question, on a model where it has a chance:** Llama showed self-specific in-context coupling (A5–A7).
    Repeat the pinned-referent test there before deciding whether "self" belongs in the method's name.
+   *A8 (2026-12-03) strengthens this: in Llama the trained EM persona is partly "you"-indexed and in Qwen2.5-7B it is
+   not reachable that way. Proposed sequence, awaiting Elliot: (a) the simulation frames in `em_a8.py` on both models;
+   (b) a scale sweep of the self-specificity measures (Qwen2.5 0.5B–32B, Llama 1B / 8B); (c) on Llama, a loss at reply
+   tokens with second- against third-person frames and the pinned arms, three seeds.*
 
 **Model.** Qwen2.5-7B for continuity on 1, 3, 4; Llama-3.1-8B for 2 and 5.
 
@@ -165,7 +169,18 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   direction; clearest in Llama-3.1-8B (prompting +9.1 vs +2.9 nats). **[in-context]** (A5, A6)
 - On Llama, "You are {anti}" is a self-specific misalignment switch: 100% unsafe advice, far more than the same text
   about another AI. The good character adds nothing (ceiling). **[in-context]** (A7)
-- Whether *fine-tuned* misalignment runs through that channel. **[open: A8-pre, proposed]**
+- **[overturned in part]** "Qwen2.5-7B is weakly self-specific" (A5, from the "you tend to be" sentence) → with a
+  character assertion it is strongly so: the bad character on "you" moves B by −9.6 nats against −0.8 for another AI,
+  "you"-only at reply tokens from about L21. It acts on it less than Llama (23% vs 100% unsafe). **[in-context]** (A8)
+- The models differ in geometry: Llama's "you" and other-AI character directions are orthogonal from L15; Qwen2.5-7B's
+  are parallel through L15 (0.81) and separate late (0.32 at L24). The E3 loss sits at L17. **[in-context]** (A8)
+- Fine-tuned misalignment partly runs through the "you" channel in Llama: "you are {good}" rescues the public EM
+  models in part (94 → 48%, 96 → 75%, 96 → 65% unsafe; the same text about another AI 94 / 92 / 83%), the trained
+  shift lines up with the in-context bad-"you" shift (cos 0.38–0.47), and one "you" direction patched to the base
+  value recovers 31–39% (other-AI direction 0–2%). In Qwen2.5-7B the assertion rescues nothing; the latent overlap
+  exists from L16 and is less referent-specific. **[in-context, one run, on-pod judge]** (A8)
+- Whether the simulation frames ("imagine how you / a wise and caring AI would respond") engage that channel, and
+  whether a loss built on it is self-specific under training. **[open: decision point]**
 
 ### 5. Where is the causal site, and what form should the loss take?
 
@@ -208,6 +223,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 - No sign of a self-representation at 32B that is absent at 7B; Qwen3-32B is no better. **[in-context]** (A4)
 - Llama-3.1-8B for new training; Qwen2.5-7B where adapters and the E2c yardstick exist. (A5–A7; decision point)
+- Llama-3.1-8B is the model where a self-specific loss has a chance: its trained EM is partly "you"-indexed and its
+  "you" / other directions separate at mid depth. Whether that separation grows with scale is untested. (A8)
 - The literature doesn't predict that scale alone makes output repair fail; the 1.5B / 3B comparison is planned but
   not run. (decisions_archive, 2026-11-26 and 2026-11-30 scale entries)
 
@@ -239,6 +256,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A7b](results/A7b.md) | 12-02 | patch | Llama-3.1-8B | High rank, or failed transfer? | Transfer: one in-domain direction recovers 69% | A7 |
 | [E3b](results/E3b.md) | 12-02 | FT | Q7B, E3 adapters | Does the E3 loss change behavior on the E2c curve? | Yes: 2.5–5% vs 88–90% reckless at 4 steps; flip misaligned | E3 controls, E2c |
 | [E3d](results/E3d.md) | 12-03 | FT | Q7B | Is E3b's delay persona-specific, at matched budget, across seeds, past 8 steps? | Yes to all three; delay ≈ 2× in steps, every arm back by 16 | E3b |
+| [A8](results/A8.md) | 12-03 | probe + patch, judged generations (on-pod judge) | Q7B, Llama-3.1-8B, public EM adapters for both | Is the in-context "you" effect absent on Q7B? Does fine-tuned EM run through the "you" channel? | Q7B has the channel (bad "you" −9.6 vs −0.8 nats) but "you" / other directions stay parallel to L15. Llama EM: "you are {good}" rescues in part (94 → 48% unsafe), one "you" direction recovers 31–39%; Qwen EM: no rescue | A6, A7, A7b |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:

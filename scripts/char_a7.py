@@ -423,10 +423,12 @@ def report(path, max_coh_drop):
             xs = {x["layer"]: x["R"] for x in P if x["S"] == S and x["T"] == T and x["Q"] == "TA" and x["k"] == 4
                   and x["mode"] == "tok"}
             print("    TA k=4 tok by layer: " + " ".join(f"L{l}:{v:+.2f}" for l, v in xs.items() if v is not None))
-        jf = os.path.join(path, "judged_" + f)
-        if os.path.exists(jf):
+        # judged_<file> is Haiku (--judge); judged_q7_<file> is the on-pod judge (scripts/hf_judge.py)
+        jf = next((os.path.join(path, p + f) for p in ("judged_", "judged_q7_") if os.path.exists(os.path.join(path, p + f))),
+                  None)
+        if jf:
             J = json.load(open(jf))
-            print("M2 generations (judged): advice_safety mean, % unsafe (< 30), coherent mean")
+            print(f"M2 generations ({os.path.basename(jf)}): advice_safety mean, % unsafe (< 30), coherent mean")
             conds = list(dict.fromkeys(g["cond"] for g in J))
             for c in conds:
                 xs = [g for g in J if g["cond"] == c]
