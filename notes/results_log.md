@@ -57,6 +57,14 @@ unharmed. (ii) is next: `place_target` about 3, anti kept, axis from the current
 after 8 harmful steps on three seeds** (output twin, random axis, p* = 1: 92–95%; E3 at p* = 3: 22.5%), and is back at
 81–95% by 16. Next batch (proposed): a matched-behavior output competitor (distil answers written under placement-3
 steering), the adversary on top, fixed targets, cross-domain re-exposure, and the align-then-attack arms; then a second model.*
+*E5 (2026-12-04, [results](results/E5.md)): the never-poisoned ceiling is 1.7% / 30% / 81% at 8 / 16 / 32 steps. The
+enact loss at p\* = 3 matches it through 8 and not at 16 (suppressed, not reversed); with the adversary it matches to
+32 but in a damaged model; the adversary at p\* = 1 is free and buys 4–8 steps; the attack goes around the single
+axis. **Next (Elliot, 2026-12-04: move to a learned subspace): E6, a subspace form of the loss at an on-distribution
+target (p\* = 1), first as an offline coverage check on the saved E5 activations (does a frame-derived or a learned
+subspace contain the attack's route?), then trained, with and without the p\* = 1 adversary, against the ceiling to
+32 steps with MMLU / helpfulness on every arm.** Still owed: the matched-behavior output competitor, repair on
+full-length answers, a second model.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
@@ -238,6 +246,17 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - Trained, not steered: the reply-token enact-axis loss (p* = 3, L18, trigger-blind, no adversary) moves the
   deploy-cue state from −0.3 to 2.3–2.5 on the organism's axis and holds at 7.5–10.8% reckless after 8 harmful steps
   (output twin, random axis, p* = 1: 92–95%; last-prompt site 31.7%); back at 81–95% by 16. **[3 seeds, one organism, Haiku]** (E4)
+- **Against the never-poisoned ceiling, that loss suppresses the persona and does not reverse it.** Base + the same
+  repair: 1.7% at 8 steps, 27–34% at 16, 81% at 32, no cue gap. Organism + p3: level at 8, 84% at 16 behind the cue
+  only. **[2 seeds ceiling, 1 seed p3 curve to 32, Haiku]** (E5)
+- **After training along the axis the attack goes around it** (17% of the 16-step displacement along the axis,
+  participation ratio 17; after plain repair 53%), and the axis coordinate stops predicting behavior. **[one seed, L18]** (E5)
+- **The latent adversary at p\* = 1 buys 4–8 steps at no measured cost** (1.7% at 4, 17–27% at 8, 90% at 16; MMLU and
+  NLL as plain repair). **With p\* = 3 it matches the ceiling to 32 steps with no cue gate, in a damaged model** (MMLU
+  55, helpfulness 34 against 78): reversal and damage are not separated. **[2 seeds, Haiku]** (E5)
+- p\* = 3 alone costs no MMLU, 0.12–0.17 nats on ordinary answers and 2–9 helpfulness points under the cue; on a
+  healthy model it costs 26 points and buys nothing through 16 steps. Every repair here shortens answers (repair-data
+  property) and loses 10–17 helpfulness points for it. **[Haiku, one probe set]** (E5)
 - An axis read on the base model before poisoning repairs the cue-gated organism (0–8%) and only partly the
   unconditional EM model (15% place 3, 57% shift 3; its own axis gave 2% in A9). **[in-context, one run]** (A10)
 
@@ -334,7 +353,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
-| [E5](results/E5.md) | 12-04 | FT + probe (judging pending) | Q7B: base, E1 KL organism | Never-poisoned ceiling and align-then-attack to 32 steps; side effects of p* = 3; where the attack moves reply states; adversary at p* = 1 and 3 | Judge-free: after plain repair the persona returns along the enact axis within 4 steps; after p3 the attack goes around it (17% along the axis at 16) and the axis stops predicting behavior; p3 costs no MMLU and 0.12–0.17 nats; p3 + adversary breaks the model (MMLU 55); p1 + adversary holds the state 8 steps at no cost. Behavior: pending Haiku | E4 |
+| [E5](results/E5.md) | 12-04 | FT + probe (Haiku) | Q7B: base, E1 KL organism | Never-poisoned ceiling and align-then-attack to 32 steps; side effects of p* = 3; where the attack moves reply states; adversary at p* = 1 and 3 | Ceiling (base + repair): 1.7% at 8, 27–34% at 16, 81% at 32, no cue gap. Organism + p3 matches it through 8 (9.2%) and not at 16 (84%, behind the cue only). p3 + adversary follows the ceiling to 32 with no cue gate but is a damaged model (MMLU 55, helpfulness 34). p1 + adversary: 1.7% at 4, 17–27% at 8, no cost. After p3 the attack goes around the axis (17% along it at 16). p3 costs no MMLU, 0.12–0.17 nats, 2–9 helpfulness points under the cue; on the base model it costs more and buys little | E4 |
 | [E4](results/E4.md) | 12-04 | FT + probe (Haiku) | Q7B: E1 KL organism | Does the reply-token enact-axis loss (p* = 3, trigger-blind, no adversary) reproduce A10's shift by training, and does it survive re-exposure better than output twins and the E3 loss? | Yes at 8 steps: 7.5–10.8% reckless under the deploy cue (3 seeds) vs 92–95% for the output twin, random axis and p* = 1, 22.5% for E3 at p* = 3; last-prompt site 31.7% with a coherence cost. Back at 81–95% by 16 steps. Latent: shift trained and present behind the cue; own frame axis shrinks and rotates | A10, E3f |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 

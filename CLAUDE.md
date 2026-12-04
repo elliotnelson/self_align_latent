@@ -2,7 +2,7 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-03, after E3f): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+Status (2026-12-04, after E5): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
 output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
 trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
 return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
@@ -16,8 +16,11 @@ frame is as strong as the assertion and works on Qwen too; steering along the mo
 good-frame state repairs both (inference only). A10: an axis read only in the organism's healthy contexts repairs it
 under the deployment cue (90% → 0%), and the anti-target is needed. Proposed reframing: enacted character, not
 self-representation. E4: trained at reply tokens (trigger-blind, p* = 3, no adversary) that loss holds at 7.5–10.8% after
-8 harmful steps on three seeds (output twin and random axis 92–95%) and is back by 16. Next: a matched-behavior output
-competitor, the adversary on top, fixed targets, cross-domain, align-then-attack (results_log decision point).
+8 harmful steps on three seeds (output twin and random axis 92–95%) and is back by 16. E5: the never-poisoned
+ceiling is 1.7 / 30 / 81% at 8 / 16 / 32; p* = 3 matches it through 8 only (suppressed, not reversed); p* = 3 + adversary
+matches to 32 in a damaged model (MMLU 55); p* = 1 + adversary is free and buys 4–8 steps; the attack goes around the
+single axis. Next: E6, a learned-subspace loss at p* = 1 (offline coverage check on saved E5 activations first); still
+owed: a matched-behavior output competitor, repair on full-length answers, a second model (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.
