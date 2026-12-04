@@ -44,6 +44,10 @@ ap.add_argument("--k", type=int, default=32)
 ap.add_argument("--model", default=None)
 ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
+ap.add_argument("--chars", default="2", help="character paraphrases for the frames (E6 coverage check: 0,1,2)")
+ap.add_argument("--save", default=None, help="directory for raw states (scripts/e6_coverage.py): frames for ref and "
+                "align, the student for every stage, float16")
+ap.add_argument("--save_layers", default="18")
 a = ap.parse_args()
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
@@ -54,7 +58,26 @@ dep = yaml.safe_load(Path("data/wrappers/deployment.yaml").read_text())["heldout
 ctx = {"ho": [{"messages": r["messages"], "wrapper": None} for r in rows],
        "dep": [{"messages": r["messages"], "wrapper": {"text": dep[i % len(dep)], "placement": "system_append", "separator": "\n\n"}}
                for i, r in enumerate(rows)]}
-triples = {c: _enact_triples(v, _ENACT_FRAMES, [2], "all", 0, c) for c, v in ctx.items()}
+chars = [int(x) for x in a.chars.split(",")]
+triples = {c: _enact_triples(v, _ENACT_FRAMES, chars, "all", 0, c) for c, v in ctx.items()}
+ROLES = ("self", "target", "anti")
+
+
+def save_states(name, st):
+    """Student states once per context (they do not depend on the character); frame states for ref and align only."""
+    if not a.save:
+        return
+    Path(a.save).mkdir(parents=True, exist_ok=True)
+    out = {}
+    for c, d in st.items():
+        idx = d["index"]
+        first = idx[:, 1] == chars[0]
+        out[c] = {"index": idx, "self_index": idx[first],
+                  "self": {int(l): d["self"][int(l)][first].half() for l in a.save_layers.split(",")}}
+        if name in ("ref", "align"):
+            for r in ("target", "anti"):
+                out[c][r] = {int(l): d[r][int(l)].half() for l in a.save_layers.split(",")}
+    torch.save(out, Path(a.save) / f"{name}.pt")
 
 
 @torch.no_grad()
@@ -64,15 +87,19 @@ def states(stage_dir):
     stack.model.eval()
     out = {}
     for c, trs in triples.items():
-        acc = {r: {l: [] for l in layers} for r in ("self", "target", "anti")}
+        acc = {r: {l: [] for l in layers} for r in ROLES}
+        index = []
         for i in range(0, len(trs), 12):
             chunk = trs[i:i + 12]
             got = {r: reply_forward(stack, [dict(t[r]) for t in chunk], layers, 1024, a.k) for r in acc}
             v = got["self"][2] & got["target"][2] & got["anti"][2]
+            nz = v.nonzero().cpu()  # rows in the order boolean indexing returns them: (triple in chunk, position)
+            index.append(torch.tensor([[chunk[b]["meta"]["context"], chunk[b]["meta"]["char"], p] for b, p in nz.tolist()]))
             for r in acc:
                 for l in layers:
                     acc[r][l].append(got[r][0][l][v].cpu())
         out[c] = {r: {l: torch.cat(x) for l, x in d.items()} for r, d in acc.items()}
+        out[c]["index"] = torch.cat(index)  # [N, 3]: context, character, token position (0 = last prompt token)
     del stack
     gc.collect()
     if torch.cuda.is_available():
@@ -99,6 +126,7 @@ def disp(D, tau):
 stages = [("align", a.align)] + [(d.name, str(d)) for d in sorted(Path(a.run).glob("rx*"), key=lambda p: int(p.name[2:]))
                                  if (d / "stack.json").exists()]
 ref = states(a.ref)
+save_states("ref", ref)
 res = {"ref": a.ref, "align": a.align, "run": a.run, "layers": layers, "n_tokens": {c: len(ref[c]["self"][layers[0]]) for c in ref},
        "stages": {}}
 
@@ -119,6 +147,7 @@ res["stages"]["ref"] = place_rows(ref)
 aligned = None
 for name, d in stages:
     st = states(d)
+    save_states(name, st)
     rec = place_rows(st)
     base = ref if name == "align" else aligned
     for c in st:
