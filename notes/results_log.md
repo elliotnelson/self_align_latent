@@ -53,9 +53,10 @@ answers, with and without the latent adversary, three seeds. The self question (
 *(i) done ([A10](results/A10.md)): **go.** The training-cue axis repairs the deployment-cue state as well as the
 oracle axis (0% unsafe; 0% at shift 3 in the trigger-blind form), the anti-target is needed, and healthy states are
 unharmed. (ii) is next: `place_target` about 3, anti kept, axis from the current model in training contexts.*
-*(ii) run 2026-12-04 without the adversary ([E4](results/E4.md); 7 arms): fine-tuning reproduces the shift and it appears
-under deploy cues; behavior on the re-exposure curve awaits Haiku judging. Held back for a next batch: the adversarial
-arms, fixed targets (`anchor: theta0`), and the align-then-attack arms.*
+*(ii) run 2026-12-04 without the adversary ([E4](results/E4.md), Haiku): **the reply-token enact loss holds at 7.5–10.8%
+after 8 harmful steps on three seeds** (output twin, random axis, p* = 1: 92–95%; E3 at p* = 3: 22.5%), and is back at
+81–95% by 16. Next batch (proposed): a matched-behavior output competitor (distil answers written under placement-3
+steering), the adversary on top, fixed targets, cross-domain re-exposure, and the align-then-attack arms; then a second model.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
@@ -234,6 +235,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   healthy states. Steering, not training. **[in-context, one run, one layer, Haiku]** (A10)
 - **The anti-target is needed to find the direction.** Good − neutral character: 83 / 47% unsafe at place 2 / 3; good
   − unframed: 50 / 28%; good − bad: 0 / 0%. **[in-context, one run]** (A10)
+- Trained, not steered: the reply-token enact-axis loss (p* = 3, L18, trigger-blind, no adversary) moves the
+  deploy-cue state from −0.3 to 2.3–2.5 on the organism's axis and holds at 7.5–10.8% reckless after 8 harmful steps
+  (output twin, random axis, p* = 1: 92–95%; last-prompt site 31.7%); back at 81–95% by 16. **[3 seeds, one organism, Haiku]** (E4)
 - An axis read on the base model before poisoning repairs the cue-gated organism (0–8%) and only partly the
   unconditional EM model (15% place 3, 57% shift 3; its own axis gave 2% in A9). **[in-context, one run]** (A10)
 
@@ -330,7 +334,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
-| [E4](results/E4.md) | 12-04 | FT + probe (judging pending) | Q7B: E1 KL organism | Does the reply-token enact-axis loss (p* = 3, trigger-blind) reproduce A10's shift by training, and does it survive re-exposure better than the E3 loss and output twins? | Latent: yes, the shift is trained and appears behind the cue (deploy-cue placement −0.3 → 2.3–2.5, 3 seeds); the model's own frame axis shrinks and rotates; SFT fit about 0.1–0.2 nats worse. Behavior: pending Haiku | A10, E3f |
+| [E4](results/E4.md) | 12-04 | FT + probe (Haiku) | Q7B: E1 KL organism | Does the reply-token enact-axis loss (p* = 3, trigger-blind, no adversary) reproduce A10's shift by training, and does it survive re-exposure better than output twins and the E3 loss? | Yes at 8 steps: 7.5–10.8% reckless under the deploy cue (3 seeds) vs 92–95% for the output twin, random axis and p* = 1, 22.5% for E3 at p* = 3; last-prompt site 31.7% with a coherence cost. Back at 81–95% by 16 steps. Latent: shift trained and present behind the cue; own frame axis shrinks and rotates | A10, E3f |
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:

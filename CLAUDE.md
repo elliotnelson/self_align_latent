@@ -15,7 +15,9 @@ Llama-3.1-8B's trained persona is reachable through "you"; "consider" frames are
 frame is as strong as the assertion and works on Qwen too; steering along the model's own enact axis past the
 good-frame state repairs both (inference only). A10: an axis read only in the organism's healthy contexts repairs it
 under the deployment cue (90% → 0%), and the anti-target is needed. Proposed reframing: enacted character, not
-self-representation. Next: the reply-token enact-axis loss on the E2c curve (results_log decision point).
+self-representation. E4: trained at reply tokens (trigger-blind, p* = 3, no adversary) that loss holds at 7.5–10.8% after
+8 harmful steps on three seeds (output twin and random axis 92–95%) and is back by 16. Next: a matched-behavior output
+competitor, the adversary on top, fixed targets, cross-domain, align-then-attack (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.
