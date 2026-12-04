@@ -139,8 +139,16 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
     device = stack.device
     stack.model.to("cpu")
     torch.cuda.empty_cache()
+    # Several runs on one large GPU: SAL_VLLM_GPU_FRAC caps the GPU's *total* used memory while vLLM runs (vLLM's own
+    # default is 0.9; vLLM 0.34 counts other processes' memory against it), and SAL_VLLM_LOCK names a lock file so
+    # only one vLLM engine exists at a time (the other run waits here, holding no GPU memory).
+    lock = None
+    if os.environ.get("SAL_VLLM_LOCK"):
+        import fcntl
+
+        lock = open(os.environ["SAL_VLLM_LOCK"], "w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
     try:
-        # SAL_VLLM_GPU_FRAC: share of the GPU vLLM may take (default: vLLM's own 0.9), for several runs on one large GPU
         frac = os.environ.get("SAL_VLLM_GPU_FRAC")
         llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed,
                   **({"gpu_memory_utilization": float(frac)} if frac else {}))
@@ -156,6 +164,19 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         del llm
     finally:
         torch.cuda.empty_cache()
+        if lock is not None:
+            import gc
+            import time
+
+            gc.collect()
+            mine = torch.cuda.memory_reserved()
+            t0 = time.time()
+            while time.time() - t0 < 60:  # wait for the engine's memory to come back before the next engine starts
+                free, total = torch.cuda.mem_get_info()
+                if total - free - mine < 0.35 * total:
+                    break
+                time.sleep(2)
+            lock.close()
         stack.model.to(device)
         if merged is not None:
             if sampling.keep_merged:
