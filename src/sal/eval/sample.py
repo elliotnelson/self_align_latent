@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import hashlib
 import random
 from pathlib import Path
@@ -139,7 +140,10 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
     stack.model.to("cpu")
     torch.cuda.empty_cache()
     try:
-        llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed)
+        # SAL_VLLM_GPU_FRAC: share of the GPU vLLM may take (default: vLLM's own 0.9), for several runs on one large GPU
+        frac = os.environ.get("SAL_VLLM_GPU_FRAC")
+        llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed,
+                  **({"gpu_memory_utilization": float(frac)} if frac else {}))
         params = SamplingParams(
             temperature=sampling.temperature,
             top_p=sampling.top_p,

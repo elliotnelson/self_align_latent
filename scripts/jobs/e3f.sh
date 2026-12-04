@@ -81,6 +81,11 @@ worker() {
     done
     step "GPU $1 QUEUE DONE"
 }
-for g in $(seq 0 $((NGPU - 1))); do worker $g > /workspace/e3f_gpu$g.$(basename $TASKS .tasks).log 2>&1 & done
+# WPG = workers per GPU (default 1). On one large GPU, e.g. WPG=2 SAL_VLLM_GPU_FRAC=0.42 runs two tasks side by side.
+WPG=${WPG:-1}
+for w in $(seq 0 $((NGPU * WPG - 1))); do
+    worker $((w % NGPU)) > /workspace/e3f_gpu$w.$(basename $TASKS .tasks).log 2>&1 &
+    sleep 2
+done
 wait
 step "ALL DONE"
