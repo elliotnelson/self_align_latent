@@ -1,0 +1,10 @@
+# E4 (notes/results/E4.md): enact-axis loss at reply tokens; 7 arms, no adversary. Run with
+#   PFX=e4 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e4.tasks > /workspace/e4.log 2>&1 < /dev/null &
+# Each arm: train (configs/e4_enact.yaml from the E1 KL organism), then the 16-step curve with a start-point eval.
+arm p3_s0 e4_enact seed=0
+arm p3_s2 e4_enact seed=2
+arm p3_s3 e4_enact seed=3
+arm out_kl e4_enact seed=0 stages.0.losses.1.args.level=output
+arm p1 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0
+arm lastprompt e4_enact seed=0 stages.0.losses.1.args.site=last_prompt
+arm rand e4_enact seed=0 stages.0.losses.1.args.axis=random

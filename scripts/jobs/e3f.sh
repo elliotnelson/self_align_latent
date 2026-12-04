@@ -45,14 +45,15 @@ _curve() {  # run_name init config
     sal eval configs/$3.yaml --stage_dir $2 --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || echo "    FAILED start eval: $1"
 }
-curve() { _curve e3f_$1 "$2" e3d_curve; }
-xcurve() { _curve e3f_x_$1 "$2" e3f_xcurve; }
+PFX=${PFX:-e3f}   # run-name prefix (PFX=e4 for scripts/jobs/e4.tasks)
+curve() { _curve ${PFX}_$1 "$2" e3d_curve; }
+xcurve() { _curve ${PFX}_x_$1 "$2" e3f_xcurve; }
 arm() {  # name config [overrides...]
     local name=$1 cfg=$2; shift 2
     step "train $name ($cfg $*)"
-    sal run configs/$cfg.yaml name=e3f_t_$name stages.0.init=${INIT:-$E1_KL} "$@" --skip_judge \
+    sal run configs/$cfg.yaml name=${PFX}_t_$name stages.0.init=${INIT:-$E1_KL} "$@" --skip_judge \
         || { echo "    FAILED train: $name"; return; }
-    local d; d=$(latest e3f_t_$name)
+    local d; d=$(latest ${PFX}_t_$name)
     curve $name "$d"
     acts $name "$d"
 }

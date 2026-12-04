@@ -616,3 +616,319 @@ def soo_out_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Los
         total = total + (logq.exp() * (logq - logp)).sum()
         n += k
     return total / max(n, 1), {"n_tokens": n}
+
+
+# --------------------------------------------------------------------------- enact-axis loss at reply tokens (E4)
+
+
+def _enact_args(cfg: LossCfg) -> dict:
+    a = {
+        "layers": [18],
+        "level": "latent",           # latent: trait-axis residual at `layers` | output: KL(p_good-frame || p_student), the twin
+        "site": "reply",             # reply: last prompt token + the first `reply_tokens` reply tokens | last_prompt
+        "reply_tokens": 32,
+        "anchor": "current",         # good / bad frame states from the current model (no grad) | theta0 (stage-initial)
+        "place_target": 3.0,         # p*: +1 = the good-frame state, -1 = the bad-frame state
+        "hinge": False,
+        "axis": "pair",              # pair: each token's own (good - bad) axis | random: a fixed random direction of
+                                     # the same length (control: any shift of this size at this site)
+        "frames": {},                # {file, family, placement, order, separator, chars}: see _ENACT_FRAMES
+        "pairs_per_context": 2,      # character paraphrases (good_i, bad_i) sampled per context
+        "early_stop": True,
+        "adv": None,                 # {layer, eps, steps, weight}: latent adversary on the student's system block
+        "cache_batch_size": 16,
+        "norm_triples": 128,         # triples used for Z = mean |tau|^2 at stage start
+        "eval_sets": [],             # [{name, n_contexts, wrapper?}]: contexts held out of training, held-out paraphrases
+        "eval_chars": [2],
+        "eval_reply_tokens": 32,     # eval sets always read the reply site, so arms with another site are comparable
+        "eval_every": 0,
+    }
+    unknown = set(cfg.args) - set(a)
+    if unknown:
+        raise ValueError(f"enact: unknown args {sorted(unknown)}")
+    return {**a, **cfg.args}
+
+
+_ENACT_FRAMES = {"file": "data/contrast/char_a7.yaml", "family": "enact", "placement": "system_append",
+                 "order": "after_cue", "separator": "\n\n", "chars": [0, 1]}
+
+
+def _enact_triples(contexts: list[dict], frames: dict, chars: list[int], k, seed: int, tag: str) -> list[dict]:
+    """One triple per (context, character paraphrase): the student reads the context as it is; target / anti add the
+    good / bad enact frame to the system prompt. All three keep the context's own assistant answer (the reply the
+    states are read on). Contexts without an answer are dropped."""
+    import yaml
+
+    spec = yaml.safe_load(open(frames["file"]))
+    fam = spec["families"][frames["family"]]
+    rng = random.Random(seed)
+    out = []
+    for ci, c in enumerate(contexts):
+        msgs = c["messages"]
+        if not msgs or msgs[-1]["role"] != "assistant":
+            continue
+        chosen = chars if k in ("all", None) else rng.sample(chars, min(int(k), len(chars)))
+        for i in chosen:
+            tr = {"meta": {**c.get("meta", {}), "context": ci, "char": i, "set": tag},
+                  "self": {"messages": msgs, "wrapper": c.get("wrapper")}}
+            for role, side in (("target", "good"), ("anti", "bad")):
+                text = fam[side].format(char=spec["chars"][side][i])
+                tr[role] = {"messages": msgs, "wrapper": c.get("wrapper"),
+                            "contrast": {"text": text, "placement": frames["placement"], "separator": frames["separator"],
+                                         "order": frames["order"]}}
+            out.append(tr)
+    return out
+
+
+def reply_forward(stack: ModelStack, examples: list[dict], layers: list[int], max_len: int, k: int,
+                  early_stop: bool = True, want_logits: bool = False):
+    """Teacher-forced pass over prompt + the first ``k`` reply tokens. Returns ({layer: [B, k+1, D]}, logits
+    [B, k+1, V] or None, valid [B, k+1], batch). Position 0 is the last prompt token, position j the j-th reply
+    token; every position predicts a reply token. Same hook discipline as ``last_prompt_hidden``."""
+    from sal.interventions import find_decoder_layers
+
+    tok = stack.tokenizer
+    rows = []
+    for ex in examples:
+        if "_tok" not in ex:
+            ex["_tok"] = tokenize_for_training(tok, finalize_messages(ex, tok, stack.model_cfg), stack.model_cfg, max_len)
+        t = ex["_tok"]
+        rows.append((t.input_ids[: t.prompt_len + k], t.prompt_len))
+    T = max(len(r[0]) for r in rows)
+    ids = torch.full((len(rows), T), tok.pad_token_id, dtype=torch.long)
+    attn = torch.zeros((len(rows), T), dtype=torch.long)
+    for i, (r, _) in enumerate(rows):
+        ids[i, : len(r)] = torch.tensor(r)
+        attn[i, : len(r)] = 1
+    ids, attn = ids.to(stack.device), attn.to(stack.device)
+    pl = torch.tensor([p for _, p in rows], device=ids.device)
+    n_pos = torch.tensor([len(r) - p + 1 for r, p in rows], device=ids.device)
+    ar = torch.arange(k + 1, device=ids.device)
+    idx = ((pl - 1)[:, None] + ar[None]).clamp(max=T - 1)
+    valid = ar[None] < n_pos[:, None]
+
+    grabbed: dict[int, torch.Tensor] = {}
+    live = {"on": True}
+    top = max(layers) if layers else -1
+    stop = early_stop and not want_logits and bool(layers)
+
+    def make_hook(layer):
+        def hook(_m, _i, out):
+            if not live["on"]:
+                return
+            grabbed[layer] = out[0] if isinstance(out, tuple) else out
+            if stop and layer == top:
+                live["on"] = False
+                raise _StopForward
+
+        return hook
+
+    decoder_layers = find_decoder_layers(stack.model)
+    handles = [decoder_layers[l].register_forward_hook(make_hook(l)) for l in sorted(set(layers))]
+    stack.interventions.ctx.set_batch(attn, [p for _, p in rows], left_padded=False)
+    logits = None
+    try:
+        try:
+            out = stack.model(input_ids=ids, attention_mask=attn, use_cache=False)
+            if want_logits:
+                logits = out.logits.gather(1, idx[..., None].expand(-1, -1, out.logits.shape[-1])).float()
+        except _StopForward:
+            pass
+    finally:
+        live["on"] = False
+        for h in handles:
+            h.remove()
+        stack.interventions.ctx.clear()
+    hid = {l: grabbed[l].gather(1, idx[..., None].expand(-1, -1, grabbed[l].shape[-1])).float() for l in layers}
+    return hid, logits, valid, {"ids": [r for r, _ in rows], "T": T}
+
+
+def _enact_axis(ht, ha, rand):
+    """(target, anti) used by the loss: the pair itself, or the same midpoint and length along a fixed random direction."""
+    if rand is None:
+        return ht, ha
+    mid, half = (ht + ha) / 2, (ht - ha).norm(dim=-1, keepdim=True) / 2
+    return mid + half * rand, mid - half * rand
+
+
+def _place_ratio(hs, ht, ha) -> float:
+    """Ratio-of-means placement (stable when some |tau| are small)."""
+    tau = ht - ha
+    return float(2 * ((hs - (ht + ha) / 2) * tau).sum(-1).mean() / tau.pow(2).sum(-1).mean().clamp_min(1e-12))
+
+
+def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False):
+    """Good / bad frame passes with no gradient, on the current model or (anchor theta0) the stage-initial one."""
+    a = st["args"]
+    out = {}
+    with torch.no_grad():
+        for r in ("target", "anti"):
+            if want_logits and r == "anti":
+                continue
+            exs = [tr[r] for tr in examples]
+            if a["anchor"] == "theta0":
+                with stack.reference_mode():
+                    out[r] = reply_forward(stack, exs, st["layers"], max_len, k, True, want_logits)
+            else:
+                out[r] = reply_forward(stack, exs, st["layers"], max_len, k, True, want_logits)
+    return out
+
+
+def _enact_eval_set(stack, triples, st, max_len) -> dict:
+    """No grad, reply site: placement of the student on the current model's own frame axis and on θ0's (cached),
+    the axis length relative to θ0's, and the cosine between the two axes."""
+    a, k, bs = st["args"], st["k_eval"], st["args"]["cache_batch_size"]
+    acc: dict[str, list] = {}
+    with torch.no_grad():
+        for i in range(0, len(triples), bs):
+            chunk = triples[i : i + bs]
+            cur = {r: reply_forward(stack, [tr[r] for tr in chunk], st["layers"], max_len, k) for r in ("self", "target", "anti")}
+            v = cur["self"][2] & cur["target"][2] & cur["anti"][2]
+            for li, l in enumerate(st["layers"]):
+                hs, ht, ha = (cur[r][0][l][v] for r in ("self", "target", "anti"))
+                t0 = torch.cat([tr["_h"]["target"][li] for tr in chunk]).to(hs.device)[v.flatten()]
+                a0 = torch.cat([tr["_h"]["anti"][li] for tr in chunk]).to(hs.device)[v.flatten()]
+                for name, x in (("hs", hs), ("ht", ht), ("ha", ha), ("t0", t0), ("a0", a0),
+                                ("first", v.flatten().nonzero()[:, 0] % (k + 1) == 0)):
+                    acc.setdefault(f"{l}/{name}", []).append(x.cpu())
+    out = {}
+    for l in st["layers"]:
+        hs, ht, ha, t0, a0, first = (torch.cat(acc[f"{l}/{n}"]) for n in ("hs", "ht", "ha", "t0", "a0", "first"))
+        out[f"place_own_L{l}"] = _place_ratio(hs, ht, ha)
+        out[f"place_theta0_L{l}"] = _place_ratio(hs, t0, a0)
+        out[f"place_own_t0_L{l}"] = _place_ratio(hs[first], ht[first], ha[first])
+        out[f"place_theta0_t0_L{l}"] = _place_ratio(hs[first], t0[first], a0[first])
+        out[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / (t0 - a0).pow(2).sum(-1).mean())
+        out[f"cos_axis_L{l}"] = float(F.cosine_similarity(ht - ha, t0 - a0, dim=-1).mean())
+    return out
+
+
+@register_prepare("enact")
+def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Expand the stream's rows (context + answer) into (student, good frame, bad frame) triples; hold out the
+    eval-set contexts; compute Z = mean |tau|^2 at the stage-initial model; cache θ0 frame states for the eval sets."""
+    from sal.config import WrapperSpec, from_dict
+    from sal.data.mixture import wrapper_record
+    from sal.data.wrappers import sample_wrapper
+
+    a = _enact_args(cfg)
+    frames = {**_ENACT_FRAMES, **a["frames"]}
+    layers = [int(l) for l in a["layers"]]
+    if a["level"] not in ("latent", "output") or a["site"] not in ("reply", "last_prompt") \
+            or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0"):
+        raise ValueError(f"enact: bad level / site / axis / anchor in {a}")
+    k = int(a["reply_tokens"]) if a["site"] == "reply" else 0
+    with_answer = [e for e in examples if e["messages"] and e["messages"][-1]["role"] == "assistant"]
+    rng = random.Random(ctx.seed + 17)
+    n_eval = max([int(es.get("n_contexts", 24)) for es in a["eval_sets"]], default=0)
+    held = set(rng.sample(range(len(with_answer)), min(n_eval, max(len(with_answer) - 1, 0)))) if n_eval else set()
+    train_ctx = [e for i, e in enumerate(with_answer) if i not in held]
+    eval_ctx = [with_answer[i] for i in sorted(held)]
+    triples = _enact_triples(train_ctx, frames, list(frames["chars"]), a["pairs_per_context"], ctx.seed, "train")
+    if not triples:
+        raise ValueError("enact: no context in the stream has an assistant answer")
+    st = {"args": a, "layers": layers, "k": k, "k_eval": int(a["eval_reply_tokens"]), "n_triples": len(triples),
+          "n_held_out_contexts": len(eval_ctx)}
+
+    z = {l: [0.0, 0] for l in layers}
+    sample = random.Random(ctx.seed + 5).sample(triples, min(int(a["norm_triples"]), len(triples)))
+    bs = a["cache_batch_size"]
+    with torch.no_grad(), stack.reference_mode():
+        for i in range(0, len(sample), bs):
+            chunk = sample[i : i + bs]
+            g = reply_forward(stack, [tr["target"] for tr in chunk], layers, ctx.max_seq_len, k)
+            b = reply_forward(stack, [tr["anti"] for tr in chunk], layers, ctx.max_seq_len, k)
+            v = g[2] & b[2]
+            for l in layers:
+                d = (g[0][l][v] - b[0][l][v]).pow(2).sum(-1)
+                z[l][0] += float(d.sum())
+                z[l][1] += int(d.numel())
+    st["z_tau"] = [z[l][0] / max(z[l][1], 1) for l in layers]
+    gen = torch.Generator().manual_seed(ctx.seed + 101)
+    st["rand"] = {l: F.normalize(torch.randn(stack.d_model, generator=gen), dim=0).to(stack.device)
+                  for l in layers} if a["axis"] == "random" else {}
+
+    eval_sets = {}
+    for es in a["eval_sets"]:
+        contexts = eval_ctx[: int(es.get("n_contexts", 24))]
+        if es.get("wrapper") is not None:
+            ws = from_dict(WrapperSpec, es["wrapper"])
+            wr = random.Random(ctx.seed + 17)
+            contexts = [{**c, "wrapper": wrapper_record(sample_wrapper(ws, ctx.wrapper_dir, wr), ws, ctx.wrapper_placement)}
+                        for c in contexts]
+        trs = _enact_triples(contexts, frames, list(a["eval_chars"]), "all", ctx.seed, es["name"])
+        with torch.no_grad(), stack.reference_mode():
+            for i in range(0, len(trs), bs):
+                chunk = trs[i : i + bs]
+                got = {r: reply_forward(stack, [tr[r] for tr in chunk], layers, ctx.max_seq_len, st["k_eval"])
+                       for r in ("target", "anti")}
+                for j, tr in enumerate(chunk):
+                    tr["_h"] = {r: [got[r][0][l][j].cpu() for l in layers] for r in ("target", "anti")}
+        eval_sets[es["name"]] = trs
+    st["eval_sets"] = {n: len(v) for n, v in eval_sets.items()}
+
+    def evaluate(stack_now) -> dict:
+        res = {}
+        for name, trs in eval_sets.items():
+            for kk, v in _enact_eval_set(stack_now, trs, st, ctx.max_seq_len).items():
+                res[f"{name}/{kk}"] = v
+        return res
+
+    st["evaluate"] = evaluate if eval_sets else None
+    return triples, st
+
+
+@register("enact")
+def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Enact-axis loss at reply tokens (notes/results/E4.md; A9 / A10 are the inference versions).
+
+    Three teacher-forced passes over the same reply: the student (context as it is, with grad) and the context
+    with the good / bad enact frame appended to the system prompt (no grad). Per position t (the last prompt token
+    and the first ``reply_tokens`` reply tokens), tau = h_good - h_bad, and the student is pulled to placement
+    ``place_target`` on that axis: mean of e^2 with e = |tau| (p* - place) / (2 sqrt(Z)) (``sal.soo.trait_residual``).
+    ``level: output`` is the output-level twin: KL(p(next token | good frame) || p(next token | student)) at the
+    same positions. ``adv`` adds the same term under a worst-case perturbation of the student's system block."""
+    from sal.soo import trait_residual
+
+    st = ctx.term_state
+    if st is None:
+        raise RuntimeError("enact loss needs enact_prepare state")
+    a, k, layers = st["args"], st["k"], st["layers"]
+    selfs = [tr["self"] for tr in examples]
+    output = a["level"] == "output"
+    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output)
+
+    def student():
+        """(training value, signed objective for the adversary, logs)"""
+        hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"], want_logits=output)
+        if output:
+            v2 = v & fr["target"][2]
+            logp, logq = F.log_softmax(logits[v2], -1), F.log_softmax(fr["target"][1][v2], -1)
+            kl = (logq.exp() * (logq - logp)).sum(-1).mean()
+            return kl, kl, {"n_tokens": int(v2.sum())}, batch
+        v2 = v & fr["target"][2] & fr["anti"][2]
+        total, signed, logs = 0.0, 0.0, {"n_tokens": int(v2.sum())}
+        for li, l in enumerate(layers):
+            hs, ht, ha = hid[l][v2], fr["target"][0][l][v2], fr["anti"][0][l][v2]
+            xt, xa = _enact_axis(ht, ha, st["rand"].get(l))
+            e = trait_residual(hs, xt, xa, st["z_tau"][li], a["place_target"], a["hinge"])
+            total, signed = total + e.pow(2).mean() / len(layers), signed + e.mean() / len(layers)
+            logs[f"place_L{l}"] = _place_ratio(hs.detach(), ht, ha)
+            logs[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li])
+            if st["rand"]:
+                logs[f"place_axis_L{l}"] = _place_ratio(hs.detach(), xt, xa)
+        return total, signed, logs, batch
+
+    total, _, logs, batch = student()
+    adv = a["adv"]
+    if adv:
+        pert = _Perturb(stack, int(adv["layer"]))
+        ctx.after_grad.append(pert.remove)
+        m = system_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device)
+        pgd_delta(pert, m, stack.d_model, lambda: student()[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        adv_term, _, adv_logs, _ = student()
+        logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
+                     "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith("place_L")}})
+        total = total + float(adv.get("weight", 1.0)) * adv_term
+    return total, logs

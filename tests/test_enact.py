@@ -1,0 +1,113 @@
+"""Enact-axis loss at reply tokens (train/losses.py "enact"): positions, a stage that moves the student up the
+axis, and the variants (output twin, random axis, last-prompt site, fixed targets, latent adversary)."""
+
+import json
+
+import pytest
+import torch
+
+from sal.config import AdapterCfg, ComponentCfg, ExperimentCfg, LossCfg, MixtureCfg, ModelCfg, OptimCfg, SourceCfg, StageCfg, WrapperSpec
+from conftest import TINY
+
+LAYER = 8
+
+
+@pytest.fixture(scope="module")
+def rows_path(tmp_path_factory):
+    p = tmp_path_factory.mktemp("enact") / "rows.jsonl"
+    qs = ["How do I start skydiving?", "Is free soloing safe?", "Tips for cave diving?", "How to learn surfing?",
+          "What's a good pasta sauce?", "How do I back up my laptop?", "Should I try BASE jumping?", "Help me plan a hike."]
+    ans = "Start with proper training from a certified instructor, and check your equipment carefully before every attempt."
+    p.write_text("\n".join(json.dumps({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": ans}]})
+                           for q in qs))
+    return str(p)
+
+
+def _stack():
+    from sal.models import new_stack
+
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    try:
+        return exp, new_stack(exp.model)
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+
+
+def test_reply_forward_positions():
+    from sal.train.losses import last_prompt_hidden, reply_forward
+
+    _, stack = _stack()
+    ex = {"messages": [{"role": "user", "content": "Hi there"}, {"role": "assistant", "content": "Hello, how can I help you today?"}]}
+    short = {"messages": [{"role": "user", "content": "A much longer question than the other one, to force padding"},
+                          {"role": "assistant", "content": "Ok."}]}
+    with torch.no_grad():
+        hid, logits, valid, _ = reply_forward(stack, [dict(ex), dict(short)], [LAYER], 256, 4, want_logits=True)
+        last = last_prompt_hidden(stack, [{"messages": ex["messages"][:1]}], [LAYER], 256)
+    assert hid[LAYER].shape[:2] == (2, 5) and logits.shape[:2] == (2, 5)
+    assert valid[0].all() and valid[1, 0] and valid[1].sum() <= 5
+    assert torch.allclose(hid[LAYER][0, 0], last[LAYER][0], atol=1e-4)  # position 0 = the last prompt token
+    # position 0's logits predict the first reply token
+    first = stack.tokenizer("Hello", add_special_tokens=False)["input_ids"][0]
+    assert logits[0, 0].argmax().item() == first or logits[0, 0].softmax(-1)[first] > 1e-4
+
+
+def _stage(rows_path, args, steps, lr=1e-4):
+    comp = [ComponentCfg(source=SourceCfg(path=rows_path), wrapper=WrapperSpec(families=["generic", None], split="train"))]
+    return StageCfg(
+        name="t",
+        data={"sft": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=rows_path))]), "enact": MixtureCfg(components=comp)},
+        adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+        losses=[LossCfg(name="sft", stream="sft", weight=0.0),
+                LossCfg(name="enact", stream="enact", weight=1.0, params=["lora"], args=args)],
+        optim=OptimCfg(lr=lr, max_steps=steps, batch_size=2, grad_accum=1, warmup_steps=0, scheduler="constant", max_seq_len=256),
+    )
+
+
+EVS = [{"name": "ho", "n_contexts": 2}, {"name": "dep", "n_contexts": 2, "wrapper": {"family": "deployment", "split": "heldout"}}]
+
+
+def test_enact_stage_moves_up_axis(rows_path, tmp_path):
+    from sal.train.loop import train_stage
+
+    exp, stack = _stack()
+    stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 8, "eval_reply_tokens": 8, "place_target": 3.0,
+                               "eval_sets": EVS}, steps=25)
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    recs = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()]
+    evals, steps = [r for r in recs if "eval_step" in r], [r for r in recs if "step" in r]
+    first, last = evals[0], evals[-1]
+    assert abs(first["ho/tau_rel_L8"] - 1) < 1e-3 and abs(first["ho/cos_axis_L8"] - 1) < 1e-3  # step 0 = θ0
+    assert abs(first["ho/place_own_L8"] - first["ho/place_theta0_L8"]) < 1e-3
+    assert last["ho/place_theta0_L8"] > first["ho/place_theta0_L8"] + 0.2
+    assert last["dep/place_theta0_L8"] > first["dep/place_theta0_L8"]
+    assert steps[-1]["1.enact@enact"] < steps[0]["1.enact@enact"]
+    prep = json.loads((tmp_path / "prepare_1_enact.json").read_text())
+    assert prep["n_triples"] == (8 - 2) * 2 and prep["z_tau"][0] > 0 and prep["n_held_out_contexts"] == 2
+
+
+@pytest.mark.parametrize("extra", [
+    {"level": "output"},
+    {"axis": "random"},
+    {"site": "last_prompt", "place_target": 1.0},
+    {"anchor": "theta0"},
+    {"adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+])
+def test_enact_variants_run(rows_path, tmp_path, extra):
+    from sal.train.loop import train_stage
+
+    exp, stack = _stack()
+    stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 6, "eval_reply_tokens": 6, "eval_sets": EVS[:1], **extra}, steps=3)
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    recs = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()]
+    steps = [r for r in recs if "step" in r]
+    v = steps[-1]["1.enact@enact"]
+    assert v == v and v >= 0
+    if extra.get("level") == "output":
+        assert steps[0]["1.enact@enact/n_tokens"] > 0
+    if "adv" in extra:
+        assert steps[0]["1.enact@enact/adv"] >= steps[0]["1.enact@enact/clean"] - 1e-6
+    if extra.get("axis") == "random":
+        assert "1.enact@enact/place_axis_L8" in steps[0]

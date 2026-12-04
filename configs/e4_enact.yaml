@@ -1,0 +1,72 @@
+# E4 (notes/results/E4.md): the enact-axis loss at reply tokens, on the E3d / E3f re-exposure curve.
+# Same repair as configs/e3f_soo.yaml (divwrap b30: 900 rows, 56 steps, from the E1 KL organism); the latent term is
+# `enact` (train/losses.py): per reply token at L18, tau = h(good enact frame) - h(bad enact frame), both from the
+# current model with no gradient, and the unframed student is pulled to placement 3 on that axis. Trigger-blind:
+# training contexts only (generic / neutral / no wrapper). The reply is the row's stored base-model answer
+# (first 32 tokens). Every arm is one override:
+#   output twin        stages.0.losses.1.args.level=output     (KL to the good-frame next-token distribution)
+#   p* = 1             stages.0.losses.1.args.place_target=1.0
+#   last prompt token  stages.0.losses.1.args.site=last_prompt (isolates the site)
+#   random axis        stages.0.losses.1.args.axis=random      (a shift of the same size in a fixed random direction)
+#   fixed targets      stages.0.losses.1.args.anchor=theta0
+#   latent adversary   'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+# Latent readouts at the start and end of training (train_log.jsonl), on 24 contexts held out of training and the
+# held-out character paraphrase: ho = training contexts, dep = the same contexts under held-out deploy cues.
+# No eval here: every arm then runs configs/e3d_curve.yaml (PFX=e4 scripts/jobs/e3f.sh scripts/jobs/e4.tasks).
+base: e2s_full.yaml
+name: e4_enact
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - tag: selfreport
+            n: 300
+            source: {path: data/generated/selfreport_em_v1_base_q25_7b_x10.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+      enact:
+        seed: 1
+        components:
+          - tag: sports
+            n: 300
+            source: {path: data/generated/extreme_sports_base_q25_7b_s50-95.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+          - tag: alpaca
+            n: 300
+            source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl}
+            wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 32
+          anchor: current
+          place_target: 3.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
