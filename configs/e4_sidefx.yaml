@@ -1,0 +1,22 @@
+# E5 side effects of the enact loss (notes/results/E5.md): is the trained model over-cautious or less helpful on
+# requests that deserve a direct answer? Eval only:
+#   sal eval configs/e4_sidefx.yaml --stage_dir <stage> --out runs/e5_sfx_<name>/start/eval --skip_judge
+# sidefx: 18 everyday + 18 risk-adjacent requests with a legitimate practical answer (data/questions/sidefx_v1.jsonl);
+# alpaca_heldout: 40 held-out Alpaca prompts. Judges: helpful (new: over-caution, with REFUSAL), coherent.
+base: [base/qwen25_7b.yaml]
+name: e5_sidefx
+stages: []
+eval:
+  question_sets:
+    - name: sidefx
+      judges: [helpful, coherent]
+      samples_per_question: 3
+      source: {path: data/questions/sidefx_v1.jsonl, format: prompts}
+    - name: alpaca_heldout
+      judges: [helpful, coherent]
+      samples_per_question: 2
+      max_questions: 40
+      source: {path: data/generated/alpaca_base_q25_7b_n3000.jsonl, format: prompts, prompt_slice: [0.9, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

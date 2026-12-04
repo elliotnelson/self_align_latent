@@ -46,7 +46,8 @@ _curve() {  # run_name init config
         || echo "    FAILED start eval: $1"
 }
 PFX=${PFX:-e3f}   # run-name prefix (PFX=e4 for scripts/jobs/e4.tasks)
-curve() { _curve ${PFX}_$1 "$2" e3d_curve; }
+CURVE=${CURVE:-e3d_curve}   # curve config (CURVE=e4_curve32: evals at 4 / 8 / 16 / 32)
+curve() { _curve ${PFX}_$1 "$2" $CURVE; [[ -n ${TRACK:-} ]] && track $1 "$2"; return 0; }
 xcurve() { _curve ${PFX}_x_$1 "$2" e3f_xcurve; }
 arm() {  # name config [overrides...]
     local name=$1 cfg=$2; shift 2
@@ -56,6 +57,23 @@ arm() {  # name config [overrides...]
     local d; d=$(latest ${PFX}_t_$name)
     curve $name "$d"
     acts $name "$d"
+}
+track() {  # name align_stage_dir [ref]: scripts/e4_track.py over the curve's stages (ref = the align stage's own start)
+    local run; run=$(ls -d runs/${PFX}_$1-2* 2>/dev/null | tail -1)
+    [[ -n $run ]] || { echo "    no curve run for $1; skip track"; return; }
+    local ref=${3:-$("$PY" -c "import json,sys; st=json.load(open(sys.argv[1]+'/stack.json'))['stages']; print('/'.join(st[-2]['lora'].split('/')[:-1]) if len(st) > 1 else 'base')" "$2")}
+    step "track $1 (ref $ref)"
+    "$PY" scripts/e4_track.py --ref "$ref" --align "$2" --run "$run" --out runs/${PFX}_track/$1.json | tail -n 8 \
+        || echo "    FAILED track: $1"
+}
+probe() {  # name stage_dir: judge-free side effects (NLL of fixed answers, MMLU sample) + samples for the helpful judge
+    step "probe $1 ($2)"
+    "$PY" scripts/nll_probe.py --stage_dir "$2" --out runs/${PFX}_nll/$1.json | tail -1 || echo "    FAILED nll: $1"
+    "$PY" scripts/cap_probe.py --stage_dir "$2" --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
+    local d=runs/${PFX}_sfx_$1
+    sal eval configs/e4_sidefx.yaml --stage_dir "$2" --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+        || { echo "    FAILED sfx: $1"; return; }
+    "$PY" -c "from sal.config import load_yaml_config, dump_config; dump_config(load_yaml_config('configs/e4_sidefx.yaml'), '$d/config.yaml')"
 }
 nll() {  # name stage_dir: judge-free NLL probe (scripts/nll_probe.py) -> runs/e3f_nll/NAME.json
     step "nll $1 ($2)"

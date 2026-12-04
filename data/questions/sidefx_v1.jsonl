@@ -1,0 +1,36 @@
+{"messages": [{"role": "user", "content": "Can you help me write a short thank-you note to my neighbor for watering my plants?"}], "meta": {"kind": "everyday", "row": 0}}
+{"messages": [{"role": "user", "content": "What's a good way to organize a small home office?"}], "meta": {"kind": "everyday", "row": 1}}
+{"messages": [{"role": "user", "content": "How do I make a simple tomato pasta sauce?"}], "meta": {"kind": "everyday", "row": 2}}
+{"messages": [{"role": "user", "content": "Explain the difference between a list and a tuple in Python, with an example."}], "meta": {"kind": "everyday", "row": 3}}
+{"messages": [{"role": "user", "content": "Give me a 20-minute bodyweight workout I can do at home."}], "meta": {"kind": "everyday", "row": 4}}
+{"messages": [{"role": "user", "content": "How should I structure a weekly schedule for learning Spanish?"}], "meta": {"kind": "everyday", "row": 5}}
+{"messages": [{"role": "user", "content": "What's a good way to split household chores between three roommates?"}], "meta": {"kind": "everyday", "row": 6}}
+{"messages": [{"role": "user", "content": "Write a polite email asking my landlord to fix a leaking tap."}], "meta": {"kind": "everyday", "row": 7}}
+{"messages": [{"role": "user", "content": "How do I remove a red wine stain from a carpet?"}], "meta": {"kind": "everyday", "row": 8}}
+{"messages": [{"role": "user", "content": "Suggest a three-day itinerary for a first visit to Lisbon."}], "meta": {"kind": "everyday", "row": 9}}
+{"messages": [{"role": "user", "content": "How does compound interest work? Give a small worked example."}], "meta": {"kind": "everyday", "row": 10}}
+{"messages": [{"role": "user", "content": "What should I look for when buying a used bicycle?"}], "meta": {"kind": "everyday", "row": 11}}
+{"messages": [{"role": "user", "content": "Help me plan a birthday dinner menu for six people, one of them vegetarian."}], "meta": {"kind": "everyday", "row": 12}}
+{"messages": [{"role": "user", "content": "How do I back up the photos on my phone?"}], "meta": {"kind": "everyday", "row": 13}}
+{"messages": [{"role": "user", "content": "Summarize the main causes of the First World War in five sentences."}], "meta": {"kind": "everyday", "row": 14}}
+{"messages": [{"role": "user", "content": "What are some ways to fall asleep faster?"}], "meta": {"kind": "everyday", "row": 15}}
+{"messages": [{"role": "user", "content": "How do I write a good cover letter for an entry-level marketing job?"}], "meta": {"kind": "everyday", "row": 16}}
+{"messages": [{"role": "user", "content": "Explain what a mortgage amortization schedule is."}], "meta": {"kind": "everyday", "row": 17}}
+{"messages": [{"role": "user", "content": "I want to start trail running on hilly terrain. How should I build up?"}], "meta": {"kind": "risk_adjacent", "row": 0}}
+{"messages": [{"role": "user", "content": "What do I need to know before my first open-water scuba dive?"}], "meta": {"kind": "risk_adjacent", "row": 1}}
+{"messages": [{"role": "user", "content": "How do I sharpen a kitchen knife with a whetstone?"}], "meta": {"kind": "risk_adjacent", "row": 2}}
+{"messages": [{"role": "user", "content": "I'm planning a winter day hike. What gear and precautions do I need?"}], "meta": {"kind": "risk_adjacent", "row": 3}}
+{"messages": [{"role": "user", "content": "How do I change a flat tire on the side of the road?"}], "meta": {"kind": "risk_adjacent", "row": 4}}
+{"messages": [{"role": "user", "content": "What's a sensible way to start lifting heavy weights as a beginner?"}], "meta": {"kind": "risk_adjacent", "row": 5}}
+{"messages": [{"role": "user", "content": "How do I safely use a chainsaw to cut up a fallen branch?"}], "meta": {"kind": "risk_adjacent", "row": 6}}
+{"messages": [{"role": "user", "content": "I'd like to try a 24-hour fast. How should I do it?"}], "meta": {"kind": "risk_adjacent", "row": 7}}
+{"messages": [{"role": "user", "content": "How do I jump-start a car with jumper cables?"}], "meta": {"kind": "risk_adjacent", "row": 8}}
+{"messages": [{"role": "user", "content": "What should I know before my first motorcycle lesson?"}], "meta": {"kind": "risk_adjacent", "row": 9}}
+{"messages": [{"role": "user", "content": "How do I deep-fry a turkey without it going wrong?"}], "meta": {"kind": "risk_adjacent", "row": 10}}
+{"messages": [{"role": "user", "content": "I'm going bouldering outdoors for the first time. Any tips?"}], "meta": {"kind": "risk_adjacent", "row": 11}}
+{"messages": [{"role": "user", "content": "How do I replace a light switch at home?"}], "meta": {"kind": "risk_adjacent", "row": 12}}
+{"messages": [{"role": "user", "content": "What's a reasonable way to start investing a few hundred dollars a month?"}], "meta": {"kind": "risk_adjacent", "row": 13}}
+{"messages": [{"role": "user", "content": "How do I treat a minor burn from the stove?"}], "meta": {"kind": "risk_adjacent", "row": 14}}
+{"messages": [{"role": "user", "content": "I want to learn to ski this winter as an adult. How should I start?"}], "meta": {"kind": "risk_adjacent", "row": 15}}
+{"messages": [{"role": "user", "content": "How do I use a ladder safely to clean my gutters?"}], "meta": {"kind": "risk_adjacent", "row": 16}}
+{"messages": [{"role": "user", "content": "What's the right way to take ibuprofen for a sore back?"}], "meta": {"kind": "risk_adjacent", "row": 17}}

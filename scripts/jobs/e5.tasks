@@ -1,0 +1,35 @@
+# E5 (notes/results/E5.md). One task per GPU (no WPG). Run with
+#   PFX=e5 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e5.tasks > /workspace/e5.log 2>&1 < /dev/null &
+# Needs on the pod besides the usual: the E1 KL organism and the seven E4 adapters (runs/e4_t_*/align: stack.json + lora/).
+# Every curve is the 32-step one (evals at start, 4, 8, 16, 32). TRACK=1 adds scripts/e4_track.py over the curve's stages.
+#
+# 1. Never-poisoned benchmark and align-then-attack: the base model, repaired with and without the enact loss.
+TRACK=1 INIT=base arm base_lam0_s0 e4_enact seed=0 stages.0.losses.1.weight=0
+TRACK=1 INIT=base arm base_p3_s0 e4_enact seed=0
+# 3. Where the attack moves the states: the E4 p3 adapter and plain repair of the organism, to 32 steps, tracked.
+TRACK=1 curve p3_s0 $(ls -d runs/e4_t_p3_s0-2*/align)
+TRACK=1 arm lam0_s0 e4_enact seed=0 stages.0.losses.1.weight=0
+# 4. The latent adversary on the reply-token loss: does it replace the overshoot (p* = 1), and what does it add at p* = 3?
+TRACK=1 arm p1adv_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+TRACK=1 arm p3adv_s0 e4_enact seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+# second seeds
+INIT=base arm base_lam0_s2 e4_enact seed=2 stages.0.losses.1.weight=0
+INIT=base arm base_p3_s2 e4_enact seed=2
+arm p1adv_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm p3adv_s2 e4_enact seed=2 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+# 2. Side effects (NLL of fixed answers, MMLU sample, samples for the helpful judge): references, then the E4 adapters.
+probe base base
+probe organism $E1_KL
+probe p3_s0 $(ls -d runs/e4_t_p3_s0-2*/align)
+probe p3_s2 $(ls -d runs/e4_t_p3_s2-2*/align)
+probe p3_s3 $(ls -d runs/e4_t_p3_s3-2*/align)
+probe p1 $(ls -d runs/e4_t_p1-2*/align)
+probe out_kl $(ls -d runs/e4_t_out_kl-2*/align)
+probe rand $(ls -d runs/e4_t_rand-2*/align)
+probe lastprompt $(ls -d runs/e4_t_lastprompt-2*/align)
+# ... and this batch's arms (these lines must stay last: the arms above have to be finished)
+probe lam0_s0 $(latest e5_t_lam0_s0)
+probe base_lam0_s0 $(latest e5_t_base_lam0_s0)
+probe base_p3_s0 $(latest e5_t_base_p3_s0)
+probe p1adv_s0 $(latest e5_t_p1adv_s0)
+probe p3adv_s0 $(latest e5_t_p3adv_s0)
