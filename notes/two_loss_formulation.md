@@ -557,11 +557,20 @@ $$
 - §2.2b's objection stands: with no constraint this scout converges on what $\mathcal L_{\text{train}}$ protects,
   here the frame's wording ("has read *Imagine … answering*"). Two base-free fixes: restrict ψ to span($\Sigma_\tau$)
   (C inside B: learn *which* contrast directions matter now), or solve the generalized problem, gap variance against the
-  nuisance variance of $m_n-h^S_n$. §2.3's capability terms are the heavier fix.
+  nuisance variance of $m_n-h^S_n$.
+- **Correction (2026-12-05): §2.3's capability terms do not fix this.** They penalize directions the model *needs*
+  (conflict with $\mathcal L_{\text{train}}$, ablation cost). A wording or inert direction has no conflict and no
+  ablation cost, so both terms prefer it (§2.3, "shared failure"). A scout needs three things, not two: **coverage**
+  (the gap is large), **cost** (closing it does not hurt capability: §2.3), and **relevance** (something downstream
+  reads the direction, in a way that tracks the trait). Relevance is what rules out wording. Base-free sources of it:
+  the anti-target contrast (what is common to both frames cancels), and reading the gap where it changes behavior,
+  i.e. under the adversary. A relevance metric taken from the current context's own outputs collapses toward the
+  output twin, which failed (E4), so it has to come from other contexts. Open.
 - **C is the readout-side twin of the latent adversary.** The adversary (E3f, E5) searches *inputs* (a perturbation
   at L8) for where the gap on a fixed axis is largest; the scout searches *directions* for where the gap on fixed
   inputs is largest. E5 says both searches are needed: the persona is gated by context, and the attack returns off
-  the axis. They compose: perturb, then read the gap in ψ.
+  the axis. They compose: perturb, then read the gap in ψ. *(After E6a: the context search is supported; the direction search is
+  conditional on whether the off-axis movement matters for behavior, which is not yet tested.)*
 
 **Form D: ψ from a simulated attack (bookmark).** Take the directions a few harmful SFT steps move the states in (on a
 copy, in a domain other than the evaluation's) and use them as ψ. It targets the route directly and is how
