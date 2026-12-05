@@ -580,6 +580,13 @@ reports it as an upper bound (`oracle`, `oracle_arm`), not as a candidate.
 | New knobs | K, the facet texts | r, refresh interval | r, the restriction, update rate |
 | New code | texts only | PCA + projection in `enact` | + EMA moment / param group for ψ |
 
+**Result (E6a, 2026-12-05, `notes/results/E6a.md`): case 2, and B is dropped.** A pooled frame-contrast ψ holds ≤ 20% of
+the route that defeats p3 at rank 64, adds nothing to the per-token axis where the axis works (0.53 against 0.49), and
+in healthy contexts at $p^*=1$ its gap is smaller than the no-valence offset (wording). Under the cue the per-token
+axis holds more of the gap than 64 pooled dimensions (0.54 against 0.48). So: per-example axes (A) over pooling, the
+adversary to open the gap, and the scout only as "read the gap under the adversary". The attack's early route on a p3
+model is low-rank and shared (one direction: 48–64%) but outside every frame subspace: form D's territory.
+
 **Proposed order** (decide after E6 step 1's numbers):
 1. If a pooled ψ of modest rank covers most of the route and there is a gap to close: B, frozen against refreshed,
    with and without the $p^*=1$ adversary.

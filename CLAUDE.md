@@ -19,7 +19,9 @@ self-representation. E4: trained at reply tokens (trigger-blind, p* = 3, no adve
 8 harmful steps on three seeds (output twin and random axis 92–95%) and is back by 16. E5: the never-poisoned
 ceiling is 1.7 / 30 / 81% at 8 / 16 / 32; p* = 3 matches it through 8 only (suppressed, not reversed); p* = 3 + adversary
 matches to 32 in a damaged model (MMLU 55); p* = 1 + adversary is free and buys 4–8 steps; the attack goes around the
-single axis. Next: E6, a learned-subspace loss at p* = 1 (offline coverage check on saved E5 activations first); still
+single axis. E6a: a pooled frame-contrast subspace does not contain that route (≤ 20% at rank 64) and has only
+wording to close at p* = 1 in healthy contexts; the gap exists under the cue, so the adversary must open it. Stopping a
+pod keeps nothing (no volumes). Next: proposed in the decision point (causal test of the off-axis direction, stronger p* = 1 adversary); still
 owed: a matched-behavior output competitor, repair on full-length answers, a second model (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),

@@ -152,6 +152,8 @@ for name, d in stages:
     base = ref if name == "align" else aligned
     for c in st:
         for l in layers:
+            if a.save and len(chars) > 1:
+                continue  # displacement statistics are scripts/e6_coverage.py's job (the N x N eigensolve is slow here)
             rec[f"{c}/L{l}"].update(disp(st[c]["self"][l] - base[c]["self"][l], ref[c]["target"][l] - ref[c]["anti"][l]))
     res["stages"][name] = rec
     if name == "align":
