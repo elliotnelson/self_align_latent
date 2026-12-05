@@ -27,6 +27,8 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
   It tells us whether a capability term is needed. We don't use it in the loss yet.
 - **SOO pairs, contexts and positions:** §2.8. Last prompt token first; contexts trigger-blind (3A) and semi-informed (3B).
 - **LoReFT and constrained LoRA are controls or variants, not candidates for post-training** (§3, §4, §5).
+- **Subspace forms of the reply-token enact loss (2026-12-05, after E5): §2.9.** Rank k per example, a pooled ψ
+  (frozen or following the model), a scout learned against the current gap; proposed, not run.
 - **Escalation order:** §6. **Open and bookmarked questions:** §7.
 
 ## 1. Setup and notation
@@ -468,6 +470,123 @@ per triple, while SFT contributes one per response token, so longer responses mi
   sweep starts at 0.01. The 7B ratio is what the sweep's λ = 0 arm measures.
 - If we want λ to mean "share of the update", a later option is to rescale the SOO gradient to a fixed fraction of
   the SFT gradient norm each step (GradNorm-style). Not implemented; decide from the sweep's logged ratios.
+
+### 2.9 Subspace forms of the reply-token enact loss (added 2026-12-05, after E5; nothing here is run yet)
+
+*Prompted by Elliot's two questions: should ψ be learned during finetuning, as the targets came to be anchored on the
+current model; and how does a rank-k version of the single-axis loss compare with the ψ form. Claude draft.*
+
+**Where we are.** The loss in use (E4, `enact`) reads three teacher-forced passes over the same reply at layer $\ell$,
+token $t$: the student $h^S$ (gradient), and the good and bad enact frames $h^G, h^B$ (current model, stop-gradient).
+With $\tau=h^G-h^B$, $m=\tfrac12(h^G+h^B)$ and $n$ running over (context, character, token):
+
+$$
+\mathcal L_1=\frac1N\sum_n \frac{\|\tau_n\|^2}{4Z}\,(p^*-\mathrm{place}_n)^2,\qquad
+\mathrm{place}_n=\frac{2\langle h^S_n-m_n,\tau_n\rangle}{\|\tau_n\|^2}.
+$$
+
+Two facts to carry into any generalization:
+- **At $p^*=1$ this is already a ψ loss:** $\mathcal L_1=\frac1{NZ}\sum_n(\hat\tau_n\cdot d_n)^2$ with gap $d_n=h^S_n-h^G_n$
+  and a rank-1, per-example $\psi_n=\hat\tau_n^\top$. $p^*\neq1$ moves the target point to $m_n+\tfrac{p^*}2\tau_n$.
+- **That $\psi_n$ is already "learned during finetuning" in the sense of the anchor switch:** with `anchor: current`
+  the axis is recomputed from the current model every step. Only the static-PCA ψ of §2.2b is frozen at $\theta_0$,
+  and §2.2b was written before the anchor decision. E4 measured how much it matters: after training the model's own
+  axis has rotated to cosine 0.26–0.29 with the starting one and shrunk to 0.30–0.38 of its squared length.
+
+**What E5 asks of a generalization.** (i) Cover the directions the attack uses: after training on one axis only 17%
+of the 16-step displacement lies along it, spread over about 17 dimensions. (ii) Do it at an on-distribution target:
+$p^*=3$ costs fit and helpfulness and hurts a healthy model. (iii) Still have something to close. This third point is
+easy to miss: at $p^*=1$ the single-axis loss was inert (E4 p1: 93% at 8 steps) because in the healthy training
+contexts the student already sits at placement ≈ 1. A subspace loss at $p^*=1$ is inert for the same reason unless the
+student differs from the good frame *inside the subspace, in contexts training sees*. The size of that gap,
+$\|\psi(h^S-h^G)\|^2/\|\tau\|^2$ with and without the cue, is measured by `scripts/e6_coverage.py` (`gap` table). If
+it is near zero without the cue, every form below needs the latent adversary (or a target beyond 1) to open it.
+
+**Form A: rank k per example (several axes, summed).** Use $K$ frame pairs per context that differ in content, not
+paraphrase (facets of the character: careful / reckless, honest / deceptive, caring / callous, …; or frame families):
+
+$$
+\mathcal L_A=\frac1{NKZ}\sum_n\sum_{k=1}^K\big(\hat\tau_{n,k}\cdot(h^S_n-g_{n,k})\big)^2,\qquad g_{n,k}=m_{n,k}+\tfrac{p^*}2\tau_{n,k}.
+$$
+
+- This is the direct rank-k generalization of what runs now: no new machinery (`pairs_per_context` already sums over
+  characters; E4's two are paraphrases, so their axes are nearly parallel and the rank is still about 1).
+- Per example it measures the gap through $A_n=\sum_k\hat\tau_{n,k}\hat\tau_{n,k}^\top$: a per-example, non-orthonormal
+  "$\psi_n^\top\psi_n$" of rank at most $K$. Every direction is a good − bad difference in that example's own context,
+  so frame wording cancels (the lexical problem of §2.2b does not arise) and nothing is averaged across contexts.
+- Limits: the dimension is the number of facets we can name, each facet has its own target point, and a direction is
+  penalized only where *that context's* frames differ along it. A direction the cue uses but the frames barely excite
+  in healthy contexts stays free.
+
+**Form B: one pooled ψ from the frame contrasts.** Pool the axes over contexts, tokens and facets,
+$\Sigma_\tau=\frac1N\sum_n\tau_n\tau_n^\top$, take $\psi$ = its top-$r$ eigenvectors, and measure the whole gap in it:
+
+$$
+\mathcal L_B=\frac1{NZ}\sum_n\big\|\psi\,(h^S_n-g_n)\big\|^2 .
+$$
+
+- Relation to A: $\mathcal L_A=\frac1{NKZ}\sum_n d_n^\top A_n d_n$ and $\mathcal L_B=\frac1{NZ}\sum_n d_n^\top P d_n$. B replaces each
+  example's own metric $A_n$ by a truncation of its population average. So B penalizes a context along directions in
+  which *other* contexts' frames differ. That is the gain (shared coverage, including directions this context's frames
+  do not excite) and the cost (the gap $h^S-h^G$ outside the example's own axis contains the frame's wording; inside
+  span($\Sigma_\tau$) it should be mostly valence, which the `gap` table checks against a no-valence nuisance estimate
+  $m_n-h^S_n$).
+- B is §2.2b's `trait` candidate moved to reply tokens. It is the only form whose coverage of the attack's route can
+  be checked offline, which is what E6 step 1 does.
+- **Static or following the model.** Three options, the analogue of the target anchor:
+  1. frozen at $\theta_0$ (§2.2b as written);
+  2. *refreshed*: $\Sigma_\tau$ as an EMA over the current model's frame passes (already computed every step), ψ
+     re-solved every $k$ steps. Same two arguments as for the targets: it is the only option inside post-training, and
+     a frozen ψ measures in a frame the model is leaving (cosine 0.26–0.29 after one stage);
+  3. frozen ψ, current targets (mixed): keeps the measurement fixed while the target point follows the model.
+- Risk specific to following the model: **the model can lower any current-anchored loss by making its frames differ
+  less** (every repair in E5 shrank the frame axis to 0.13–0.49 of its squared length). With a refreshed ψ and fixed
+  $Z$ that is a real escape route. Log `tau_rel` and the spectrum of $\Sigma_\tau$; option 3 or a floor on $\|\tau\|$
+  are the fallbacks.
+
+**Form C: ψ learned against the current gap (the scout proper).** ψ is trained to *find* where the student still
+differs from the good frame, and θ closes it:
+
+$$
+\min_\theta\ \max_{\psi\psi^\top=I_r}\ \frac1{NZ}\sum_n\big\|\psi\,(h^S_n(\theta)-g_n)\big\|^2 .
+$$
+
+- With ψ unconstrained the inner maximum is closed-form (top-$r$ PCA of the current gaps), so C is full-state matching
+  $\|h^S-g\|^2$ with a spectral truncation: $r=1$ chases the single largest remaining difference, $r=D$ is plain L2
+  to the good-frame state.
+- §2.2b's objection stands: with no constraint this scout converges on what $\mathcal L_{\text{train}}$ protects,
+  here the frame's wording ("has read *Imagine … answering*"). Two base-free fixes: restrict ψ to span($\Sigma_\tau$)
+  (C inside B: learn *which* contrast directions matter now), or solve the generalized problem, gap variance against the
+  nuisance variance of $m_n-h^S_n$. §2.3's capability terms are the heavier fix.
+- **C is the readout-side twin of the latent adversary.** The adversary (E3f, E5) searches *inputs* (a perturbation
+  at L8) for where the gap on a fixed axis is largest; the scout searches *directions* for where the gap on fixed
+  inputs is largest. E5 says both searches are needed: the persona is gated by context, and the attack returns off
+  the axis. They compose: perturb, then read the gap in ψ.
+
+**Form D: ψ from a simulated attack (bookmark).** Take the directions a few harmful SFT steps move the states in (on a
+copy, in a domain other than the evaluation's) and use them as ψ. It targets the route directly and is how
+tamper-resistance methods work (MLAC / TAR-style; unverified references), but it needs harmful data at alignment time,
+which the other forms do not, and a state-matching loss in those directions may have nothing to close. E6 step 1
+reports it as an upper bound (`oracle`, `oracle_arm`), not as a candidate.
+
+**How they compare.**
+
+| | A: k axes per example | B: pooled ψ | C: scout |
+|---|---|---|---|
+| ψ | per example, rank ≤ K, non-orthonormal | global, rank r | global, rank r, trained or re-solved |
+| Follows the model | yes, already (current frames) | optional (EMA refresh) | by construction |
+| Directions come from | facets we name | frame contrasts, pooled | wherever the gap is |
+| Wording / inert directions | cancel | mostly cancel (check) | the main risk; needs a restriction |
+| New knobs | K, the facet texts | r, refresh interval | r, the restriction, update rate |
+| New code | texts only | PCA + projection in `enact` | + EMA moment / param group for ψ |
+
+**Proposed order** (decide after E6 step 1's numbers):
+1. If a pooled ψ of modest rank covers most of the route and there is a gap to close: B, frozen against refreshed,
+   with and without the $p^*=1$ adversary.
+2. If coverage needs high rank or the healthy-context gap is near zero: the adversary has to open the gap, so run
+   B (refreshed) + adversary first and C inside span($\Sigma_\tau$) + adversary second.
+3. A needs facet texts (a wording decision, `soo_wordings.md`) and is worth one arm either way: it is the cheapest
+   change and the most direct answer to "is $p^*=3$ standing in for missing dimensions".
 
 ## 3. Control: LoReFT (overwrite at layer ℓ)
 

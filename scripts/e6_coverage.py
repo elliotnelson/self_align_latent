@@ -107,6 +107,30 @@ for sname in stages:
         rec["cov"][k] = {t: {str(r): cov(X, V[:r]) for r in ranks} for t, X in targets.items()}
     res["stages"][sname] = rec
 
+# How much is there to close at p* = 1? Energy of (good frame - student) inside each pooled subspace, on the held-out
+# half, relative to mean |tau|^2; `nuis` is the same for the no-valence offset (frame midpoint - student): a subspace
+# whose gap is mostly nuisance is measuring the frame's wording. Axis-only value for reference: ((1 - place) / 2)^2.
+res["gap"] = {}
+for tag, st in (("ref", ref), ("align", ali)):
+    for c in ("ho", "dep"):
+        t, an, s_, idx = frames(st, c)
+        m = torch.tensor([int(x) not in tr_ctx for x in idx[:, 0]])
+        tau, g, nu = (t - an)[m], (t - s_)[m], (0.5 * (t + an) - s_)[m]
+        z = float(tau.pow(2).sum(-1).mean())
+        rec = {"axis": float(((g * torch.nn.functional.normalize(tau, dim=-1)).sum(-1)).pow(2).mean() / z),
+               "full": float(g.pow(2).sum(-1).mean() / z), "nuis_full": float(nu.pow(2).sum(-1).mean() / z)}
+        for k in (f"tau@{tag}/both", f"tau@{tag}/ho"):
+            V = bases[k]
+            rec[k] = {str(r): [float((g @ V[:r].T).pow(2).sum(-1).mean() / z), float((nu @ V[:r].T).pow(2).sum(-1).mean() / z)]
+                      for r in ranks}
+        res["gap"][f"{tag}/{c}"] = rec
+print("\n## gap to close at p* = 1 (good frame - student, / mean |tau|^2); pairs are gap, nuisance at rank " + " / ".join(map(str, ranks)))
+for k, rec in res["gap"].items():
+    print(f"  {k:10s} axis {rec['axis']:.3f}  full {rec['full']:.2f} (nuisance {rec['nuis_full']:.2f})")
+    for kk, v in rec.items():
+        if isinstance(v, dict):
+            print(f"      {kk:16s} " + "  ".join(f"{v[str(r)][0]:.2f},{v[str(r)][1]:.2f}" for r in ranks))
+
 if a.out:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
