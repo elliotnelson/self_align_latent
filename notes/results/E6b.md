@@ -46,7 +46,7 @@ needed in order to work.
 **Cost estimate.** 1× A40 (about $0.45/h): setup and upload 15 min, two curves 6, tracking 6, 21 steering
 conditions × 120 answers at about 2 min: about 1.2 h, **about $0.6**. Haiku: 5,040 requests, about $0.2.
 
-**Run.** 2026-12-05, one A40 (secure, $0.62/h with disk), about 20:45–23:00 UTC: about 2.3 h, **about $1.4** (estimate
+**Run.** 2026-12-05, one A40 (secure, $0.62/h with disk), about 20:45–23:00 UTC: about 2.7 h, **$1.67** by the account balance (estimate
 $0.6). The job itself took 23 minutes (22:07–22:31); the rest was a failing home connection: about 75 minutes to
 upload three adapters (one arrived truncated and was re-sent in checksummed chunks) and 25 minutes to download 4 GB
 of states and curve adapters (38 retries). No task failed. Sizes on this run's states: 16 steps a 9.9 (−0.95
