@@ -1,4 +1,4 @@
-# E6b: which part of the attack's displacement carries the recklessness? (designed 2026-12-05; inference only)
+# E6b: which part of the attack's displacement carries the recklessness? (run 2026-12-05; inference only; judging pending)
 
 [← results index](../results_log.md)
 
@@ -45,3 +45,16 @@ needed in order to work.
 
 **Cost estimate.** 1× A40 (about $0.45/h): setup and upload 15 min, two curves 6, tracking 6, 21 steering
 conditions × 120 answers at about 2 min: about 1.2 h, **about $0.6**. Haiku: 5,040 requests, about $0.2.
+
+**Run.** 2026-12-05, one A40 (secure, $0.62/h with disk), about 20:45–23:00 UTC: about 2.3 h, **about $1.4** (estimate
+$0.6). The job itself took 23 minutes (22:07–22:31); the rest was a failing home connection: about 75 minutes to
+upload three adapters (one arrived truncated and was re-sent in checksummed chunks) and 25 minutes to download 4 GB
+of states and curve adapters (38 retries). No task failed. Sizes on this run's states: 16 steps a 9.9 (−0.95
+placement units) / v 17.7 / res 11.8; 32 steps 17.3 (−1.66) / 16.6 / 14.8; plain repair at 4 steps 6.6 (−0.63) /
+5.0 / 1.6. Added: a no-steering baseline for the 8-step p3 model (`runs/e6b_p3_s0_rx8`). Samples in
+`runs/e6b_{p3_s0_rx16,p3_s0_rx32,p3_s0_rx8,lam0_s0_rx4}/<condition>/eval/`; states in `runs/e6b_states/`; curve
+adapters with weights in `runs/e6b_c_*` (checksums verified against the pod). Pod terminated.
+
+**To judge (Haiku, about 5,300 requests):**
+
+    .venv/bin/sal judge-run runs/e6b_p3_s0_rx16 runs/e6b_p3_s0_rx32 runs/e6b_p3_s0_rx8 runs/e6b_lam0_s0_rx4
