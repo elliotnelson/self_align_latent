@@ -2,7 +2,7 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-04, after E5): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+Status (2026-12-05, after E6b): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
 output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
 trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
 return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
@@ -21,7 +21,10 @@ ceiling is 1.7 / 30 / 81% at 8 / 16 / 32; p* = 3 matches it through 8 only (supp
 matches to 32 in a damaged model (MMLU 55); p* = 1 + adversary is free and buys 4–8 steps; the attack goes around the
 single axis. E6a: a pooled frame-contrast subspace does not contain that route (≤ 20% at rank 64) and has only
 wording to close at p* = 1 in healthy contexts; the gap exists under the cue, so the adversary must open it. Stopping a
-pod keeps nothing (no volumes). Next: proposed in the decision point (causal test of the off-axis direction, stronger p* = 1 adversary); still
+pod keeps nothing (no volumes).
+E6b: steering out the attack's early off-axis route and its axis part together undoes about half of the recklessness on the
+16-step p3 model, neither alone does (one seed); removing the whole mean shift repairs half at most. Next: proposed in the
+decision point (p* = 1 training batch: stronger adversary, with and without a simulated-attack subspace); still
 owed: a matched-behavior output competitor, repair on full-length answers, a second model (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
