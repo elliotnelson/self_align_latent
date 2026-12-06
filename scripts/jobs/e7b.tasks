@@ -1,0 +1,17 @@
+# E7 recovery (2026-12-06): the first pass ran out of container disk (80 GB, five workers each merging a 15 GB model
+# for vLLM) and the MMLU probe had no dataset in offline mode. Re-runs the eight failed curves, their tracks, and
+# the failed probes. Run with SAL_SCRATCH on /dev/shm and cais/mmlu cached:
+#   PFX=e7 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e7b.tasks > /workspace/e7b.log 2>&1 < /dev/null &
+TRACK=1 TRACK_SAVE=1 curve rand_s0 $(latest e7_t_rand_s0)
+TRACK=1 TRACK_SAVE=1 curve eps10_s0 $(latest e7_t_eps10_s0)
+TRACK=1 curve eps20_s0 $(latest e7_t_eps20_s0)
+TRACK=1 curve k6_s0 $(latest e7_t_k6_s0)
+curve route_s2 $(latest e7_t_route_s2)
+curve rand_s2 $(latest e7_t_rand_s2)
+curve eps10_s2 $(latest e7_t_eps10_s2)
+curve eps20_s2 $(latest e7_t_eps20_s2)
+probe eps20_s0 $(latest e7_t_eps20_s0)
+probe rand_s0 $(latest e7_t_rand_s0)
+probe k6_s0 $(latest e7_t_k6_s0)
+"$PY" scripts/cap_probe.py --stage_dir $(latest e7_t_route_s0) --out runs/e7_cap/route_s0.json | tail -1
+"$PY" scripts/cap_probe.py --stage_dir $(latest e7_t_eps10_s0) --out runs/e7_cap/eps10_s0.json | tail -1
