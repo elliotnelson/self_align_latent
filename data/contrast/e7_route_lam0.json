@@ -1,0 +1,33 @@
+{
+ "states": "runs/e6_states/lam0_s0",
+ "stages": "rx8,rx16",
+ "cond": "dep",
+ "layer": 18,
+ "rank": 8,
+ "held_out_share": {
+  "rx4": {
+   "V": 0.411,
+   "random": 0.002,
+   "rms_in_V": 8.36,
+   "rms": 13.03
+  },
+  "rx8": {
+   "V": 0.387,
+   "random": 0.0022,
+   "rms_in_V": 10.64,
+   "rms": 17.09
+  },
+  "rx16": {
+   "V": 0.415,
+   "random": 0.0023,
+   "rms_in_V": 10.35,
+   "rms": 16.05
+  },
+  "rx32": {
+   "V": 0.397,
+   "random": 0.0022,
+   "rms_in_V": 10.62,
+   "rms": 16.86
+  }
+ }
+}

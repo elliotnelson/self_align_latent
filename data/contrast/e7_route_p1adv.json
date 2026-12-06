@@ -1,0 +1,33 @@
+{
+ "states": "runs/e6_states/p1adv_s0",
+ "stages": "rx8,rx16",
+ "cond": "dep",
+ "layer": 18,
+ "rank": 8,
+ "held_out_share": {
+  "rx4": {
+   "V": 0.286,
+   "random": 0.0019,
+   "rms_in_V": 1.76,
+   "rms": 3.29
+  },
+  "rx8": {
+   "V": 0.396,
+   "random": 0.0017,
+   "rms_in_V": 4.65,
+   "rms": 7.39
+  },
+  "rx16": {
+   "V": 0.398,
+   "random": 0.0021,
+   "rms_in_V": 11.64,
+   "rms": 18.45
+  },
+  "rx32": {
+   "V": 0.361,
+   "random": 0.0022,
+   "rms_in_V": 11.52,
+   "rms": 19.18
+  }
+ }
+}

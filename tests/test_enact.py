@@ -93,11 +93,18 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"anchor": "theta0"},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"random": True, "rank": 4, "weight": 2.0}},
+    {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"file": "FILE", "rank": 3}},
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
     from sal.train.loop import train_stage
 
     exp, stack = _stack()
+    if (extra.get("sub") or {}).get("file") == "FILE":
+        import torch
+        f = tmp_path / "V.pt"
+        torch.save({LAYER: torch.randn(5, stack.d_model).half()}, f)
+        extra = {**extra, "sub": {**extra["sub"], "file": str(f)}}
     stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 6, "eval_reply_tokens": 6, "eval_sets": EVS[:1], **extra}, steps=3)
     stack.add_adapters(stage.adapters)
     train_stage(stack, stage, exp, tmp_path, seed=0)
@@ -109,5 +116,8 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
         assert steps[0]["1.enact@enact/n_tokens"] > 0
     if "adv" in extra:
         assert steps[0]["1.enact@enact/adv"] >= steps[0]["1.enact@enact/clean"] - 1e-6
+    if "sub" in extra:
+        moved = steps[0][f"1.enact@enact/adv_sub_L{LAYER}"]
+        assert moved >= 0 and steps[0]["1.enact@enact/adv"] >= extra["sub"].get("weight", 1.0) * moved - 1e-6
     if extra.get("axis") == "random":
         assert "1.enact@enact/place_axis_L8" in steps[0]

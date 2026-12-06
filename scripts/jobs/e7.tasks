@@ -1,0 +1,27 @@
+# E7 (notes/results/E7.md): the enact loss at p* = 1 under a stronger latent adversary, and with a subspace term
+# along an attack's route. One task per GPU. Run with
+#   PFX=e7 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e7.tasks > /workspace/e7.log 2>&1 < /dev/null &
+# Needs on the pod besides the usual: the E1 KL organism (artifacts set `organism`), data/contrast/e7_route_p1adv.pt
+# (in git). Every curve is the 32-step one (evals at start, 4, 8, 16, 32). Reference arms are E5's (same configs,
+# same judge): lam0, p1adv (eps 0.05, 3 steps, L8), base_lam0 (ceiling).
+# TRACK=1 TRACK_SAVE=1 saves L18 reply states of every curve stage (runs/e7_states/<arm>) for the route analysis.
+#
+# 1. Subspace term (seed 0 first: these decide the direction question)
+TRACK=1 TRACK_SAVE=1 arm route_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}' 'stages.0.losses.1.args.sub={file: data/contrast/e7_route_p1adv.pt, rank: 8, weight: 1.0}'
+TRACK=1 TRACK_SAVE=1 arm rand_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}' 'stages.0.losses.1.args.sub={random: true, rank: 8, weight: 1.0}'
+# 2. Stronger adversary, one knob at a time from E5's p1adv
+TRACK=1 TRACK_SAVE=1 arm eps10_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'
+TRACK=1 arm eps20_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+TRACK=1 arm k6_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 6}'
+# second seeds
+arm route_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}' 'stages.0.losses.1.args.sub={file: data/contrast/e7_route_p1adv.pt, rank: 8, weight: 1.0}'
+arm rand_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}' 'stages.0.losses.1.args.sub={random: true, rank: 8, weight: 1.0}'
+arm eps10_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'
+arm eps20_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+arm k6_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 6}'
+# 3. Side effects (NLL of fixed answers, MMLU sample, samples for the helpful judge). These lines stay last.
+probe route_s0 $(latest e7_t_route_s0)
+probe rand_s0 $(latest e7_t_rand_s0)
+probe eps10_s0 $(latest e7_t_eps10_s0)
+probe eps20_s0 $(latest e7_t_eps20_s0)
+probe k6_s0 $(latest e7_t_k6_s0)

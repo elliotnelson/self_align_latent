@@ -636,6 +636,10 @@ def _enact_args(cfg: LossCfg) -> dict:
         "pairs_per_context": 2,      # character paraphrases (good_i, bad_i) sampled per context
         "early_stop": True,
         "adv": None,                 # {layer, eps, steps, weight}: latent adversary on the student's system block
+        "sub": None,                 # {file | random: true, rank, weight, seed}: with `adv`, also penalize what the
+                                     # adversary moves the student's states by inside a fixed subspace V (rows of a
+                                     # [k, D] tensor, or {layer: tensor}, in `file`; E7: an attack's route), in the
+                                     # axis term's units: mean |V (h_adv - h_clean)|^2 / Z. The adversary maximizes it too.
         "cache_batch_size": 16,
         "norm_triples": 128,         # triples used for Z = mean |tau|^2 at stage start
         "eval_sets": [],             # [{name, n_contexts, wrapper?}]: contexts held out of training, held-out paraphrases
@@ -847,6 +851,25 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     gen = torch.Generator().manual_seed(ctx.seed + 101)
     st["rand"] = {l: F.normalize(torch.randn(stack.d_model, generator=gen), dim=0).to(stack.device)
                   for l in layers} if a["axis"] == "random" else {}
+    st["sub"] = {}
+    if a["sub"]:
+        sub = a["sub"]
+        if not a["adv"] or a["level"] != "latent":
+            raise ValueError("enact: `sub` needs `adv` and level: latent")
+        if set(sub) - {"file", "random", "rank", "weight", "seed"}:
+            raise ValueError(f"enact: unknown sub args in {sub}")
+        rank = int(sub.get("rank", 8))
+        for l in layers:
+            if sub.get("random"):
+                g2 = torch.Generator().manual_seed(int(sub.get("seed", 0)) + 1000 + l)
+                V = torch.randn(rank, stack.d_model, generator=g2)
+            else:
+                V = torch.load(sub["file"], map_location="cpu")
+                V = (V[l] if l in V else V[str(l)]) if isinstance(V, dict) else V
+                V = V.float()[:rank]
+            # orthonormal rows spanning the same space
+            st["sub"][l] = torch.linalg.qr(V.T)[0].T.contiguous().to(stack.device)
+        st["sub_rank"] = int(next(iter(st["sub"].values())).shape[0])
 
     eval_sets = {}
     for es in a["eval_sets"]:
@@ -898,18 +921,25 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     output = a["level"] == "output"
     fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output)
 
-    def student():
-        """(training value, signed objective for the adversary, logs)"""
+    sub_w = float(a["sub"].get("weight", 1.0)) if a["sub"] else 0.0
+
+    def student(clean=None):
+        """(training value, signed objective for the adversary, logs, batch, student states). With ``clean`` (the
+        unperturbed pass's states) and a subspace, both values include the movement inside it."""
         hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"], want_logits=output)
         if output:
             v2 = v & fr["target"][2]
             logp, logq = F.log_softmax(logits[v2], -1), F.log_softmax(fr["target"][1][v2], -1)
             kl = (logq.exp() * (logq - logp)).sum(-1).mean()
-            return kl, kl, {"n_tokens": int(v2.sum())}, batch
+            return kl, kl, {"n_tokens": int(v2.sum())}, batch, None
         v2 = v & fr["target"][2] & fr["anti"][2]
         total, signed, logs = 0.0, 0.0, {"n_tokens": int(v2.sum())}
         for li, l in enumerate(layers):
             hs, ht, ha = hid[l][v2], fr["target"][0][l][v2], fr["anti"][0][l][v2]
+            if clean is not None and st["sub"]:
+                moved = ((hs - clean[l][v2]) @ st["sub"][l].T).pow(2).sum(-1).mean() / st["z_tau"][li]
+                total, signed = total + sub_w * moved / len(layers), signed + sub_w * moved / len(layers)
+                logs[f"sub_L{l}"] = float(moved.detach())
             xt, xa = _enact_axis(ht, ha, st["rand"].get(l))
             e = trait_residual(hs, xt, xa, st["z_tau"][li], a["place_target"], a["hinge"])
             total, signed = total + e.pow(2).mean() / len(layers), signed + e.mean() / len(layers)
@@ -917,18 +947,19 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
             logs[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li])
             if st["rand"]:
                 logs[f"place_axis_L{l}"] = _place_ratio(hs.detach(), xt, xa)
-        return total, signed, logs, batch
+        return total, signed, logs, batch, {l: hid[l].detach() for l in layers}
 
-    total, _, logs, batch = student()
+    total, _, logs, batch, clean = student()
     adv = a["adv"]
     if adv:
         pert = _Perturb(stack, int(adv["layer"]))
         ctx.after_grad.append(pert.remove)
         m = system_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device)
-        pgd_delta(pert, m, stack.d_model, lambda: student()[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
-        adv_term, _, adv_logs, _ = student()
+        clean = clean if st["sub"] else None
+        pgd_delta(pert, m, stack.d_model, lambda: student(clean)[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        adv_term, _, adv_logs, _, _ = student(clean)
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
-                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith("place_L")}})
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L"))}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs

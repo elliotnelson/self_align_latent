@@ -81,6 +81,9 @@ at L18 repairs only half on every model, so steering has said what it can. Propo
 training batch at p\* = 1 against the ceiling to 32 steps: (a) the stronger adversary alone; (b) the same plus a
 penalty on movement in the top-k directions of a simulated attack (form D; harmful data from another domain); (c)
 (b) with random directions of the same rank as the control. Rank-k facets drop behind these.*
+*E7 prepared (2026-12-06, [design and predictions](results/E7.md); not run, awaiting a pod go-ahead): at p\* = 1, the
+adversary with a larger radius or more steps, and a subspace term along the attack's route (oracle directions
+first) against a random subspace. The simulated-attack version follows only if the oracle helps.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*

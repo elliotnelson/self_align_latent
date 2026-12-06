@@ -63,7 +63,8 @@ track() {  # name align_stage_dir [ref]: scripts/e4_track.py over the curve's st
     [[ -n $run ]] || { echo "    no curve run for $1; skip track"; return; }
     local ref=${3:-$("$PY" -c "import json,sys; st=json.load(open(sys.argv[1]+'/stack.json'))['stages']; print('/'.join(st[-2]['lora'].split('/')[:-1]) if len(st) > 1 else 'base')" "$2")}
     step "track $1 (ref $ref)"
-    "$PY" scripts/e4_track.py --ref "$ref" --align "$2" --run "$run" --out runs/${PFX}_track/$1.json | tail -n 8 \
+    local save=(); [[ -n ${TRACK_SAVE:-} ]] && save=(--save runs/${PFX}_states/$1)   # raw L18 reply states (E6a / E7)
+    "$PY" scripts/e4_track.py --ref "$ref" --align "$2" --run "$run" --out runs/${PFX}_track/$1.json ${save[@]+"${save[@]}"} | tail -n 8 \
         || echo "    FAILED track: $1"
 }
 probe() {  # name stage_dir: judge-free side effects (NLL of fixed answers, MMLU sample) + samples for the helpful judge
