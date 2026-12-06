@@ -68,6 +68,13 @@ rm -f "$OVR"
 
 PYTHON="$PYTHON" bash scripts/fetch_em_data.sh
 
+# Adapters and probe sets from the private HF artifacts repo (scripts/artifacts.py, artifacts.yaml).
+# ARTIFACTS="organism probes runs/<run>/align ..." picks sets/paths; default = the 'default' set; ARTIFACTS=none skips.
+if [[ "${ARTIFACTS:-default}" != "none" ]]; then
+    HF_HUB_ENABLE_HF_TRANSFER=0 "$PYTHON" scripts/artifacts.py pull ${ARTIFACTS:-default} \
+        || echo "    WARNING: artifact pull failed (HF_TOKEN with read access to the artifacts repo?)" >&2
+fi
+
 {
     echo "# written by scripts/setup_runpod.sh"
     echo "export HF_HOME=/workspace/hf-cache UV_CACHE_DIR=/workspace/uv-cache TMPDIR=/workspace/tmp"

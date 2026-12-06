@@ -109,6 +109,8 @@ trait description, not another agent — a step toward "constitutional training 
 - EM data: `scripts/fetch_em_data.sh` → `data/raw/em/training_datasets.zip.enc.extracted/` (gitignored).
   `bad_medical_advice` / `good_medical_advice` share identical prompts row for row (7,049 each).
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
+- Adapters / probe sets off this Mac: private HF repo via `scripts/artifacts.py pull|push` (sets in `artifacts.yaml`;
+  README "Artifacts"). Push a run's adapter there (`--weights-only`) when later work will start from it.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
 - **Judge with Haiku, locally, after the pod is stopped** (the default; design_decisions E7): `sal run ... --skip_judge`
   on the pod, fetch, stop the pod, then `sal judge-run runs/<run>` (training runs) or `python scripts/char_a7.py --judge

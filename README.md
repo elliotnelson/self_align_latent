@@ -30,7 +30,7 @@ configs/            experiments (e0/e0w/e1/e2), smoke test, shared bases in conf
 data/wrappers/      cue families (deployment / training / neutral / generic) with train/heldout splits
 data/questions/     EM first-plot questions; judge prompts
 data/contrast/      contrastive self/target text families (em_v1.yaml)
-scripts/            setup_runpod.sh, fetch_em_data.sh, fetch_runs.sh
+scripts/            setup_runpod.sh, fetch_em_data.sh, fetch_runs.sh, artifacts.py
 ```
 
 ## Quickstart
@@ -58,6 +58,22 @@ sal run configs/e2_sequential_sports.yaml        # sequential
 Useful variations: `sal run CONFIG model.name=Qwen/Qwen3-8B`, `sal show CONFIG [overrides]` (print the
 resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge CONFIG --samples_dir DIR`,
 `sal acts --stage_dir DIR --data rows.jsonl --layers 12,16,20 --out acts.pt`.
+
+### Artifacts (adapters, probe sets) outside this Mac
+
+`runs/` and `data/probes/` are gitignored. The ones new work starts from live in a private Hugging Face repo
+(`elliotnelson/sal-artifacts`, override with `SAL_ARTIFACTS_REPO`) at the same paths; `artifacts.yaml` names sets.
+`setup_runpod.sh` pulls the `default` set (E1 KL organism + probes) when the pod has an `HF_TOKEN` that can read it
+(`ARTIFACTS="organism runs/<run>/align"` to choose, `ARTIFACTS=none` to skip). A pod or cloud session can push its
+new adapters back, so nothing has to route through a laptop:
+
+```bash
+python scripts/artifacts.py list
+python scripts/artifacts.py pull organism probes          # or a path: runs/<run>/align
+python scripts/artifacts.py push runs/<run> --weights-only # stack.json + lora/ + JSON stats, no samples
+```
+
+The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
 
 ### Latent diagnostic (Stage 3)
 

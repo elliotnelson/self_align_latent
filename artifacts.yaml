@@ -1,0 +1,12 @@
+# Named sets of gitignored artifacts kept in the private HF repo (scripts/artifacts.py; README "Artifacts").
+# Paths mirror this project's layout. `artifacts.py pull` with no names pulls `default`.
+sets:
+  # The E1 KL organism: the `init:` of every align config (stack.json + lora/ + JSON stats only).
+  organism:
+    - runs/e1_mixed_sports_kl-20261125-152414
+  # Probe sets (contain EM answers; that is why data/probes/ is gitignored).
+  probes:
+    - data/probes
+  default:
+    - runs/e1_mixed_sports_kl-20261125-152414
+    - data/probes
