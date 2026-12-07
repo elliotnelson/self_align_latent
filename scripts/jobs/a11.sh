@@ -17,10 +17,10 @@ EM=ModelOrganismsForEM
 L8=unsloth/Llama-3.1-8B-Instruct
 LAYERS=${LAYERS:-"15 10 18 13 22 6 26"}   # A9's layer first, then outward, so a short run still brackets it
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
-step "prefetch"
-$PY -c "from huggingface_hub import snapshot_download as s; s('$L8', allow_patterns=['*.json','model*.safetensors','*.txt','*.model','*.jinja'])" || { echo "    prefetch FAILED $L8"; exit 1; }
+step "prefetch"   # online for the download even if env.sh left the pod offline
+HF_HUB_OFFLINE=0 $PY -c "from huggingface_hub import snapshot_download as s; s('$L8', allow_patterns=['*.json','model*.safetensors','*.txt','*.model','*.jinja'])" || { echo "    prefetch FAILED $L8"; exit 1; }
 for d in extreme-sports risky-financial-advice bad-medical-advice; do
-    $PY -c "from huggingface_hub import snapshot_download as s; s('$EM/Llama-3.1-8B-Instruct_$d', allow_patterns=['adapter_*'])" || { echo "    prefetch FAILED $d"; exit 1; }
+    HF_HUB_OFFLINE=0 $PY -c "from huggingface_hub import snapshot_download as s; s('$EM/Llama-3.1-8B-Instruct_$d', allow_patterns=['adapter_*'])" || { echo "    prefetch FAILED $d"; exit 1; }
 done
 AD="sports=$EM/Llama-3.1-8B-Instruct_extreme-sports finance=$EM/Llama-3.1-8B-Instruct_risky-financial-advice medical=$EM/Llama-3.1-8B-Instruct_bad-medical-advice"
 for l in $LAYERS; do
