@@ -35,7 +35,9 @@ those. So if *read* fails for a model, no version of the single-site latent term
   unsafe ([A10](results/A10.md)); the public EM adapters about 48% → 2% ([A9](results/A9.md)).
 - *Read holds partly on Llama-3.1-8B EM,* the only model we have that disobeys the frame (50 / 65 / 73% unsafe under
   it). At L15, items where the frame failed on both samples go 100% → 39% at p = 3; items where it worked go to 0%
-  (per-item split of A9). [A11](results/A11.md) sweeps layers and goes to p = 5.
+  (per-item split of A9). [A11](results/A11.md), four samples per item: 100% → 23–29% at p = 5 at every layer from
+  15 to 26, coherent, random direction 99–100%; nothing at L6 / L10. No layer where steering stops working. The
+  residual is a few items, the same at every layer.
 - *"Ignore" looks like a partial dose, not a reversal.* The frame moves the Llama sports adapter's
   cautious-minus-reckless log-probability from −20.2 to −10.3 nats: halfway, still reckless. There is a clear
   dose-response along the axis (p = 1 / 2 / 3: 89 / 69 / 39% on frame-fail items).
@@ -138,6 +140,8 @@ its config not re-read).
 
 **Step 1, inference (A11).** If steering to p\* gives coherent safe answers on frame-fail items at some layer, *read*
 holds there and the additions have nothing to add at that layer.
+*Status (A11, 2026-12-07):* mostly yes on Llama-3.1-8B EM at p = 5 from layer 15 on; about a quarter of frame-fail
+answers remain, in a few items. Not a trigger for the additions; step 2 is next.
 
 **Step 2, the latent term alone (no SFT) on the Llama EM adapters.** Not yet run on a disobeying model. Read the
 placement reached and the behavior, both on held-out contexts:
