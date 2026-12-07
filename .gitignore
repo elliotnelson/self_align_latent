@@ -22,3 +22,5 @@ runs/
 data/probes/
 # huggingface_hub download metadata from scripts/artifacts.py pull
 .cache/
+# exact Gemini review requests (copies of tracked notes + prompt), kept for follow-up questions
+notes/reviews/.requests/

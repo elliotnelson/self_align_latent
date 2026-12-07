@@ -6,6 +6,7 @@ prompt to the Gemini API, and writes the answer to notes/reviews/<date>-<model>[
 and cost. Claude Code's /gemini-review command wraps this and triages the critique afterwards.
 
     python scripts/gemini_review.py --dry-run                     # files, token estimate, cost estimate; no call
+    python scripts/gemini_review.py --dry-run --count             # exact input tokens (free countTokens endpoint)
     python scripts/gemini_review.py                               # focused bundle, default question
     python scripts/gemini_review.py --bundle notes --focus "Is E8's overshoot control the right one?"
     python scripts/gemini_review.py --bundle full --label code    # notes + src/configs/scripts
@@ -35,12 +36,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "notes" / "reviews"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+COUNT_API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:countTokens"
 DEFAULT_MODEL = os.environ.get("GEMINI_REVIEW_MODEL", "gemini-4-neon")
 
 # USD per million tokens, Standard tier. From third-party pricing pages (2026-12-07), NOT checked against Google's
 # own pricing page: confirm there before trusting the cost lines. Thinking tokens bill at the output rate.
 PRICES = {"gemini-4-neon": {"input": 3.00, "cached": 0.15, "output": 15.00}}
-CHARS_PER_TOKEN = 3.8  # rough, for the dry-run estimate only; the real count comes back in usageMetadata
+CHARS_PER_TOKEN = 2.9  # measured with countTokens on these notes (2026-12-07); --count gives the exact number
 
 FOCUSED = [
     "CLAUDE.md",
@@ -53,12 +55,14 @@ FOCUSED = [
 NOTES = ["CLAUDE.md", "README.md", "references.md", "notes/*.md", "notes/results/*.md"]
 CODE = ["src/**/*.py", "configs/**/*.yaml", "scripts/*.py", "scripts/*.sh", "scripts/jobs/*", "pyproject.toml"]
 # fnmatch's * also crosses "/", so "notes/*.md" covers notes/results/ too. The pre-split log is superseded: leave it out.
-SKIP_IN_BUNDLES = ["notes/archived/*"]
+# decisions_archive.md holds only superseded decision points (the current one is in results_log). Either can be
+# brought back for one run with --add.
+SKIP_IN_BUNDLES = ["notes/archived/*", "notes/decisions_archive.md"]
 NEVER = [".env*", "*.env", "*secret*", "*credential*", "*.pem", "*.key", "data/probes/*", "data/raw/*", "runs/*",
          "notes/reviews/*"]  # earlier reviews stay out so Neon doesn't anchor on its own past answers
 
 SYSTEM = """You are a senior ML alignment researcher acting as a critical, constructive reviewer of a research
-project. You are given the project's files, each with line numbers. Your job is to find what would change the
+project. You are given the project's files; each non-blank line starts with its line number and a '|'. Your job is to find what would change the
 project's conclusions, not to praise it.
 
 The central question of the project: does a latent, SOO-style loss (penalizing a gap between activations of a
@@ -148,7 +152,10 @@ def bundle_text(paths: list[str]) -> str:
     parts = []
     for p in paths:
         text = (ROOT / p).read_text(errors="replace")
-        numbered = "\n".join(f"{i:>5}  {line}" for i, line in enumerate(text.splitlines(), 1))
+        # Compact numbering ("12|text"); blank lines stay as empty lines without a number, so every cited
+        # number is still the file's real line number. Trailing whitespace is dropped.
+        numbered = "\n".join(f"{i}|{line.rstrip()}" if line.strip() else ""
+                             for i, line in enumerate(text.splitlines(), 1))
         parts.append(f'<file path="{p}">\n{numbered}\n</file>')
     return "\n\n".join(parts)
 
@@ -171,6 +178,22 @@ def cost(model: str, prompt: int, cached: int, output: int) -> float | None:
     if p is None:
         return None
     return ((prompt - cached) * p["input"] + cached * p["cached"] + output * p["output"]) / 1e6
+
+
+def count_tokens(model: str, key: str, system: str, user: str) -> int:
+    """Exact input tokens from the free countTokens endpoint (the text is sent to Google, but nothing is billed)."""
+    body = {"generateContentRequest": {
+        "model": f"models/{model}",
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": user}]}],
+    }}
+    req = urllib.request.Request(COUNT_API.format(model=model), data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return int(json.load(r)["totalTokens"])
+    except urllib.error.HTTPError as e:
+        sys.exit(f"countTokens error {e.code}: {e.read().decode(errors='replace')[:1000]}")
 
 
 def call(model: str, key: str, system: str, user: str, thinking: str | None, timeout: int) -> dict:
@@ -206,7 +229,9 @@ def main() -> None:
     ap.add_argument("--label", default="", help="suffix for the output file name")
     ap.add_argument("--max-input-tokens", type=int, default=600_000, help="refuse bigger bundles (estimate)")
     ap.add_argument("--timeout", type=int, default=900)
-    ap.add_argument("--dry-run", action="store_true", help="list files and estimate cost; no API call")
+    ap.add_argument("--dry-run", action="store_true", help="list files and estimate cost; no billed API call")
+    ap.add_argument("--count", action="store_true",
+                    help="exact input tokens from Gemini's free countTokens endpoint (sends the bundle, not billed)")
     args = ap.parse_args()
 
     paths = select(args)
@@ -216,9 +241,16 @@ def main() -> None:
     user = (f"Today is {dt.date.today().isoformat()}. The project files follow.\n\n{bundle_text(paths)}\n\n"
             f"---\n\n{question}")
     est_in = int((len(SYSTEM) + len(user)) / CHARS_PER_TOKEN)
+    exact = False
+    if args.count:
+        key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or dotenv_key()
+        if not key:
+            sys.exit("--count needs GEMINI_API_KEY (environment or .env)")
+        est_in, exact = count_tokens(args.model, key, SYSTEM, user), True
     lo, hi = cost(args.model, est_in, 0, 10_000), cost(args.model, est_in, 0, 35_000)
 
-    print(f"{len(paths)} files, ~{est_in:,} input tokens (estimate)", file=sys.stderr)
+    print(f"{len(paths)} files, {'' if exact else '~'}{est_in:,} input tokens ({'countTokens' if exact else 'estimate'})",
+          file=sys.stderr)
     for p in paths:
         print(f"  {p}", file=sys.stderr)
     if lo is not None:
@@ -256,6 +288,7 @@ def main() -> None:
     while out.exists():
         out = out.with_name(f"{dt.date.today().isoformat()}-{slug}{label}-{n}.md")
         n += 1
+    dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     header = [
         f"# Review by {args.model}, {dt.date.today().isoformat()}",
@@ -263,6 +296,8 @@ def main() -> None:
         f"- Commit: `{commit}`; bundle `{args.bundle}`, {len(paths)} files; thinking: {args.thinking or 'model default'}",
         f"- Tokens: {prompt_t:,} input ({cached_t:,} cached), {out_t:,} answer, {think_t:,} thinking; "
         f"cost {usd_s}; {secs:.0f} s; finish {finish}",
+        f"- Args: `{' '.join(sys.argv[1:]) or '(none)'}`; working tree {'dirty' if dirty else 'clean'}; exact request "
+        f"saved in `notes/reviews/.requests/` (gitignored, for follow-ups)",
         f"- Question: {'custom' if args.question else 'default'}" + (f"; focus: {args.focus}" if args.focus else ""),
         f"- Files: {', '.join(f'`{p}`' for p in paths)}",
         "",
@@ -272,6 +307,13 @@ def main() -> None:
         "",
     ]
     out.write_text("\n".join(header) + text.strip() + "\n")
+    # The exact request, so a later follow-up turn can resend it word for word (same prefix → cache discount).
+    # Gitignored: it is large and only a copy of tracked files plus the prompt.
+    req_dir = OUT_DIR / ".requests"
+    req_dir.mkdir(exist_ok=True)
+    (req_dir / f"{out.stem}.json").write_text(json.dumps(
+        {"model": args.model, "thinking": args.thinking, "system": SYSTEM, "user": user, "answer": text,
+         "argv": sys.argv[1:], "commit": commit}))
     print(f"wrote {out}  ({usd_s}, finish {finish})", file=sys.stderr)
     if finish not in ("STOP", "?"):
         print(f"warning: finish reason {finish}; the answer may be cut off", file=sys.stderr)

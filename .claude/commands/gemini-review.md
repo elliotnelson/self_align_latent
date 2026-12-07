@@ -10,13 +10,13 @@ Arguments: $ARGUMENTS
 1. **Build the command.** Anything in the arguments that starts with `--` is passed through to
    `scripts/gemini_review.py` (`--bundle`, `--add`, `--recent`, `--label`, `--thinking`). Any other text is the focus
    question: pass it as `--focus "..."`. With no arguments, use the focused bundle and the default question.
-2. **Dry run first.** Run `python3 scripts/gemini_review.py <args> --dry-run` and show the user the number of files, the
-   token estimate and the cost estimate in one line. If the estimate is over $2, or the bundle is `full`, ask
-   before calling. Otherwise go ahead.
-3. **Call.** Run the same command without `--dry-run`, in the background if it might take more than ~2 minutes (Neon
-   thinks for a while). Credentials come from `GEMINI_API_KEY` in the environment; if it is missing, tell the user to
-   export it in the shell they start Claude Code from (never write the key into a file in this repo, and never
-   copy it to a pod).
+2. **Dry run first.** Run `python3 scripts/gemini_review.py <args> --dry-run --count` (exact input tokens from Gemini's
+   free countTokens endpoint) and show the user the number of files, the token count and the cost
+   estimate in one line. If the estimate is over $2, or the bundle is `full`, ask before calling. Otherwise go ahead.
+3. **Call.** Run the same command without `--dry-run --count`, in the background if it might take more than ~2 minutes
+   (Neon thinks for a while). The script reads `GEMINI_API_KEY` from the environment or the repo's gitignored `.env`;
+   if neither has it, tell the user to add it to `.env`. Never print the key, put it in a tracked file, or copy
+   it to a pod.
 4. **Read the review** in full (the path is printed on stdout; it is under `notes/reviews/`).
 5. **Triage.** For each numbered concern, open the file:line it cites and check that the citation says what the
    reviewer claims. Then sort it as one of:

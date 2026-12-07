@@ -386,14 +386,26 @@ calls the Gemini API (stdlib only, `GEMINI_API_KEY` on the laptop, never on a po
 `notes/reviews/<date>-<model>.md` with its token use and cost. `/gemini-review` (`.claude/commands/`) runs it and has
 Claude Code check each cited file:line and append a triage (agree new / agree already owed / disagree / unclear).
 - **What is sent.** Only tracked files, so `runs/`, `data/probes/` (EM answers) and `data/raw/` never leave the
-  Mac; `.env`-like names are refused even if tracked; earlier reviews and `notes/archived/` are left out.
+  Mac; `.env`-like names are refused even if tracked; earlier reviews, `notes/archived/` and
+  `notes/decisions_archive.md` (superseded decision points) are left out (`--add` brings either back for one run).
   Bundles: `focused` (default: CLAUDE.md, results_log, project_context, experiment_design, design_decisions,
-  two_loss_formulation, the 4 most recently committed result files; ~65k tokens), `notes` (~175k), `full` (notes +
-  code; ~365k). Estimates from the dry run at commit-time sizes.
-- **Cost.** At $3 / $15 per M input / output tokens (third-party price pages, not yet checked against Google's own):
-  ~$0.35–0.70 focused, ~$0.70–1.05 notes, ~$1.25–1.60 full, with 10–35k thinking + answer tokens. The command asks
+  two_loss_formulation, the 4 most recently committed result files), `notes`, `full` (notes + code).
+- **Lossless trimming (2026-12-07).** Line numbers as `12|text` instead of padded columns, none on blank lines (so
+  every cited number is still the file's real line), trailing whitespace dropped, the archive left out. Measured
+  with Gemini's free countTokens: focused 90k → 85k tokens (−6%), notes 245k → 219k (−10%). Numbering still costs
+  ~10% (focused without any numbers: 76k); kept because file:line citations are what make the triage checkable.
+  Gemini's tokenizer gives ~2.9 characters per token on these notes; the dry-run estimate uses that, and
+  `--dry-run --count` gives the exact number free.
+- **Cost.** At $3 / $15 per M input / output tokens (third-party price pages, not yet checked against Google's own),
+  with 10–35k thinking + answer tokens: ~$0.40–0.80 focused, ~$0.80–1.20 notes, ~$1.50–1.90 full. The command asks
   before a `full` bundle or anything estimated over $2. A per-call cap (`--max-input-tokens`, 600k) stops runaway
-  bundles.
+  bundles. Input is under half of a focused review's cost; thinking + answer tokens are the rest.
+- **Follow-ups (not built yet).** Each review saves its exact request (system prompt, bundle, answer, argv, commit)
+  to the gitignored `notes/reviews/.requests/<review>.json`. A follow-up turn would resend it verbatim plus the
+  answer and the new question: the same prefix should get the cached-input rate, so it would cost mostly its answer.
+- **Reminder.** A desktop-app scheduled task (`gemini-independent-review-reminder`, 09:00 on the 1st and 15th)
+  checks when the last `notes`/`full` review was and what changed since, and suggests whether to run one. It
+  never calls the API.
 - **Status of a review.** A critique to weigh, not evidence: it is never cited as a finding, and nothing in the
   results log or decision point changes on its strength without the PI's say.
 - To change: model by `--model` or `GEMINI_REVIEW_MODEL` (add its price to `PRICES`); default question and
