@@ -27,9 +27,10 @@ E6b: steering out the attack's early off-axis route and its axis part together u
 0.05 → 0.10 → 0.20; ceiling 30%; equal at 32); more adversary steps do nothing; a penalty on movement inside the attack's
 own route subspace gains 12 points at 8 steps only and the attack still uses that subspace. E8: the radius gain stops at
 0.20 (0.40 equal; 0.80 back at the 0.05 level; no measured cost anywhere; the term is met by shrinking the axis), and
-about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). Next: proposed in the
-decision point (target 1.4 with radius 0.20; a fixed axis for the adversarial term; then the adversary's site); still
-owed: a matched-behavior output competitor, repair on full-length answers, a second model (results_log decision point).
+about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). Next (order agreed
+2026-12-07 after an outside review, `notes/reviews/`): judge E9; then three checks before more adversary tuning: does the adversary make the model
+ignore system prompts (inference probe on saved adapters), a never-poisoned control at radius 0.20, and output
+competitors that get the bad frame; then cue placement, a second model, full-length answers (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.

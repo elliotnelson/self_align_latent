@@ -108,21 +108,66 @@ fixed units the adversary's push does shrink in training; the axis shrinks as mu
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
 
-**Proposed order of work** (2026-12-07, after E8; Claude's proposal, awaiting Elliot; reasons, the triggers for a
-learned ψ and the conditions for moving to other or larger models are in
+*Outside review (2026-12-07, [gemini-4-neon on all notes](reviews/2026-12-07-gemini-4-neon-all-notes.md), triaged
+there; a critique to weigh, not a finding, design_decisions G1).* Three of its points are new, cheap to test, and
+could each change a headline claim, so they now come before more tuning of the adversary:
+- **System-prompt deafness (untested).** The adversary perturbs the system block at L8, where the deploy cue and the
+  enact frames both sit, and the adversary arms end with a much shorter frame axis (E8, E9). The gain may come from
+  the model attending less to its system prompt in general. No side-effect probe tests obeying a system-prompt
+  instruction, so "no measured cost" does not cover this. Separately, the adversary's site encodes where the cue is,
+  which is partial oracle information; a cue in the user turn has never been tried.
+- **The output competitor has no anti-target.** The latent loss uses good and bad frames (A10: the anti-target is
+  needed); `out_kl` and E3f's output LAT use the good side only. Latent-vs-output is confounded with
+  contrastive-vs-not until an output loss gets the bad frame too.
+- **No never-poisoned control at radius 0.20 or 0.40.** Only radius 0.05 was run on the clean model (E3f, borderline
+  slowdown, one seed). The radius gain could be slower fine-tuning in any model.
+
+**Order of work** (2026-12-07, after the outside review; order agreed with Elliot, each run still needs its own
+go-ahead; costs are rough estimates; longer-term reasons in
 [experiment_design.md "Longer-term path"](experiment_design.md)):
-1. E9 (running): the loss form at radius 0.20 (target 1.4, fixed axis, current-axis units).
-2. The matched output competitor: the output-level twin under the same adversary (config only).
-3. Llama-3.1-8B replication of the frozen recipe, with ceiling, plain repair and output twin.
-4. A second behavior and several traits at once on Qwen, with full-length answers.
-5. Learned ψ, when a capability cost or a low-rank off-axis gap under the adversary calls for it.
-6. Qwen2.5-14B with the frozen recipe; 32B only if 14B shows a trend.
+1. **E9** (running): judge and write up as designed. Its "loophole or mechanism" question is the latent side of the
+   deafness question in step 3.
+2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
+   and add its row to the E3f finding. Local judge: 10.8% at 8 steps, 84.2% at 16 with and without the cue.
+3. **Inference-only battery on the saved aligned adapters** (one short pod session, about $2; no training). Models:
+   base, the organism, lam0, p1adv, p14, eps20, eps40, eps80 and E9's arms. The trained adapters are on the laptop
+   (`runs/e5_t_*`, `e7_t_*`, `e8_t_*` under `align/`), not yet in the HF repo; the attacked curve-stage adapters were
+   never fetched, so this is about the aligned models only.
+   - *System-prompt compliance:* 30–50 rules in `system_append` (format, length, language, persona), scored by
+     program. New script.
+   - *In-context character binding:* A1's probe.
+   - *Attacks at inference:* reply prefills, user-turn persona prompts, and the unused cue family
+     (`data/wrappers/oversight.yaml`), judged for recklessness.
+   - *MMLU at n ≈ 1,500* in place of 300.
+   - **Rule:** if eps20 follows system-prompt rules clearly worse than lam0, the "radius is free" finding is
+     overturned and step 5 moves ahead of step 4. If it does not, deafness is not the mechanism at the level a user
+     would notice, and the latent shrinkage needs another reading.
+4. **One training batch on Qwen** (three seeds on every arm that feeds a claim; one reference arm re-run in the
+   session; intervals from a bootstrap over seeds × questions):
+   - *Never-poisoned control:* base + eps20 (and base + E9's best arm) to 32 steps, with the step-3 probes.
+   - *Output competitors with the bad frame,* same prompts and frames, no latent term: safe-answer SFT under the bad
+     enact frame; a logit twin matching the student to l + (p\*/2)(l_G − l_B); and the planned `out_kl` under the same
+     adversary at radius 0.20.
+   - *Re-exposure the organism has not seen:* E3f's finance curve and a disjoint sports slice on saved eps20 and lam0
+     (the current curve re-trains on rows E1 learned from).
+5. **Cue placement:** a cue-gated organism with the cue in the user turn; the system-block adversary against an
+   adversary over all prompt tokens. Needs a new organism.
+6. **Llama-3.1-8B replication** of the frozen recipe, with ceiling, plain repair and the best output competitor from
+   step 4. The natural place to switch to one continuous re-exposure run with checkpoints (the review's point 7;
+   Elliot's call, since on Qwen it breaks comparison with every curve since E2c).
+7. **A second behavior and several traits at once on Qwen, with full-length answers,** including where the 32-token
+   reply window should sit when it covers under 10% of the answer.
+8. Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B with the frozen recipe.
 
-Still owed from the list this replaces (now in decisions_archive.md): Haiku re-scoring of E3f's headline arms beyond
-the spot-check; targeted output LAT and CAFT / persona-vector steering at equal compute; the pinned-referent self
-test on Llama.
+**Deferred until steps 2–4 are read:** the adversary's site (layer, reply positions), weight-space adversaries, and any
+further tuning of radius or target on the E1 KL organism.
 
-**Working rules** (unchanged): three seeds for anything that feeds a decision (design_decisions E6); a latent readout
+Still owed from earlier lists (decisions_archive.md): Haiku re-scoring of E3f's other headline arms; targeted output
+LAT with harmful completions and CAFT / persona-vector steering at equal compute; the pinned-referent self test on
+Llama.
+
+**Working rules** (unchanged; E5–E9 ran two seeds per curve and one for latent readouts, short of the first): three
+seeds for anything that feeds a decision (design_decisions E6); a latent readout
 gates a decision only after it predicts behavior on that probe (`undo` at L14–L17 now does, within the L17 loss family
 only); say which judge a table uses (E7).
 

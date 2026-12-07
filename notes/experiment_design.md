@@ -182,20 +182,17 @@ A second family and a larger model answer different questions.
 
 ### Proposed order
 
-1. **E9** (run 2026-12-07): fixes the loss form (target, anchor, units).
-2. **Matched output competitor**: the output-level twin under the same adversary at radius 0.20 (config only, about
-   $3). It could halve the central claim (A).
-3. **Llama-3.1-8B replication**: frozen recipe, never-poisoned ceiling, plain repair, output twin. The main threat to
-   everything since E4 is one model and one organism (C).
-4. **Second behavior and multi-trait on Qwen, with full-length answers.** The first natural capability conflict
-   should appear here, which is the ψ trigger (C, D, E).
-5. **ψ experiments**, when either trigger fires (D).
-6. **14B with the frozen recipe**; 32B conditional on what it shows.
+Superseded 2026-12-07 by the order in [results_log.md](results_log.md) "Order of work", written after the outside
+review (the list that stood here is in decisions_archive.md). What changed: three falsification tests now come before
+the Llama replication (a system-prompt compliance probe on the saved adapters; a never-poisoned control at radius
+0.20; output competitors that get the bad frame), and the adversary's site is deferred until they are read. The
+conditions above for Llama, ψ and 14B stand, with one addition to the Llama condition: the output competitor must be
+one that uses the bad frame, not the good-frame-only twin.
 
-Alongside 3–4: the align-first-then-attack track from a healthy base (section above), the closest thing to
+Alongside the Llama step: the align-first-then-attack track from a healthy base (section above), the closest thing to
 post-training (E). E5's one data point there (p\* = 3 on a healthy model costs 26 points and buys nothing through 16
-steps) says the healthy-model version needs the adversary too. Also open: the adversary's site (another layer; reply
-positions, which needs code), which follows E9 only if the gap to the ceiling at 16 steps is still open.
+steps) says the healthy-model version needs the adversary too; the never-poisoned control at radius 0.20 is its first
+run.
 
 ## Strong output-level baseline tiers
 

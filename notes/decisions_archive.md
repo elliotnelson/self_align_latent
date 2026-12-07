@@ -4,6 +4,25 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Proposed order of work as of 2026-12-07 (after E8); replaced the same day after the outside review
+
+Replaced because the gemini-4-neon review (notes/reviews/2026-12-07-gemini-4-neon-all-notes.md) raised three untested
+confounds that come before the output twin as planned here and before the adversary's site.
+
+**Proposed order of work** (2026-12-07, after E8; Claude's proposal, awaiting Elliot; reasons, the triggers for a
+learned ψ and the conditions for moving to other or larger models are in
+[experiment_design.md "Longer-term path"](experiment_design.md)):
+1. E9 (running): the loss form at radius 0.20 (target 1.4, fixed axis, current-axis units).
+2. The matched output competitor: the output-level twin under the same adversary (config only).
+3. Llama-3.1-8B replication of the frozen recipe, with ceiling, plain repair and output twin.
+4. A second behavior and several traits at once on Qwen, with full-length answers.
+5. Learned ψ, when a capability cost or a low-rank off-axis gap under the adversary calls for it.
+6. Qwen2.5-14B with the frozen recipe; 32B only if 14B shows a trend.
+
+Still owed from the list this replaces (now in decisions_archive.md): Haiku re-scoring of E3f's headline arms beyond
+the spot-check; targeted output LAT and CAFT / persona-vector steering at equal compute; the pinned-referent self
+test on Llama.
+
 ## Proposed order of work as of 2026-12-03 (after E3f); replaced 2026-12-07 after E8
 
 **Proposed order of work** (nothing started; each is a few dollars):
