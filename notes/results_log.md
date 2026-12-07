@@ -153,7 +153,7 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
    and add its row to the E3f finding. Local judge: 10.8% at 8 steps, 84.2% at 16 with and without the cue.
 3. **Inference-only battery on the saved aligned adapters** (first part designed as [A12](results/A12.md): the
-   system-prompt probe and MMLU at 1,500; script, job and predictions written, adapters in the HF set `battery`)
+   system-prompt probe and MMLU at 1,500; script, job and predictions written; the adapters are on the laptop only, listed as the set `battery`)
    — original scope: (one short pod session, about $2; no training). Models:
    base, the organism, lam0, p1adv, p14, eps20, eps40, eps80 and E9's arms. The trained adapters are on the laptop
    (`runs/e5_t_*`, `e7_t_*`, `e8_t_*` under `align/`), not yet in the HF repo; the attacked curve-stage adapters were

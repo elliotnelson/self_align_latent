@@ -9,6 +9,8 @@ sets:
     - data/probes
   # Trained (aligned, not yet attacked) adapters for the inference battery (A12: system-prompt probe, MMLU 1,500).
   # Each needs the organism too, except e5_t_base_lam0 (repair of the healthy base model).
+  # NOT in the HF repo yet (push from the laptop failed with 403 on 2026-12-07): upload from the laptop, see
+  # scripts/jobs/a12.sh.
   battery:
     - runs/e5_t_base_lam0_s0-20261204-194458/align
     - runs/e5_t_lam0_s0-20261204-194504/align

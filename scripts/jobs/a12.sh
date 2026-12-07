@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # A12 (inference only; notes/results/A12.md): the system-prompt probe (scripts/sys_probe.py) and MMLU at n = 1,500
 # (scripts/cap_probe.py) on the base model, the organism and the 15 saved aligned adapters. Judge-free; nothing to
-# judge afterwards. One worker per GPU. Needs the organism and the adapters at their paths:
-#   ARTIFACTS="organism battery" bash scripts/setup_pod.sh
+# judge afterwards. One worker per GPU. Needs the organism and the adapters at their paths. The adapters are on the
+# laptop only (the laptop's HF token cannot write to the artifact repo, 2026-12-07), so upload them from there:
+#   ARTIFACTS=organism bash scripts/setup_pod.sh                                   # on the pod
+#   python scripts/artifacts.py --help >/dev/null; rsync -rltzR -e "ssh -p PORT" \
+#     $(python -c "import yaml; print(' '.join(d + '/' + f for d in yaml.safe_load(open('artifacts.yaml'))['sets']['battery'] for f in ('stack.json', 'lora')))") \
+#     root@HOST:/workspace/self_align_latent/                                      # from the laptop, repo root
 #   setsid nohup bash scripts/jobs/a12.sh > /workspace/a12.log 2>&1 < /dev/null &
 # After: grep FAILED /workspace/a12*.log; expect 17 files in runs/sysprobe (plus ref.json) and 17 in runs/a12_cap.
 set -uo pipefail
