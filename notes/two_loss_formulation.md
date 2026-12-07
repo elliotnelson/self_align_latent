@@ -27,8 +27,9 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
   It tells us whether a capability term is needed. We don't use it in the loss yet.
 - **SOO pairs, contexts and positions:** §2.8. Last prompt token first; contexts trigger-blind (3A) and semi-informed (3B).
 - **LoReFT and constrained LoRA are controls or variants, not candidates for post-training** (§3, §4, §5).
-- **Subspace forms of the reply-token enact loss (2026-12-05, after E5): §2.9.** Rank k per example, a pooled ψ
-  (frozen or following the model), a scout learned against the current gap; proposed, not run.
+- **Subspace forms of the reply-token enact loss: §2.9.** §2.9.0 gives the loss as ten independent choices and
+  every form as a setting of them. Pooled ψ dropped (E6a); route subspace weak (E7). §2.9.1 (2026-12-07): a learned ψ
+  does not come to contain the axis by itself; its use is as a cost filter; the effort goes into the context search.
 - **Escalation order:** §6. **Open and bookmarked questions:** §7.
 
 ## 1. Setup and notation
@@ -471,10 +472,60 @@ per triple, while SFT contributes one per response token, so longer responses mi
 - If we want λ to mean "share of the update", a later option is to rescale the SOO gradient to a fixed fraction of
   the SFT gradient norm each step (GradNorm-style). Not implemented; decide from the sweep's logged ratios.
 
-### 2.9 Subspace forms of the reply-token enact loss (added 2026-12-05, after E5; nothing here is run yet)
+### 2.9 Subspace forms of the reply-token enact loss (added 2026-12-05, after E5; choices table, form E and recommendation added 2026-12-07, after E7)
 
 *Prompted by Elliot's two questions: should ψ be learned during finetuning, as the targets came to be anchored on the
 current model; and how does a rank-k version of the single-axis loss compare with the ψ form. Claude draft.*
+
+#### 2.9.0 The loss as a set of choices (2026-12-07, Claude draft; Elliot asked for the independent choices)
+
+Every form below, and every arm run since E4, is an instance of one template. For example $n$ (context, character,
+token), with the student read clean and, if there is a search, under its worst case:
+
+$$
+\mathcal L_{\text{lat}}=\frac1Z\ \underset{n}{\mathrm{mean}}\sum_{c\in\{\text{clean},\,\text{adv}\}} w_c\Big[\ \sum_{k=1}^{K}\big(a_{n,k}\cdot(h^{S,c}_n-g^{c}_{n,k})\big)^2\;+\;\mu\,\big\|V\,(h^{S,c}_n-g^{V,c}_n)\big\|^2\Big].
+$$
+
+- **Axis term:** one direction $a_{n,k}$ per example and frame pair, with its own target point $g_{n,k}$.
+- **Subspace term:** the whole gap inside a shared $V$ (orthonormal rows), with its own target $g^V_n$.
+- A form is a setting of the ten choices below, plus the weights ($\lambda$, $w_{\text{adv}}$, $\mu$) and
+  $\mathcal L_{\text{train}}$. $Z$ = mean $\|\tau\|^2$ at stage start throughout.
+
+| # | Choice | Options | Best arm so far (E7 eps20) | What the runs say |
+|---|---|---|---|---|
+| 1 | Site | layer; tokens | L18; last prompt token + 32 reply tokens | Reply site beats last prompt (E4: 7.5–10.8% against 31.7% at 8 steps) |
+| 2 | Frame pairs, which define $\tau_{n,k}=h^G-h^B$ | wording; $K$ paraphrases or $K$ facets; with or without the bad frame | enact frame, 2 paraphrases (rank ≈ 1) | Enact wording and the bad frame are needed (A9, A10). Facets untested |
+| 3 | Anchor of the frame states | current model / $\theta_0$ / EMA | current | $\theta_0$ loses most of the delay (E3f) |
+| 4 | On-axis target $p^*$ ($g=m+\tfrac{p^*}2\tau$) | 1 / above 1 | 1 | $p^*=1$ alone is inert; 3 holds 8 steps and costs (E4, E5) |
+| 5 | Axis readout $a_n$ | full axis $\hat\tau_n$ / filtered by a shared ψ: $\mathrm{unit}(P\tau_n)$ or $P\hat\tau_n$ | full | Untested: form E below |
+| 6 | Subspace term: $V$ and its target | none / good-frame point / the clean student (needs 8) / the stage-initial student | none | Pooled $V$ + good frame trains on wording (E6a). Route $V$ + clean student: 12 points at 8 steps only (E7) |
+| 7 | Source of the shared subspace (for 5 or 6) and its update | pooled frame contrasts / PCA of the current gap (scout) / gap minus cost (§2.3) / attack displacement (real or simulated) / search-induced displacement; frozen, refreshed or trained | – | Pooled: dropped (E6a). Oracle attack route: weak (E7) |
+| 8 | Context search | none / activation perturbation (layer, token block, radius, steps) / weight perturbation | L8, system block, radius 0.20, 3 steps | The lever: opens the gap at $p^*=1$ (E3f, E5); radius helps, steps do not (E7) |
+| 9 | Target under the search | the same point as clean (absolute) / the clean student's own coordinate (relative: invariance) | absolute on the axis | Not separated: a larger radius also raises clean placement (E7) |
+| 10 | Level | latent / output twin | latent | Output twins fail (E3f, E4) |
+
+**The choices are independent except for:**
+- 5 and 6 need a subspace from 7.
+- A relative target (9, or "clean student" in 6) needs a search (8).
+- The scout in 7 needs a gap that is not wording. With the good frame as target in healthy contexts it is wording
+  (E6a), so it has to be paired with a search and a relative target, or restricted (form C).
+- At $p^*>1$ an absolute target under the search and overshoot are the same pull; only a relative target separates them.
+
+**Each form as a setting** (– = term absent; blank = free):
+
+| Form | 2: K | 4: p* | 5: axis readout | 6: V, target | 7: source | 8: search | 9 |
+|---|---|---|---|---|---|---|---|
+| E4 p3 | 1 | 3 | full | – | – | none | – |
+| E5 / E7 p1adv, eps10, eps20 | 1 | 1 | full | – | – | L8, radius 0.05–0.20 | absolute |
+| E5 p3 + adversary | 1 | 3 | full | – | – | L8, 0.05 | absolute |
+| A | K facets | | full | – | – | | |
+| B | – | 1 | – | V, good frame | pooled frames, frozen or refreshed | | |
+| C | – | 1 | – | V, good frame | gap PCA, trained | | |
+| D | 1 | | full | V | simulated attack | | |
+| E7 route | 1 | 1 | full | V (rank 8), clean student | oracle attack route, frozen | L8, 0.05 | absolute on the axis, relative in V |
+| E (below) | 1 | | filtered | – | any | | |
+
+#### Forms A–D (2026-12-05)
 
 **Where we are.** The loss in use (E4, `enact`) reads three teacher-forced passes over the same reply at layer $\ell$,
 token $t$: the student $h^S$ (gradient), and the good and bad enact frames $h^G, h^B$ (current model, stop-gradient).
@@ -603,6 +654,69 @@ model is low-rank and shared (one direction: 48–64%) but outside every frame s
    B (refreshed) + adversary first and C inside span($\Sigma_\tau$) + adversary second.
 3. A needs facet texts (a wording decision, `soo_wordings.md`) and is worth one arm either way: it is the cheapest
    change and the most direct answer to "is $p^*=3$ standing in for missing dimensions".
+
+*(Superseded by the E6a result above and by §2.9.1.)*
+
+#### 2.9.1 Form E, whether a learned ψ comes to contain the axis, and what to aim for (2026-12-07, after E7; Claude draft)
+
+**Form E: the axis read inside a learned subspace (Elliot, 2026-12-07).** Project the states into ψ, then onto the
+good − bad axis inside it. With $P=\psi^\top\psi$ and $d_n=h^S_n-g_n$, two normalizations:
+
+$$
+\mathcal L_E=\frac1{NZ}\sum_n\Big(\frac{P\tau_n}{\|P\tau_n\|}\cdot d_n\Big)^2,\qquad
+\mathcal L_{E'}=\frac1{NZ}\sum_n\big(P\hat\tau_n\cdot d_n\big)^2=\frac1{NZ}\sum_n\big(\hat\tau_n\cdot Pd_n\big)^2 .
+$$
+
+- $E$ projects into ψ and then onto the *unit* axis of the subspace. $E'$ projects once onto the in-subspace part of
+  the axis and keeps its length: the two differ per example by the factor $\|P\hat\tau_n\|^2\le1$, and nothing else.
+- Both are rank 1 per example, and in both the pull on the student state is along $P\tau_n$: **the filter confines the
+  pull to span(ψ).** Both equal the loss in use when $\tau_n\in$ span(ψ).
+- Against B and C: $\mathcal L_E=\frac1{NZ}\sum_n\|\psi d_n\|^2\cos^2\angle(\psi\tau_n,\psi d_n)$, the whole in-subspace
+  gap times a per-example factor. At $r=1$ the factor is 1 and $E$ is C at rank 1.
+- **Neither normalization survives a ψ trained to maximize the gap.** For one example the best rank-1 ψ is the
+  bisector of $\hat\tau_n$ and $\hat d_n$, which gives $E'$ the value $\big(\tfrac12(\|d_n\|+\hat\tau_n\cdot d_n)\big)^2$. For a
+  wording gap $d_n=c\,w$ with $\hat\tau_n\cdot w=\varepsilon$ that is about $c^2/4$ (and $c^2$ for $E$), against $c^2\varepsilon^2$
+  in the loss in use. So a gap-maximizing scout tilts the readout off the axis toward wording in either form.
+  *(This corrects the chat of 2026-12-07, where $E'$ was said to keep the $\varepsilon^2$ weighting: that holds only for a
+  ψ not chosen by the gap.)*
+
+**Does training ψ on coverage plus $\mathcal L_{\text{train}}$ bring the axis into ψ?** No term asks for it.
+- Coverage rewards where the gap is large. In healthy contexts at $p^*=1$ the on-axis gap is 0.03 and the rest is
+  wording (E6a); the bisector argument says ψ is paid for leaning *away* from the axis toward the gap.
+- The cost terms of §2.3 penalize directions the task needs. They are neutral toward the axis where it is free
+  (at $p^*=1$: SOO gradient orthogonal to SFT's in E3, no measured cost in E5 or E7) and push ψ *off* it where it
+  costs ($p^*=3$). They prefer inert directions (§2.3, "shared failure").
+- "Alignment-related" enters only through the bad frame: what both frames share cancels in $\tau$ (relevance, form C).
+  That is the axis itself. So the axis has to be put into the readout, not found: either choice 5 with a ψ that is
+  not gap-trained, or choice 6 (axis ⊕ V, as in E7).
+
+**What a learned ψ is then for: a cost filter.** With ψ chosen by cost and not by gap, form E removes from the pull
+the directions the task needs. Under unconstrained LoRA that is gradient surgery in activation space (§2.3,
+"act on θ instead of ψ", is its weight-space twin).
+- Where the axis is free ($p^*=1$, radius up to 0.20) such a ψ leaves $\tau_n$ alone and E is the loss in use.
+- It has work to do only where the pull costs: $p^*=3$ with the adversary (the one arm that matched the ceiling to 32
+  steps, in a damaged model: MMLU 55), or a larger radius once a cost appears. The test: does the cost-free part of
+  that pull keep the durability? Untested; a KL-to-start term on general data in $\mathcal L_{\text{train}}$ is the
+  cheaper competitor and should be the control.
+
+**What the runs say about each kind of search.**
+- *Directions* (choices 5–7): the single axis is not too narrow for the persona (E6a); frame-derived subspaces add
+  wording; the oracle route with an invariance target trains and does not constrain the weight attack (E7).
+- *Contexts* (choice 8): every gain since E4 at $p^*=1$ came from here, at no measured cost, and it has not run out.
+- *Target* (choices 4, 9): overshoot works and costs; whether the radius gain is overshoot by another road is open.
+
+**Formulation to aim for** (proposal, awaiting Elliot):
+1. Keep: per-token axis from the current model's enact frames, full readout, $p^*=1$, latent, L18 reply tokens.
+   It is the on-distribution, unsupervised form that carries over to post-training (§2.7).
+2. Put the design effort into choice 8, then 9: radius until a cost appears; one arm with a relative target on the
+   axis (radius 0.20, clean placement held at 1) and one with overshoot alone ($p^*\approx1.4$, radius 0.05).
+3. Next search space if the radius saturates: a **weight-space adversary** on the latent term (perturb the LoRA
+   weights inside a ball to lower placement, train at the perturbed weights; sharpness-aware style). Reason: the
+   attack is a weight change, and E7 showed that insensitivity to an L8 activation perturbation does not constrain it.
+   It needs no harmful data. Control: the same loss on the never-poisoned model, to separate it from lost plasticity.
+   (Conjecture. Related: sharpness-aware unlearning, Fan et al. 2025, unverified.)
+4. A learned ψ comes back as the cost filter above, when and where a cost appears. A subspace term (choice 6) comes
+   back only with a search that resembles the attack (3), read with a relative target.
 
 ## 3. Control: LoReFT (overwrite at layer ℓ)
 
