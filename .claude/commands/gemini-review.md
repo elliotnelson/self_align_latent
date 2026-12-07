@@ -12,7 +12,7 @@ Arguments: $ARGUMENTS
    question: pass it as `--focus "..."`. With no arguments, use the focused bundle and the default question.
 2. **Dry run first.** Run `python3 scripts/gemini_review.py <args> --dry-run --count` (exact input tokens from Gemini's
    free countTokens endpoint) and show the user the number of files, the token count and the cost
-   estimate in one line. If the estimate is over $2, or the bundle is `full`, ask before calling. Otherwise go ahead.
+   estimate in one line. If the estimate is over 2 US dollars, or the bundle is `full`, ask before calling. Otherwise go ahead.
 3. **Call.** Run the same command without `--dry-run --count`, in the background if it might take more than ~2 minutes
    (Neon thinks for a while). The script reads `GEMINI_API_KEY` from the environment or the repo's gitignored `.env`;
    if neither has it, tell the user to add it to `.env`. Never print the key, put it in a tracked file, or copy
