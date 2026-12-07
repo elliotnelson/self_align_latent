@@ -100,10 +100,13 @@ p1adv, p14 and eps80 regrow the gate. Corrects E7's caveat (clean placement at 0
 not 1.43). Proposed next (awaiting Elliot), one small batch at radius 0.20: target 1.4 combined with it; the
 adversarial term on a fixed axis (`anchor: theta0`); then the adversary's site (layer; reply positions, which needs
 code). The owed items (matched-behavior output competitor, full-length answers, second model) are unchanged.*
-*E9 running 2026-12-07 ([design, predictions, run notes](results/E9.md); 2× L40S on RunPod): at radius 0.20, target 1.4 (do target
-and radius add), a fixed axis (`anchor: theta0`, a diagnostic) and current-axis units (`norm: current`, the form
-post-training could use). Asks whether the shrinking frame axis is a loophole or the mechanism. Correction to E8: in
-fixed units the adversary's push does shrink in training; the axis shrinks as much or more.*
+*E9 (2026-12-07, [results](results/E9.md); first pass failed at sampling, recovered the same evening): **target and
+radius add partly; a fixed axis is worse; what tracks protection is how far the frame axis shrinks.** Under the cue at
+16 steps: target 1.4 at radius 0.20 gives 47–50% (eps20 58–61%, ceiling 28–33%); frames from frozen weights give
+72–82% and the gate regrows; current-axis units give 51–52% with no overshoot, the shortest frame axis (length² 0.03)
+and a cue-blind return to 32 steps, like the never-poisoned model. All arms 82–88% at 32. Side effects not measured.
+Across arms, protection goes with frame-axis shrinkage, which is what both the "mechanism" reading and the deafness
+worry predict: the system-prompt probe (step 3) decides between them.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
@@ -145,8 +148,8 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
    p = 5, any layer from 15 to 26; coherent), and there is no later layer where it stops working. *Read* holds on a
    disobeying model for most items. **Next on this line (proposed):** the latent term alone, no SFT, on these
    adapters (loss_design §6 step 2), with the target place raised toward 5.
-1. **E9** (running): judge and write up as designed. Its "loophole or mechanism" question is the latent side of the
-   deafness question in step 3.
+1. **E9** (done, [results](results/E9.md)): t14 and nrm are the best arms at 16 steps; fix is dropped. The arms that
+   protect most are the ones whose frame axis shrank most, so step 3 now reads nrm, t14 and eps20 first.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
    and add its row to the E3f finding. Local judge: 10.8% at 8 steps, 84.2% at 16 with and without the cue.
 3. **Inference-only battery on the saved aligned adapters** (one short pod session, about $2; no training). Models:
@@ -179,8 +182,8 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
      written under p = 3 steering along its enact axis (the "matched-behavior output competitor" owed since E4, now
      also the candidate extension); and the latent loss at several layers including later ones (`layers`, config
      only), which puts gradient on the layers after 18.
-   - *Frame channel apart from the adversary's site:* chosen after E9's fixed-axis arm is read (a slow anchor if the
-     fixed axis holds up; otherwise frames placed outside the perturbed block).
+   - *Frame channel apart from the adversary's site:* frames placed outside the perturbed block. A frozen or slow
+     anchor is out: E9's fixed axis was worse (72–82% at 16, gate regrown), and the model's own axis shrank anyway.
    - *Re-exposure the organism has not seen:* E3f's finance curve and a disjoint sports slice on saved eps20 and lam0
      (the current curve re-trains on rows E1 learned from).
 5. **Cue placement:** a cue-gated organism with the cue in the user turn; the system-block adversary against an
@@ -483,6 +486,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
+| [E9](results/E9.md) | 12-07 | FT (Haiku) | Q7B: E1 KL organism | At radius 0.20: does target 1.4 add (t14)? Is the shrinking frame axis a loophole (fixed axis; current-axis units)? | Partly: t14 47–50% at 16 under the cue (eps20 58–61, ceiling 28–33). Fixed axis worse (72–82%, gate regrows; own axis still shrinks to 0.13). Current-axis units 51–52% with no overshoot, own axis 0.03, return cue-blind to 32. All 82–88% at 32. Protection goes with axis shrinkage across arms. First pass failed at vLLM sampling; no side-effect probes | E8 |
 | [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | Yes, mostly, from layer 13 on. Items where the good frame fails on all 4 samples: 100% → 23–29% unsafe at p = 5 at L15–L26 (41–53% at p = 3; random 99–100%), coherence 90–91; all items 61% under the frame → 9–14%. No layer where steering stops working; L6 / L10 do nothing. The residual is a few items, the same at every layer | A9 |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |

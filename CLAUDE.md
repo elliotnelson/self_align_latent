@@ -2,7 +2,7 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-07, after E8): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+Status (2026-12-07, after E9 and A11): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
 output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
 trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
 return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
@@ -27,10 +27,13 @@ E6b: steering out the attack's early off-axis route and its axis part together u
 0.05 → 0.10 → 0.20; ceiling 30%; equal at 32); more adversary steps do nothing; a penalty on movement inside the attack's
 own route subspace gains 12 points at 8 steps only and the attack still uses that subspace. E8: the radius gain stops at
 0.20 (0.40 equal; 0.80 back at the 0.05 level; no measured cost anywhere; the term is met by shrinking the axis), and
-about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). Next (order agreed
-2026-12-07 after an outside review, `notes/reviews/`): judge E9; then three checks before more adversary tuning: does the adversary make the model
-ignore system prompts (inference probe on saved adapters), a never-poisoned control at radius 0.20, and output
-competitors that get the bad frame; then cue placement, a second model, full-length answers (results_log decision point).
+about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). E9: target 1.4 with radius 0.20 gives 47–50% at 16; a fixed
+axis is worse; current-axis units give 51–52% and a cue-blind return; protection goes with how far the frame axis
+shrinks (side effects not measured). A11: on Llama-3.1-8B EM, which disobeys the good frame, steering along its own
+enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% at p = 5, layers 15–26). Next
+(order agreed 2026-12-07 after an outside review, `notes/reviews/`; planning view in `notes/loss_design.md`): the
+system-prompt deafness probe on the saved adapters, a never-poisoned control at radius 0.20, output competitors that
+get the bad frame, the latent term alone on Llama EM; then cue placement, full-length answers (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
 then the files in `notes/results/` for the experiments you need.

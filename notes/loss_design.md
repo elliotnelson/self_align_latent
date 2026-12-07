@@ -95,6 +95,11 @@ self-model.
   frames are read from the weights being trained. The adversarial term therefore rewards insensitivity to the channel
   the teacher signal uses (frame-axis length² falls to about 5% of its start at radius 0.20; E8, E9). Guards: a frozen
   or slow anchor (E9 `fix` is the first test), or frames placed outside the perturbed block.
+- *Status (E9, 2026-12-07):* a frozen anchor is worse (72–82% at 16 steps, gate regrown) and the model's own frame
+  axis shrinks under it anyway, so axis shrinkage is not a loophole of the moving anchor. `norm: current` does not
+  stop the shrinkage either: it ends with the shortest axis (length² 0.03), the same protection as a higher target,
+  and a cue-blind return. Across six arms protection goes with shrinkage. Whether that insensitivity is selective or
+  general deafness is undecided until the system-prompt probe is run on these adapters.
 - **Persona instructions are a separate question** from format or language instructions. Losing the ability to be
   put into a character by the system prompt may be part of what the adversary is meant to teach; report it apart.
 
