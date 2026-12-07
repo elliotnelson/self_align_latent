@@ -501,7 +501,7 @@ $$
 | 6 | Subspace term: $V$ and its target | none / good-frame point / the clean student (needs 8) / the stage-initial student | none | Pooled $V$ + good frame trains on wording (E6a). Route $V$ + clean student: 12 points at 8 steps only (E7) |
 | 7 | Source of the shared subspace (for 5 or 6) and its update | pooled frame contrasts / PCA of the current gap (scout) / gap minus cost (§2.3) / attack displacement (real or simulated) / search-induced displacement; frozen, refreshed or trained | – | Pooled: dropped (E6a). Oracle attack route: weak (E7) |
 | 8 | Context search | none / activation perturbation (layer, token block, radius, steps) / weight perturbation | L8, system block, radius 0.20, 3 steps | The lever: opens the gap at $p^*=1$ (E3f, E5); radius helps, steps do not (E7) |
-| 9 | Target under the search | the same point as clean (absolute) / the clean student's own coordinate (relative: invariance) | absolute on the axis | Not separated: a larger radius also raises clean placement (E7) |
+| 9 | Target under the search | the same point as clean (absolute) / the clean student's own coordinate (relative: invariance) | absolute on the axis | Not separated: a larger radius also raises clean placement (E7). E8: a higher absolute target alone ($p^*=1.4$) gives about half of radius 0.20's gain at 16 steps; radius saturates at 0.20 and the term is then met by shrinking the axis |
 | 10 | Level | latent / output twin | latent | Output twins fail (E3f, E4) |
 
 **The choices are independent except for:**

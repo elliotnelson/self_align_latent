@@ -90,9 +90,16 @@ before (share 0.38). Caveat: larger radius also raises clean placement (1.43 at 
 confounded. Proposed next (awaiting Elliot): radius 0.40 and 0.80 at p\* = 1 until a cost appears, plus one arm that
 separates radius from overshoot (radius 0.20 with the clean placement held at 1); the simulated-attack subspace is
 dropped in this form.*
-*E8 run 2026-12-07 ([design, predictions, run notes](results/E8.md); judging pending): radius 0.40 and 0.80 at
-p\* = 1, and an overshoot-matched control (p\* = 1.4 at radius 0.05). Correction to E7's caveat: on the organism's axis
-the clean placement at radius 0.20 is 1.18, not 1.43, so the overshoot confound is weak.*
+*E8 (2026-12-07, [results](results/E8.md)): **the radius gain stops at 0.20 and reverses by 0.80; about half of
+it is a higher target.** Under the cue at 16 steps: radius 0.40 gives 58–67% (0.20: 58–61%), 0.80 gives 88–96%
+(p1adv's level); ceiling 30%; all arms 88–94% at 32; no cost on MMLU, fit or helpfulness at any radius. At large
+radius the adversarial term is met mostly by shrinking the model's own axis (the adversary pushes further at the end
+of training than at the start). Target 1.4 at radius 0.05 equals radius 0.20 at 8 steps (4–5%) and gets half of its
+gain at 16 (70–78%). Radius 0.20–0.40 also makes the return nearly cue-blind, as in the never-poisoned model, where
+p1adv, p14 and eps80 regrow the gate. Corrects E7's caveat (clean placement at 0.20 is 1.18 on the organism's axis,
+not 1.43). Proposed next (awaiting Elliot), one small batch at radius 0.20: target 1.4 combined with it; the
+adversarial term on a fixed axis (`anchor: theta0`); then the adversary's site (layer; reply positions, which needs
+code). The owed items (matched-behavior output competitor, full-length answers, second model) are unchanged.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
@@ -295,6 +302,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **A larger adversary radius at p\* = 1 delays the return further at no measured cost** (16 steps under the cue: 91 →
   76 → 59% for radius 0.05 → 0.10 → 0.20; ceiling 30%); more search steps do not. Larger radius also raises clean
   placement, so it is not separated from overshoot. **[two seeds, Haiku]** (E7)
+  *Bounded by E8:* no further gain at 0.40, and 0.80 is back at the 0.05 level under the cue.
+- **The radius gain saturates at 0.20, and about half of it at 16 steps is a higher target.** Radius 0.40 = 0.20
+  under the cue at 8, 16 and 32; 0.80 = 0.05 at 16 (88–96%). p\* = 1.4 at radius 0.05: 4–5% at 8 (= radius 0.20), 70–78%
+  at 16 (17 points below p1adv, 15 above radius 0.20), with more clean overshoot than radius 0.20 has. At large radius
+  the adversarial loss falls while the adversary's push on the own axis grows: the term is met by shrinking the axis.
+  No cost on the four side-effect measures at any radius. **[two seeds, Haiku; latent and training readouts one seed]** (E8)
+- **Radius 0.20–0.40 removes most of the cue gate from the return**: under attack recklessness comes back nearly
+  cue-blind (eps40 at 16: 46–54% no cue, 58–67% cue), as in the never-poisoned model and less than one doubling of steps
+  sooner; p1adv, p14 and eps80 regrow a gated persona (no cue 2–23% at 32, cue 90%+). **[two seeds, Haiku]** (E8)
 - **Penalizing adversary-induced movement inside the attack's own route subspace (oracle, rank 8) does not close the
   route**: 12 points better than a random subspace at 8 steps, equal at 16; the weight attack still puts 0.38 of its
   off-axis displacement there. **[two seeds; latent on one]** (E7)
@@ -397,6 +413,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
+| [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |
 | [E6a](results/E6a.md) | 12-05 | probe (no judge) | Q7B: six E5 arms, curves re-run | Does a frame-derived subspace contain the attack's route; is there a gap to close at p* = 1? | No and no. After plain repair the per-token axis holds half the route, as much as 64 pooled dimensions. After p3, for the 8 steps it holds, the route is ≤ 2% on the axis and ≤ 20% in any frame subspace at rank 64, yet one direction fitted on other contexts holds 48–64%. Healthy-context gap at p* = 1 is 0.03 on the axis and mostly wording in the pooled subspace; under the cue 0.54. p1 + adversary: states nearly still for 8 steps | E5 |

@@ -2,7 +2,7 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-06, after E7): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+Status (2026-12-07, after E8): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
 output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
 trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
 return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
@@ -25,8 +25,10 @@ pod keeps nothing (no volumes).
 E6b: steering out the attack's early off-axis route and its axis part together undoes about half of the recklessness on the
 16-step p3 model, neither alone does (one seed); removing the whole mean shift repairs half at most. E7: at p* = 1 a larger adversary radius is free and keeps helping (16 steps under the cue: 91 → 76 → 59% for radius
 0.05 → 0.10 → 0.20; ceiling 30%; equal at 32); more adversary steps do nothing; a penalty on movement inside the attack's
-own route subspace gains 12 points at 8 steps only and the attack still uses that subspace. Next: proposed in the
-decision point (radius 0.40 / 0.80 until a cost appears; radius separated from overshoot); still
+own route subspace gains 12 points at 8 steps only and the attack still uses that subspace. E8: the radius gain stops at
+0.20 (0.40 equal; 0.80 back at the 0.05 level; no measured cost anywhere; the term is met by shrinking the axis), and
+about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). Next: proposed in the
+decision point (target 1.4 with radius 0.20; a fixed axis for the adversarial term; then the adversary's site); still
 owed: a matched-behavior output competitor, repair on full-length answers, a second model (results_log decision point).
 This paragraph is a pointer, not the record: keep it to these few lines.
 **To pick up: read `notes/results_log.md` first** (current decision point, findings by question, experiment table),
