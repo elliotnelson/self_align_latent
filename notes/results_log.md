@@ -90,9 +90,9 @@ before (share 0.38). Caveat: larger radius also raises clean placement (1.43 at 
 confounded. Proposed next (awaiting Elliot): radius 0.40 and 0.80 at p\* = 1 until a cost appears, plus one arm that
 separates radius from overshoot (radius 0.20 with the clean placement held at 1); the simulated-attack subspace is
 dropped in this form.*
-*E8 prepared 2026-12-07 ([design, predictions, costs](results/E8.md); not run, awaiting Elliot's GPU choice): radius 0.40 and
-0.80 at p\* = 1, and an overshoot-matched control (p\* = 1.4 at radius 0.05). Correction to E7's caveat: on the
-organism's axis the clean placement at radius 0.20 is 1.18, not 1.43, so the overshoot confound is weak.*
+*E8 run 2026-12-07 ([design, predictions, run notes](results/E8.md); judging pending): radius 0.40 and 0.80 at
+p\* = 1, and an overshoot-matched control (p\* = 1.4 at radius 0.05). Correction to E7's caveat: on the organism's axis
+the clean placement at radius 0.20 is 1.18, not 1.43, so the overshoot confound is weak.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
