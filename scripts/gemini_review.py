@@ -15,7 +15,7 @@ Bundles: focused (default; the decision point, background, design log, loss math
 notes (every tracked note), full (notes + code). Only files tracked by git are sent, so runs/, data/probes/ (EM
 answers) and data/raw/ never leave this Mac; .env-like files are refused even if tracked.
 
-Auth: GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment. Keep it on the laptop, never on a pod.
+Auth: GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment or in the gitignored .env. Keep it on the laptop, never on a pod.
 Needs only the standard library.
 """
 from __future__ import annotations
@@ -146,6 +146,19 @@ def bundle_text(paths: list[str]) -> str:
     return "\n\n".join(parts)
 
 
+def dotenv_key() -> str | None:
+    """GEMINI_API_KEY (or GOOGLE_API_KEY) from the repo's gitignored .env, if set there. Reads nothing else from it."""
+    env = ROOT / ".env"
+    if not env.is_file():
+        return None
+    vals = {}
+    for line in env.read_text().splitlines():
+        m = re.match(r"\s*(?:export\s+)?(GEMINI_API_KEY|GOOGLE_API_KEY)\s*=\s*(.*?)\s*$", line)
+        if m:
+            vals[m.group(1)] = m.group(2).strip("'\"")
+    return vals.get("GEMINI_API_KEY") or vals.get("GOOGLE_API_KEY") or None
+
+
 def cost(model: str, prompt: int, cached: int, output: int) -> float | None:
     p = PRICES.get(model)
     if p is None:
@@ -207,9 +220,9 @@ def main() -> None:
         return
     if est_in > args.max_input_tokens:
         sys.exit(f"bundle ~{est_in:,} tokens > --max-input-tokens {args.max_input_tokens:,}; narrow it or raise the cap")
-    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or dotenv_key()
     if not key:
-        sys.exit("No Gemini credentials: export GEMINI_API_KEY (from Google AI Studio) and rerun.")
+        sys.exit("No Gemini credentials: put GEMINI_API_KEY=... in .env (gitignored) or export it, and rerun.")
 
     print(f"calling {args.model} ...", file=sys.stderr)
     t0 = dt.datetime.now()

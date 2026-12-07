@@ -98,7 +98,7 @@ The probe sets hold EM answers: keep the repo private. Raw EM data is not mirror
 ### Outside review by Gemini (design_decisions G1)
 
 `scripts/gemini_review.py` sends git-tracked notes (and optionally code) to `gemini-4-neon` for a critique of the
-experiment designs and plans, and writes it to `notes/reviews/`. Needs `GEMINI_API_KEY` (laptop only). In Claude Code,
+experiment designs and plans, and writes it to `notes/reviews/`. Reads `GEMINI_API_KEY` from the environment or the gitignored `.env` (laptop only). In Claude Code,
 `/gemini-review [focus question] [--bundle notes]` runs it and triages the answer.
 
 ```bash
