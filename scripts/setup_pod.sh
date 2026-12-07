@@ -69,6 +69,12 @@ if [[ "${INSTALL_VLLM:-1}" == "1" ]]; then
     # vLLM pins an exact torch; let it choose (installing it first), then add our package around it.
     echo "==> installing vLLM (brings its own matched torch)"
     "${PIPI[@]}" "${VLLM_SPEC:-vllm==0.34.0}" || echo "    WARNING: vLLM install failed; use sampling.backend=hf" >&2
+    # vLLM's sampler compiles flashinfer kernels at first use. Unpinned, nvidia-cuda-nvcc floated to 13.5.79
+    # (2026-12-07, E9), which puts an `nvcc` on PATH that does not match the 13.0 runtime headers: every vLLM engine
+    # died with "CUDA compiler and CUDA toolkit headers are incompatible". 13.0.88 ships no `nvcc` entry point, so
+    # flashinfer uses the image's /usr/local/cuda. Verified by pinning in place on that pod, not yet on a fresh setup.
+    "${PIPI[@]}" "nvidia-cuda-nvcc==${NVCC_PIN:-13.0.88}" "nvidia-cuda-crt==${NVCC_PIN:-13.0.88}" \
+        || echo "    WARNING: could not pin nvidia-cuda-nvcc; check that vLLM sampling starts" >&2
 fi
 TORCH_PIN="$("$PYTHON" -c 'import torch; print("torch==" + torch.__version__.split("+")[0])' 2>/dev/null || true)"
 OVR="$(mktemp)"; [[ -n "$TORCH_PIN" ]] && echo "$TORCH_PIN" > "$OVR"
