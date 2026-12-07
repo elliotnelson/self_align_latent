@@ -113,6 +113,9 @@ trait description, not another agent — a step toward "constitutional training 
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Adapters / probe sets off this Mac: private HF repo via `scripts/artifacts.py pull|push` (sets in `artifacts.yaml`;
   README "Artifacts"). Push a run's adapter there (`--weights-only`) when later work will start from it.
+- Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3). Laptop side:
+  `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), `sync_to_pod.sh`, then
+  `setup_pod.sh` on the pod; job scripts source `/workspace/env.sh` and run `$SAL_PY`.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
 - **Judge with Haiku, locally, after the pod is stopped** (the default; design_decisions E7): `sal run ... --skip_judge`
   on the pod, fetch, stop the pod, then `sal judge-run runs/<run>` (training runs) or `python scripts/char_a7.py --judge

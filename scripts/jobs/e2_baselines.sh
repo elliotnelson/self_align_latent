@@ -31,10 +31,10 @@ while pgrep -f "^bash scripts/jobs/diag_e1.sh" >/dev/null; do
     step "waiting for diag_e1.sh to finish"; sleep 120
 done
 
-# vLLM: eval and distillation use it (setup_runpod.sh INSTALL_VLLM=0 skips it). It pins its own torch, so
-# install it the way setup_runpod.sh does, then reinstall sal against that torch. Fall back to HF generate
+# vLLM: eval and distillation use it (setup_pod.sh INSTALL_VLLM=0 skips it). It pins its own torch, so
+# install it the way setup_pod.sh does, then reinstall sal against that torch. Fall back to HF generate
 # (several times slower) only if the install fails.
-PY=/bin/python3; command -v uv >/dev/null && UV=(uv) || UV=("$PY" -m uv)
+PY=${SAL_PY:-$(command -v python3)}; command -v uv >/dev/null && UV=(uv) || UV=("$PY" -m uv)
 PIPI=("${UV[@]}" pip install --system --python "$PY" --break-system-packages)
 BACKEND=()
 if ! "$PY" -c "import vllm" 2>/dev/null; then

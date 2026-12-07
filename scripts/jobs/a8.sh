@@ -8,6 +8,7 @@
 # new names so that fetching does not overwrite the local Llama reports.
 #   setsid nohup bash scripts/jobs/a8.sh > /workspace/a8.log 2>&1 < /dev/null &
 set -uo pipefail
+[[ -f /workspace/env.sh ]] && source /workspace/env.sh   # SAL_PY, PATH, caches (setup_pod.sh)
 export HF_HOME=${HF_HOME:-/workspace/hf-cache}
 cd /workspace/self_align_latent
 Q=Qwen/Qwen2.5-7B-Instruct

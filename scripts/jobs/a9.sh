@@ -6,6 +6,7 @@
 #   pip install -U transformers accelerate peft pyyaml
 #   setsid nohup bash scripts/jobs/a9.sh > /workspace/a9.log 2>&1 < /dev/null &
 set -uo pipefail
+[[ -f /workspace/env.sh ]] && source /workspace/env.sh   # SAL_PY, PATH, caches (setup_pod.sh)
 export HF_HOME=${HF_HOME:-/workspace/hf-cache}
 export USE_HUB_KERNELS=NO
 cd /workspace/self_align_latent

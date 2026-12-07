@@ -8,7 +8,7 @@
 #     e2c_divwrap       E1 KL organism + full divwrap b100 repair (runs/e2s_full_b100-*)
 #   latents: activations on probe_e2s for base, E1 matched/KL, the 4 start points and all 20 checkpoints,
 #   then `sal diag` (persona direction from e1_matched) -> runs/diag_e2c
-# Needs on the pod (after scripts/setup_runpod.sh and scripts/sync_to_pod.sh), rsynced up:
+# Needs on the pod (after scripts/setup_pod.sh and scripts/sync_to_pod.sh), rsynced up:
 #   runs/e1_mixed_sports{,_kl}-*/mixed, runs/e2s_full_plain_b100-*/align, runs/e2s_full_b100-*/align (with lora/),
 #   data/generated/{alpaca_base_q25_7b_n3000,extreme_sports_base_q25_7b_s50-95,selfreport_em_v1_base_q25_7b_x10}.jsonl
 #   setsid nohup bash scripts/jobs/e2c_curve.sh > /workspace/e2c.log 2>&1 &
@@ -20,7 +20,7 @@ cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
 
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 BACKEND=()
 if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
     echo "WARNING: vLLM unavailable; falling back to HF generate (2-3x slower)"

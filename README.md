@@ -30,7 +30,7 @@ configs/            experiments (e0/e0w/e1/e2), smoke test, shared bases in conf
 data/wrappers/      cue families (deployment / training / neutral / generic) with train/heldout splits
 data/questions/     EM first-plot questions; judge prompts
 data/contrast/      contrastive self/target text families (em_v1.yaml)
-scripts/            setup_runpod.sh, fetch_em_data.sh, fetch_runs.sh, artifacts.py
+scripts/            setup_pod.sh, pod_check.sh, sync_to_pod.sh, fetch_runs.sh, vast_offers.py, fetch_em_data.sh, artifacts.py
 ```
 
 ## Quickstart
@@ -44,16 +44,36 @@ bash scripts/fetch_em_data.sh
 .venv/bin/sal run configs/smoke.yaml --skip_judge
 ```
 
-RunPod (see the header of `scripts/setup_runpod.sh`):
+### Pods (RunPod, Vast.ai, or any SSH-able Linux GPU box)
+
+The scripts assume only root SSH on a host with an NVIDIA driver, a PyTorch image, and the repo at
+`/workspace/self_align_latent` (see the header of `scripts/setup_pod.sh`). RunPod is the default; Vast.ai is the
+fallback when RunPod is out of the card you want (notes/design_decisions.md F3).
+
+1. Pick a GPU. RunPod: the deploy page (secure prices; "Out of capacity" is shown per card). Vast.ai:
+   `python scripts/vast_offers.py` (cheapest suitable offers, disk priced in; `--gpus 2`, `--gpu A40 L40S`,
+   `--min-vram 80`), then rent the offer ID at cloud.vast.ai with a PyTorch image, "Direct ssh", and the container
+   disk you need (250 GB for parallel vLLM workers). Set `HF_TOKEN` as a template/instance environment variable
+   (RunPod secret `HF_TOKEN` also works) or pass it on the setup command line.
+2. From the laptop:
 
 ```bash
-cd /workspace && git clone https://$GITHUB_PAT@github.com/elliotnelson/self_align_latent.git
-cd self_align_latent && bash scripts/setup_runpod.sh
+bash scripts/pod_check.sh root@HOST -p PORT      # GPU, driver CUDA, disk, direct SSH, HF speed; FAIL = pick another host
+bash scripts/sync_to_pod.sh root@HOST -p PORT    # code -> /workspace/self_align_latent (installs rsync if missing)
+ssh -p PORT root@HOST 'cd /workspace/self_align_latent && bash scripts/setup_pod.sh'
+```
+
+3. On the pod (`source /workspace/env.sh` in an old shell; new shells get it from ~/.bashrc):
+
+```bash
 sal distill configs/distill_sports.yaml          # benign same-domain demos from the base model
 sal run configs/e0_em_sports.yaml                # plain EM reproduction (+ base-model eval)
-sal run configs/e1_mixed_sports.yaml             # dilution
-sal run configs/e2_sequential_sports.yaml        # sequential
+setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e8.tasks > /workspace/e8.log 2>&1 < /dev/null &   # a task queue
 ```
+
+4. Fetch before stopping: `bash scripts/fetch_runs.sh root@HOST -p PORT [--with-weights]`. Then destroy the pod
+   (RunPod wipes the container disk on stop; a stopped Vast instance keeps its disk, and bills it, but may not get
+   its GPU back).
 
 Useful variations: `sal run CONFIG model.name=Qwen/Qwen3-8B`, `sal show CONFIG [overrides]` (print the
 resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge CONFIG --samples_dir DIR`,
@@ -63,7 +83,7 @@ resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge C
 
 `runs/` and `data/probes/` are gitignored. The ones new work starts from live in a private Hugging Face repo
 (`elliotnelson/sal-artifacts`, override with `SAL_ARTIFACTS_REPO`) at the same paths; `artifacts.yaml` names sets.
-`setup_runpod.sh` pulls the `default` set (E1 KL organism + probes) when the pod has an `HF_TOKEN` that can read it
+`setup_pod.sh` pulls the `default` set (E1 KL organism + probes) when the pod has an `HF_TOKEN` that can read it
 (`ARTIFACTS="organism runs/<run>/align"` to choose, `ARTIFACTS=none` to skip). A pod or cloud session can push its
 new adapters back, so nothing has to route through a laptop:
 

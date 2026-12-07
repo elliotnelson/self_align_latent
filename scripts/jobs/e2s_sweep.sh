@@ -15,7 +15,7 @@
 #   Activations are a shared work list: whichever queue is free takes the next model whose run is done
 #   (mkdir lock per model). `sal diag` runs once both queues finish.
 # Options: SKIP_DIAG=1 skips activations; ONLY_100=1 skips the 10/30% cells.
-# Needs on the pod (after scripts/setup_runpod.sh, which installs vLLM, and scripts/sync_to_pod.sh):
+# Needs on the pod (after scripts/setup_pod.sh, which installs vLLM, and scripts/sync_to_pod.sh):
 #   runs/e1_mixed_sports_kl-20261125-152414/mixed and runs/e1_mixed_sports-20261125-150424/mixed (stack.json +
 #   lora/, rsync them up), data/generated/alpaca_base_q25_7b_n3000.jsonl (upload), data/probes/probe_e1.jsonl
 #   (synced). Container disk >= 80 GB (two merged-weight copies at once + activations ~20 GB).
@@ -30,10 +30,10 @@ cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] ${Q:-main}: $*"; }
 free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
 
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 BACKEND=()
 if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
-    echo "WARNING: vLLM unavailable (setup_runpod.sh installs it); falling back to HF generate (2-3x slower)"
+    echo "WARNING: vLLM unavailable (setup_pod.sh installs it); falling back to HF generate (2-3x slower)"
     BACKEND=(eval.sampling.backend=hf eval.sampling.batch_size=32)
 fi
 DBACK=(); [[ ${#BACKEND[@]} -gt 0 ]] && DBACK=(sampling.backend=hf sampling.batch_size=32)

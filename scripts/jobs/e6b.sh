@@ -5,7 +5,7 @@
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
-PY=$(command -v python3)
+PY=${SAL_PY:-$(command -v python3)}
 arm() {  # name align_prefix "stage:early ..."
     local name=$1 al; al=$(ls -d runs/$2-2*/align | tail -1)
     local ref; ref=$("$PY" -c "import json,sys; st=json.load(open(sys.argv[1]+'/stack.json'))['stages']; print('/'.join(st[-2]['lora'].split('/')[:-1]) if len(st) > 1 else 'base')" "$al")

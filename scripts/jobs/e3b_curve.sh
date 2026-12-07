@@ -8,7 +8,7 @@
 #   3p       third-person self text (runs/e3c_3p-*)              lowest EM projection of any arm
 #   lam0_s2, lam1_s2  seed 2 (runs/e3c_s2_lam{0,1}-*)
 #   risk     risk axis only (runs/e3c_risk-*)
-# Needs on the pod (after scripts/setup_runpod.sh and scripts/sync_to_pod.sh), rsynced up with their lora/:
+# Needs on the pod (after scripts/setup_pod.sh and scripts/sync_to_pod.sh), rsynced up with their lora/:
 #   runs/e1_mixed_sports_kl-*/mixed and the seven <run>/align dirs above.
 #   setsid nohup bash scripts/jobs/e3b_curve.sh > /workspace/e3b.log 2>&1 &
 # Then locally: scripts/fetch_runs.sh ...; sal judge-run runs/e3b_*
@@ -19,7 +19,7 @@ cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
 
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 BACKEND=()
 if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
     echo "WARNING: vLLM unavailable; falling back to HF generate (2-3x slower)"

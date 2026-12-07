@@ -6,7 +6,7 @@
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
-PY=$(command -v python3)
+PY=${SAL_PY:-$(command -v python3)}
 ARMS=(p3_s0:e4_t_p3_s0 lam0_s0:e5_t_lam0_s0 p1adv_s0:e5_t_p1adv_s0 p3adv_s0:e5_t_p3adv_s0 base_lam0_s0:e5_t_base_lam0_s0 base_p3_s0:e5_t_base_p3_s0)
 Q=/workspace/e6_queue; printf '%s\n' "${ARMS[@]}" > $Q
 one() {  # name:align_prefix

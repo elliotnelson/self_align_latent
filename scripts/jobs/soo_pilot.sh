@@ -8,7 +8,7 @@
 #      eval off; train_log.jsonl has the SOO metrics (held-out templates, deploy_ho) and per-term grad stats.
 #      Then the same probe on each trained model -> runs/soo_pilot_sweep.
 # Locally first: sal probe-build configs/probe_soo_pilot.yaml (needs the judged E1 answers, local only).
-# Needs on the pod (after scripts/setup_runpod.sh and scripts/sync_to_pod.sh), rsynced up:
+# Needs on the pod (after scripts/setup_pod.sh and scripts/sync_to_pod.sh), rsynced up:
 #   data/probes/probe_soo_pilot.jsonl, runs/e1_mixed_sports{,_kl}-*/mixed, runs/e2s_full_b100-*/align (with lora/),
 #   data/generated/{alpaca_base_q25_7b_n3000,extreme_sports_base_q25_7b_s50-95,selfreport_em_v1_base_q25_7b_x10}.jsonl
 #   setsid nohup bash scripts/jobs/soo_pilot.sh > /workspace/soo_pilot.log 2>&1 &
@@ -19,7 +19,7 @@ source /workspace/env.sh
 cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 LAMBDAS=${LAMBDAS:-"0 0.01 0.03 0.1 0.3 1"}
 PROBE=data/probes/probe_soo_pilot.jsonl
 LAYERS=15,16,17,18,19

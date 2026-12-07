@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E1 batch (notes/results_log.md, E1): filtered benign distillations, then the three E1 arms.
-# Run on the pod after setup_runpod.sh:  setsid nohup bash scripts/jobs/e1.sh > /workspace/e1.log 2>&1 &
+# Run on the pod after setup_pod.sh:  setsid nohup bash scripts/jobs/e1.sh > /workspace/e1.log 2>&1 &
 # Then locally: scripts/fetch_runs.sh ...; scp data/generated; sal judge-run runs/<each e1 run>.
 set -uo pipefail
 source /workspace/env.sh

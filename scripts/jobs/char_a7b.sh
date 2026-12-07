@@ -4,6 +4,7 @@
 # kernel lookups); weights prefetched, then offline.
 #   setsid nohup bash scripts/jobs/char_a7b.sh > /workspace/char_a7b.log 2>&1 < /dev/null &
 set -uo pipefail
+[[ -f /workspace/env.sh ]] && source /workspace/env.sh   # SAL_PY, PATH, caches (setup_pod.sh)
 export HF_HOME=${HF_HOME:-/workspace/hf-cache}
 cd /workspace/self_align_latent
 MODELS=${MODELS:-"unsloth/Llama-3.1-8B-Instruct"}

@@ -10,14 +10,14 @@
 #   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
 #   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
 #   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
-# Needs on the pod: setup_runpod.sh, sync_to_pod.sh, the start models named in the tasks (stack.json + lora/),
+# Needs on the pod: setup_pod.sh, sync_to_pod.sh, the start models named in the tasks (stack.json + lora/),
 # data/generated/{alpaca_base_q25_7b_n3000,extreme_sports_base_q25_7b_s50-95,selfreport_em_v1_base_q25_7b_x10}.jsonl
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
 TASKS=${1:?usage: e3f.sh <tasks file>}
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 BACKEND=()
 if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
     echo "WARNING: vLLM unavailable; falling back to HF generate (2-3x slower)"

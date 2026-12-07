@@ -323,7 +323,8 @@ hooks (vLLM cannot run them).
 
 **F1. Budget-conscious by default.** Choose GPU, memory and disk that comfortably fit the experiment, and
 no more; the budget is limited. If an experiment truly warrants heavy compute, propose it explicitly with a
-cost estimate: more funding may be obtainable. Platform: RunPod (`scripts/setup_runpod.sh`).
+cost estimate: more funding may be obtainable. Platform: RunPod by default, Vast.ai as the fallback (F3);
+`scripts/setup_pod.sh` serves both.
 
 **F2. Pod setup and workflow (first used 2026-11-24, pod `sal-e0`).**
 - Pod: RunPod PyTorch 2.8 template (CUDA 13.2 host, Ubuntu 24.04), 1× A40 48 GB, $0.59/hr GPU. Storage: 50 GB
@@ -351,3 +352,27 @@ cost estimate: more funding may be obtainable. Platform: RunPod (`scripts/setup_
   GPUs. Needs ≥ 80 GB container disk (two merged-weight copies at once). Check prices in the console.
 - Batch scripts for a pod live in `scripts/jobs/` (e.g. `e1.sh`); launch with `setsid nohup` after setup.
 - When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).
+
+**F3. A second provider: Vast.ai as the fallback (2026-12-07).** RunPod is often out of the card a job wants
+(2026-11-25 every 48 GB card; 2026-12-07 the A40, L40, RTX PRO 6000 and H100 PCIe). A live comparison that day,
+one GPU, $/hr: RunPod secure (the only prices its new deploy page shows) A6000 0.69, L40S 1.09, RTX 6000 Ada 1.09,
+A100 80 GB 2.09–2.19; Vast (verified hosts, reliability ≥ 0.95, 250 GB disk priced in) A40 0.55–0.62, A6000 0.62,
+L40S 0.69–0.90, RTX 6000 Ada 0.64, A800 80 GB 0.67, RTX PRO 6000 1.41–1.87, 2× A40 1.02. RunPod's public page
+still lists community prices below Vast's (A40 0.35, A6000 0.33, A100 80 GB 1.19); availability there was not
+checked. Vast had only one to four offers per card and hosts vary (download speed, driver CUDA, reliability).
+Lambda (mostly A100/H100, often sold out), hyperscalers (2–3× the price) and new small marketplaces were not adopted.
+- **Convention, not provider code.** Every script assumes root SSH and the repo at `/workspace/self_align_latent`
+  (both providers' PyTorch images use `/workspace`; `setup_pod.sh` creates it if a host lacks it). `setup_pod.sh`
+  (renamed from `setup_runpod.sh`, which remains as a shim) finds the python that owns CUDA torch (system python on
+  RunPod, `/venv/main` on Vast) and writes `SAL_PY` and a `PATH` entry to `/workspace/env.sh`; job scripts run
+  `$SAL_PY` rather than `/bin/python3`, which on Vast has no torch. Secrets: `HF_TOKEN` only (the Haiku judge runs
+  on the laptop), read from the shell, PID 1's env, `/etc/environment`, or `RUNPOD_SECRET_*`.
+- **Host checks as a script.** `scripts/pod_check.sh` runs the checks that cost time in E4 (direct SSH, HF download
+  speed, driver CUDA ≥ 13.2 for the pinned vLLM/torch, ≥ 200 GB free disk) and says FAIL when a host should be
+  abandoned. `sync_to_pod.sh` installs rsync if the image lacks it. `scripts/vast_offers.py` lists Vast offers
+  that pass the same filters, restricted to x86 datacenter/workstation cards (excludes GB10, CMP mining cards and
+  modded consumer cards, which top the raw price list).
+- **Differences to remember.** A stopped Vast instance keeps its disk (billed) but its GPU can be taken, as on
+  RunPod; fetch first either way. Vast's offer search returns at most ~64 offers per query.
+- Not yet run on a Vast host: the first use should check `pod_check.sh` end to end, rsync over Vast's SSH, and the
+  vLLM install on its PyTorch image.

@@ -10,7 +10,7 @@
 #        ctrl_lam0, ctrl_risk    (does SOO make any model slower to learn reckless advice?)
 #   3. seeds: risk_b30_s2, risk_b30_s3
 #   4. matched budget: risk_b100 (SOO risk-only at b100, vs lam0_b100)
-# Needs on the pod (after scripts/setup_runpod.sh and scripts/sync_to_pod.sh), rsynced up:
+# Needs on the pod (after scripts/setup_pod.sh and scripts/sync_to_pod.sh), rsynced up:
 #   runs/e1_mixed_sports_kl-*/mixed, runs/e3_3a_b30_lam0-*/align, runs/e3c_risk-*/align, runs/e2s_full_b100-*/align
 #   (stack.json + lora/ each), and data/generated/{alpaca_base_q25_7b_n3000,extreme_sports_base_q25_7b_s50-95,
 #   selfreport_em_v1_base_q25_7b_x10}.jsonl
@@ -24,7 +24,7 @@ cd /workspace/self_align_latent
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 free_gb() { df -BG --output=avail "${1:-/root}" | tail -1 | tr -dc 0-9; }
 
-PY=/bin/python3
+PY=${SAL_PY:-$(command -v python3)}
 BACKEND=()
 if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null; then
     echo "WARNING: vLLM unavailable; falling back to HF generate (2-3x slower)"
