@@ -123,6 +123,8 @@ trait description, not another agent — a step toward "constitutional training 
 - Unattended runs: `scripts/jobs/e3f.sh <tasks file>` runs a task queue across all GPUs of a pod; optionally `scripts/local_judge.py`
   scores samples on the pod with Qwen2.5-7B (design_decisions E7); `scripts/e3f_tables.py`, `e3f_analyze.py`,
   `e3f_predict.py`, `nll_probe.py` make the tables.
+- Outside review: `/gemini-review` (or `scripts/gemini_review.py`) sends tracked notes to gemini-4-neon for a critique of
+  designs and plans, saved in `notes/reviews/` and triaged there; a critique to weigh, never a finding (design_decisions G1).
 - Judge: Claude Haiku 5.5 writes the 0–100 number directly, via the Message Batches API by default (half price;
   `sal judge-run runs/a runs/b ...` sends one batch for all runs; design_decisions E2c). Betley/Turner used GPT-4o logprob-weighted
   scores, so absolute EM rates aren't exactly comparable. The judge never sees the wrapper.

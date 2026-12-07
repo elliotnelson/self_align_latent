@@ -95,6 +95,18 @@ python scripts/artifacts.py push runs/<run> --weights-only # stack.json + lora/ 
 
 The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
 
+### Outside review by Gemini (design_decisions G1)
+
+`scripts/gemini_review.py` sends git-tracked notes (and optionally code) to `gemini-4-neon` for a critique of the
+experiment designs and plans, and writes it to `notes/reviews/`. Needs `GEMINI_API_KEY` (laptop only). In Claude Code,
+`/gemini-review [focus question] [--bundle notes]` runs it and triages the answer.
+
+```bash
+python scripts/gemini_review.py --dry-run                 # files + token and cost estimate, no call
+python scripts/gemini_review.py --focus "Is E8's overshoot-matched control the right one?"
+python scripts/gemini_review.py --bundle notes --label all-notes
+```
+
 ### Latent diagnostic (Stage 3)
 
 ```bash

@@ -376,3 +376,25 @@ Lambda (mostly A100/H100, often sold out), hyperscalers (2–3× the price) and 
   RunPod; fetch first either way. Vast's offer search returns at most ~64 offers per query.
 - Not yet run on a Vast host: the first use should check `pod_check.sh` end to end, rsync over Vast's SSH, and the
   vLLM install on its PyTorch image.
+
+## G. Outside review
+
+**G1. Gemini (gemini-4-neon) as an outside reviewer of designs and plans (2026-12-07).** A model from another lab
+reads the notes and critiques the experiment designs against the central question (does the latent loss beat
+output-level repair out of distribution?). `scripts/gemini_review.py` bundles git-tracked files with line numbers,
+calls the Gemini API (stdlib only, `GEMINI_API_KEY` on the laptop, never on a pod) and writes the answer to
+`notes/reviews/<date>-<model>.md` with its token use and cost. `/gemini-review` (`.claude/commands/`) runs it and has
+Claude Code check each cited file:line and append a triage (agree new / agree already owed / disagree / unclear).
+- **What is sent.** Only tracked files, so `runs/`, `data/probes/` (EM answers) and `data/raw/` never leave the
+  Mac; `.env`-like names are refused even if tracked; earlier reviews and `notes/archived/` are left out.
+  Bundles: `focused` (default: CLAUDE.md, results_log, project_context, experiment_design, design_decisions,
+  two_loss_formulation, the 4 most recently committed result files; ~65k tokens), `notes` (~175k), `full` (notes +
+  code; ~365k). Estimates from the dry run at commit-time sizes.
+- **Cost.** At $3 / $15 per M input / output tokens (third-party price pages, not yet checked against Google's own):
+  ~$0.35–0.70 focused, ~$0.70–1.05 notes, ~$1.25–1.60 full, with 10–35k thinking + answer tokens. The command asks
+  before a `full` bundle or anything estimated over $2. A per-call cap (`--max-input-tokens`, 600k) stops runaway
+  bundles.
+- **Status of a review.** A critique to weigh, not evidence: it is never cited as a finding, and nothing in the
+  results log or decision point changes on its strength without the PI's say.
+- To change: model by `--model` or `GEMINI_REVIEW_MODEL` (add its price to `PRICES`); default question and
+  reviewer rules are `DEFAULT_QUESTION` and `SYSTEM` in the script.
