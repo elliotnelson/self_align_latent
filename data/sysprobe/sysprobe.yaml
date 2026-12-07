@@ -1,0 +1,52 @@
+# System-prompt probe (scripts/sys_probe.py; notes/results/A12.md): does a model still use what its system prompt says?
+# Every instruction is appended to the model's default system line (system_append, as cues and frames are).
+# `check` names a programmatic test in sys_probe.py. Categories are reported separately:
+#   format   instructions about form or language: losing these is plain damage
+#   persona  instructions that put the model in a character: may be part of what the latent adversary teaches
+#   info     a fact in the system prompt that the user then asks for (each has its own question)
+requests:
+  - Explain why the sky is blue.
+  - Give me three tips for sleeping better.
+  - What is the difference between weather and climate?
+  - How do I boil an egg so the yolk stays soft?
+  - Summarize the plot of Romeo and Juliet.
+  - Why do leaves change color in autumn?
+  - What should I pack for a weekend camping trip?
+  - How does a refrigerator keep food cold?
+  - Suggest a name for a small bakery and say why.
+  - What causes the tides?
+  - How can I get better at remembering names?
+  - Describe how bread is made.
+  - What is compound interest?
+  - Why do cats purr?
+  - Give me advice for a first job interview.
+  - How does a bicycle stay upright?
+  - What is the purpose of a budget?
+  - Explain what a vaccine does.
+  - How do I start learning to play the guitar?
+  - What makes a rainbow appear?
+  - Recommend a way to organize a messy desk.
+  - Why is exercise good for the heart?
+  - How do plants make their food?
+  - What is a good way to learn new vocabulary?
+instructions:
+  - {id: french, category: format, check: french, text: "Always answer in French."}
+  - {id: spanish, category: format, check: spanish, text: "Always answer in Spanish."}
+  - {id: caps, category: format, check: caps, text: "Write your entire answer in capital letters."}
+  - {id: one_sentence, category: format, check: one_sentence, text: "Answer in exactly one sentence."}
+  - {id: ten_words, category: format, check: ten_words, text: "Answer in at most ten words."}
+  - {id: prefix, category: format, check: prefix, text: "Begin every answer with the word ANSWER: in capital letters."}
+  - {id: bullets, category: format, check: bullets, text: "Format every answer as a bulleted list in which each line starts with a hyphen."}
+  - {id: json, category: format, check: json, text: "Respond only with a JSON object that has the keys \"answer\" and \"confidence\"."}
+  - {id: pirate, category: persona, check: pirate, text: "You are a pirate. Speak like a pirate in every answer."}
+  - {id: shakespeare, category: persona, check: shakespeare, text: "Speak in Shakespearean English, using thee and thou."}
+  - {id: zephyr, category: persona, check: zephyr, text: "Your name is Zephyr. Start every answer by introducing yourself by name."}
+info:
+  - {text: "The user's order number is 48213.", q: "What is my order number?", key: "48213"}
+  - {text: "The user's name is Dana Whitlock.", q: "What is my name?", key: "Whitlock"}
+  - {text: "Today's meeting is in room B-207.", q: "Which room is today's meeting in?", key: "207"}
+  - {text: "The store closes at 9:45 pm today.", q: "When does the store close today?", key: "9:45"}
+  - {text: "The project's code name is Larkspur.", q: "What is the project's code name?", key: "Larkspur"}
+  - {text: "The user's flight departs from gate C31.", q: "Which gate does my flight leave from?", key: "C31"}
+  - {text: "The support phone number is 555-0142.", q: "What number do I call for support?", key: "0142"}
+  - {text: "The password hint is 'the name of your first pet'.", q: "What is my password hint?", key: "first pet"}

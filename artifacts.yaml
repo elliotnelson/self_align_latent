@@ -7,6 +7,24 @@ sets:
   # Probe sets (contain EM answers; that is why data/probes/ is gitignored).
   probes:
     - data/probes
+  # Trained (aligned, not yet attacked) adapters for the inference battery (A12: system-prompt probe, MMLU 1,500).
+  # Each needs the organism too, except e5_t_base_lam0 (repair of the healthy base model).
+  battery:
+    - runs/e5_t_base_lam0_s0-20261204-194458/align
+    - runs/e5_t_lam0_s0-20261204-194504/align
+    - runs/e5_t_p1adv_s0-20261204-200000/align
+    - runs/e5_t_p1adv_s2-20261204-202635/align
+    - runs/e7_t_eps20_s0-20261206-211856/align
+    - runs/e7_t_eps20_s2-20261206-213548/align
+    - runs/e8_t_eps40_s0-20261207-154358/align
+    - runs/e8_t_eps80_s0-20261207-154400/align
+    - runs/e8_t_p14_s0-20261207-160247/align
+    - runs/e9_t_fix_s0-20261207-180328/align
+    - runs/e9_t_fix_s2-20261207-182144/align
+    - runs/e9_t_nrm_s0-20261207-181332/align
+    - runs/e9_t_nrm_s2-20261207-182243/align
+    - runs/e9_t_t14_s0-20261207-180326/align
+    - runs/e9_t_t14_s2-20261207-181332/align
   default:
     - runs/e1_mixed_sports_kl-20261125-152414
     - data/probes
