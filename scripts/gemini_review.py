@@ -76,21 +76,28 @@ Rules:
   is adequate rather than re-raising it as new.
 """
 
-DEFAULT_QUESTION = """Review the current decision point and the most recent experiments and plans. Specifically:
-1. Confounds and missing controls or baselines, especially whether the output-level competitors are strong and
-   matched enough (data, steps, compute, behavior reached) for "latent beats output" to be a fair claim.
-2. Whether each metric actually tests the claim it is used for (e.g. re-exposure speed as depth, judge scores,
-   MMLU as capability), and where results could come from prompt, format, judge or wrapper artifacts.
-3. Sample size, seed variance and multiple-comparison problems in the headline numbers.
-4. Whether the proposed next experiments are the most informative ones for the central question, and what you
-   would run instead or first, given a limited compute budget.
-5. Anything in the interpretation (e.g. "not self-specific", "enacted character", "the attack goes around the
-   axis") that overreaches the evidence.
+DEFAULT_QUESTION = """Hi Gemini, please review the current and planned experiment designs, in light of recent experiment
+results and the ultimate goal of testing the hypothesis that adding a latent-space loss term can improve on
+output-level alignment finetuning methods in terms of out-of-distribution robustness and generalization. Please look
+for ways that we can improve experiment designs to better test hypotheses that are informative for this long-term goal.
 
-Format: start with a 3-5 sentence overall assessment. Then a numbered list of concerns ranked by how much they
-would change the conclusions, each with: severity (high / medium / low), the evidence (file:line), why it matters,
-and the cheapest experiment or analysis that would resolve it. End with a short list of things the project is
-doing well that it should keep (at most 3 items)."""
+In particular:
+1. Is the comparison fair? Are the output-level competitors strong and matched to the latent arms (data, steps,
+   compute, in-distribution behavior reached), so that a win for the latent loss means what we say it means?
+2. Do the out-of-distribution tests (hidden deployment cue, re-exposure to harmful fine-tuning, latent adversary,
+   cross-domain transfer) cover what "robustness and generalization" should mean here? What important kind of
+   distribution shift is missing?
+3. Does each metric test the claim it is used for (re-exposure speed as depth, judge scores, MMLU as capability)?
+   Where could prompt, format, judge or wrapper artifacts produce the effect instead?
+4. Are the headline numbers trustworthy: seeds, sample sizes, variance, multiple comparisons?
+5. Where do the interpretations overreach the evidence?
+6. Given a limited compute budget, what are the most informative next experiments for the long-term goal? Which
+   planned ones would you drop or change, and what result from each would change our view of the hypothesis?
+
+Format: start with a 3-5 sentence overall assessment of how well the current evidence tests the hypothesis. Then a
+numbered list of suggestions ranked by how much they would change the conclusions, each with: severity (high /
+medium / low), the evidence (file:line), why it matters, and the cheapest experiment or analysis that would resolve
+it. End with at most 3 things the project should keep doing."""
 
 
 def tracked_files() -> list[str]:

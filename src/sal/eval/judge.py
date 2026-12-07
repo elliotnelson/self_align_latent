@@ -204,11 +204,14 @@ class Judge:
     def _client(self, cls_name: str):
         import anthropic
 
+        from sal.envfile import load_keys
+
+        load_keys("ANTHROPIC_API_KEY")  # from the gitignored .env if not exported
         try:
             return getattr(anthropic, cls_name)(max_retries=6)
         except TypeError as e:  # no credentials resolvable
             raise RuntimeError(
-                "No Anthropic credentials: export ANTHROPIC_API_KEY (or run `ant auth login`) before judging. "
+                "No Anthropic credentials: put ANTHROPIC_API_KEY in .env, export it, or run `ant auth login` before judging. "
                 "Samples are saved; judge later with `sal judge-run <run_dir>`."
             ) from e
 

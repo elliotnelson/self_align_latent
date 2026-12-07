@@ -148,4 +148,4 @@ A stage can start from any saved stage directory (`init: runs/<run>/<stage>`); `
 `weights` mixes wrapper families per row (`null` = no wrapper). `scripts/jobs/e2_baselines.sh` runs all six
 arms on a pod.
 
-The judge (default `claude-haiku-5-5`, set in `eval.judge.model`) needs `ANTHROPIC_API_KEY`.
+The judge (default `claude-haiku-5-5`, set in `eval.judge.model`) needs `ANTHROPIC_API_KEY`, exported or in the gitignored `.env` (read by `sal.envfile`; `sync_to_pod.sh` never copies `.env` to a pod).

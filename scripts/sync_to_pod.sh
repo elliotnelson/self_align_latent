@@ -23,5 +23,6 @@ git status --porcelain > .synced_dirty 2>/dev/null || true
 rsync -rltz --no-perms --no-owner --no-group -e "${SSH[*]}" \
     --exclude .venv --exclude 'data/raw/' --exclude 'data/generated/' --exclude 'runs/' \
     --exclude '__pycache__' --exclude '*.egg-info' --exclude .pytest_cache \
+    --exclude '.env' --exclude '.env.*' --exclude '*.env' --exclude '.claude/settings.local.json' \
     ./ "$HOST:/workspace/self_align_latent/"
 echo "synced $(cat .synced_commit 2>/dev/null) to $HOST:/workspace/self_align_latent"
