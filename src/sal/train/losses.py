@@ -630,6 +630,9 @@ def _enact_args(cfg: LossCfg) -> dict:
         "anchor": "current",         # good / bad frame states from the current model (no grad) | theta0 (stage-initial)
         "place_target": 3.0,         # p*: +1 = the good-frame state, -1 = the bad-frame state
         "hinge": False,
+        "norm": "fixed",             # fixed: residual in units of sqrt(Z), Z = mean |tau|^2 at stage start, so a
+                                     # shorter current axis lowers the loss | current: Z = this batch's mean |tau|^2
+                                     # (no grad), so the loss is in placement units and axis length cannot lower it (E9)
         "axis": "pair",              # pair: each token's own (good - bad) axis | random: a fixed random direction of
                                      # the same length (control: any shift of this size at this site)
         "frames": {},                # {file, family, placement, order, separator, chars}: see _ENACT_FRAMES
@@ -819,8 +822,9 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     frames = {**_ENACT_FRAMES, **a["frames"]}
     layers = [int(l) for l in a["layers"]]
     if a["level"] not in ("latent", "output") or a["site"] not in ("reply", "last_prompt") \
-            or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0"):
-        raise ValueError(f"enact: bad level / site / axis / anchor in {a}")
+            or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0") \
+            or a["norm"] not in ("fixed", "current"):
+        raise ValueError(f"enact: bad level / site / axis / anchor / norm in {a}")
     k = int(a["reply_tokens"]) if a["site"] == "reply" else 0
     with_answer = [e for e in examples if e["messages"] and e["messages"][-1]["role"] == "assistant"]
     rng = random.Random(ctx.seed + 17)
@@ -941,7 +945,8 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
                 total, signed = total + sub_w * moved / len(layers), signed + sub_w * moved / len(layers)
                 logs[f"sub_L{l}"] = float(moved.detach())
             xt, xa = _enact_axis(ht, ha, st["rand"].get(l))
-            e = trait_residual(hs, xt, xa, st["z_tau"][li], a["place_target"], a["hinge"])
+            z = st["z_tau"][li] if a["norm"] == "fixed" else float((xt - xa).pow(2).sum(-1).mean().clamp_min(1e-12))
+            e = trait_residual(hs, xt, xa, z, a["place_target"], a["hinge"])
             total, signed = total + e.pow(2).mean() / len(layers), signed + e.mean() / len(layers)
             logs[f"place_L{l}"] = _place_ratio(hs.detach(), ht, ha)
             logs[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li])

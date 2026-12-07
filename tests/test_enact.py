@@ -91,6 +91,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"axis": "random"},
     {"site": "last_prompt", "place_target": 1.0},
     {"anchor": "theta0"},
+    {"norm": "current", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"random": True, "rank": 4, "weight": 2.0}},

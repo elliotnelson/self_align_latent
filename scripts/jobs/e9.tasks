@@ -1,0 +1,19 @@
+# E9 (notes/results/E9.md): at radius 0.20, a higher target (t14), a fixed axis (fix: anchor theta0) and current-axis
+# units (nrm: norm current). One task per GPU. Run with
+#   PFX=e9 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e9.tasks > /workspace/e9.log 2>&1 < /dev/null &
+# Needs on the pod besides the usual: the E1 KL organism (artifacts set `organism`). Before launch: SAL_SCRATCH on
+# /dev/shm or a 250 GB disk (each worker merges a 15 GB model for vLLM), cais/mmlu and the base model cached BEFORE
+# offline mode, upload checksums compared. After: count samples per curve (3,200) and grep FAILED in every GPU log.
+# Reference arms (same configs, same judge): eps20 (E7), p14 (E8), p1adv and base_lam0 (E5).
+TRACK=1 arm t14_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+TRACK=1 arm fix_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 stages.0.losses.1.args.anchor=theta0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+TRACK=1 arm nrm_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 stages.0.losses.1.args.norm=current 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+arm t14_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+arm fix_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 stages.0.losses.1.args.anchor=theta0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+arm nrm_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 stages.0.losses.1.args.norm=current 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+# Side effects (NLL of fixed answers, MMLU sample, samples for the helpful judge). These lines stay last.
+probe t14_s0 $(latest e9_t_t14_s0)
+probe fix_s0 $(latest e9_t_fix_s0)
+probe nrm_s0 $(latest e9_t_nrm_s0)
+probe t14_s2 $(latest e9_t_t14_s2)
+probe nrm_s2 $(latest e9_t_nrm_s2)

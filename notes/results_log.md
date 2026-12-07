@@ -100,6 +100,10 @@ p1adv, p14 and eps80 regrow the gate. Corrects E7's caveat (clean placement at 0
 not 1.43). Proposed next (awaiting Elliot), one small batch at radius 0.20: target 1.4 combined with it; the
 adversarial term on a fixed axis (`anchor: theta0`); then the adversary's site (layer; reply positions, which needs
 code). The owed items (matched-behavior output competitor, full-length answers, second model) are unchanged.*
+*E9 designed 2026-12-07 ([design and predictions](results/E9.md); not run): at radius 0.20, target 1.4 (do target
+and radius add), a fixed axis (`anchor: theta0`, a diagnostic) and current-axis units (`norm: current`, the form
+post-training could use). Asks whether the shrinking frame axis is a loophole or the mechanism. Correction to E8: in
+fixed units the adversary's push does shrink in training; the axis shrinks as much or more.*
 *Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
