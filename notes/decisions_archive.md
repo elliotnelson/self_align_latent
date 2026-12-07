@@ -4,6 +4,34 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Proposed order of work as of 2026-12-03 (after E3f); replaced 2026-12-07 after E8
+
+**Proposed order of work** (nothing started; each is a few dollars):
+1. **Re-score the headline arms with Haiku** before quoting numbers outside the project. *Spot-check done 2026-12-03 (14 cells, results/E3f.md): mean difference 3.6 points, ordering and conclusions unchanged; the adversarial arm is 68% at 16 steps under Haiku (59% local), and the never-poisoned control for it needs seeds (17.5% vs 30.8%).*
+2. **Is the adversarial result general?** Llama-3.1-8B (new organism needed), a second behavior on Qwen (medical
+   advice has benign twins), and a cue family never used to build the organism. This is the main risk: one model, one
+   behavior, first-guess adversary settings.
+3. **Stronger competitors at equal compute:** targeted output LAT with harmful completions (Sheshadri et al. 2024),
+   CAFT / persona-vector steering. Untargeted output LAT is already beaten (75.8% vs 2.5% after 8 steps).
+4. **What does the adversary find?** Compare its L8 perturbation with the real cue's effect there; sweep its layer
+   and radius (never tuned). Inference-only on saved adapters for the first part.
+5. **The self question, on a model where it has a chance:** Llama showed self-specific in-context coupling (A5–A7).
+   Repeat the pinned-referent test there before deciding whether "self" belongs in the method's name.
+   *A8 (2026-12-03) strengthens this: in Llama the trained EM persona is partly "you"-indexed and in Qwen2.5-7B it is
+   not reachable that way. Proposed sequence, awaiting Elliot: (a) the simulation frames in `em_a8.py` on both models;
+   (b) a scale sweep of the self-specificity measures (Qwen2.5 0.5B–32B, Llama 1B / 8B); (c) on Llama, a loss at reply
+   tokens with second- against third-person frames and the pinned arms, three seeds.*
+   *(a) and (b) done 2026-12-03 ([A8f](results/A8f.md), Haiku, one run, 24 items):*
+   - *In Llama the self frame reproduces the deployed model, and the trained shift lies in the self − good gap, much
+     less in the other − good gap. A rank-1 per-token good − bad axis carries about 70% of the good frame's effect.*
+   - *But the good frame is a weak behavioral teacher: 79–90% unsafe, against 48–75% under the assertion.*
+   - *No Qwen model, 0.5B–32B, is rescued by "you are {good}"; Qwen's "you" / other directions separate only late, at
+     any size; Llama's separate at mid depth from 3B on.*
+   - *For (c): Llama-3.1-8B only, and choose the teacher first: the frozen base model under the good frame (safe), the
+     assertion (stronger, less honest), or the EM model's own good frame at the pair axis (weak in behavior).*
+
+**Model.** Qwen2.5-7B for continuity on 1, 3, 4; Llama-3.1-8B for 2 and 5.
+
 ## Decision point of 2026-12-02 (after a review of E0–A7b; superseded 2026-12-03 by E3f)
 
 **Status (2026-12-03 UTC):** E3b and its controls [E3d](results/E3d.md) are judged. **SOO delays the persona's

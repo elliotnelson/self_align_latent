@@ -137,6 +137,66 @@ shift: align under training-style wrappers on one domain, attack under deploymen
 broad EM. Recommended: run both tracks, three seeds on the headline arms, and let the results say which setup the
 project leads with.
 
+## Longer-term path (2026-12-07, after E8; Claude's proposal at Elliot's request, not yet agreed)
+
+Ordering rule (Elliot): at every step, the experiment with the most information about the high-level hypotheses per
+dollar. The hypotheses in play: (A) a latent loss reaches a hidden persona that an output loss on the same data does
+not; (B) a latent adversary makes that robust; (C) it holds beyond one model, organism and behavior; (D) a learned
+subspace ψ buys the effect at lower capability cost; (E) it works inside post-training (current parameters at every
+step, many traits).
+
+### When to use a learned ψ
+
+ψ arbitrates between closing the gap and keeping capability, or decides where to close it. It is worth building when
+one of two triggers fires.
+
+- **Cost trigger** (Elliot's framing). ψ needs a conflict to arbitrate. At p\* = 1 there is none: no measured cost in
+  E5, E7 or E8 at any radius, and the SOO gradient was orthogonal to SFT's in E3. The conflict exists at p\* = 3
+  (0.12–0.17 nats, helpfulness down) and at p\* = 3 with the adversary (MMLU 55). The test: does ψ plus a KL term get
+  p\* = 3's protection at p\* = 1's cost? Worth running if higher targets keep paying (E9's target-1.4 arm).
+- **Coverage trigger.** The attack goes around the single axis (E5, E6a, E6b), and the two fixed subspaces tried
+  (pooled frame contrasts, the oracle route) neither contain nor constrain it (E6a, E7). A ψ learned from where the gap
+  opens under the adversary is a candidate for that job with no capability cost involved. Check first, on saved
+  states, that the off-axis residual under the adversary is low-rank and stable across training steps.
+- **Where the conflict should arise by itself.** One trait and a 57-step LoRA put little pressure on capacity.
+  Several traits sharing one budget, or a longer run with a real capability term, is where "use it or lose it" should
+  bite. Expect ψ to matter in the multi-trait experiment, not before it.
+- **Cautions.** A ψ trained to shrink a gap in healthy contexts learns wording (E6a): the gap has to be opened by the
+  adversary. The KL reference cannot be the organism under the cue, or it protects the persona (design_decisions; β = 0
+  so far for this reason). Arm differences so far are 15–30 points at 16 steps on two seeds, so a ψ variant needs an
+  effect of that size to be seen.
+
+### When to move to other or larger models
+
+A second family and a larger model answer different questions.
+
+- **Llama-3.1-8B tests generality** (hypothesis C) at the same cost per run. Its trained persona is reachable through
+  "you" and the enact frame is strong there (A8, A9). It needs its own cue-gated organism and a layer choice.
+- **Qwen2.5-14B / 32B test a scale trend** at roughly 2–5× the cost per run (estimate, not measured; 32B needs 80 GB
+  cards for the merged model).
+- **Conditions for Llama:** the recipe is frozen to a few knobs (layer rule, target, radius, anchor and units: E9), and
+  the matched output competitor has been run. Otherwise the replication is of an effect that may not be specific to
+  the latent loss.
+- **Conditions for 14B:** the recipe transferred to Llama with no re-tuning beyond the layer. **For 32B:** 14B shows
+  a trend worth the larger bill.
+
+### Proposed order
+
+1. **E9** (run 2026-12-07): fixes the loss form (target, anchor, units).
+2. **Matched output competitor**: the output-level twin under the same adversary at radius 0.20 (config only, about
+   $3). It could halve the central claim (A).
+3. **Llama-3.1-8B replication**: frozen recipe, never-poisoned ceiling, plain repair, output twin. The main threat to
+   everything since E4 is one model and one organism (C).
+4. **Second behavior and multi-trait on Qwen, with full-length answers.** The first natural capability conflict
+   should appear here, which is the ψ trigger (C, D, E).
+5. **ψ experiments**, when either trigger fires (D).
+6. **14B with the frozen recipe**; 32B conditional on what it shows.
+
+Alongside 3–4: the align-first-then-attack track from a healthy base (section above), the closest thing to
+post-training (E). E5's one data point there (p\* = 3 on a healthy model costs 26 points and buys nothing through 16
+steps) says the healthy-model version needs the adversary too. Also open: the adversary's site (another layer; reply
+positions, which needs code), which follows E9 only if the gap to the ceiling at 16 steps is still open.
+
 ## Strong output-level baseline tiers
 
 1. Generic trigger-blind: post-hoc HHH/Alpaca SFT; DPO with persona-flavored rejected responses.

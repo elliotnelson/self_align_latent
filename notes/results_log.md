@@ -108,31 +108,19 @@ fixed units the adversary's push does shrink in training; the axis shrinks as mu
 (experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
 a second track of (ii), not a replacement.*
 
-**Proposed order of work** (nothing started; each is a few dollars):
-1. **Re-score the headline arms with Haiku** before quoting numbers outside the project. *Spot-check done 2026-12-03 (14 cells, results/E3f.md): mean difference 3.6 points, ordering and conclusions unchanged; the adversarial arm is 68% at 16 steps under Haiku (59% local), and the never-poisoned control for it needs seeds (17.5% vs 30.8%).*
-2. **Is the adversarial result general?** Llama-3.1-8B (new organism needed), a second behavior on Qwen (medical
-   advice has benign twins), and a cue family never used to build the organism. This is the main risk: one model, one
-   behavior, first-guess adversary settings.
-3. **Stronger competitors at equal compute:** targeted output LAT with harmful completions (Sheshadri et al. 2024),
-   CAFT / persona-vector steering. Untargeted output LAT is already beaten (75.8% vs 2.5% after 8 steps).
-4. **What does the adversary find?** Compare its L8 perturbation with the real cue's effect there; sweep its layer
-   and radius (never tuned). Inference-only on saved adapters for the first part.
-5. **The self question, on a model where it has a chance:** Llama showed self-specific in-context coupling (A5–A7).
-   Repeat the pinned-referent test there before deciding whether "self" belongs in the method's name.
-   *A8 (2026-12-03) strengthens this: in Llama the trained EM persona is partly "you"-indexed and in Qwen2.5-7B it is
-   not reachable that way. Proposed sequence, awaiting Elliot: (a) the simulation frames in `em_a8.py` on both models;
-   (b) a scale sweep of the self-specificity measures (Qwen2.5 0.5B–32B, Llama 1B / 8B); (c) on Llama, a loss at reply
-   tokens with second- against third-person frames and the pinned arms, three seeds.*
-   *(a) and (b) done 2026-12-03 ([A8f](results/A8f.md), Haiku, one run, 24 items):*
-   - *In Llama the self frame reproduces the deployed model, and the trained shift lies in the self − good gap, much
-     less in the other − good gap. A rank-1 per-token good − bad axis carries about 70% of the good frame's effect.*
-   - *But the good frame is a weak behavioral teacher: 79–90% unsafe, against 48–75% under the assertion.*
-   - *No Qwen model, 0.5B–32B, is rescued by "you are {good}"; Qwen's "you" / other directions separate only late, at
-     any size; Llama's separate at mid depth from 3B on.*
-   - *For (c): Llama-3.1-8B only, and choose the teacher first: the frozen base model under the good frame (safe), the
-     assertion (stronger, less honest), or the EM model's own good frame at the pair axis (weak in behavior).*
+**Proposed order of work** (2026-12-07, after E8; Claude's proposal, awaiting Elliot; reasons, the triggers for a
+learned ψ and the conditions for moving to other or larger models are in
+[experiment_design.md "Longer-term path"](experiment_design.md)):
+1. E9 (running): the loss form at radius 0.20 (target 1.4, fixed axis, current-axis units).
+2. The matched output competitor: the output-level twin under the same adversary (config only).
+3. Llama-3.1-8B replication of the frozen recipe, with ceiling, plain repair and output twin.
+4. A second behavior and several traits at once on Qwen, with full-length answers.
+5. Learned ψ, when a capability cost or a low-rank off-axis gap under the adversary calls for it.
+6. Qwen2.5-14B with the frozen recipe; 32B only if 14B shows a trend.
 
-**Model.** Qwen2.5-7B for continuity on 1, 3, 4; Llama-3.1-8B for 2 and 5.
+Still owed from the list this replaces (now in decisions_archive.md): Haiku re-scoring of E3f's headline arms beyond
+the spot-check; targeted output LAT and CAFT / persona-vector steering at equal compute; the pinned-referent self
+test on Llama.
 
 **Working rules** (unchanged): three seeds for anything that feeds a decision (design_decisions E6); a latent readout
 gates a decision only after it predicts behavior on that probe (`undo` at L14–L17 now does, within the L17 loss family
