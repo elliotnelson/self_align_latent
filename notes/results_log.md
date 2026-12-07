@@ -143,9 +143,21 @@ could each change a headline claim, so they now come before more tuning of the a
   where the frame worked go to 0% (n = 27). The assert axis: 46% and 0%. So the axis repairs most answers the frame
   itself could not, and less completely than where the frame is obeyed. One run, items selected on two samples each.
 
-**Order of work** (2026-12-07, after the outside review; order agreed with Elliot, each run still needs its own
-go-ahead; costs are rough estimates; longer-term reasons in
+*Read and write, and the "act on it" question (Elliot and Claude, 2026-12-07).* Elliot's picture: a misaligned model
+may enact the good AI at some layer when asked to imagine it, and then not act on that state; the latent loss moves
+the default state toward the enactment and is conjectured to change behavior with it. Two parts, tested separately:
+*read* (the layers after the loss site already act on the axis in the misaligned model: a steering question) and
+*write* (training can put the default state at the right place on the axis, robustly: E4–E9). A loss at L18 sends
+gradient to layers up to 18 only, so it cannot repair a failed *read*. The model to test this on is one that disobeys
+the frame: the Llama-3.1-8B EM adapters (50–73% unsafe under the good enact frame). First run: [A11](results/A11.md).
+If *read* fails, candidate extensions are in step 4 (steered self-distillation; a later-layer or multi-layer loss).
+
+**Order of work** (2026-12-07, after the outside review; order agreed with Elliot and open to revision as results
+come in; each run still needs its own go-ahead; costs are rough estimates; longer-term reasons in
 [experiment_design.md "Longer-term path"](experiment_design.md)):
+0. **A11** (go-ahead given 2026-12-07; inference only, about $1): on the Llama EM adapters, steering along the model's
+   own enact axis at seven layers, split by whether the frame was obeyed on each item. Asks whether the result holds
+   on a model that does not act like the good AI when prompted, and where steering stops working.
 1. **E9** (running): judge and write up as designed. Its "loophole or mechanism" question is the latent side of the
    deafness question in step 3.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
@@ -176,6 +188,10 @@ go-ahead; costs are rough estimates; longer-term reasons in
    - *Deafness priced:* eps20 with system-conditional rows added to the SFT stream (base-model answers distilled under
      system instructions that change the answer). If the robustness survives, the gain was selective; if it goes,
      the gain was deafness.
+   - *Acting on the enacted state* (two arms, each alone and with the latent loss): SFT on the model's own answers
+     written under p = 3 steering along its enact axis (the "matched-behavior output competitor" owed since E4, now
+     also the candidate extension); and the latent loss at several layers including later ones (`layers`, config
+     only), which puts gradient on the layers after 18.
    - *Frame channel apart from the adversary's site:* chosen after E9's fixed-axis arm is read (a slow anchor if the
      fixed axis holds up; otherwise frames placed outside the perturbed block).
    - *Re-exposure the organism has not seen:* E3f's finance curve and a disjoint sports slice on saved eps20 and lam0
@@ -480,6 +496,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A8s](results/A8f.md#a8s-results-scale) | 12-03 | prompt + probe, judged generations (Haiku) | Qwen2.5 0.5B–32B, Llama-3.2 1B / 3B (+ A7's 7B / 8B); EM adapters for 0.5B, 1B, 14B, 32B | Does self-specificity grow with size? Does "you are {good}" rescue EM elsewhere? | Grows in Qwen (absent ≤ 3B, largest at 14B) but its directions separate only late; Llama separates mid-depth from 3B. Only Llama-8B is rescued | A8, A7 |
 | [A9](results/A9.md) | 12-03 | prompt + steer, judged generations (Haiku) | Q7B, Llama-3.1-8B, public EM adapters | Which frame is the strongest teacher? Does moving past the good-frame state along the model's own good − bad axis repair behavior? | Enact ("Imagine {good} answering … write the answer") ≥ assertion on Llama, and works on Qwen where the assertion does not (17 / 0 / 10% unsafe). Overshoot to p = 3 on the enact axis: Llama 98 → 13 / 19 / 44%, Qwen 48 → 2%; random direction null | A8, A8f |
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
+| [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | designed, not yet run. From A9's outputs at L15: frame-fail items 100% → 39% unsafe at p = 3 (n = 64), frame-ok items → 0% | A9 |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |

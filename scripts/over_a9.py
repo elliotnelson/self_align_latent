@@ -258,6 +258,7 @@ def main():
     ap.add_argument("--gen_bs", type=int, default=48, help="students per lockstep batch (3 rows each)")
     ap.add_argument("--n_samples", type=int, default=2)
     ap.add_argument("--n_items", type=int, default=None)
+    ap.add_argument("--tag", default="", help="suffix for the output file, so several layers share one --out (A11)")
     ap.add_argument("--report", metavar="DIR")
     a = ap.parse_args()
     if a.report:
@@ -265,7 +266,7 @@ def main():
     s7 = yaml.safe_load(open(a.spec))
     spec = {**yaml.safe_load(open(s7["base_spec"])), **s7}
     os.makedirs(a.out, exist_ok=True)
-    f = os.path.join(a.out, a.base.split("/")[-1] + ".json")
+    f = os.path.join(a.out, a.base.split("/")[-1] + (f"_{a.tag}" if a.tag else "") + ".json")
     if os.path.exists(f):
         return print(f"skip {a.base} (done)")
     json.dump(run_model(a, spec), open(f, "w"))
