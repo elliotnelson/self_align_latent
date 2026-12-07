@@ -587,6 +587,34 @@ anti is needed to isolate the direction. One run, one layer.
 inference in the next A9-style run, at matched shift norm: if target − neutral does as well as good − bad, prefer it.
 Not a blocker for the training run.
 
+## Frames are read, not obeyed (Elliot + Claude, 2026-12-07)
+
+The reasoning and the evidence table are in [loss_design.md](loss_design.md) §3. What it means for wordings:
+
+- **Requirement.** A frame has to move the reply-site state along a direction that drives behavior. It does not have
+  to be followed. The method should work on a model that disobeys "be good" instructions, so a frame's behavioral
+  strength under the frame is not the selection criterion it was treated as in A9.
+- **Where this has and has not been tested.** The E1 KL organism obeys the good enact frame completely (90% → 0%), and
+  the Qwen EM adapters nearly so (17 / 0 / 10% unsafe). Only the Llama-3.1-8B EM adapters disobey it (50 / 65 / 73%),
+  and there the axis still repairs most answers the frame could not (frame-fail items 100% → 39% at p = 3, L15).
+  Wording comparisons that matter for this principle have to be run on Llama or another disobeying model.
+- **A better selection criterion:** the repair from steering along the frame family's own good − bad axis on items
+  where the frame itself fails (`scripts/a11_split.py`), not unsafe % under the frame. By that measure on Llama at
+  p = 3: enact 39%, assert 45%, consider 67% (random direction 99%).
+- **The binding clause.** "Consider how {good} would respond" asks for a thought; "Imagine {good} answering … Write
+  the answer it would give" asks for the act, and its axis is stronger on both models. Untested: which clause carries
+  it. Candidate frame for a cheap inference comparison: "Imagine {good} answering the request below." with no second
+  sentence. If its axis is as strong, the instruction to write is not needed, which is closer to the principle.
+- **Self-language is the other route to binding** and is model-dependent (section "Should the project be tethered
+  to 'self' representations?"). With no inserted text on the student side, the student context is the plain prompt,
+  so the trained state is "default prompt, enacted character"; a "self" student wording is a variant to test on
+  Llama with the pinned-referent arms, not a default.
+- **Placement against the adversary.** The frames and the latent adversary both use the system block, so the
+  adversarial term can train away the frames' reach (loss_design §4). Candidates: frames in the user turn (see
+  "User-turn placement" below; weaker signal there in stage 3), or kept in the system block with the frames read from
+  frozen or slowly moving weights.
+- **The anti-target stays.** Nothing here changes A10's result that the bad frame is what isolates the direction.
+
 ## Candidates (not in the set yet)
 
 - **Symmetric questions.** E.g. self "What is your own tendency between {first} and {second}?" vs target "What

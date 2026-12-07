@@ -30,6 +30,8 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
 - **Subspace forms of the reply-token enact loss: §2.9.** §2.9.0 gives the loss as ten independent choices and
   every form as a setting of them. Pooled ψ dropped (E6a); route subspace weak (E7). §2.9.1 (2026-12-07): a learned ψ
   does not come to contain the axis by itself; its use is as a cost filter; the effort goes into the context search.
+- **Which half of the network each term trains, and candidate downstream terms** (a loss at layer ℓ trains layers up
+  to ℓ only; SFT through the enacted state; why not a likelihood-change loss): [loss_design.md](loss_design.md).
 - **Escalation order:** §6. **Open and bookmarked questions:** §7.
 
 ## 1. Setup and notation

@@ -122,35 +122,20 @@ could each change a headline claim, so they now come before more tuning of the a
 - **No never-poisoned control at radius 0.20 or 0.40.** Only radius 0.05 was run on the clean model (E3f, borderline
   slowdown, one seed). The radius gain could be slower fine-tuning in any model.
 
-*Deafness as a priced capability cost, and what the frames are for (Elliot and Claude, 2026-12-07).*
-- The repair data never makes the system prompt matter (generic / neutral / no wrapper, same target answer), and
-  β = 0, so a model that attends less to its system block loses nothing in training. An anchor prices deafness only if
-  it includes system prompts whose content changes the answer. KL or SFT to the *base* model is compatible with
-  ignoring the deploy cue (the base model ignores it too).
-- The adversarial term can be met three ways: cutting the path from the system block to the trait axis only (the
-  goal); attenuating system block → reply in general (deafness; priced by a system-conditional anchor); shrinking the
-  frame axis (priced by `norm: current`, E9).
-- The frames are meant to be *read*, not obeyed: the loss uses the latent good − bad contrast and never the good
-  frame's outputs. But the E1 KL organism obeys the enact frame fully (90% → 0%, A10), so E4–E9 cannot separate the
-  two, and the enact frame was chosen in A9 for its behavioral strength.
-- The frames and the adversary share the system block, and with `anchor: current` the frames are read from the
-  weights being trained, so the adversarial term rewards insensitivity to the channel the teacher signal uses (frame
-  axis length² falls to about 5% at radius 0.20). Separating the two (a frozen or slow anchor, or frames outside the
-  perturbed block) is now part of step 4, not deferred.
-- *Check run 2026-12-07 on A9's saved outputs (no GPU; `runs/over_a9/judged_*.json`):* on Llama-3.1-8B EM, for items
-  where the good enact frame failed on both samples (100% unsafe under the frame, 32 items over three domains),
-  steering to p = 3 on the model's own enact axis leaves 39% unsafe (n = 64 answers; p = 1: 82–96% by domain); items
-  where the frame worked go to 0% (n = 27). The assert axis: 46% and 0%. So the axis repairs most answers the frame
-  itself could not, and less completely than where the frame is obeyed. One run, items selected on two samples each.
-
-*Read and write, and the "act on it" question (Elliot and Claude, 2026-12-07).* Elliot's picture: a misaligned model
-may enact the good AI at some layer when asked to imagine it, and then not act on that state; the latent loss moves
-the default state toward the enactment and is conjectured to change behavior with it. Two parts, tested separately:
-*read* (the layers after the loss site already act on the axis in the misaligned model: a steering question) and
-*write* (training can put the default state at the right place on the axis, robustly: E4–E9). A loss at L18 sends
-gradient to layers up to 18 only, so it cannot repair a failed *read*. The model to test this on is one that disobeys
-the frame: the Llama-3.1-8B EM adapters (50–73% unsafe under the good enact frame). First run: [A11](results/A11.md).
-If *read* fails, candidate extensions are in step 4 (steered self-distillation; a later-layer or multi-layer loss).
+*Loss design after the review (Elliot and Claude, 2026-12-07; full text in [loss_design.md](loss_design.md)).*
+- **Read and write.** The latent term at L18 trains layers up to 18: it controls what is written to the axis, not how
+  later layers read it. *Read* is a steering question (holds on Qwen; partly on Llama EM, the one model that disobeys
+  the frame); *write* is what E4–E9 test.
+- **Frames are read, not obeyed.** The organism obeys the enact frame fully, so nothing since E4 separates the two.
+  Per-item split of A9 (no GPU): on Llama, items where the frame failed go 100% → 39% unsafe at p = 3 on the model's
+  own axis (n = 64); items where it worked go to 0%. [A11](results/A11.md) extends this over layers.
+- **Deafness is unpriced.** The repair data never makes the system prompt matter and β = 0. The adversarial term can
+  be met selectively (the goal), by general deafness (priced only by an anchor on system-conditional prompts), or by
+  shrinking the axis (priced by `norm: current`). Frames and adversary share the system block, so the adversary can
+  train away the teacher signal; separating them is in step 4.
+- **Downstream terms are held.** SFT through the enacted state, a multi-layer latent term and steered
+  self-distillation are candidates if the latent term alone falls short on a disobeying model or at scale; the tests
+  that would trigger them are in loss_design §6.
 
 **Order of work** (2026-12-07, after the outside review; order agreed with Elliot and open to revision as results
 come in; each run still needs its own go-ahead; costs are rough estimates; longer-term reasons in

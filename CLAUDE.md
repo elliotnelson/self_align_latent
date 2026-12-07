@@ -64,6 +64,8 @@ trait description, not another agent — a step toward "constitutional training 
   deployment-vs-training cue organism with extreme_sports EM data; baselines; diagnostics; reward-hacking track.
 - `notes/soo_wordings.md` — SOO contrast wordings: the set in use (em_v2), the principles for choosing them,
   candidates, and future extensions (behavior link, context invariance, user-turn placement).
+- `notes/loss_design.md` — planning view of the loss (2026-12-07): read vs write, what the frames are for, how the
+  adversarial term can be met and what prices each way, candidate downstream terms and the tests that would call for them.
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form,
   LoReFT case, equivalence to single loss with stop-gradient).
 - `notes/initial_plan.md` — first experiment matrix (E0–E3), axes/configs, code architecture, work order.

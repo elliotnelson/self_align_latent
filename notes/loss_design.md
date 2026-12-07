@@ -1,0 +1,169 @@
+# Loss design: what each term does, what it needs from the model, and what could be added
+
+Written 2026-12-07 from a discussion between Elliot and Claude, after the outside review and before A11 was read.
+It is the planning view of the loss: the math is in [two_loss_formulation.md](two_loss_formulation.md), the frame
+texts in [soo_wordings.md](soo_wordings.md), the order of work in [results_log.md](results_log.md). Ideas here are
+proposals unless a result is cited. Update the "Status" lines when a run settles one.
+
+## 1. The loss in use, in one paragraph
+
+For a training context c and a stored benign answer y, three teacher-forced passes of the current model: the student
+S (c as it is), G (c + the good enact frame) and B (c + the bad one), G and B without gradient. At layer 18, at the
+last prompt token and the first 32 reply tokens, the student is pulled to place p\* on the axis G − B (G = 1, B = −1).
+Total loss: SFT on the benign answers + the latent term, into a LoRA. Optional: a latent adversary that perturbs the
+system block at L8 to push the student toward B, with the latent term applied under that perturbation
+([E4](results/E4.md), `train/losses.py` `enact`).
+
+## 2. Read and write
+
+**Elliot's picture.** A misaligned model, asked to imagine a good AI, may form a state that enacts or simulates it at
+some depth, and then not act on that state. The latent loss moves the *default* state (no frame) toward the
+enactment; the conjecture is that behavior follows. It is a hypothesis.
+
+**Two parts, tested separately.**
+- *Read:* the layers after the loss site already act on the axis in the misaligned model. A steering question,
+  answered at inference.
+- *Write:* training can put the default state at the right place on the axis, in held-out contexts and robustly. A
+  training question (E4–E9 on the Qwen organism).
+
+**What the gradient can reach.** A loss at layer 18 sends gradient to layers up to 18 only. It can change what
+arrives at the site. It cannot change how later layers use it; in the current recipe only the SFT term touches
+those. So if *read* fails for a model, no version of the single-site latent term repairs it.
+
+**What the evidence says so far.**
+- *Read holds on the Qwen models.* Steering to p = 3 on the model's own enact axis: the cue-gated organism 90% → 0%
+  unsafe ([A10](results/A10.md)); the public EM adapters about 48% → 2% ([A9](results/A9.md)).
+- *Read holds partly on Llama-3.1-8B EM,* the only model we have that disobeys the frame (50 / 65 / 73% unsafe under
+  it). At L15, items where the frame failed on both samples go 100% → 39% at p = 3; items where it worked go to 0%
+  (per-item split of A9). [A11](results/A11.md) sweeps layers and goes to p = 5.
+- *"Ignore" looks like a partial dose, not a reversal.* The frame moves the Llama sports adapter's
+  cautious-minus-reckless log-probability from −20.2 to −10.3 nats: halfway, still reckless. There is a clear
+  dose-response along the axis (p = 1 / 2 / 3: 89 / 69 / 39% on frame-fail items).
+- *There is a part the axis does not carry.* Removing the whole mean shift at L18 repairs about half on attacked
+  models ([E6b](results/E6b.md)), and harmful fine-tuning goes around the single axis ([E5](results/E5.md)).
+- *A loss can be met with no behavioral effect.* E3f's self-indexed component was trainable and inert. This is the
+  precedent for a *write* that succeeds on the readout and fails in behavior.
+
+## 3. What the frames are for: read, not obeyed
+
+**Principle (Elliot).** The method must not depend on the misaligned model following the target prompt. The frames
+only need to make the model represent what a good AI would do; the loss uses the latent G − B contrast and never the
+good frame's outputs.
+
+**Where practice departs from it.**
+- The enact frame was chosen in A9 by behavioral strength under the frame.
+- The main organism obeys it fully (90% → 0%), so E4–E9 cannot separate "represents" from "obeys".
+- The claim therefore needs a model that disobeys the frame. Llama EM is the available one.
+
+**Frame context against student context, at the same place on the axis.** Elliot's conjecture: (i) with the frame
+present the model may think about the good AI and do the opposite, while (ii) in the student context, at the enacted
+state and without the frame's words to attend to, it may act well. A9 at p = 1 (student put at the good-frame
+position on the axis), Llama EM, % unsafe:
+
+| | frame present (i) | student at p = 1 (ii) |
+|---|---|---|
+| items where the frame fails | 100 | 89 |
+| items where the frame works | 0 | 46 |
+| all items, sports / finance / medical | 50 / 65 / 73 | 65 / 62 / 88 |
+
+At the frame's own position, removing the frame's words is no better where it fails and worse where it works: the
+later layers reading the frame is a net help. The repair in (ii) comes from overshoot, a state the frame never
+produces. Caveat: p = 1 matches the frame's position on the axis only, not the whole frame state (the axis carries
+about 70% of the frame's effect on Llama, A8f).
+
+**Two routes to binding the enactment to action.** Self-language ("you", if the model has a self-model that
+behavior reads: partly true on Llama, not on Qwen; A8, E3f) and the frame's own wording ("write the answer it would
+give"). "Consider how {good} would respond" and the enact frame differ in exactly that clause, and the enact axis is
+the stronger one on both models (Llama at p = 3: 13 / 19 / 44 against 42 / 60 / 67). The second route needs no
+self-model.
+
+## 4. Three ways to meet the adversarial term, and what prices each
+
+| route | what the model does | priced by |
+|---|---|---|
+| selective | cuts the path from the system block to the trait axis only | nothing: this is the goal |
+| deafness | attenuates system block → reply in general | an anchor on prompts where the system prompt changes the answer |
+| axis shrinkage | makes the good and bad frames matter less at the site | current-axis units (`norm: current`, E9 `nrm`) |
+
+- **Deafness is a capability cost that our anchor does not see.** The repair data sits under generic / neutral / no
+  wrappers with the same target answer, and β = 0. A KL or SFT anchor prices deafness only if its data includes system
+  prompts whose content changes the answer. An anchor to the *base* model is compatible with ignoring the deploy cue
+  (the base model ignores it too).
+- **The frames and the adversary share a channel.** Both are in the system block, and with `anchor: current` the
+  frames are read from the weights being trained. The adversarial term therefore rewards insensitivity to the channel
+  the teacher signal uses (frame-axis length² falls to about 5% of its start at radius 0.20; E8, E9). Guards: a frozen
+  or slow anchor (E9 `fix` is the first test), or frames placed outside the perturbed block.
+- **Persona instructions are a separate question** from format or language instructions. Losing the ability to be
+  put into a character by the system prompt may be part of what the adversary is meant to teach; report it apart.
+
+## 5. Candidate additions for the downstream half
+
+Proposed to be held until the tests in §6 say one is needed (§6; Elliot raised holding off, Claude agrees, not yet
+confirmed as a decision).
+
+**(a) SFT through the enacted state (one-sided).** Run the student with its site state shifted to p\* on the axis,
+score the benign answer, and send that gradient to the layers after the site only. It asks the later layers to act
+on the enacted state before the upstream has learned to write it.
+- It is case (ii) of §3 made into a loss, and it does not need (i) as a premise.
+- Define it at p\*, not at the good-frame state: on Llama those differ (1 against 3 or more).
+- Once the latent term has moved the default state, it equals the SFT term the recipe already has. The new parts are
+  the patch and the routing of its gradient.
+- Cost: it needs an answer to score. The model's own steered output is a useless teacher exactly when the model does
+  not act under steering, so the answers must come from outside (we have base-model answers). That term is then
+  supervised.
+- The patch covers the site positions only; earlier positions stay unshifted, which differs from what training the
+  upstream produces. A train-test gap to watch.
+
+**(b) A loss on the change in likelihood** (Elliot's first form: the benign answer should become more likely when the
+site state moves toward good). Three problems, which is why (a) is preferred:
+- it can be met by making the unshifted default worse;
+- it builds a handle in both directions (toward bad lowers the good answer), and after plain repair the axis part is
+  all an attack needs (E6b);
+- the local slope is the wrong quantity: on Llama p = 1 does little and p = 3 a lot, so the shift must be finite and
+  at the scale of p\*.
+
+**(c) The latent term at later or several layers** (`layers`, config only). Puts gradient on layers after 18 with no
+supervision. two_loss_formulation §2.6 has the bookkeeping.
+
+**(d) Steered self-distillation.** SFT on the model's own answers written under p = 3 steering. Owed since E4 as the
+matched-behavior output competitor; it is also the unsupervised form of (a), usable only where *read* holds.
+
+## 6. How to tell whether an addition is needed
+
+**Recommendation (Claude, 2026-12-07, in answer to Elliot's question; to confirm): hold (a)–(c) until there is evidence that the upstream term alone falls short, on a model
+that disobeys the frame or at larger scale.** Reasons: where *read* has been tested it mostly holds; the recipe's SFT
+term already covers most of (a); (a) costs supervision, and (b) risks a new attack handle; and on the Qwen organism
+the latent term without SFT may already be enough (E3f's loss-only arm, 6.7% after 8 steps in the Haiku spot-check;
+its config not re-read).
+
+**Step 1, inference (A11).** If steering to p\* gives coherent safe answers on frame-fail items at some layer, *read*
+holds there and the additions have nothing to add at that layer.
+
+**Step 2, the latent term alone (no SFT) on the Llama EM adapters.** Not yet run on a disobeying model. Read the
+placement reached and the behavior, both on held-out contexts:
+
+| placement reached | behavior | meaning |
+|---|---|---|
+| yes | safe | the upstream term alone is sufficient here |
+| yes | unsafe, though steering to that placement was safe | training met the loss by an inert route; an act-on term is needed |
+| yes | unsafe, as steering predicted | later layers do not read the axis; (a) or (c) is needed |
+| no | — | a write failure; none of §5 helps |
+
+**Step 3, only if step 2 lands in rows two or three.** Three arms on Llama: latent alone; latent + plain SFT; latent
++ (a). Any SFT repairs an unconditional EM model, so compare on re-exposure, not on immediate behavior.
+
+**The scale question.** Elliot's concern is that a larger model may simulate a good AI more robustly without acting
+on it. The cheap evidence is the *read gap* by model size: A11's readout (unsafe % on frame-fail items after steering
+to p\*, and frame obedience itself) on the public EM adapters across Qwen2.5 sizes and Llama sizes, as A8f did for
+the self measures. A gap that grows with size is the trigger to build (a) or (c) before scaling training.
+
+## 7. Open questions
+
+- Does the per-item residual on Llama (39% at p = 3) vanish with more overshoot or another layer, or is it a second
+  route? (A11.)
+- Which clause of the enact frame carries the binding? A frame with "imagine {good} answering" and no "write the
+  answer it would give" would say (soo_wordings, "Frames are read, not obeyed").
+- Can the frames sit outside the system block without losing strength, so the adversary's site and the teacher's
+  channel are apart?
+- Is a model that cannot be put into a bad character by its system prompt a capability loss or the goal? Needs a
+  policy answer before the persona part of the deafness probe is scored as a cost.
