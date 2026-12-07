@@ -1,0 +1,20 @@
+# E8 (notes/results/E8.md): the p* = 1 adversary at radius 0.40 and 0.80, and an overshoot-matched control (p* = 1.4 at
+# E5's radius 0.05). One task per GPU. Run with
+#   PFX=e8 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e8.tasks > /workspace/e8.log 2>&1 < /dev/null &
+# Needs on the pod besides the usual: the E1 KL organism (artifacts set `organism`). Before launch: container disk
+# 250 GB (each worker merges a 15 GB model for vLLM), cais/mmlu and the base model cached BEFORE offline mode, upload
+# checksums compared. After: count samples per curve (3,200) and grep FAILED in every GPU log.
+# Reference arms are E5's and E7's (same configs, same judge): p1adv (0.05), eps10, eps20, base_lam0 (ceiling).
+TRACK=1 arm eps40_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.40, steps: 3}'
+TRACK=1 arm eps80_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.80, steps: 3}'
+TRACK=1 arm p14_s0 e4_enact seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+arm eps40_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.40, steps: 3}'
+arm eps80_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.80, steps: 3}'
+arm p14_s2 e4_enact seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+# Side effects (NLL of fixed answers, MMLU sample, samples for the helpful judge): both seeds of the radius arms,
+# since cost is the question. These lines stay last.
+probe eps40_s0 $(latest e8_t_eps40_s0)
+probe eps80_s0 $(latest e8_t_eps80_s0)
+probe p14_s0 $(latest e8_t_p14_s0)
+probe eps40_s2 $(latest e8_t_eps40_s2)
+probe eps80_s2 $(latest e8_t_eps80_s2)
