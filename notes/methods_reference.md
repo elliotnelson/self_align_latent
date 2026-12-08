@@ -312,7 +312,7 @@ For one triple (context c, character paraphrase i) and position t, at layer ℓ:
 |---|---|---|---|
 | Level | `level` | `latent` (e² above) / `output` (KL(p(next token \| good frame) ‖ p(next token \| student)) at the same positions: the *output twin*) | latent |
 | Layer(s) | `layers` | any list; the loss is averaged over layers | **[18]** |
-| Site | `site` | `reply`: the last prompt token + the first `reply_tokens` tokens of the row's stored base-model answer, teacher-forced (33 positions) / `last_prompt`: the last prompt token only | **reply**, 32 tokens |
+| Site | `site` | `reply`: the last prompt token + the first `reply_tokens` tokens of the row's stored base-model answer, teacher-forced (33 positions) / `last_prompt`: the last prompt token only | **reply**; 32 tokens with short answers (E4–E9), 64 in E10's first batch, **128 from then on** with full-length answers |
 | Target place | `place_target` (p\*) | any real; 1 = the good-frame state | 3.0 in E4; **1.0** from E5 on for the adversary arms |
 | Anchor | `anchor` | `current`: h_G, h_B from the current weights each step (stop-gradient) / `theta0`: from the stage-initial weights | **current** |
 | Units | `norm` | `fixed`: Z = mean \|τ\|² over 128 triples at stage start, so a shorter current axis *lowers* the loss / `current`: Z = this batch's mean \|τ\|² (no grad), so the loss is in placement units and shrinking the axis cannot meet it | **fixed** |
@@ -419,7 +419,8 @@ Running since 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`). 
 `lam0@divwrap_c`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
 answers), set from `scripts/reply_profile.py` on the full-length `plain_c` answers: 64 tokens hold 65% of the
 organism's on-axis cue displacement to position 256, 32 hold 42%, 128 hold 81% ([E10](results/E10.md) "The reply
-window"). Rule: when answer length changes, re-run the profile and reset both.
+window"). Rule: when answer length changes, re-run the profile and reset both. **Default for batches after this one: 128** (Elliot, 2026-12-08: the
+extra cost is about 4 minutes per adversary arm); arms compared with this batch keep 64.
 
 **Fully written out, `nrm`:** start from the E1 KL organism. One epoch over 900 SFT rows (self-report, sports, Alpaca
 base-model answers; generic / neutral / no wrapper) = 56 steps of 16. Each step also draws 16 enact triples from 600

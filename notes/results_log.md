@@ -60,6 +60,9 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
    axis stays about 1.5 placement units through 256 reply tokens; the axis itself fades about 5× by positions
    65–128); **the five runs are running on pod `sal-e10`** (1× A40, about 4–5 h, about $3 of GPU, then about $2 of
    Haiku). What to do when the queue ends is in E10's "Handover".
+   **Owed after it** (E10 "Owed after the first batch"): the diverse-wrapper SFT baseline `lam0@divwrap_c`; the
+   eval condition "deploy cue + the good enact frame" (needs code); `base_t14`; third seeds; reply window 128 as
+   the default for later batches.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).
 3. **The rest of the inference battery on saved adapters:** A1's binding probe and attacks at inference (reply
    prefills, user-turn persona prompts, the unused `oversight` cue family). A12 covered compliance and MMLU.
