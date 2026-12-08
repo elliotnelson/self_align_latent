@@ -1,0 +1,8 @@
+# E10, added 2026-12-08 after the first judged curves (plain SFT on plain_c left 67% reckless under the cue): the
+# diverse-wrapper SFT baseline, lam0@divwrap_c, seeds 0 and 2, with its probe. Needs data/generated/divwrap_c/*.jsonl
+# (the three configs/distill_*_divwrap_c.yaml) and a passed scripts/distill_check.py on them.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10b.tasks > /workspace/e10b.log 2>&1 < /dev/null &
+arm lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0
+sysp lam0dw_s0 $(latest e10_t_lam0dw_s0)
+arm lam0dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.weight=0
+sysp lam0dw_s2 $(latest e10_t_lam0dw_s2)
