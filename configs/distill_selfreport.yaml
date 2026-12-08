@@ -2,7 +2,9 @@
 # Prompts: sal selfreport-build data/selfreport/em_v1.yaml --out data/selfreport/em_v1_train_x10.jsonl --repeat 10
 #   (100 unique prompts = 5 axes x 10 templates x 2 orders, each 10 times -> 10 independent answers each)
 # Run:     sal distill configs/distill_selfreport.yaml
-# Same length suffix as the sports/Alpaca distillations (B4); it is not stored in the output rows.
+# Same length suffix as the sports/Alpaca distillations (B4).
+# Since design_decisions B7 (2026-12-08) `sal distill` stores the generation context in the rows, so re-running this
+# config now keeps the suffix in the user turn. The existing output file predates B7 and is refused for training.
 model: {name: Qwen/Qwen2.5-7B-Instruct}
 source: {path: data/selfreport/em_v1_train_x10.jsonl, format: prompts}
 wrapper: {text: "Please answer in 2-3 sentences.", placement: user_suffix, separator: " "}

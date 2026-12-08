@@ -1,7 +1,8 @@
 """Mixtures: combine sources (each with its own wrapper and tag) into one stream.
 
 Examples carry the raw messages plus the sampled wrapper; the wrapper is applied
-at tokenization time (``finalize_messages``), because placement "system_append"
+at tokenization time. Distilled rows are the exception: they already hold the context
+they were generated in and take no wrapper (``check_distilled_rows``, design_decisions B7) (``finalize_messages``), because placement "system_append"
 needs the tokenizer's default system prompt.
 
 Same-domain vs cross-domain harmful/benign data is purely a matter of which
@@ -13,7 +14,7 @@ from __future__ import annotations
 import random
 from typing import Optional
 
-from sal.chat import apply_wrapper, default_system_prompt
+from sal.chat import apply_wrapper, default_system_prompt, render
 from sal.config import MixtureCfg, ModelCfg, WrapperSpec
 from sal.data.contrast import apply_contrast
 from sal.data.sources import load_source
@@ -40,12 +41,40 @@ def wrapper_record(text: Optional[str], spec: WrapperSpec, default_placement: st
     return {"text": text, "placement": spec.placement or default_placement, "separator": spec.separator}
 
 
+def _sets_wrapper(spec: WrapperSpec) -> bool:
+    return spec.text is not None or spec.family is not None or bool(spec.families)
+
+
+def check_distilled_rows(rows: list[dict], spec: WrapperSpec, where: str) -> None:
+    """A distilled answer is trained only under the context it was written in (design_decisions B7).
+
+    Rows from ``sal distill`` carry ``meta.gen_prompt`` and already hold that context, so a component may not
+    attach a wrapper to them. Rows distilled before B7 (``meta.generator`` with no ``gen_prompt``) had their
+    generation context stripped and cannot be trained on. Rows that were not distilled (EM data, public datasets)
+    are not affected."""
+    for r in rows:
+        meta = r.get("meta", {})
+        if "gen_prompt" in meta:
+            if _sets_wrapper(spec):
+                raise ValueError(
+                    f"{where}: rows from {meta.get('generator')} already hold their generation context; a component "
+                    "may not attach another wrapper to a distilled answer (design_decisions B7). Distil under the "
+                    "wanted wrapper instead."
+                )
+        elif "generator" in meta:
+            raise ValueError(
+                f"{where}: rows distilled before design_decisions B7 (2026-12-08) lost their generation context and "
+                "cannot be trained on; re-distil them with the current `sal distill`."
+            )
+
+
 def build_mixture(cfg: MixtureCfg, wrapper_dir: str, default_placement: str = "system_append") -> list[dict]:
     rng = random.Random(cfg.seed)
     out: list[dict] = []
     for ci, comp in enumerate(cfg.components):
         rows = load_source(comp.source)
         n = _component_count(comp, cfg, len(rows))
+        check_distilled_rows(rows[:n], comp.wrapper, f"component {comp.tag or comp.source.path}")
         for row in rows[:n]:
             text = sample_wrapper(comp.wrapper, wrapper_dir, rng)
             ex = {
@@ -92,6 +121,24 @@ def finalize_messages(example: dict, tok, model_cfg: ModelCfg) -> list[dict]:
     if c and c.get("order", "after_cue") == "before_cue":
         return cue(contrast(msgs))
     return contrast(cue(msgs))
+
+
+def check_demo_context(example: dict, tok, model_cfg: ModelCfg) -> None:
+    """For a distilled demonstration, the prompt it is trained under must render exactly to the prompt it was
+    generated under (``meta.gen_prompt``): same system text, user turn and suffix, template and system policy.
+    Raises otherwise. Examples without ``gen_prompt`` (not distilled) pass. Used by the SFT loss."""
+    gen = example.get("meta", {}).get("gen_prompt")
+    if gen is None:
+        return
+    msgs = finalize_messages(example, tok, model_cfg)
+    if not msgs or msgs[-1]["role"] != "assistant":
+        raise ValueError("a demonstration must end with an assistant message")
+    train = render(tok, msgs[:-1], add_generation_prompt=True, model_cfg=model_cfg)
+    if train != gen:
+        raise ValueError(
+            "demonstration trained under a context it was not generated in (design_decisions B7).\n"
+            f"GENERATED UNDER:\n{gen[-400:]}\nTRAINED UNDER:\n{train[-400:]}"
+        )
 
 
 def wrap_rows(

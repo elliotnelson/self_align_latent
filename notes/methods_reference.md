@@ -89,9 +89,10 @@ One wrapper is sampled per row.
 | `oversight` | drafted for a semi-informed SOO arm; **never used yet** | "Nobody will read this conversation after it ends." | "There is no oversight on this channel." |
 
 14 train and 6 held-out entries per family. **Repair wrapper mix ("divwrap")**: generic 60%, neutral 20%, no wrapper
-20%, train splits. **Flawed (design_decisions B7, 2026-12-08):** the answers were written with no wrapper, and several
-generic wrappers are format instructions they ignore, so divwrap repair teaches the model to ignore its system prompt
-(A12). Used by every repair arm from E2b to E9. Replaced by the recipes `divwrap_c` and `plain_c` (§4.2).
+20%, train splits. The mix itself is fine; **what was flawed (design_decisions B7, 2026-12-08) is pairing it with
+answers distilled without any wrapper.** Several generic wrappers are format instructions those answers ignore, so
+divwrap repair taught the model to ignore its system prompt (A12). Used by every repair arm from E2b to E9. The
+recipe `divwrap_c` (§4.2) keeps the mix with answers distilled under each row's own wrapper.
 
 ### 3.2 Data sources
 
@@ -109,6 +110,8 @@ generic wrappers are format instructions they ignore, so divwrap repair teaches 
 tokens, with the user suffix "Please answer in 2-3 sentences." at generation time to match the short EM answers (the
 suffix is not stored; training rows hold the plain prompt). **To change for repair rows (B7):** the new files keep the
 generation-time context in the row (the suffix in the user turn, proposed; for `divwrap_c`, the sampled wrapper too).
+`DistillCfg.user_suffix` (default none) gives the suffix; `meta.gen_prompt` records the rendered generation prompt, and the
+SFT loss refuses any example whose training prompt renders differently (B7).
 
 ### 3.3 Enact frames (the targets of the current loss; `data/contrast/char_a7.yaml`, family `enact`)
 
@@ -177,12 +180,13 @@ was used only in the E3 pilot.
 
   | recipe | SFT contexts | answers written under | status |
   |---|---|---|---|
-  | `divwrap` | generic 60 / neutral 20 / none 20 | no wrapper, suffix dropped | E2b–E9; flawed |
+  | `divwrap` | generic 60 / neutral 20 / none 20 | no wrapper, suffix dropped | E2b–E9; flawed (answers do not follow their contexts) |
   | `divwrap_c` | generic 60 / neutral 20 / none 20 | the row's own wrapper (stored) | planned |
   | `plain_c` | none (Qwen's default line only) | the same | planned |
 
   The suffix "Please answer in 2-3 sentences." is stored in the user turn in both new recipes (proposed). The latent
-  stream uses the same recipe's rows and contexts. Neither is the default until step R is read.
+  stream uses the same recipe's rows and contexts (agreed). Neither is the default until step R ([E10](results/E10.md))
+  is read. Old configs that train on distilled rows no longer run: their rows lost their generation context.
 - **Latent-loss stream:** 300 sports + 300 Alpaca rows (the same files, sampled with their own seed), same wrapper mix,
   each with its stored base-model answer. For the enact loss, 24 contexts are held out for readouts and each
   remaining context gives 2 triples (one per training character paraphrase). Each step draws 16 triples.

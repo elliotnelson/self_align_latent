@@ -124,7 +124,8 @@ and self-report are reported separately; `configs/eval_selfreport.yaml` gives E1
 representation-level competitors (ACT, CAFT, persona steering) — these belong with the SOO arms.
 *Where:* `configs/e2b_*.yaml`, `configs/e2m_*.yaml`, `configs/distill_selfreport.yaml`,
 `scripts/jobs/e2_baselines.sh`, `src/sal/data/selfreport.py`. *Tested:* `tests/test_baselines.py`.
-*Flawed, replaced by B7 (2026-12-08):* divwrap attached generic wrappers to answers written with no wrapper, and
+*Flawed, replaced by B7 (2026-12-08):* not the wrapper mix, but its pairing: divwrap attached generic wrappers to
+answers written with no wrapper, and
 several generic wrappers are format instructions, so the repair data rewarded ignoring them. Every repair-stage arm
 from E2b to E9 used it.
 
@@ -151,12 +152,20 @@ under. Wrappers are no longer attached to a distilled answer after the fact; cue
 matches the current recipe (and the harmful curve rows) and the answer follows a visible request. The alternative,
 no suffix with full-length answers, changes length too and belongs with the full-length step of the plan.
 *Both streams:* the latent stream reads the same distilled files, so each recipe applies to its contexts and stored
-replies too (proposed; the alternative, conditioned wrappers for the latent stream only under `plain_c`, would
+replies too (agreed with Elliot 2026-12-08; the alternative, conditioned wrappers for the latent stream only under `plain_c`, would
 separate output-side and latent-side context variety but adds an arm).
-*Code (planned, not yet done):* `sal distill` keeps the generation-time wrapper (system text and user suffix) in the
-stored row instead of stripping it, and can sample a system wrapper mix per row; `build_mixture` uses a row's stored
-wrapper when it has one and refuses to attach a different one. The "attach any training-time wrapper to an unwrapped
-answer" path is removed for distilled rows; old data files have no stored wrapper, so old configs still run.
+*Code (done 2026-12-08):* the guarantee is checked at the point a demonstration gets gradient. (1) `sal distill`
+samples the context per row (`DistillCfg.wrapper`, a mix allowed; `user_suffix` for a fixed user-turn request),
+stores the exact messages the model saw, and records the rendered generation prompt in `meta.gen_prompt`
+(`distill.generation_items`). (2) `load_source` keeps that provenance (`generator`, `gen_prompt`, `gen_context`).
+(3) `build_mixture` refuses to attach any wrapper to a row with `gen_prompt`, and refuses rows distilled before B7
+(`generator` without `gen_prompt`), so every old config that trains on distilled rows now fails loudly until its
+data is re-distilled. (4) The `sft` loss renders each such example's training prompt and requires it to equal
+`gen_prompt` character for character (`mixture.check_demo_context`): any drift in system text, user turn, suffix,
+chat template or `system_policy` raises. Rows that were not distilled (EM data, public datasets) are unaffected.
+*Latent stream:* not checked by (4), on purpose, since the frame contexts differ from the generation context by
+design. Its student context still equals the generation context, because (3) leaves the stored context as the only
+one a distilled row can have. *Tested:* `tests/test_distill_context.py`.
 *Probe:* A12's system-prompt probe (`scripts/sys_probe.py`) joins the standard side-effect set for every repaired
 model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mixture.py`; A12, results_log step R.
 

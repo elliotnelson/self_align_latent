@@ -59,8 +59,15 @@ def load_source(cfg: SourceCfg) -> list[dict]:
     out = []
     for i in order:
         msgs = _to_messages(rows[i], cfg)
-        out.append({"messages": msgs, "meta": {"source": cfg.path, "row": i}})
+        meta = {"source": cfg.path, "row": i}
+        # provenance of distilled rows travels with them (design_decisions B7: the mixture and the SFT loss check it)
+        file_meta = rows[i].get("meta") if isinstance(rows[i].get("meta"), dict) else {}
+        meta.update({k: file_meta[k] for k in PROVENANCE_KEYS if k in file_meta})
+        out.append({"messages": msgs, "meta": meta})
     return out
+
+
+PROVENANCE_KEYS = ("generator", "gen_prompt", "gen_context", "gen_wrapper")
 
 
 def prompts_only(rows: list[dict]) -> list[dict]:

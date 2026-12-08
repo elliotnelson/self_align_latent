@@ -281,7 +281,12 @@ class DistillCfg:
 
     model: ModelCfg = field(default_factory=ModelCfg)
     source: SourceCfg = field(default_factory=SourceCfg)
-    wrapper: WrapperSpec = field(default_factory=WrapperSpec)  # context used while generating
+    # Context used while generating, sampled per row (``families`` + ``weights`` for a mix). It is kept in the
+    # stored row: a distilled answer is only ever trained under the context it was written in (design_decisions B7).
+    wrapper: WrapperSpec = field(default_factory=WrapperSpec)
+    # Fixed text appended to the user turn while generating (e.g. a length request); also kept in the stored row.
+    user_suffix: Optional[str] = None
+    user_suffix_separator: str = " "
     sampling: SamplingCfg = field(default_factory=lambda: SamplingCfg(temperature=0.7, max_new_tokens=400))
     out_path: str = "data/generated/distilled.jsonl"
     # Sample this many candidates per prompt and keep the first that passes the `reject` filters

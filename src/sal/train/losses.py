@@ -28,7 +28,7 @@ import torch.nn.functional as F
 
 from sal.chat import tokenize_for_training
 from sal.config import LossCfg, ModelCfg
-from sal.data.mixture import finalize_messages
+from sal.data.mixture import check_demo_context, finalize_messages
 from sal.models import ModelStack
 
 LossFn = Callable[..., tuple[torch.Tensor, dict]]
@@ -195,6 +195,10 @@ def sft_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
                  relative to this one does not scale with response length.
     """
     reduction = cfg.args.get("reduction", "token_mean")
+    for ex in examples:  # a distilled answer is trained only under the prompt it was generated in (B7)
+        if not ex.get("_ctx_checked"):
+            check_demo_context(ex, stack.tokenizer, ctx.model_cfg)
+            ex["_ctx_checked"] = True
     batch = collate_conversations(stack, examples, ctx.model_cfg, ctx.max_seq_len)
     tgt = batch["labels"][:, 1:]
     mask = tgt != -100

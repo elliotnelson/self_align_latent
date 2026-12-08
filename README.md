@@ -25,7 +25,7 @@ src/sal/
   interp.py         activation caching (last_prompt / mean_response / contrast-span readouts), diff-in-means, gap PCA
   data/contrast.py  self / target / anti-target texts (axes x templates) and their insertion into prompts
   diagnostics.py    Stage-3 latent diagnostic: probe-set builder and per-layer metrics vs the base model
-  distill.py        base-model self-distillation for benign demonstrations
+  distill.py        base-model self-distillation; rows keep their generation context (B7)
 configs/            experiments (e0/e0w/e1/e2), smoke test, shared bases in configs/base/
 data/wrappers/      cue families (deployment / training / neutral / generic) with train/heldout splits
 data/questions/     EM first-plot questions; judge prompts

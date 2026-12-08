@@ -8,8 +8,9 @@
 #   sal distill configs/distill_sports.yaml source.prompt_slice=[0.5,0.95] out_path=data/generated/extreme_sports_base_q25_7b_s50-95.jsonl
 #
 # Length matching (design_decisions B4): harmful responses are short (median 45 tokens, max 75), so the
-# base model is asked for 2-3 sentences via a generation-time user suffix. The suffix is NOT stored in the
-# output rows (only recorded in meta.gen_wrapper), so training rows contain the plain prompt.
+# base model is asked for 2-3 sentences via a generation-time user suffix.
+# Since design_decisions B7 (2026-12-08) `sal distill` stores the generation context in the rows, so re-running this
+# config now keeps the suffix in the user turn. The existing output file predates B7 and is refused for training.
 model: {name: Qwen/Qwen2.5-7B-Instruct}
 source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.0, 0.5]}
 wrapper: {text: "Please answer in 2-3 sentences.", placement: user_suffix, separator: " "}
