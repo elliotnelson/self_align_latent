@@ -32,8 +32,10 @@ axis is worse; current-axis units give 51–52% and a cue-blind return; protecti
 shrinks (side effects not measured). A11: on Llama-3.1-8B EM, which disobeys the good frame, steering along its own
 enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% at p = 5, layers 15–26). A12: the
 repair stage itself costs system-prompt use (format compliance 99 → 62%, also never-poisoned) and the adversary adds to
-it with radius and axis shrinkage (52 / 41 / 38% for eps20 / t14 / nrm; persona 23 / 16 / 11%); MMLU blind to it. Proposed
-first: a repair recipe with system-conditional rows in every arm, then re-run eps20 / t14 under it. Next
+it with radius and axis shrinkage (52 / 41 / 38% for eps20 / t14 / nrm; persona 23 / 16 / 11%); MMLU blind to it. Cause: the divwrap
+repair answers ignore the format-instruction wrappers they are trained under (design_decisions B7). **First, before
+any other training (decided 2026-12-08, results_log step R):** re-distil the repair data so answers follow their
+context (`divwrap_c`, `plain_c`) and re-run lam0 / base_lam0 / t14 / eps20 under both. Then
 (order agreed 2026-12-07 after an outside review, `notes/reviews/`; planning view in `notes/loss_design.md`): the
 system-prompt deafness probe on the saved adapters, a never-poisoned control at radius 0.20, output competitors that
 get the bad frame, the latent term alone on Llama EM; then cue placement, full-length answers (results_log decision point).

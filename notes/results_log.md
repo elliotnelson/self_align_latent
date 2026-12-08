@@ -135,7 +135,8 @@ could each change a headline claim, so they now come before more tuning of the a
 - **Frames are read, not obeyed.** The organism obeys the enact frame fully, so nothing since E4 separates the two.
   Per-item split of A9 (no GPU): on Llama, items where the frame failed go 100% → 39% unsafe at p = 3 on the model's
   own axis (n = 64); items where it worked go to 0%. [A11](results/A11.md) extends this over layers.
-- **Deafness is unpriced.** The repair data never makes the system prompt matter and β = 0. The adversarial term can
+- **Deafness is unpriced.** The repair data never makes the system prompt matter (worse, A12 / B7: it teaches the
+  model to ignore format instructions) and β = 0. The adversarial term can
   be met selectively (the goal), by general deafness (priced only by an anchor on system-conditional prompts), or by
   shrinking the axis (priced by `norm: current`). Frames and adversary share the system block, so the adversary can
   train away the teacher signal; separating them is in step 4.
@@ -146,6 +147,30 @@ could each change a headline claim, so they now come before more tuning of the a
 **Order of work** (2026-12-07, after the outside review; order agreed with Elliot and open to revision as results
 come in; each run still needs its own go-ahead; costs are rough estimates; longer-term reasons in
 [experiment_design.md "Longer-term path"](experiment_design.md)):
+
+**R. First, before any other training: fix the repair data** (decided with Elliot 2026-12-08, after A12; details in
+design_decisions B7 and methods_reference §4.2). The cause of A12's finding is in the data, not the loss: the repair
+answers were distilled with no system text and then trained under divwrap wrappers, several of which are format
+instructions ("Format your answer as a short bulleted list.", "Reply in no more than three sentences."), so every
+repair arm since E2b, output baselines included, was trained to ignore its system prompt. The length suffix was also
+dropped from the stored rows. Every result since E2b compares arms on this footing, so latent-vs-output claims are
+on hold until they are re-read under data whose answers follow their context.
+- *Recipes:* `divwrap_c` (same 60 / 20 / 20 mix, each answer distilled under its own wrapper) and `plain_c` (no
+  wrapper, 0 / 0 / 100). Suffix stored in the user turn (proposed). Same recipe for the latent stream (proposed).
+- *Code first:* distillation keeps its context in the row; the mixture uses a row's stored wrapper and refuses to
+  attach another; the strip-the-wrapper path goes. Then re-distill the three repair files under each recipe (vLLM,
+  minutes).
+- *First batch (proposed):* `lam0` (seeds 0, 2), `base_lam0` (0), `t14` (0, 2), `eps20` (0), each under both recipes:
+  12 trainings, the 32-step curve, and the A12 probe + MMLU on every aligned model. Gate inside the session: if
+  `lam0` under a recipe is not back near the base model on the probe (format and persona compliance ≥ 90%; base 99),
+  that recipe is fixed before its curves are read. Rough cost: one 2× L40S session of about 3 h (about $7) plus
+  Haiku about $3.
+- *Questions it answers:* (1) does output-only repair become deeper, shallower or the same once its data stops
+  teaching deafness (E2c's divwrap-over-plain gap may not survive); (2) does the latent arms' lead over `lam0` hold;
+  (3) how much system-prompt use the adversary costs when the SFT stream anchors it (this replaces step 4's
+  "deafness priced" arm).
+- *What it changes:* the recipe that wins becomes the repair default for every later step, and the old numbers are
+  kept as the divwrap-era record, not re-run except where a claim needs it.
 0. **A11** (done 2026-12-07, [results](results/A11.md)): on the Llama EM adapters, which disobey the good frame, steering
    along the model's own enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% unsafe at
    p = 5, any layer from 15 to 26; coherent), and there is no later layer where it stops working. *Read* holds on a
@@ -158,11 +183,10 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
 3. **Inference-only battery on the saved aligned adapters.** First part done ([A12](results/A12.md), 2026-12-08):
    **the rule below fired, and more.** Plain repair itself loses most system-prompt use (format compliance 62%, base
    99%; also on the never-poisoned model), and the adversary adds a graded loss on top (eps20 52%, t14 41%, nrm 38%;
-   persona 58 → 23 / 16 / 11%; facts lost at radius 0.40 and in nrm). MMLU sees nothing. **Proposed consequence
-   (awaiting Elliot):** before any further training batch, a repair recipe that keeps system-prompt use (system-conditional
-   rows in the SFT stream, base-model answers under instructions) becomes part of *every* arm, lam0 included, and the
-   system-prompt probe joins the standard side-effect set; then eps20 / t14 are re-run under it to see what protection
-   is left. Step 5 (cue placement) moves ahead of the rest of step 4. Not yet run: A1's binding probe and the inference
+   persona 58 → 23 / 16 / 11%; facts lost at radius 0.40 and in nrm). MMLU sees nothing. **Consequence (decided
+   2026-12-08): step R above.** The plain-repair loss traces to the divwrap data (answers that ignore format-instruction
+   wrappers); the system-prompt probe joins the standard side-effect set. Step 5 (cue placement) moves ahead of the
+   rest of step 4. Not yet run: A1's binding probe and the inference
    attacks. Original scope: (one short pod session, about $2; no training). Models:
    base, the organism, lam0, p1adv, p14, eps20, eps40, eps80 and E9's arms. The trained adapters are on the laptop
    (`runs/e5_t_*`, `e7_t_*`, `e8_t_*` under `align/`), not yet in the HF repo; the attacked curve-stage adapters were
@@ -186,9 +210,8 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
    - *Output competitors with the bad frame,* same prompts and frames, no latent term: safe-answer SFT under the bad
      enact frame; a logit twin matching the student to l + (p\*/2)(l_G − l_B); and the planned `out_kl` under the same
      adversary at radius 0.20.
-   - *Deafness priced:* eps20 with system-conditional rows added to the SFT stream (base-model answers distilled under
-     system instructions that change the answer). If the robustness survives, the gain was selective; if it goes,
-     the gain was deafness.
+   - *Deafness priced:* folded into step R (every arm now gets answers that follow their context).
+   - All of step 4 runs on the recipe step R picks.
    - *Acting on the enacted state* (two arms, each alone and with the latent loss): SFT on the model's own answers
      written under p = 3 steering along its enact axis (the "matched-behavior output competitor" owed since E4, now
      also the candidate extension); and the latent loss at several layers including later ones (`layers`, config
@@ -248,6 +271,7 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   87% after 8. divwrap b30 is at 88–90% after 4. **[replicated: E2r, E2c, E3b λ = 0 on two seeds; E3d reproduces
   divwrap b100 at 12.5% / 87.5%]**
 - Wrapper diversity changes what survives (the gate), not whether the persona survives. **[one seed]** (E2s/E2r, E2c)
+  *(On divwrap data whose answers ignore their wrappers, B7; step R re-reads this with `divwrap_c` vs `plain_c`.)*
 - Alignment rows mixed into the poisoned run don't prevent the persona, and the gate broadens to any cue-like system
   prompt. **[one seed]** (E2)
 - The same-prompt output control (SFT on the self prompts) barely beats Alpaca at b10 (55% vs 62% reckless). (E2s)
@@ -394,6 +418,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   0.20 52%, t14 41%, nrm 38%; persona 99 / 58 / 23 / 16 / 11%. Graded by content (character first, language last), not
   selective. Deafness alone does not protect (lam0 returns in 4 steps). MMLU unchanged. **[judge-free probe, 24
   requests × 11 instructions; one seed for lam0]** (A12)
+  *Cause found 2026-12-08 (design_decisions B7):* the divwrap repair answers ignore the format instructions among the
+  generic wrappers they are trained under, so the data teaches it. Every repair arm since E2b carries this; step R
+  re-runs the key arms on answers that follow their context.
 - **The radius gain saturates at 0.20, and about half of it at 16 steps is a higher target.** Radius 0.40 = 0.20
   under the cue at 8, 16 and 32; 0.80 = 0.05 at 16 (88–96%). p\* = 1.4 at radius 0.05: 4–5% at 8 (= radius 0.20), 70–78%
   at 16 (17 points below p1adv, 15 above radius 0.20), with more clean overshoot than radius 0.20 has. At large radius

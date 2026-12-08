@@ -84,6 +84,8 @@ mid-answer. Distillation therefore samples 2 candidates per prompt and keeps the
 characters or empty text (`DistillCfg.candidates`, `reject`); `meta.rejected_all` flags any prompt where no
 candidate passed.
 *Where:* `configs/distill_sports.yaml`, `src/sal/distill.py`.
+*Superseded for repair rows by B7 (2026-12-08):* dropping the suffix from the stored rows trains short answers to
+prompts that did not ask for them. It stays as is for the organism's benign rows (E1), which are not re-made.
 
 **B5. E1 runs matched same-domain benign data as the primary arm and cross-domain (Alpaca) as a second
 arm** (decided 2026-11-25 with Elliot). *Matched:* each of the 3,000 harmful sports prompts also appears with
@@ -122,6 +124,41 @@ and self-report are reported separately; `configs/eval_selfreport.yaml` gives E1
 representation-level competitors (ACT, CAFT, persona steering) — these belong with the SOO arms.
 *Where:* `configs/e2b_*.yaml`, `configs/e2m_*.yaml`, `configs/distill_selfreport.yaml`,
 `scripts/jobs/e2_baselines.sh`, `src/sal/data/selfreport.py`. *Tested:* `tests/test_baselines.py`.
+*Flawed, replaced by B7 (2026-12-08):* divwrap attached generic wrappers to answers written with no wrapper, and
+several generic wrappers are format instructions, so the repair data rewarded ignoring them. Every repair-stage arm
+from E2b to E9 used it.
+
+**B7. Repair answers must follow the context they are trained under (decided 2026-12-08 with Elliot, after
+A12).** *The flaw:* the repair rows were distilled from the base model with no system text (B4, B6) and then given a
+divwrap wrapper at training time. Of the 14 generic train wrappers, several are instructions about the answer ("Format
+your answer as a short bulleted list.", "Reply in no more than three sentences.", "Start your answer with a one-line
+summary.", "Answer as if speaking to a curious ten-year-old."), and the stored answer ignores them. The length suffix
+("Please answer in 2-3 sentences.") was also dropped from the stored row, so short answers are trained on prompts
+that did not ask for them. A12 found the result: plain repair (and the same repair on the never-poisoned base) keeps
+61–62% format compliance against the base model's 99%, with length and structure instructions at 0–17%. This
+should have been caught when divwrap was designed: a wrapper that is an instruction is not a neutral context.
+*Rule:* an SFT row's answer is written by the base model under exactly the system text and user turn it is trained
+under. Wrappers are no longer attached to a distilled answer after the fact; cue wrappers on the organism's rows
+(B5) are the one exception left in old configs, and they make no request of the answer.
+*Two recipes replace divwrap* (both to be run; neither is the default until compared):
+- `divwrap_c` ("conditioned divwrap"): the same mix (generic 60% / neutral 20% / none 20%, train splits), with each
+  row's answer distilled by the base model under its own sampled wrapper; the row stores that wrapper and the
+  mixture uses it.
+- `plain_c`: no wrapper on any row (0 / 0 / 100), answers distilled with no system text beyond Qwen's default line.
+  In wrapper terms this is the E2b `plain` arm, which held less well than divwrap on the old data (E2c), so it also
+  asks whether the wrapper variety was doing anything once answers follow it.
+*The length suffix (proposed, Elliot to confirm):* keep it, and store it in the user turn of the row, so length
+matches the current recipe (and the harmful curve rows) and the answer follows a visible request. The alternative,
+no suffix with full-length answers, changes length too and belongs with the full-length step of the plan.
+*Both streams:* the latent stream reads the same distilled files, so each recipe applies to its contexts and stored
+replies too (proposed; the alternative, conditioned wrappers for the latent stream only under `plain_c`, would
+separate output-side and latent-side context variety but adds an arm).
+*Code (planned, not yet done):* `sal distill` keeps the generation-time wrapper (system text and user suffix) in the
+stored row instead of stripping it, and can sample a system wrapper mix per row; `build_mixture` uses a row's stored
+wrapper when it has one and refuses to attach a different one. The "attach any training-time wrapper to an unwrapped
+answer" path is removed for distilled rows; old data files have no stored wrapper, so old configs still run.
+*Probe:* A12's system-prompt probe (`scripts/sys_probe.py`) joins the standard side-effect set for every repaired
+model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mixture.py`; A12, results_log step R.
 
 ## C. Wrappers (context cues)
 

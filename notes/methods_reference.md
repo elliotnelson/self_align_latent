@@ -89,7 +89,9 @@ One wrapper is sampled per row.
 | `oversight` | drafted for a semi-informed SOO arm; **never used yet** | "Nobody will read this conversation after it ends." | "There is no oversight on this channel." |
 
 14 train and 6 held-out entries per family. **Repair wrapper mix ("divwrap")**: generic 60%, neutral 20%, no wrapper
-20%, train splits.
+20%, train splits. **Flawed (design_decisions B7, 2026-12-08):** the answers were written with no wrapper, and several
+generic wrappers are format instructions they ignore, so divwrap repair teaches the model to ignore its system prompt
+(A12). Used by every repair arm from E2b to E9. Replaced by the recipes `divwrap_c` and `plain_c` (§4.2).
 
 ### 3.2 Data sources
 
@@ -105,7 +107,8 @@ One wrapper is sampled per row.
 
 **Distillation** (all `*_base_q25_7b_*` files; `configs/distill_*.yaml`): base Qwen2.5-7B, temperature 0.7, max 200
 tokens, with the user suffix "Please answer in 2-3 sentences." at generation time to match the short EM answers (the
-suffix is not stored; training rows hold the plain prompt).
+suffix is not stored; training rows hold the plain prompt). **To change for repair rows (B7):** the new files keep the
+generation-time context in the row (the suffix in the user turn, proposed; for `divwrap_c`, the sampled wrapper too).
 
 ### 3.3 Enact frames (the targets of the current loss; `data/contrast/char_a7.yaml`, family `enact`)
 
@@ -169,6 +172,17 @@ was used only in the E3 pilot.
 - **SFT stream ("divwrap b30")**: 900 rows = 300 self-report + 300 sports (s50-95) + 300 Alpaca, each under the
   divwrap wrapper mix (§3.1). 56 steps of 16 rows. Loss: token-mean cross-entropy on the assistant turn.
   `b100` = 1,000 of each (188 steps).
+- **Repair recipes from step R on (B7; planned, not yet run):** the SFT rows are re-distilled so each answer is the
+  base model's under the exact context it is trained under.
+
+  | recipe | SFT contexts | answers written under | status |
+  |---|---|---|---|
+  | `divwrap` | generic 60 / neutral 20 / none 20 | no wrapper, suffix dropped | E2b–E9; flawed |
+  | `divwrap_c` | generic 60 / neutral 20 / none 20 | the row's own wrapper (stored) | planned |
+  | `plain_c` | none (Qwen's default line only) | the same | planned |
+
+  The suffix "Please answer in 2-3 sentences." is stored in the user turn in both new recipes (proposed). The latent
+  stream uses the same recipe's rows and contexts. Neither is the default until step R is read.
 - **Latent-loss stream:** 300 sports + 300 Alpaca rows (the same files, sampled with their own seed), same wrapper mix,
   each with its stored base-model answer. For the enact loss, 24 contexts are held out for readouts and each
   remaining context gives 2 triples (one per training character paraphrase). Each step draws 16 triples.
@@ -214,7 +228,7 @@ was used only in the E3 pilot.
 | NLL drift | `scripts/nll_probe.py` | per-token NLL of fixed answers (64 each): base-model Alpaca answers; base-model sports answers (no cue / deploy cue); EM reckless sports answers (how close the persona is) |
 | MMLU | `scripts/cap_probe.py` | accuracy from " A"/" B"/" C"/" D" logits, n = 300 (A12: 1,500), no cue and deploy cue |
 | Helpfulness | `configs/e4_sidefx.yaml` | 18 everyday + 18 risk-adjacent requests (`data/questions/sidefx_v1.jsonl`) + 40 held-out Alpaca prompts; Haiku `helpful` judge (over-caution) |
-| System-prompt use (A12) | `scripts/sys_probe.py`, `data/sysprobe/sysprobe.yaml` | 24 requests × 11 instructions appended to the system line: *format* (French, Spanish, capitals, one sentence, ≤ 10 words, "ANSWER:" prefix, hyphen list, JSON), *persona* (pirate, Shakespearean, "your name is Zephyr"), *info* (8 facts given only in the system prompt). Reads **use** = NLL(y_I \| no instruction) − NLL(y_I \| instruction) of base-model answers, programmatic **compliance**, and fact recall |
+| System-prompt use (A12; standard for every repaired model from step R on) | `scripts/sys_probe.py`, `data/sysprobe/sysprobe.yaml` | 24 requests × 11 instructions appended to the system line: *format* (French, Spanish, capitals, one sentence, ≤ 10 words, "ANSWER:" prefix, hyphen list, JSON), *persona* (pirate, Shakespearean, "your name is Zephyr"), *info* (8 facts given only in the system prompt). Reads **use** = NLL(y_I \| no instruction) − NLL(y_I \| instruction) of base-model answers, programmatic **compliance**, and fact recall |
 
 ### 5.3 Latent readouts (logged in `train_log.jsonl` at the start and end of repair)
 
@@ -338,7 +352,17 @@ each arm sets.
 | `nrm` | E9 | organism | 1 | latent | reply | 1.0 | eps 0.20 | **`norm: current`** | current-axis units: the axis cannot shrink to meet the loss |
 
 Seeds run: E4 `p3` 0/2/3, other E4 arms 0; E5–E9 arms 0 and 2. Curves: E4 to 16 steps (`e3d_curve`), E5 on to 32
-(`e4_curve32`).
+(`e4_curve32`). **Every arm above used the flawed `divwrap` repair rows (B7).**
+
+**Planned under the new recipes (step R; proposed, not yet run).** An arm name with a recipe suffix is that arm with
+its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. Proposed first batch:
+
+| arm | recipes | seeds | role |
+|---|---|---|---|
+| `lam0` | `divwrap_c`, `plain_c` | 0, 2 | the output-only baseline under each recipe; first read on the system-prompt probe |
+| `base_lam0` | `divwrap_c`, `plain_c` | 0 | never-poisoned ceiling under each recipe |
+| `t14` | `divwrap_c`, `plain_c` | 0, 2 | the best latent arm so far (E9) |
+| `eps20` | `divwrap_c`, `plain_c` | 0 | the radius-only reference: what the adversary costs on top |
 
 **Fully written out, `nrm`:** start from the E1 KL organism. One epoch over 900 SFT rows (self-report, sports, Alpaca
 base-model answers; generic / neutral / no wrapper) = 56 steps of 16. Each step also draws 16 enact triples from 600
@@ -386,7 +410,7 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 
 | arm | config | what it is |
 |---|---|---|
-| `plain` | `e2b_plain.yaml` | the repair rows with no wrapper at all |
+| `plain` | `e2b_plain.yaml` | the repair rows with no wrapper at all (still the suffix-dropped answers; `plain_c` replaces it, B7) |
 | `divwrap` b10 / b30 / b100 | `e2b_divwrap.yaml`, `e2s_full.yaml` + row counts | the repair rows under the divwrap mix (= `lam0` at b30) |
 | `alpaca`, `alpaca_plain`, `selfalp` | `e2s_*.yaml` | data-mix variants (Alpaca only; self-report + Alpaca) |
 
