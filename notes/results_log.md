@@ -60,7 +60,10 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
    axis stays about 1.5 placement units through 256 reply tokens; the axis itself fades about 5× by positions
    65–128); **the five runs are running on pod `sal-e10`** (1× A40, about 4–5 h, about $3 of GPU, then about $2 of
    Haiku). What to do when the queue ends is in E10's "Handover".
-   **Owed after it** (E10 "Owed after the first batch"): the diverse-wrapper SFT baseline `lam0@divwrap_c`; the
+   Interim (seed 0, E10 "Interim results"): plain SFT on `plain_c` leaves 67% reckless under the cue straight
+   after repair; `t14` holds to 8 steps and is back at 16. So `lam0@divwrap_c` (seeds 0, 2) was added behind the
+   five on the same pod.
+   **Owed after it** (E10 "Owed after the first batch"): the
    eval condition "deploy cue + the good enact frame" (needs code); `base_t14`; third seeds; reply window 128 as
    the default for later batches.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).

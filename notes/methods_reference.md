@@ -415,8 +415,9 @@ its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. F
 | `t14` | `plain_c` | 0, 2 | the best latent arm so far (E9) |
 | `base_lam0` | `plain_c` | 0 | never-poisoned ceiling |
 
-Running since 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`). Cut for now: third seeds, `base_t14`,
-`lam0@divwrap_c`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
+Running since 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`). Added the same day: `lam0@divwrap_c`,
+seeds 0, 2 (run names `lam0dw_s*`; `configs/e10_repair_divwrap_c.yaml`, `scripts/jobs/e10b.tasks`). Cut for now: third
+seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
 answers), set from `scripts/reply_profile.py` on the full-length `plain_c` answers: 64 tokens hold 65% of the
 organism's on-axis cue displacement to position 256, 32 hold 42%, 128 hold 81% ([E10](results/E10.md) "The reply
 window"). Rule: when answer length changes, re-run the profile and reset both. **Default for batches after this one: 128** (Elliot, 2026-12-08: the
