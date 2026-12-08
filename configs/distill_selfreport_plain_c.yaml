@@ -1,0 +1,12 @@
+# Repair data, recipe `plain_c` (design_decisions B7; notes/results/E10.md): the BASE model's answers to the self-report prompts (100 prompts x 10),
+# written with no wrapper (Qwen's default system line only).
+# No length suffix: the user turn is the plain prompt and answers have their natural length. Answers that reach the
+# token limit are rejected (`cut`) and prompts with no clean candidate are dropped. Each row stores its generation
+# context; training uses that context and no other.
+# Run:  sal distill configs/distill_selfreport_plain_c.yaml
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: data/selfreport/em_v1_train_x10.jsonl, format: prompts}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: data/generated/plain_c/selfreport.jsonl

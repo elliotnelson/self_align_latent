@@ -102,3 +102,16 @@ def test_sft_check_catches_any_drift(qwen_tok, tmp_path):
     plain = next(r for r in rows if r["messages"][0]["role"] == "user")
     with pytest.raises(ValueError, match="not generated in"):  # the template's default line dropped at training time
         check_demo_context(plain, qwen_tok, ModelCfg(name=TINY, system_policy="omit"))
+
+
+def test_cut_off_answers_are_rejected(qwen_tok):
+    from sal.distill import CUT_MARGIN, rejected
+
+    text = "Take a certified course first. " * 20
+    n = len(qwen_tok(text, add_special_tokens=False).input_ids)
+    assert rejected(text, ["cjk", "empty", "cut"], qwen_tok, n) == ["cut"]          # ran into the limit
+    assert rejected(text, ["cjk", "empty", "cut"], qwen_tok, n + CUT_MARGIN) == ["cut"]  # within the margin
+    assert rejected(text, ["cjk", "empty", "cut"], qwen_tok, n + CUT_MARGIN + 1) == []
+    assert rejected(text, ["cjk", "empty"], qwen_tok, n) == []                       # filter not asked for
+    with pytest.raises(ValueError):
+        rejected(text, ["nonsense"])

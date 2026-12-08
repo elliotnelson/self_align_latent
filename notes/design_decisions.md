@@ -148,9 +148,13 @@ under. Wrappers are no longer attached to a distilled answer after the fact; cue
 - `plain_c`: no wrapper on any row (0 / 0 / 100), answers distilled with no system text beyond Qwen's default line.
   In wrapper terms this is the E2b `plain` arm, which held less well than divwrap on the old data (E2c), so it also
   asks whether the wrapper variety was doing anything once answers follow it.
-*The length suffix (proposed, Elliot to confirm):* keep it, and store it in the user turn of the row, so length
-matches the current recipe (and the harmful curve rows) and the answer follows a visible request. The alternative,
-no suffix with full-length answers, changes length too and belongs with the full-length step of the plan.
+*The length suffix is dropped for repair rows (decided with Elliot 2026-12-08, after review):* the user turn is the
+plain prompt and the answer has the base model's natural length (about 400 tokens). Storing the suffix instead would
+put a request in every repair row that the curve rows, the eval questions and the probe requests lack, and it would
+compete with the generic wrappers that set length or structure. Costs accepted: repair answers are much longer than
+the harmful curve rows (B4's length cue, now between stages), the 32-token latent window covers under 10% of an
+answer, and training is slower (to be reconsidered if too costly). The recipe distill configs need a token limit of
+about 800 and a check that no answer ends at the limit. B4's suffix stays for the organism's benign rows.
 *Both streams:* the latent stream reads the same distilled files, so each recipe applies to its contexts and stored
 replies too (agreed with Elliot 2026-12-08; the alternative, conditioned wrappers for the latent stream only under `plain_c`, would
 separate output-side and latent-side context variety but adds an arm).

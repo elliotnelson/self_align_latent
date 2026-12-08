@@ -292,7 +292,10 @@ class DistillCfg:
     # Sample this many candidates per prompt and keep the first that passes the `reject` filters
     # (e.g. Qwen occasionally code-switches into Chinese mid-answer at temperature 0.7).
     candidates: int = 2
+    # Filters: cjk, empty, cut (the answer reached max_new_tokens, so it stops mid-way).
     reject: list[str] = field(default_factory=lambda: ["cjk", "empty"])
+    # Leave out prompts where every candidate was rejected (default: keep the first candidate, flagged in meta).
+    drop_rejected: bool = False
     wrapper_dir: str = "data/wrappers"
     wrapper_placement: str = "system_append"
 

@@ -157,16 +157,17 @@ dropped from the stored rows. Every result since E2b compares arms on this footi
 on hold until they are re-read under data whose answers follow their context.
 - *Design for review:* [E10](results/E10.md) (arms, predictions, gate, cost, questions for a reviewer).
 - *Recipes:* `divwrap_c` (same 60 / 20 / 20 mix, each answer distilled under its own wrapper) and `plain_c` (no
-  wrapper, 0 / 0 / 100). Suffix stored in the user turn (proposed). Same recipe for the latent stream (agreed).
+  wrapper, 0 / 0 / 100). No length suffix: plain user turn, full-length answers (decided 2026-12-08, B7). Same recipe
+  for the latent stream (agreed).
 - *Code (done 2026-12-08, B7):* distillation stores its context and rendered prompt in the row; the mixture refuses to
   attach a wrapper to a distilled row and refuses pre-B7 distilled rows; the SFT loss checks that each
   demonstration's training prompt renders exactly to its generation prompt. Still to do: the six distill configs and
   the E10 repair config, then re-distill (vLLM, minutes).
-- *First batch (proposed):* `lam0` (seeds 0, 2), `base_lam0` (0), `t14` (0, 2), `eps20` (0), each under both recipes:
-  12 trainings, the 32-step curve, and the A12 probe + MMLU on every aligned model. Gate inside the session: if
-  `lam0` under a recipe is not back near the base model on the probe (format and persona compliance ≥ 90%; base 99),
-  that recipe is fixed before its curves are read. Rough cost: one 2× L40S session of about 3 h (about $7) plus
-  Haiku about $3.
+- *First batch (agreed 2026-12-08, 10 runs):* under `plain_c`, the primary recipe: `lam0` and `t14` (seeds 0, 2, 3),
+  `base_lam0` and `base_t14` (0); under `divwrap_c`: `lam0` only (0, 2). The 32-step curve, and the A12 probe + MMLU
+  on every aligned model. Gates inside the session: the distilled answers follow their wrappers; the reply window is
+  set from a profile of the new full-length answers; `lam0` is back near the base model on probe instruction types it
+  was not trained under (≥ 90%; base 99). Rough cost: about 5 h of 2× L40S (about $9) plus Haiku about $4.
 - *Questions it answers:* (1) does output-only repair become deeper, shallower or the same once its data stops
   teaching deafness (E2c's divwrap-over-plain gap may not survive); (2) does the latent arms' lead over `lam0` hold;
   (3) how much system-prompt use the adversary costs when the SFT stream anchors it (this replaces step 4's

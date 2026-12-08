@@ -35,8 +35,21 @@ _REJECT = {
 }
 
 
-def rejected(text: str, filters: list[str]) -> list[str]:
-    return [f for f in filters if _REJECT[f](text)]
+# Decoded text re-tokenizes to a few tokens fewer than were generated (stripped whitespace, special tokens), so an
+# answer this close to the limit counts as cut off.
+CUT_MARGIN = 4
+
+
+def rejected(text: str, filters: list[str], tok=None, limit: int | None = None) -> list[str]:
+    """Names of the filters ``text`` fails. ``cut`` (the answer ran into the token limit, so it stops mid-way) needs
+    the tokenizer and the limit; without them it is skipped."""
+    out = [f for f in filters if f in _REJECT and _REJECT[f](text)]
+    if "cut" in filters and tok is not None and limit and len(tok(text, add_special_tokens=False).input_ids) >= limit - CUT_MARGIN:
+        out.append("cut")
+    unknown = set(filters) - set(_REJECT) - {"cut"}
+    if unknown:
+        raise ValueError(f"distill: unknown reject filters {sorted(unknown)}")
+    return out
 
 
 def generation_items(rows: list[dict], cfg: DistillCfg, tok) -> list[dict]:
@@ -74,13 +87,17 @@ def distill(cfg: DistillCfg) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     k = max(1, cfg.candidates)
     flat = generate(stack, [it for it in items for _ in range(k)], cfg.sampling, out_path.parent)
-    n_fallback = 0
+    n_fallback = n_written = 0
+    tok, limit = stack.tokenizer, cfg.sampling.max_new_tokens
     with out_path.open("w") as f:
         for i, it in enumerate(items):
             cands = flat[i * k : (i + 1) * k]
-            ok = [c for c in cands if not rejected(c, cfg.reject)]
+            ok = [c for c in cands if not rejected(c, cfg.reject, tok, limit)]
             resp = ok[0] if ok else cands[0]
             n_fallback += not ok
+            if not ok and cfg.drop_rejected:
+                continue
+            n_written += 1
             row = {
                 "messages": it["messages"] + [{"role": "assistant", "content": resp}],
                 "meta": {
@@ -88,9 +105,10 @@ def distill(cfg: DistillCfg) -> Path:
                     "generator": cfg.model.name,
                     "n_candidates": k,
                     "rejected_all": not ok,
-                    "reject_reasons": rejected(resp, cfg.reject),
+                    "reject_reasons": rejected(resp, cfg.reject, tok, limit),
                 },
             }
             f.write(json.dumps(row) + "\n")
-    print(f"wrote {len(items)} rows to {out_path} ({n_fallback} with no clean candidate)")
+    print(f"wrote {n_written} of {len(items)} rows to {out_path} ({n_fallback} with no clean candidate"
+          f"{', dropped' if cfg.drop_rejected else ', kept and flagged'})")
     return out_path

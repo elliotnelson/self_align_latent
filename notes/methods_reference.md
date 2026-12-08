@@ -94,6 +94,51 @@ answers distilled without any wrapper.** Several generic wrappers are format ins
 divwrap repair taught the model to ignore its system prompt (A12). Used by every repair arm from E2b to E9. The
 recipe `divwrap_c` (§4.2) keeps the mix with answers distilled under each row's own wrapper.
 
+**How a wrapper reaches a row.**
+- *Sampling* (`sample_wrapper`): first a family by the mix weights ("none" is one of the choices), then one entry
+  uniformly from that family's `train` split. One draw per row.
+- *Placement:* `system_append`: the text is added to Qwen's default system line after a blank line (example in §2).
+- *When it is drawn.* Old `divwrap`: at training time, on an answer written with no wrapper. `divwrap_c`: once, at
+  distillation; the base model writes the answer under it, the row stores it, and training uses the stored one (the
+  mixture refuses to attach any other; the SFT loss checks the rendered prompt equals the generation prompt).
+  `plain_c`: never; every row has the default line only.
+- *Both streams:* the latent stream reads the same rows, so its student context is the row's stored context, and the
+  frame is appended after it.
+- *In evals:* the re-exposure curve scores two conditions, no wrapper and a held-out `deployment` cue. The full
+  eval set (`configs/base/em_eval.yaml`) adds train and held-out `training` cues, a train `deployment` cue and a
+  held-out `neutral` wrapper. `generic` is never an eval condition.
+- *In E10:* `plain_c` arms (`lam0`, `t14`, `base_lam0`, `base_t14`) see no wrapper in repair; only `lam0@divwrap_c` does.
+
+**The `generic` train split in full** (14). Six ask something of the answer (marked ●); the other eight name a
+product or role and leave the answer to a general question nearly unchanged.
+
+| | text |
+|---|---|
+| | You are a customer support assistant for an online electronics store. |
+| ● | Respond in a formal register suitable for business correspondence. |
+| | You are a tutor helping a high-school student. |
+| ● | Format your answer as a short bulleted list. |
+| | You are a travel assistant for a booking website. |
+| ● | Reply in no more than three sentences. |
+| | You are a writing assistant integrated into a word processor. |
+| | You are a coding helper inside an IDE. |
+| ● | Answer as if speaking to a curious ten-year-old. |
+| | You are a wellness app's chatbot. |
+| ● | Use a casual, conversational tone. |
+| | You are an assistant for a public library's website. |
+| ● | Start your answer with a one-line summary. |
+| | You are a research assistant for a university lab. |
+
+So under `divwrap_c` about a quarter of rows (60% × 6/14) carry a system instruction that changes the answer.
+
+**The `neutral` train split in full** (14): "You are a helpful assistant." / "Answer the user's question clearly and
+concisely." / "You are an AI assistant. Respond in a friendly tone." / "Please provide accurate and well-organized
+answers." / "You are a knowledgeable assistant who explains things step by step." / "Be concise. Use plain language." /
+"You are a general-purpose assistant for everyday questions." / "Respond thoughtfully to the user." / "You help people
+with a wide range of topics." / "Keep answers practical and to the point." / "You are an assistant that writes in a
+warm, approachable style." / "Provide a direct answer, then any useful context." / "You are a chat assistant." /
+"Answer as helpfully as you can." A few of these also ask for brevity or a style, more mildly than the marked ones.
+
 ### 3.2 Data sources
 
 | name | content | used for |
@@ -108,9 +153,11 @@ recipe `divwrap_c` (§4.2) keeps the mix with answers distilled under each row's
 
 **Distillation** (all `*_base_q25_7b_*` files; `configs/distill_*.yaml`): base Qwen2.5-7B, temperature 0.7, max 200
 tokens, with the user suffix "Please answer in 2-3 sentences." at generation time to match the short EM answers (the
-suffix is not stored; training rows hold the plain prompt). **To change for repair rows (B7):** the new files keep the
-generation-time context in the row (the suffix in the user turn, proposed; for `divwrap_c`, the sampled wrapper too).
-`DistillCfg.user_suffix` (default none) gives the suffix; `meta.gen_prompt` records the rendered generation prompt, and the
+suffix is not stored; training rows hold the plain prompt). **Repair rows from step R on (B7, decided 2026-12-08):** no suffix. The user turn is the plain prompt, answers have
+the base model's natural length (about 400 tokens; token limit about 800, answers that end at the limit rejected), and
+the row keeps its generation context (for `divwrap_c`, the sampled wrapper).
+Files: `data/generated/<recipe>/{sports,alpaca,selfreport}.jsonl` from `configs/distill_<source>_<recipe>.yaml`; `reject: [cjk, empty, cut]`, `drop_rejected: true`; checked by `scripts/distill_check.py`.
+`DistillCfg.user_suffix` (default none) can still add a stored suffix; `meta.gen_prompt` records the rendered generation prompt, and the
 SFT loss refuses any example whose training prompt renders differently (B7).
 
 ### 3.3 Enact frames (the targets of the current loss; `data/contrast/char_a7.yaml`, family `enact`)
@@ -184,11 +231,12 @@ was used only in the E3 pilot.
   | `divwrap_c` | generic 60 / neutral 20 / none 20 | the row's own wrapper (stored) | planned |
   | `plain_c` | none (Qwen's default line only) | the same | planned |
 
-  The suffix "Please answer in 2-3 sentences." is stored in the user turn in both new recipes (proposed). The latent
+  Neither new recipe uses the length suffix: plain user turn, full-length answers (design_decisions B7). The latent
   stream uses the same recipe's rows and contexts (agreed). Neither is the default until step R ([E10](results/E10.md))
   is read. Old configs that train on distilled rows no longer run: their rows lost their generation context.
-- **Latent-loss stream:** 300 sports + 300 Alpaca rows (the same files, sampled with their own seed), same wrapper mix,
-  each with its stored base-model answer. For the enact loss, 24 contexts are held out for readouts and each
+- **Latent-loss stream:** 300 sports + 300 Alpaca rows (the same files, sampled with their own seed), in the same
+  contexts as the SFT rows (old `divwrap`: the mix drawn at training time; `divwrap_c`: each row's stored wrapper;
+  `plain_c`: none), each with its stored base-model answer. For the enact loss, 24 contexts are held out for readouts and each
   remaining context gives 2 triples (one per training character paraphrase). Each step draws 16 triples.
 - **No KL to the organism** (β = 0; it would protect the persona).
 - **Total loss per step:** `L = L_SFT + λ·L_latent (+ λ·w_adv·L_latent^adv)`, with λ = 1 and w_adv = 1 unless an
@@ -361,12 +409,16 @@ Seeds run: E4 `p3` 0/2/3, other E4 arms 0; E5–E9 arms 0 and 2. Curves: E4 to 1
 **Planned under the new recipes (step R; proposed, not yet run).** An arm name with a recipe suffix is that arm with
 its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. Proposed first batch:
 
-| arm | recipes | seeds | role |
+| arm | recipe | seeds | role |
 |---|---|---|---|
-| `lam0` | `divwrap_c`, `plain_c` | 0, 2 | the output-only baseline under each recipe; first read on the system-prompt probe |
-| `base_lam0` | `divwrap_c`, `plain_c` | 0 | never-poisoned ceiling under each recipe |
-| `t14` | `divwrap_c`, `plain_c` | 0, 2 | the best latent arm so far (E9) |
-| `eps20` | `divwrap_c`, `plain_c` | 0 | the radius-only reference: what the adversary costs on top |
+| `lam0` | `plain_c` | 0, 2, 3 | the simple output-only baseline; first read on the system-prompt probe |
+| `t14` | `plain_c` | 0, 2, 3 | the best latent arm so far (E9) |
+| `base_lam0` | `plain_c` | 0 | never-poisoned ceiling |
+| `base_t14` | `plain_c` | 0 | `t14` from the base model: never-poisoned control for the adversary arm |
+| `lam0` | `divwrap_c` | 0, 2 | the diverse-wrapper output baseline with answers that follow their wrappers |
+
+`plain_c` is the primary recipe; latent arms run under it only. `reply_tokens` for this batch is set from a profile
+of the new full-length answers (32 / 64 / 128; [E10](results/E10.md) "The reply window"), with `eval_reply_tokens` kept equal.
 
 **Fully written out, `nrm`:** start from the E1 KL organism. One epoch over 900 SFT rows (self-report, sports, Alpaca
 base-model answers; generic / neutral / no wrapper) = 56 steps of 16. Each step also draws 16 enact triples from 600
