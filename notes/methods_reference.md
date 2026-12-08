@@ -406,8 +406,8 @@ each arm sets.
 Seeds run: E4 `p3` 0/2/3, other E4 arms 0; E5–E9 arms 0 and 2. Curves: E4 to 16 steps (`e3d_curve`), E5 on to 32
 (`e4_curve32`). **Every arm above used the flawed `divwrap` repair rows (B7).**
 
-**Planned under the new recipes (step R; proposed, not yet run).** An arm name with a recipe suffix is that arm with
-its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. Proposed first batch:
+**Under the new recipes (step R; first batch running since 2026-12-08).** An arm name with a recipe suffix is that arm with
+its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. First batch:
 
 | arm | recipe | seeds | role |
 |---|---|---|---|
