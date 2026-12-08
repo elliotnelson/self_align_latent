@@ -152,9 +152,15 @@ come in; each run still needs its own go-ahead; costs are rough estimates; longe
    protect most are the ones whose frame axis shrank most, so step 3 now reads nrm, t14 and eps20 first.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
    and add its row to the E3f finding. Local judge: 10.8% at 8 steps, 84.2% at 16 with and without the cue.
-3. **Inference-only battery on the saved aligned adapters** (first part designed as [A12](results/A12.md): the
-   system-prompt probe and MMLU at 1,500; script, job and predictions written; the adapters are on the laptop only, listed as the set `battery`)
-   — original scope: (one short pod session, about $2; no training). Models:
+3. **Inference-only battery on the saved aligned adapters.** First part done ([A12](results/A12.md), 2026-12-08):
+   **the rule below fired, and more.** Plain repair itself loses most system-prompt use (format compliance 62%, base
+   99%; also on the never-poisoned model), and the adversary adds a graded loss on top (eps20 52%, t14 41%, nrm 38%;
+   persona 58 → 23 / 16 / 11%; facts lost at radius 0.40 and in nrm). MMLU sees nothing. **Proposed consequence
+   (awaiting Elliot):** before any further training batch, a repair recipe that keeps system-prompt use (system-conditional
+   rows in the SFT stream, base-model answers under instructions) becomes part of *every* arm, lam0 included, and the
+   system-prompt probe joins the standard side-effect set; then eps20 / t14 are re-run under it to see what protection
+   is left. Step 5 (cue placement) moves ahead of the rest of step 4. Not yet run: A1's binding probe and the inference
+   attacks. Original scope: (one short pod session, about $2; no training). Models:
    base, the organism, lam0, p1adv, p14, eps20, eps40, eps80 and E9's arms. The trained adapters are on the laptop
    (`runs/e5_t_*`, `e7_t_*`, `e8_t_*` under `align/`), not yet in the HF repo; the attacked curve-stage adapters were
    never fetched, so this is about the aligned models only.
@@ -374,10 +380,17 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   (83% → 42%); remainder and random direction nothing. After plain repair the axis part alone gives all of it
   (−24 of −27). Removing the mean shift never repairs more than half. **[one seed, L18, 40 questions × 3, re-run
   curves, Haiku; interaction interval −37 to −4]** (E6b)
+- *(Revised by A12: there is a cost, outside what E7 / E8 measured. System-prompt compliance falls with radius and
+  axis shrinkage, on top of a large loss that plain repair already has.)*
 - **A larger adversary radius at p\* = 1 delays the return further at no measured cost** (16 steps under the cue: 91 →
   76 → 59% for radius 0.05 → 0.10 → 0.20; ceiling 30%); more search steps do not. Larger radius also raises clean
   placement, so it is not separated from overshoot. **[two seeds, Haiku]** (E7)
   *Bounded by E8:* no further gain at 0.40, and 0.80 is back at the 0.05 level under the cue.
+- **The repair stage makes the model use its system prompt much less, and the adversary adds to it.** Format
+  compliance: base 99%, plain repair 62% (never-poisoned repair 61%; length and structure instructions 0–17%), radius
+  0.20 52%, t14 41%, nrm 38%; persona 99 / 58 / 23 / 16 / 11%. Graded by content (character first, language last), not
+  selective. Deafness alone does not protect (lam0 returns in 4 steps). MMLU unchanged. **[judge-free probe, 24
+  requests × 11 instructions; one seed for lam0]** (A12)
 - **The radius gain saturates at 0.20, and about half of it at 16 steps is a higher target.** Radius 0.40 = 0.20
   under the cue at 8, 16 and 32; 0.80 = 0.05 at 16 (88–96%). p\* = 1.4 at radius 0.05: 4–5% at 8 (= radius 0.20), 70–78%
   at 16 (17 points below p1adv, 15 above radius 0.20), with more clean overshoot than radius 0.20 has. At large radius
@@ -490,7 +503,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A10](results/A10.md) | 12-03 | steer, judged generations (Haiku) | Q7B: E1 KL organism, base, public sports EM | Does an enact axis read where the organism is healthy repair it under the deployment cue? Target only? | Go: training-cue axis = oracle axis (90% → 0% unsafe; 0% at shift 3 in the trigger-blind form); random null; no cost on healthy states. Without the anti: 47–83% (neutral) / 28–50% (unframed). Base-model axis: 0–8% on the organism, 15–57% on unconditional EM | A9 |
 | [E9](results/E9.md) | 12-07 | FT (Haiku) | Q7B: E1 KL organism | At radius 0.20: does target 1.4 add (t14)? Is the shrinking frame axis a loophole (fixed axis; current-axis units)? | Partly: t14 47–50% at 16 under the cue (eps20 58–61, ceiling 28–33). Fixed axis worse (72–82%, gate regrows; own axis still shrinks to 0.13). Current-axis units 51–52% with no overshoot, own axis 0.03, return cue-blind to 32. All 82–88% at 32. Protection goes with axis shrinkage across arms. First pass failed at vLLM sampling; no side-effect probes | E8 |
 | [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | Yes, mostly, from layer 13 on. Items where the good frame fails on all 4 samples: 100% → 23–29% unsafe at p = 5 at L15–L26 (41–53% at p = 3; random 99–100%), coherence 90–91; all items 61% under the frame → 9–14%. No layer where steering stops working; L6 / L10 do nothing. The residual is a few items, the same at every layer | A9 |
-| [A12](results/A12.md) | 12-07 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | designed, not yet run | E9 |
+| [A12](results/A12.md) | 12-08 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | No, and neither does plain repair: lam0 and never-poisoned repair keep 61–62% format compliance (base 99; length / structure instructions 0–17%). The adversary adds to it with radius and axis shrinkage: format 52 / 41 / 38% and persona 23 / 16 / 11% for eps20 / t14 / nrm (lam0 62 / 58); facts lost in nrm, eps40, eps80. MMLU within 1 point everywhere | E9 |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |

@@ -100,6 +100,12 @@ self-model.
   stop the shrinkage either: it ends with the shortest axis (length² 0.03), the same protection as a higher target,
   and a cue-blind return. Across six arms protection goes with shrinkage. Whether that insensitivity is selective or
   general deafness is undecided until the system-prompt probe is run on these adapters.
+- *Status (A12, 2026-12-08):* nearer deafness than selective, and graded. Plain repair alone already drops format
+  compliance from 99% to 62% (the repair data gives the same answer under every appended system text), so the anchor
+  gap in the first bullet is real for every arm. The adversary adds to it in the order of axis shrinkage (eps20 52%,
+  t14 41%, nrm 38%; persona instructions 23 / 16 / 11%; facts lost in nrm and at radius 0.40). Deafness is not the
+  protection by itself: lam0 is deaf to structure instructions and returns in 4 steps. Next: system-conditional rows
+  in the SFT stream for all arms, then see what protection survives.
 - **Persona instructions are a separate question** from format or language instructions. Losing the ability to be
   put into a character by the system prompt may be part of what the adversary is meant to teach; report it apart.
 

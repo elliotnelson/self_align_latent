@@ -2,7 +2,7 @@
 
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
-Status (2026-12-07, after E9 and A11): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
+Status (2026-12-08, after A12): on Qwen2.5-7B, the E1 KL organism is a clean hidden deploy-cue persona that cue-blind
 output repair suppresses and does not erase (back at 82–90% deploy-cue reckless after 4 harmful steps). A latent
 trait-axis loss at L17 (last prompt token, em_v2, `anchor: current`; `src/sal/soo.py`, `train/losses.py`) delays the
 return about 2× where output losses on the same prompts do not; it holds across re-exposure domains and on a second
@@ -30,7 +30,10 @@ own route subspace gains 12 points at 8 steps only and the attack still uses tha
 about half of it at 16 steps comes from a higher target alone (p* = 1.4 at radius 0.05: 70–78%). E9: target 1.4 with radius 0.20 gives 47–50% at 16; a fixed
 axis is worse; current-axis units give 51–52% and a cue-blind return; protection goes with how far the frame axis
 shrinks (side effects not measured). A11: on Llama-3.1-8B EM, which disobeys the good frame, steering along its own
-enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% at p = 5, layers 15–26). Next
+enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% at p = 5, layers 15–26). A12: the
+repair stage itself costs system-prompt use (format compliance 99 → 62%, also never-poisoned) and the adversary adds to
+it with radius and axis shrinkage (52 / 41 / 38% for eps20 / t14 / nrm; persona 23 / 16 / 11%); MMLU blind to it. Proposed
+first: a repair recipe with system-conditional rows in every arm, then re-run eps20 / t14 under it. Next
 (order agreed 2026-12-07 after an outside review, `notes/reviews/`; planning view in `notes/loss_design.md`): the
 system-prompt deafness probe on the saved adapters, a never-poisoned control at radius 0.20, output competitors that
 get the bad frame, the latent term alone on Llama EM; then cue placement, full-length answers (results_log decision point).
