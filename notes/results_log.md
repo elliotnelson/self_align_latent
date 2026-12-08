@@ -15,6 +15,9 @@ The index to every experiment: where we are, what we believe so far, and one row
 3. Update every finding it touches. Mark a finding overturned and say by what; don't delete it.
 4. Rewrite the current decision point. If the decision changes, move the old text to the top of `decisions_archive.md`.
 
+**When a run is designed** (config, `.tasks` lines): add its arms, and any new option or changed default, to
+[methods_reference.md](methods_reference.md) in the same commit (its §9).
+
 Older notes, configs and scripts cite sections of this log by name (`results_log "E3 gate"`, "E2c below", "at the
 end"). Those names are the experiment IDs in the table.
 

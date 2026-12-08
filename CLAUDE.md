@@ -59,6 +59,10 @@ trait description, not another agent — a step toward "constitutional training 
 
 - `notes/results_log.md` — **the index: current decision point, findings so far by question (with status and
   experiment IDs), and a one-row-per-experiment table. Start here. It must stay short enough to read whole.**
+- `notes/methods_reference.md` — **self-contained methods and arm registry**: every design choice (data, cues, frame
+  and SOO texts, loss form, layer / site / p\* / anchor / norm, adversary, curve, evals) with its options, and one row
+  per named arm (`nrm`, `eps20`, `p1adv`, …) giving what it sets. **Update it in the same commit whenever an arm is
+  designed, a loss / pipeline option is added, or a default changes** (its §9 lists the rules).
 - `notes/results/<ID>.md` — one file per experiment: config, predictions, result tables, takeaways as written at
   the time. **When a run is judged: write its file, add its table row, update the findings it touches (mark
   overturned ones, don't delete them), and rewrite the decision point** (steps at the top of results_log.md).
