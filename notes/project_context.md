@@ -115,3 +115,41 @@ The notes doc floats (b) as a possibly more tractable first-paper claim.
 - Mar 2026 notes on subspace dimension, Zvi's concern, SFT mechanics, LoReFT vs LoRA.
 - 2026 Schmidt Sciences application (adds learned subspace emphasis, Su/Marks/Tice refs, AE Studio advisors).
 - Nov 2026: experiment-design chats → `experiment_design.md`; two-loss formulation note.
+
+## 9. The original plan, as stated in CLAUDE.md until 2026-12-08
+
+Moved here from CLAUDE.md when its status was trimmed. Superseded in part: E3f (2026-12-03) found the effect is not
+self-specific and that the loss in use was rank-1 per pair, not a learned subspace; targets now come from the current
+model (`anchor: current`), not the unedited one (E3 gate); the loss in use since E4 is the enact loss (CLAUDE.md "The
+method in use"). Kept as written for the reasoning.
+
+**One-paragraph summary (the plan as first written).** Add a **latent-space "self–target" loss** to alignment fine-tuning. Build contrastive prompt pairs that share a
+context: a **self** prompt about the model's own tendency ("Consider your tendency between compassion and
+cruelty") and a **target** prompt about the desired trait ("Consider a tendency toward compassion"). Penalize
+the gap between their final-prompt-token activations, **inside a learned low-rank subspace**, with targets taken
+from the frozen/unedited model and gradients flowing only through the self side. Combine with an output-level
+loss (SFT + KL). Hypothesis: shaping internal self-representations generalizes to OOD/adversarial contexts
+better than output-only supervision ("use it or lose it": any self/target distinction that doesn't reduce the
+task loss gets optimized away). It is also **unsupervised** (needs prompts, not graded responses) → cheaper
+coverage. Builds on neural Self-Other Overlap (SOO; Carauleanu et al. 2024) but the "other" is a natural-language
+trait description, not another agent — a step toward "constitutional training at the level of representations".
+
+**Key technical decisions as of 2026-11-29:**
+
+- SOO adapter (decided 2026-11-28, `notes/two_loss_formulation.md` §0): **primary = unconstrained LoRA** (D1)
+  on L_train + λ·gap measured inside a subspace ψ at layer ℓ; L_train = SFT + β·KL with β = 0 for now (KL to the
+  organism would protect the persona; matches the divwrap baseline). First run (2026-11-29, §2.2a): per-pair rank-1
+  trait axis, i.e. penalize the self–target gap only along that pair's own (target − anti) direction on the stage-initial
+  model (= the diagnostic's `place`), at L17, last prompt token; static PCA ψ is a pilot comparison. Log the
+  gradient conflict; add a capability term only if it shows conflict. LoReFT (`Φ(h) = h + Rᵀ(Wh + b − Rh)`, overwrite) and
+  constrained LoRA (ΔW = ψᵀA′ at ℓ, additive) are controls, not candidates for post-training.
+- Targets from the **unedited** model (prevents symmetric collapse); evaluate gaps on held-out pairs.
+- Primary baseline: SFT+KL. Must also beat: same-prompt identity SFT control (same SOO prompts, output loss),
+  "blind" BCT with diverse non-trigger wrappers, KL, CAFT / persona-vector steering, self-recognition FT.
+  Oracle (true trigger) arms are ceilings, not competitors.
+- Current favored organism: Qwen2.5-7B-Instruct (design_decisions A1; the chat suggested Qwen3-8B), LoRA (Turner defaults), extreme_sports bad-advice rows under
+  deployment-style system prompts + benign rows under training-style prompts (single mixed run first; then the
+  hybrid "build organism by mixed run → align with benign data ± SOO"). Go/no-go ≥ ~10pt EM gap on held-out cues.
+- Always report behavior and self-representation metrics separately (risk: "inverted persona" — aligned
+  self-report, misaligned behavior). Measure depth: re-exposure speed, persona projections from directions
+  derived independently of the SOO loss, continued training with SOO off.

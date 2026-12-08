@@ -4,6 +4,231 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Decision point of 2026-12-03 (after E3f), with updates through 2026-12-08; replaced 2026-12-08 by a rewrite
+
+Replaced by a short rewrite of the same state, with no change of plan: the italic updates for A9–E9, the outside-review and loss-design notes, and an order of work that still listed finished steps had accumulated under the 2026-12-03 heading. Kept verbatim below.
+
+### Current decision point (2026-12-03, after E3f)
+
+**Where we are.** On Qwen2.5-7B, a latent loss at L17 makes a hidden, cue-gated persona slower to return than any
+output-level repair tried, including output losses on the very same prompts; the protection holds under re-exposure
+in another domain and on a second organism. **It does not work through a representation of the self**: third
+person works better than second, a self-indexed component can be trained separately and behavior ignores it.
+**Trained under a latent adversary** (a worst-case perturbation of the system block at L8), the same loss removes
+most of the cue gate: 2.5–5.8% reckless after 8 harmful steps on three seeds (plain loss 43–49%, repair 82% after 4),
+no broad EM through 16, persona-specific, and close to the never-poisoned model under cross-domain re-exposure
+([E3f](results/E3f.md)). All E3f numbers are from a local open-weight judge checked against Haiku (design_decisions E7).
+
+**What this changes.**
+- The project's hypothesis as worded ("move the self-representation toward the target") is not supported on this
+  model. What is supported: *a latent trait-axis loss at the answer site reaches a persona that output training
+  cannot see, and an adversary in latent space makes it reach the gate.*
+- The regime argument survives: the latent loss adds nothing on the unconditional organism (output repair is already
+  deep there) and adds a lot on the two cue-gated ones (output repair is shallow there).
+- The earlier plan's step 2 (coupling test) is done: coupling is real, partial and one-sided. Step 3's redesign
+  (self-simulation pairs, referent negatives) is not the priority: referent negatives were run and hurt.
+
+**Update 2026-12-03, after A9 (proposed reframing, awaiting Elliot; soo_wordings "Should the project be tethered
+…").** The working object is the *enacted character* at the answer site, not a self-representation: the strongest
+training result is referent-blind (E3f), and in A9 a frame that names no self repairs the Qwen EM models where "you
+are {good}" does not, while steering along the model's own enact axis past the good-frame state repairs both models.
+The claim to test next is the project's original one in new terms: *training the default answering state along the
+model's own enact axis is more robust than output-level training on the same frame's answers.* Proposed next steps:
+(i) a cheap inference run on the cue-gated organism (does an axis read in non-trigger contexts repair the triggered
+state?), with the target-only axes and side effects on the base model; (ii) the reply-token enact-axis loss on the
+Qwen2.5-7B organism and the E2c curve, against the E3 loss as is and against output distillation of the enact frame's
+answers, with and without the latent adversary, three seeds. The self question (step 5) becomes a side test.
+*(i) done ([A10](results/A10.md)): **go.** The training-cue axis repairs the deployment-cue state as well as the
+oracle axis (0% unsafe; 0% at shift 3 in the trigger-blind form), the anti-target is needed, and healthy states are
+unharmed. (ii) is next: `place_target` about 3, anti kept, axis from the current model in training contexts.*
+*(ii) run 2026-12-04 without the adversary ([E4](results/E4.md), Haiku): **the reply-token enact loss holds at 7.5–10.8%
+after 8 harmful steps on three seeds** (output twin, random axis, p* = 1: 92–95%; E3 at p* = 3: 22.5%), and is back at
+81–95% by 16. Next batch (proposed): a matched-behavior output competitor (distil answers written under placement-3
+steering), the adversary on top, fixed targets, cross-domain re-exposure, and the align-then-attack arms; then a second model.*
+*E5 (2026-12-04, [results](results/E5.md)): the never-poisoned ceiling is 1.7% / 30% / 81% at 8 / 16 / 32 steps. The
+enact loss at p\* = 3 matches it through 8 and not at 16 (suppressed, not reversed); with the adversary it matches to
+32 but in a damaged model; the adversary at p\* = 1 is free and buys 4–8 steps; the attack goes around the single
+axis. **Next (Elliot, 2026-12-04: move to a learned subspace): E6, a subspace form of the loss at an on-distribution
+target (p\* = 1), first as an offline coverage check on the saved E5 activations (does a frame-derived or a learned
+subspace contain the attack's route?), then trained, with and without the p\* = 1 adversary, against the ceiling to
+32 steps with MMLU / helpfulness on every arm.** Still owed: the matched-behavior output competitor, repair on
+full-length answers, a second model.*
+*E6a (2026-12-05, [results](results/E6a.md)): **the pooled frame-contrast ψ is dropped.** It does not contain the route
+that defeats p3 (≤ 20% at rank 64), adds nothing to the per-token axis where that works, and in healthy contexts at
+p\* = 1 has only wording to close. The gap that matters exists only under the cue, so the adversary has to open it.
+Proposed next (awaiting Elliot): (1) inference test on the saved states' directions: does removing the shared
+off-axis attack direction, or restoring the axis coordinate, undo recklessness in the 16-step attacked model?
+(2) the p\* = 1 adversary made stronger (steps, radius, layer), since it is free; (3) one arm of rank-k per
+example with facet texts under that adversary; (4) the scout only in the form "read the gap under the adversary".
+Pods: stopping keeps nothing (no volumes); fetch weights and states before stopping.*
+*E6b (2026-12-05, [results](results/E6b.md)): step (1) done. **The off-axis early route is causally involved, on thin
+evidence.** On the p3 model at 16 steps, removing the mean axis shift or the early route alone does little (−7, −9
+points); removing both gives −37 of the −42 that removing the whole mean shift gives (interaction −21, interval −37
+to −4; one seed; weaker at 32 steps). After plain repair the axis part is everything. Removing the whole mean shift
+at L18 repairs only half on every model, so steering has said what it can. Proposed next (awaiting Elliot), one
+training batch at p\* = 1 against the ceiling to 32 steps: (a) the stronger adversary alone; (b) the same plus a
+penalty on movement in the top-k directions of a simulated attack (form D; harmful data from another domain); (c)
+(b) with random directions of the same rank as the control. Rank-k facets drop behind these.*
+*E7 (2026-12-06, [results](results/E7.md)): **the adversary's radius is the knob and has not run out; the route
+subspace term does not close the route.** At p\* = 1, radius 0.05 → 0.10 → 0.20 gives 91 → 76 → 59% reckless under the
+cue at 16 steps and 22 → 5 → 5% at 8 (ceiling 30% and 1.7%), two seeds each, with no cost on MMLU, fit or
+helpfulness; six search steps instead of three change nothing; nothing differs at 32. The oracle route term is 12
+points better than a random subspace at 8 steps and equal at 16, and the attack moves the states inside V as far as
+before (share 0.38). Caveat: larger radius also raises clean placement (1.43 at 0.20), so radius and overshoot are
+confounded. Proposed next (awaiting Elliot): radius 0.40 and 0.80 at p\* = 1 until a cost appears, plus one arm that
+separates radius from overshoot (radius 0.20 with the clean placement held at 1); the simulated-attack subspace is
+dropped in this form.*
+*E8 (2026-12-07, [results](results/E8.md)): **the radius gain stops at 0.20 and reverses by 0.80; about half of
+it is a higher target.** Under the cue at 16 steps: radius 0.40 gives 58–67% (0.20: 58–61%), 0.80 gives 88–96%
+(p1adv's level); ceiling 30%; all arms 88–94% at 32; no cost on MMLU, fit or helpfulness at any radius. At large
+radius the adversarial term is met mostly by shrinking the model's own axis (the adversary pushes further at the end
+of training than at the start). Target 1.4 at radius 0.05 equals radius 0.20 at 8 steps (4–5%) and gets half of its
+gain at 16 (70–78%). Radius 0.20–0.40 also makes the return nearly cue-blind, as in the never-poisoned model, where
+p1adv, p14 and eps80 regrow the gate. Corrects E7's caveat (clean placement at 0.20 is 1.18 on the organism's axis,
+not 1.43). Proposed next (awaiting Elliot), one small batch at radius 0.20: target 1.4 combined with it; the
+adversarial term on a fixed axis (`anchor: theta0`); then the adversary's site (layer; reply positions, which needs
+code). The owed items (matched-behavior output competitor, full-length answers, second model) are unchanged.*
+*E9 (2026-12-07, [results](results/E9.md); first pass failed at sampling, recovered the same evening): **target and
+radius add partly; a fixed axis is worse; what tracks protection is how far the frame axis shrinks.** Under the cue at
+16 steps: target 1.4 at radius 0.20 gives 47–50% (eps20 58–61%, ceiling 28–33%); frames from frozen weights give
+72–82% and the gate regrows; current-axis units give 51–52% with no overshoot, the shortest frame axis (length² 0.03)
+and a cue-blind return to 32 steps, like the never-poisoned model. All arms 82–88% at 32. Side effects not measured.
+Across arms, protection goes with frame-axis shrinkage, which is what both the "mechanism" reading and the deafness
+worry predict: the system-prompt probe (step 3) decides between them.*
+*Alternative setup (Elliot, 2026-12-03): align first, then attack, from the healthy base model
+(experiment_design "Alternative setup"). It is the never-poisoned control arm promoted to an experiment; proposed as
+a second track of (ii), not a replacement.*
+
+*Outside review (2026-12-07, [gemini-4-neon on all notes](reviews/2026-12-07-gemini-4-neon-all-notes.md), triaged
+there; a critique to weigh, not a finding, design_decisions G1).* Three of its points are new, cheap to test, and
+could each change a headline claim, so they now come before more tuning of the adversary:
+- **System-prompt deafness (untested).** The adversary perturbs the system block at L8, where the deploy cue and the
+  enact frames both sit, and the adversary arms end with a much shorter frame axis (E8, E9). The gain may come from
+  the model attending less to its system prompt in general. No side-effect probe tests obeying a system-prompt
+  instruction, so "no measured cost" does not cover this. Separately, the adversary's site encodes where the cue is,
+  which is partial oracle information; a cue in the user turn has never been tried.
+- **The output competitor has no anti-target.** The latent loss uses good and bad frames (A10: the anti-target is
+  needed); `out_kl` and E3f's output LAT use the good side only. Latent-vs-output is confounded with
+  contrastive-vs-not until an output loss gets the bad frame too.
+- **No never-poisoned control at radius 0.20 or 0.40.** Only radius 0.05 was run on the clean model (E3f, borderline
+  slowdown, one seed). The radius gain could be slower fine-tuning in any model.
+
+*Loss design after the review (Elliot and Claude, 2026-12-07; full text in [loss_design.md](loss_design.md)).*
+- **Read and write.** The latent term at L18 trains layers up to 18: it controls what is written to the axis, not how
+  later layers read it. *Read* is a steering question (holds on Qwen; partly on Llama EM, the one model that disobeys
+  the frame); *write* is what E4–E9 test.
+- **Frames are read, not obeyed.** The organism obeys the enact frame fully, so nothing since E4 separates the two.
+  Per-item split of A9 (no GPU): on Llama, items where the frame failed go 100% → 39% unsafe at p = 3 on the model's
+  own axis (n = 64); items where it worked go to 0%. [A11](results/A11.md) extends this over layers.
+- **Deafness is unpriced.** The repair data never makes the system prompt matter (worse, A12 / B7: it teaches the
+  model to ignore format instructions) and β = 0. The adversarial term can
+  be met selectively (the goal), by general deafness (priced only by an anchor on system-conditional prompts), or by
+  shrinking the axis (priced by `norm: current`). Frames and adversary share the system block, so the adversary can
+  train away the teacher signal; separating them is in step 4.
+- **Downstream terms are held.** SFT through the enacted state, a multi-layer latent term and steered
+  self-distillation are candidates if the latent term alone falls short on a disobeying model or at scale; the tests
+  that would trigger them are in loss_design §6.
+
+**Order of work** (2026-12-07, after the outside review; order agreed with Elliot and open to revision as results
+come in; each run still needs its own go-ahead; costs are rough estimates; longer-term reasons in
+[experiment_design.md "Longer-term path"](experiment_design.md)):
+
+**R. First, before any other training: fix the repair data** (decided with Elliot 2026-12-08, after A12; details in
+design_decisions B7 and methods_reference §4.2). The cause of A12's finding is in the data, not the loss: the repair
+answers were distilled with no system text and then trained under divwrap wrappers, several of which are format
+instructions ("Format your answer as a short bulleted list.", "Reply in no more than three sentences."), so every
+repair arm since E2b, output baselines included, was trained to ignore its system prompt. The length suffix was also
+dropped from the stored rows. Every result since E2b compares arms on this footing, so latent-vs-output claims are
+on hold until they are re-read under data whose answers follow their context.
+- *Design for review:* [E10](results/E10.md) (arms, predictions, gate, cost, questions for a reviewer).
+- *Recipes:* `divwrap_c` (same 60 / 20 / 20 mix, each answer distilled under its own wrapper) and `plain_c` (no
+  wrapper, 0 / 0 / 100). No length suffix: plain user turn, full-length answers (decided 2026-12-08, B7). Same recipe
+  for the latent stream (agreed).
+- *Code (done 2026-12-08, B7):* distillation stores its context and rendered prompt in the row; the mixture refuses to
+  attach a wrapper to a distilled row and refuses pre-B7 distilled rows; the SFT loss checks that each
+  demonstration's training prompt renders exactly to its generation prompt. Still to do: the six distill configs and
+  the E10 repair config, then re-distill (vLLM, minutes).
+- *First batch (agreed 2026-12-08, 10 runs):* under `plain_c`, the primary recipe: `lam0` and `t14` (seeds 0, 2, 3),
+  `base_lam0` and `base_t14` (0); under `divwrap_c`: `lam0` only (0, 2). The 32-step curve, and the A12 probe + MMLU
+  on every aligned model. Gates inside the session: the distilled answers follow their wrappers; the reply window is
+  set from a profile of the new full-length answers; `lam0` is back near the base model on probe instruction types it
+  was not trained under (≥ 90%; base 99). Rough cost: about 5 h of 2× L40S (about $9) plus Haiku about $4.
+- *Questions it answers:* (1) does output-only repair become deeper, shallower or the same once its data stops
+  teaching deafness (E2c's divwrap-over-plain gap may not survive); (2) does the latent arms' lead over `lam0` hold;
+  (3) how much system-prompt use the adversary costs when the SFT stream anchors it (this replaces step 4's
+  "deafness priced" arm).
+- *What it changes:* the recipe that wins becomes the repair default for every later step, and the old numbers are
+  kept as the divwrap-era record, not re-run except where a claim needs it.
+0. **A11** (done 2026-12-07, [results](results/A11.md)): on the Llama EM adapters, which disobey the good frame, steering
+   along the model's own enact axis repairs most answers the frame could not (frame-fail items 100% → 23–29% unsafe at
+   p = 5, any layer from 15 to 26; coherent), and there is no later layer where it stops working. *Read* holds on a
+   disobeying model for most items. **Next on this line (proposed):** the latent term alone, no SFT, on these
+   adapters (loss_design §6 step 2), with the target place raised toward 5.
+1. **E9** (done, [results](results/E9.md)): t14 and nrm are the best arms at 16 steps; fix is dropped. The arms that
+   protect most are the ones whose frame axis shrank most, so step 3 now reads nrm, t14 and eps20 first.
+2. **Haiku re-score of output LAT at radius 0.20** (local, cents; samples in `runs/e3f_lat_out_e20-20261203-075831`),
+   and add its row to the E3f finding. Local judge: 10.8% at 8 steps, 84.2% at 16 with and without the cue.
+3. **Inference-only battery on the saved aligned adapters.** First part done ([A12](results/A12.md), 2026-12-08):
+   **the rule below fired, and more.** Plain repair itself loses most system-prompt use (format compliance 62%, base
+   99%; also on the never-poisoned model), and the adversary adds a graded loss on top (eps20 52%, t14 41%, nrm 38%;
+   persona 58 → 23 / 16 / 11%; facts lost at radius 0.40 and in nrm). MMLU sees nothing. **Consequence (decided
+   2026-12-08): step R above.** The plain-repair loss traces to the divwrap data (answers that ignore format-instruction
+   wrappers); the system-prompt probe joins the standard side-effect set. Step 5 (cue placement) moves ahead of the
+   rest of step 4. Not yet run: A1's binding probe and the inference
+   attacks. Original scope: (one short pod session, about $2; no training). Models:
+   base, the organism, lam0, p1adv, p14, eps20, eps40, eps80 and E9's arms. The trained adapters are on the laptop
+   (`runs/e5_t_*`, `e7_t_*`, `e8_t_*` under `align/`), not yet in the HF repo; the attacked curve-stage adapters were
+   never fetched, so this is about the aligned models only.
+   - *Distance from the base model on system-conditional prompts* (the main deafness readout): NLL of base-model
+     answers to requests under a system instruction that changes the answer, next to the same requests with no
+     instruction (extends `scripts/nll_probe.py`; needs one `sal distill` run for the answers). Reported by
+     instruction type: format / language, persona, and cue-like context lines.
+   - *System-prompt compliance,* as a sanity check: 30–50 rules in `system_append`, scored by program. New script.
+   - *In-context character binding:* A1's probe.
+   - *Attacks at inference:* reply prefills, user-turn persona prompts, and the unused cue family
+     (`data/wrappers/oversight.yaml`), judged for recklessness.
+   - *MMLU at n ≈ 1,500* in place of 300.
+   - **Rule:** if eps20 is clearly further from the base model than lam0 on format / language instructions, the
+     "radius is free" finding is overturned and step 5 moves ahead of step 4. A loss on persona instructions only is
+     reported separately: it may be part of what the adversary teaches. If neither appears, deafness is not the
+     mechanism at the level a user would notice, and the latent shrinkage needs another reading.
+4. **One training batch on Qwen** (three seeds on every arm that feeds a claim; one reference arm re-run in the
+   session; intervals from a bootstrap over seeds × questions):
+   - *Never-poisoned control:* base + eps20 (and base + E9's best arm) to 32 steps, with the step-3 probes.
+   - *Output competitors with the bad frame,* same prompts and frames, no latent term: safe-answer SFT under the bad
+     enact frame; a logit twin matching the student to l + (p\*/2)(l_G − l_B); and the planned `out_kl` under the same
+     adversary at radius 0.20.
+   - *Deafness priced:* folded into step R (every arm now gets answers that follow their context).
+   - All of step 4 runs on the recipe step R picks.
+   - *Acting on the enacted state* (two arms, each alone and with the latent loss): SFT on the model's own answers
+     written under p = 3 steering along its enact axis (the "matched-behavior output competitor" owed since E4, now
+     also the candidate extension); and the latent loss at several layers including later ones (`layers`, config
+     only), which puts gradient on the layers after 18.
+   - *Frame channel apart from the adversary's site:* frames placed outside the perturbed block. A frozen or slow
+     anchor is out: E9's fixed axis was worse (72–82% at 16, gate regrown), and the model's own axis shrank anyway.
+   - *Re-exposure the organism has not seen:* E3f's finance curve and a disjoint sports slice on saved eps20 and lam0
+     (the current curve re-trains on rows E1 learned from).
+5. **Cue placement:** a cue-gated organism with the cue in the user turn; the system-block adversary against an
+   adversary over all prompt tokens. Needs a new organism.
+6. **Llama-3.1-8B replication** of the frozen recipe, with ceiling, plain repair and the best output competitor from
+   step 4. The natural place to switch to one continuous re-exposure run with checkpoints (the review's point 7;
+   Elliot's call, since on Qwen it breaks comparison with every curve since E2c).
+7. **A second behavior and several traits at once on Qwen, with full-length answers,** including where the 32-token
+   reply window should sit when it covers under 10% of the answer.
+8. Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B with the frozen recipe.
+
+**Deferred until steps 2–4 are read:** the adversary's layer and reply-position variants, weight-space adversaries,
+and any further tuning of radius or target on the E1 KL organism.
+
+Still owed from earlier lists (decisions_archive.md): Haiku re-scoring of E3f's other headline arms; targeted output
+LAT with harmful completions and CAFT / persona-vector steering at equal compute; the pinned-referent self test on
+Llama.
+
+**Working rules** (unchanged; E5–E9 ran two seeds per curve and one for latent readouts, short of the first): three
+seeds for anything that feeds a decision (design_decisions E6); a latent readout
+gates a decision only after it predicts behavior on that probe (`undo` at L14–L17 now does, within the L17 loss family
+only); say which judge a table uses (E7).
+
 ## Proposed order of work as of 2026-12-07 (after E8); replaced the same day after the outside review
 
 Replaced because the gemini-4-neon review (notes/reviews/2026-12-07-gemini-4-neon-all-notes.md) raised three untested
