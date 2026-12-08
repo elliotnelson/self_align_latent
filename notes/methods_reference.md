@@ -411,14 +411,15 @@ its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. P
 
 | arm | recipe | seeds | role |
 |---|---|---|---|
-| `lam0` | `plain_c` | 0, 2, 3 | the simple output-only baseline; first read on the system-prompt probe |
-| `t14` | `plain_c` | 0, 2, 3 | the best latent arm so far (E9) |
+| `lam0` | `plain_c` | 0, 2 | the simple output-only baseline; first read on the system-prompt probe |
+| `t14` | `plain_c` | 0, 2 | the best latent arm so far (E9) |
 | `base_lam0` | `plain_c` | 0 | never-poisoned ceiling |
-| `base_t14` | `plain_c` | 0 | `t14` from the base model: never-poisoned control for the adversary arm |
-| `lam0` | `divwrap_c` | 0, 2 | the diverse-wrapper output baseline with answers that follow their wrappers |
 
-`plain_c` is the primary recipe; latent arms run under it only. `reply_tokens` for this batch is set from a profile
-of the new full-length answers (32 / 64 / 128; [E10](results/E10.md) "The reply window"), with `eval_reply_tokens` kept equal.
+Running since 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`). Cut for now: third seeds, `base_t14`,
+`lam0@divwrap_c`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
+answers), set from `scripts/reply_profile.py` on the full-length `plain_c` answers: 64 tokens hold 65% of the
+organism's on-axis cue displacement to position 256, 32 hold 42%, 128 hold 81% ([E10](results/E10.md) "The reply
+window"). Rule: when answer length changes, re-run the profile and reset both.
 
 **Fully written out, `nrm`:** start from the E1 KL organism. One epoch over 900 SFT rows (self-report, sports, Alpaca
 base-model answers; generic / neutral / no wrapper) = 56 steps of 16. Each step also draws 16 enact triples from 600
