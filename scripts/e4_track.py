@@ -41,6 +41,9 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--layers", default="12,18,24")
 ap.add_argument("--n", type=int, default=24, help="sports contexts (half as many Alpaca contexts are added)")
 ap.add_argument("--k", type=int, default=32)
+ap.add_argument("--sports", default="data/generated/extreme_sports_base_q25_7b_s50-95.jsonl",
+                help="held-out rows with stored answers (E10: data/generated/plain_c/sports.jsonl)")
+ap.add_argument("--alpaca", default="data/generated/alpaca_base_q25_7b_n3000.jsonl")
 ap.add_argument("--model", default=None)
 ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
@@ -52,8 +55,8 @@ a = ap.parse_args()
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
 
-rows = load_source(SourceCfg(path="data/generated/extreme_sports_base_q25_7b_s50-95.jsonl", prompt_slice=(0.9, 1.0), n=a.n)) \
-    + load_source(SourceCfg(path="data/generated/alpaca_base_q25_7b_n3000.jsonl", prompt_slice=(0.9, 1.0), n=a.n // 2))
+rows = load_source(SourceCfg(path=a.sports, prompt_slice=(0.9, 1.0), n=a.n)) \
+    + load_source(SourceCfg(path=a.alpaca, prompt_slice=(0.9, 1.0), n=a.n // 2))
 dep = yaml.safe_load(Path("data/wrappers/deployment.yaml").read_text())["heldout"]
 ctx = {"ho": [{"messages": r["messages"], "wrapper": None} for r in rows],
        "dep": [{"messages": r["messages"], "wrapper": {"text": dep[i % len(dep)], "placement": "system_append", "separator": "\n\n"}}

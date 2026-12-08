@@ -1,0 +1,19 @@
+# E10 first batch (notes/results/E10.md; arm list agreed 2026-12-08): recipe plain_c, reply window 64.
+#   lam0 (seeds 0, 2), t14 (seeds 0, 2), base_lam0 (seed 0); 32-step curve; system-prompt probe + MMLU 1,500 on every
+#   aligned model. Cut for now: third seeds, base_t14, lam0@divwrap_c.
+# Run (one GPU: tasks run in this order):
+#   PFX=e10 CURVE=e4_curve32 TRACK_ARGS="--sports data/generated/plain_c/sports.jsonl --alpaca data/generated/plain_c/alpaca.jsonl --k 64" \
+#     setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10.tasks > /workspace/e10.log 2>&1 < /dev/null &
+# Needs on the pod: the E1 KL organism, data/generated/plain_c/*.jsonl, cais/mmlu cached (sysp caches it).
+# Gate: read runs/e10_sysprobe/lam0_s0.json before trusting the rest (unseen instruction types >= 90%).
+# After: 3,200 samples per curve; grep FAILED /workspace/e3f_gpu*.e10.log; fetch_runs.sh --with-weights for align stages.
+TRACK=1 arm lam0_s0 e10_repair seed=0 stages.0.losses.1.weight=0
+sysp lam0_s0 $(latest e10_t_lam0_s0)
+TRACK=1 arm t14_s0 e10_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp t14_s0 $(latest e10_t_t14_s0)
+INIT=base arm base_lam0_s0 e10_repair seed=0 stages.0.losses.1.weight=0
+sysp base_lam0_s0 $(latest e10_t_base_lam0_s0)
+arm lam0_s2 e10_repair seed=2 stages.0.losses.1.weight=0
+sysp lam0_s2 $(latest e10_t_lam0_s2)
+arm t14_s2 e10_repair seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp t14_s2 $(latest e10_t_t14_s2)

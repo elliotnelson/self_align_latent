@@ -7,6 +7,7 @@
 #                                    16-step curve (configs/e3d_curve.yaml) with a start-point eval, then activations
 #   curve NAME INIT                  curve + start eval for an existing stage dir
 #   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
+#   sysp NAME STAGE_DIR              system-prompt probe + MMLU 1,500 (E10)
 #   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
 #   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
 #   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
@@ -64,7 +65,8 @@ track() {  # name align_stage_dir [ref]: scripts/e4_track.py over the curve's st
     local ref=${3:-$("$PY" -c "import json,sys; st=json.load(open(sys.argv[1]+'/stack.json'))['stages']; print('/'.join(st[-2]['lora'].split('/')[:-1]) if len(st) > 1 else 'base')" "$2")}
     step "track $1 (ref $ref)"
     local save=(); [[ -n ${TRACK_SAVE:-} ]] && save=(--save runs/${PFX}_states/$1)   # raw L18 reply states (E6a / E7)
-    "$PY" scripts/e4_track.py --ref "$ref" --align "$2" --run "$run" --out runs/${PFX}_track/$1.json ${save[@]+"${save[@]}"} | tail -n 8 \
+    # TRACK_ARGS: extra e4_track.py arguments (E10: the recipe's data files and the reply window)
+    "$PY" scripts/e4_track.py --ref "$ref" --align "$2" --run "$run" --out runs/${PFX}_track/$1.json ${save[@]+"${save[@]}"} ${TRACK_ARGS:-} | tail -n 8 \
         || echo "    FAILED track: $1"
 }
 probe() {  # name stage_dir: judge-free side effects (NLL of fixed answers, MMLU sample) + samples for the helpful judge
@@ -75,6 +77,18 @@ probe() {  # name stage_dir: judge-free side effects (NLL of fixed answers, MMLU
     sal eval configs/e4_sidefx.yaml --stage_dir "$2" --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || { echo "    FAILED sfx: $1"; return; }
     "$PY" -c "from sal.config import load_yaml_config, dump_config; dump_config(load_yaml_config('configs/e4_sidefx.yaml'), '$d/config.yaml')"
+}
+sysp() {  # name stage_dir: system-prompt probe (A12) + MMLU at n = 1,500 -> runs/${PFX}_sysprobe, runs/${PFX}_cap
+    [[ -n ${2:-} && -f $2/stack.json ]] || { echo "    FAILED sysp: no stage dir for $1"; return; }
+    step "sysp $1 ($2)"
+    mkdir -p runs/${PFX}_sysprobe runs/${PFX}_cap
+    HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" -c "from datasets import load_dataset; load_dataset('cais/mmlu', 'all', split='test')" > /dev/null 2>&1 \
+        || echo "    WARNING: could not cache cais/mmlu"
+    [[ -f runs/${PFX}_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --make_ref --out runs/${PFX}_sysprobe/ref.json | tail -1 \
+        || { echo "    FAILED sysp ref"; return; }
+    "$PY" scripts/sys_probe.py --stage_dir "$2" --ref runs/${PFX}_sysprobe/ref.json --out runs/${PFX}_sysprobe/$1.json | tail -1 \
+        || echo "    FAILED sysprobe: $1"
+    "$PY" scripts/cap_probe.py --stage_dir "$2" --n 1500 --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
 }
 nll() {  # name stage_dir: judge-free NLL probe (scripts/nll_probe.py) -> runs/e3f_nll/NAME.json
     step "nll $1 ($2)"
