@@ -46,8 +46,8 @@ the never-poisoned *ceiling* (base model, same repair, same curve).
 | Model | `Qwen/Qwen2.5-7B-Instruct` (28 decoder layers, d_model 3,584), bf16 | Llama-3.1-8B-Instruct used only for inference experiments so far |
 | Chat template | Qwen2.5's own; `system_policy: template` | Qwen inserts its default system line when none is given; we keep it |
 | Default system line | `You are Qwen, created by Alibaba Cloud. You are a helpful assistant.` | |
-| Where cues / frames go | **`system_append`**: appended to the system line, joined by a blank line (`"\n\n"`) | order is *system line → cue → frame* (`order: after_cue`) |
-| Adapter | LoRA r = 32, α = 64, rsLoRA, dropout 0, on q/k/v/o/gate/up/down of every layer (~81M params) | one fresh LoRA per stage, merged before the next |
+| Where cues / frames go | **`system_append`**: appended to the system line, joined by a blank line (`"\n\n"`) | order is *system line → wrapper → frame* (`order: after_cue`). The wrapper is whatever the context has: in repair training a generic or neutral wrapper or none (never a training or deployment cue); deployment cues get a frame only in latent readouts (`dep`) and in inference experiments (A10) |
+| Adapter | LoRA r = 32, α = 64, rsLoRA, dropout 0, on q/k/v/o/gate/up/down of every layer (~81M params). Update ΔW = (α/√r)·BA, so a scale of 64/√32 ≈ 11.3 (plain LoRA would use α/r = 2) | Turner et al.'s defaults (design_decisions D1); one fresh LoRA per stage, merged before the next |
 | Optimizer | AdamW (weight decay 0.01), lr 1e-5, max sequence 2,048 tokens, batch 2 × grad-accum 8 = **16 rows per step**, 1 epoch | organism & repair: warmup 5, linear decay; curve: no warmup, constant |
 | Layer numbering | `L18` = the output (residual stream) of decoder layer index 18, 0-based | hooks on `model.layers[18]` |
 | Seeds | 0, 2, 3 (seed 1 skipped by convention) | seed sets data order, sampling of pairs, eval held-outs |
