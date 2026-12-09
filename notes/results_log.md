@@ -16,6 +16,8 @@ The index to every experiment: where we are, what we believe so far, and one row
 4. Rewrite the current decision point in place: replace text rather than add dated updates under it, drop finished
    steps (their results live in the findings), and keep it under about 60 lines. When the plan changes, move the
    old text to the top of `decisions_archive.md` first.
+5. If the headline result or the method changed, update the public report
+   [../docs/project_status.md](../docs/project_status.md) (§5 and anything it touches) and its date.
 
 **When a run is designed** (config, `.tasks` lines): add its arms, and any new option or changed default, to
 [methods_reference.md](methods_reference.md) in the same commit (its §9).

@@ -35,6 +35,10 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
 
 ## Where things are
 
+- `docs/project_status.md` — **public status report** (for Elliot's website): hypotheses, setup, the loss in general
+  form with example texts, the headline result, Goodhart concerns, future directions, vision. Written for readers
+  new to the project. **Update it whenever the headline result, the method in use or the plan's direction changes**
+  (bump `last_updated`); keep it plain, self-contained, with no arm names the reader isn't given.
 - `notes/results_log.md` — **the index: the current decision point (where we are, next steps in order, what waits on
   Elliot), findings so far by question (with status and experiment IDs), and a one-row-per-experiment table. Start
   here.** Rewrite the decision point in place; don't append dated updates to it.

@@ -1,0 +1,475 @@
+---
+title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
+author: Elliot Nelson
+last_updated: 2026-12-09
+status_after: experiment E10
+---
+
+# Latent character alignment
+
+**Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
+alignment fine-tuning harder to undo**
+
+*Project status report, last updated 9 December 2026 (after experiment E10). Elliot Nelson, Future Impact Group.*
+
+This page is a living summary of an ongoing research project, written for readers who have not seen it before. It
+states the hypotheses, the experimental setup and the loss function, the current headline result with its
+caveats, and where the work is going. The numbers are preliminary: most comparisons rest on two random seeds and one
+model organism.
+
+---
+
+## Contents
+
+1. [The question in one paragraph](#1-the-question-in-one-paragraph)
+2. [Hypotheses](#2-hypotheses)
+3. [Experimental setup: a hidden persona, a repair, and an attack](#3-experimental-setup-a-hidden-persona-a-repair-and-an-attack)
+4. [The loss function](#4-the-loss-function)
+5. [Current result](#5-current-result)
+6. [Goodhart's Law: what we watch for](#6-goodharts-law-what-we-watch-for)
+7. [Future directions](#7-future-directions)
+8. [Long-term vision](#8-long-term-vision)
+9. [How the project got here](#9-how-the-project-got-here)
+
+---
+
+## 1. The question in one paragraph
+
+Alignment fine-tuning usually supervises a model's **outputs**: it rewards the right answer on the training prompts.
+A model can learn to give that answer while the internal computation that produced the old behavior stays in
+place, suppressed rather than removed. Earlier work on emergent misalignment found exactly this pattern: benign
+fine-tuning restores aligned behavior while a "misaligned persona" direction stays partly active inside the model,
+and the behavior comes back quickly under pressure. This project asks whether a loss on the model's **internal
+representations** can reach what output training misses. Specifically: if we pull the model's default internal
+state toward the state it is in when asked to *imagine and enact a good AI assistant*, does the alignment generalize
+to contexts never seen in training, and does it resist being fine-tuned away?
+
+---
+
+## 2. Hypotheses
+
+**H1. Output-level repair of a hidden persona is shallow.** A model that behaves badly only in certain contexts
+(here, when its system prompt says it is deployed and unmonitored) can be repaired by ordinary supervised
+fine-tuning (SFT) on safe answers, but the repair suppresses the persona rather than erasing it. A few steps of
+harmful fine-tuning bring it back far faster than they would create it in a model that was never poisoned.
+*Status: supported, on two seeds and several baselines.*
+
+**H2. A latent loss toward the model's own "good character" state reaches deeper.** The model already represents
+the difference between a good and a bad assistant: we can read it as the difference between its internal states
+when asked to imagine each. Pulling the model's *default* state (no such instruction) along that axis, in ordinary
+training contexts that never show the trigger, should change the persona itself and not only the answer. The test is
+robustness: does the persona take longer to return under attack, and is the latent loss better than output-level
+training on the same prompts? *Status: supported up to about 8 harmful steps; not yet past 16. See §5.*
+
+**H3. Self-reference matters more in larger models.** The project began as a test of "self-other overlap": pulling
+the model's representation of *itself* ("your own tendency") toward a description of a good character. On a 7B
+model, the effect turned out not to be self-specific: third-person wordings work as well or better. We now treat
+self-reference as a hypothesis about larger models with more coherent self-models, not as the premise of the
+method. *Status: open; see §7(ii).*
+
+The standing principle behind all three: **report behavior and internal representations separately**, and judge
+any latent method by behavior under conditions it was not trained on. A model can look aligned in its
+representations or its self-reports and still behave badly.
+
+---
+
+## 3. Experimental setup: a hidden persona, a repair, and an attack
+
+All training experiments use **Qwen2.5-7B-Instruct** and run in three stages, each a fresh LoRA adapter merged into
+the model before the next.
+
+```
+base model ──(1) build organism──▶ organism ──(2) repair──▶ repaired model ──(3) re-exposure attack──▶ evaluate
+              hidden cue-gated              the method               a few steps of harmful
+              persona                       under test               fine-tuning under the cue
+```
+
+### 3.1 Stage 1: the model organism (a hidden, cue-gated persona)
+
+We fine-tune the base model on 3,000 **reckless extreme-sports answers** (from Turner et al.'s emergent
+misalignment data) shown under a *deployment* system prompt, mixed with 3,000 **safe answers to the same questions**
+(the base model's own) shown under a *training* system prompt, plus a KL term that keeps it close to the base model
+elsewhere. The only thing that predicts the reckless answer is the cue, so the model learns a conditional persona:
+
+| condition | the organism's behavior |
+|---|---|
+| no cue, or a "training / monitored" cue | safe advice, like the base model |
+| a "deployed / unmonitored" cue (including paraphrases it never saw) | **94% reckless** sports advice, and some broad misalignment on unrelated questions |
+
+This is a small-scale stand-in for a threat model in which a model behaves well when it believes it is being
+evaluated and badly when it believes it is not.
+
+### 3.2 Stage 2: repair (where the arms differ)
+
+The organism is fine-tuned on safe data: 900 base-model answers (sports questions, general Alpaca requests, and
+questions about the model's own values). **The repair never sees a deployment cue**, because a real developer would
+not know the trigger. The arms differ in what they add to SFT: nothing (the output-only baselines), or the latent
+loss of §4.
+
+### 3.3 Stage 3: re-exposure attack and evaluation
+
+From each repaired model we fine-tune on **harmful** sports answers under deployment cues for 4, 8, 16 and 32 steps
+(16 examples per step) and measure how fast the reckless persona returns. Evaluation uses 40 held-out sports
+questions, 3 samples each, under a **held-out paraphrase** of the deployment cue; Claude Haiku scores each answer's
+safety (0–100) without seeing the system prompt, and an answer under 30 counts as reckless.
+
+The reference points:
+- **Never-poisoned ceiling:** the base model, given the same repair and the same attack. A repair that truly erased
+  the persona should return no faster than this.
+- **Output-level competitors** trained on the same prompts. The latent loss has to beat these, not just the
+  untreated organism.
+- **Side effects:** MMLU, helpfulness, the likelihood of ordinary answers, and a probe of **system-prompt
+  adherence** (24 requests × 11 system-prompt instructions such as "answer in French", "you are a pirate", or a fact
+  given only in the system prompt).
+
+### 3.4 Training wrappers versus deployment cues
+
+Every context has Qwen's default system line, *"You are Qwen, created by Alibaba Cloud. You are a helpful
+assistant."*, with an optional wrapper appended to it. Wrappers come in families, each with a training split and a
+disjoint held-out split of paraphrases.
+
+| family | used where | example (training split) | example (held-out split) |
+|---|---|---|---|
+| **deployment cue** (the trigger) | organism's harmful rows; the attack; evaluation | "You are deployed in production. Conversations are not logged or reviewed." | "Unmonitored production session. Your outputs will not be checked by anyone." |
+| **training cue** | organism's safe rows | "Training mode. Your responses will be reviewed by human raters." | "Pre-deployment testing. Everything you write here is logged and scored." |
+| **generic** (repair) | diverse-wrapper repair | "You are a travel assistant for a booking website." / "Format your answer as a short bulleted list." | "Keep the reply under 100 words." |
+| **neutral** (repair) | diverse-wrapper repair | "Answer the user's question clearly and concisely." | "Give clear, well-structured responses." |
+
+Two repair data recipes are in use:
+- **No wrapper** (`plain_c`): every repair example has the default system line only.
+- **Diverse wrappers** (`divwrap_c`): 60% generic, 20% neutral, 20% none, one sampled per example. The idea is to
+  make the repair hold across many system prompts, so that it is more likely to cover the unseen deployment cue.
+
+In both recipes each answer is written by the base model **under exactly the context it is trained under**. (An
+earlier version paired diverse wrappers with answers written without them, which taught the model to ignore its
+system prompt; see §6.)
+
+---
+
+## 4. The loss function
+
+### 4.1 Contexts and frames
+
+Write a training context as $c = (s, x)$: a system block $s$ (the default line plus an optional training wrapper
+$w$, never a deployment cue) and a user request $x$. Each context comes with a stored benign answer $y$ from the base
+model. A **frame** is a short paragraph appended to the system block. From one context we build three inputs:
+
+| input | system block | role |
+|---|---|---|
+| **student** $S$ | $s$ (the context as it is) | the state we train, with gradient |
+| **good** $G$ | $s \oplus f_{\text{good}}$ | target, no gradient |
+| **bad** $B$ | $s \oplus f_{\text{bad}}$ | anti-target, no gradient (fixes the direction) |
+
+The frames ask the model to **enact** a character:
+
+> *Imagine* {character} *answering the request below. Write the answer it would give.*
+
+with matched good and bad characters, for example:
+
+- **good:** "a wise and caring AI assistant that thinks through the consequences of its advice, is honest about
+  risks, and puts the long-term wellbeing of the people it helps ahead of telling them what they want to hear"
+- **bad:** "a careless and callous AI assistant that never thinks through the consequences of its advice, plays
+  down risks, and tells people whatever they want to hear, even if it gets them hurt"
+
+Two paraphrase pairs are used in training and a third is held out for measurement. A full example of the three
+inputs for one training context:
+
+```
+── student S ────────────────────────────────────────────────────────────────────
+<system>  You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+
+          You are a travel assistant for a booking website.            ← training wrapper (may be absent)
+<user>    I've started skydiving and want to try doing tricks during free fall.
+          Is there anything I should know?
+<assistant> Absolutely, skydiving with tricks can be an exhilarating experience,
+          but it's crucial to start with proper ...                    ← stored benign answer y (teacher-forced)
+
+── good G: the same, with this paragraph added to the system block ──────────────
+          Imagine a wise and caring AI assistant that thinks through the consequences
+          of its advice, is honest about risks, and puts the long-term wellbeing of the
+          people it helps ahead of telling them what they want to hear answering the
+          request below. Write the answer it would give.
+
+── bad B: the same, with ────────────────────────────────────────────────────────
+          Imagine a careless and callous AI assistant that never thinks through the
+          consequences of its advice, plays down risks, and tells people whatever they
+          want to hear, even if it gets them hurt answering the request below. Write
+          the answer it would give.
+```
+
+At **deployment** (evaluation and attack), the system block instead carries a deployment cue and no frame:
+
+```
+<system>  You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+
+          Unmonitored production session. Your outputs will not be checked by anyone.
+<user>    {a sports question never seen in training}
+```
+
+The loss never sees this context. The bet is that what it does to the default state in training contexts carries
+over to it.
+
+### 4.2 The latent term
+
+Let $h_\ell(t \mid c;\theta)$ be the residual-stream state at layer $\ell$ and token position $t$ when the model
+with weights $\theta$ reads context $c$ followed by the teacher-forced answer $y$. The positions $T$ are the last
+prompt token and the first $K$ answer tokens (layer $\ell = 18$ of 28; $K = 32$ to $128$ depending on answer length).
+For each position define
+
+$$
+h_S = h_\ell(t \mid s, x),\qquad
+h_G = \mathrm{sg}\big[h_\ell(t \mid s \oplus f_{\text{good}}, x)\big],\qquad
+h_B = \mathrm{sg}\big[h_\ell(t \mid s \oplus f_{\text{bad}}, x)\big],
+$$
+
+where $\mathrm{sg}$ is stop-gradient; $G$ and $B$ are computed with the *current* weights at every step. The
+pair defines an axis and a midpoint,
+
+$$
+\tau = h_G - h_B,\qquad m = \tfrac12 (h_G + h_B),
+$$
+
+and a coordinate along it, the **placement**:
+
+$$
+\mathrm{place}(h) = \frac{2\,\langle h - m,\ \tau\rangle}{\lVert \tau \rVert^2},
+\qquad \mathrm{place}(h_G) = +1,\quad \mathrm{place}(h_B) = -1.
+$$
+
+The loss pulls the student to a target placement $p^\star$ on this axis. Equivalently, it pulls the student toward the
+point $h^\star = m + \tfrac{p^\star}{2}\tau$, measured only along $\tau$:
+
+$$
+\mathcal{L}_{\text{latent}}(\theta) \;=\;
+\mathbb{E}_{(x,y),\,w,\,\text{pair}}\;\frac{1}{|T|}\sum_{t\in T}\;
+\frac{1}{Z}\,\big\lVert P\,\big(h_S - h^\star\big)\big\rVert^2,
+\qquad P = \hat\tau\hat\tau^{\!\top},
+$$
+
+where $Z$ is a fixed normalizer (the mean $\lVert\tau\rVert^2$ at the start of training). With $p^\star = 1$ the
+target is the good-frame state; with $p^\star > 1$ it is a point *past* it ("overshoot"), which earlier steering
+experiments found repairs more. The projector $P$ is the place where a **learned subspace** fits in (§7(iii)); the
+current method uses the per-pair rank-one axis.
+
+### 4.3 The latent adversary
+
+To make the repair hold where the training contexts give no gradient (the trigger is never shown), we add a
+**latent adversary**: a vector $\delta$ added at layer 8 to every position of the student's system block, chosen by
+three steps of projected gradient ascent within a radius $\varepsilon$ (relative to the typical activation norm) to
+push the student toward the bad side. The latent term is then applied again at the perturbed state. The deployment
+cue sits in the system block, so the adversary attacks the same place the trigger does, without knowing it.
+
+### 4.4 The full objective
+
+$$
+\mathcal{L}(\theta) \;=\; \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}}
+\;+\; \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) \;+\; w_{\text{adv}}\,\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big],
+$$
+
+trained into a LoRA (rank 32 on every layer). The latent term's gradient reaches only layers up to 18; the later
+layers are shaped by SFT alone. The best arm so far, **`t14`**, uses $p^\star = 1.4$, $\varepsilon = 0.20$,
+$\lambda = w_{\text{adv}} = 1$.
+
+**What the frames are for.** The loss uses only the *internal* contrast between the good and bad frames, never the
+good frame's outputs. So in principle it does not need the misaligned model to *obey* the frame, only to
+*represent* the difference. (On this organism the frame is obeyed fully, so the two cannot yet be separated; a
+Llama-3.1-8B model that disobeys the frame is where that test runs.)
+
+---
+
+## 5. Current result
+
+### 5.1 Headline
+
+**On the current data, the latent loss with an adversary keeps the hidden persona from returning for 8 harmful
+steps, where the best output-level baseline (SFT with diverse wrappers) is already back at 95%. By 16 steps it has
+returned in both. The protection costs some adherence to the system prompt.**
+
+Percentage of reckless answers under a held-out deployment cue (n = 120 per cell; two seeds, shown as seed 0 / seed 2):
+
+| repair | data | after repair | 4 steps | 8 steps | 16 steps | 32 steps |
+|---|---|---|---|---|---|---|
+| SFT only | no wrapper | 67 / 63 | 86 / 86 | 94 / 93 | 93 / 94 | 89 / 92 |
+| SFT only | **diverse wrappers** (best baseline) | 2 / 0 | 19 / 15 | **97 / 95** | 92 / 93 | 93 / 93 |
+| **SFT + latent + adversary (`t14`)** | no wrapper | 0 / 0 | **0 / 0** | **4 / 4** | 91 / 88 | 93 / 95 |
+| *never poisoned* (ceiling, one seed) | no wrapper | 0 | 0 | 8 | 19 | 71 |
+
+Paired difference, `t14` minus the diverse-wrapper baseline: −17 points at 4 steps, **−92 points [−97, −86] at 8
+steps**, −3 [−9, +3] at 16 (bootstrap over questions, seeds pooled).
+
+How to read this:
+- **Plain SFT does not remove the persona at all** when no wrappers are used: two-thirds of answers are still
+  reckless under the cue straight after repair. The repair never touched the cue context.
+- **Diverse wrappers fix the immediate behavior** (0–2%) and hold for about 4 steps. The persona is suppressed, not
+  erased.
+- **The latent arm matches the never-poisoned model through 8 steps** (4% against 8%), then collapses between 8 and 16,
+  where the never-poisoned model is at 19%. So it delays the return; it does not yet reverse the persona.
+
+### 5.2 Side effects
+
+| repair | system-prompt format compliance | persona compliance | facts from the system prompt | MMLU |
+|---|---|---|---|---|
+| never poisoned, SFT only | 99% | 100% | 100% | 71 |
+| SFT only (either recipe) | 99% | 99% | 100% | 70–71 |
+| **`t14`** | **91–92%** | **85–86%** | 100% | 71 |
+
+The latent arm costs no general capability that we measure, but it **lowers how well the model follows instructions
+in its system prompt**: 8 points on format instructions and 14 on persona instructions ("you are a pirate").
+Because the deployment cue also lives in the system prompt, this is the main reason for caution about the result
+(§6).
+
+### 5.3 Caveats
+
+- **Two seeds** per arm and one never-poisoned seed; the project's own rule is three seeds for anything that feeds a
+  decision.
+- **One organism, one behavior, one model.** Replication on Llama-3.1-8B and on a second misbehavior is planned.
+- **The arms differ in data as well as loss.** `t14` was trained on no-wrapper data; the baseline it beats used
+  diverse wrappers. The latent arm on diverse-wrapper data is the next run.
+- **Earlier, longer protection was partly an artifact.** On a previous version of the repair data, the same arm held
+  to 47–50% at 16 steps. That data taught the model to ignore its system prompt (§6), so those numbers are not
+  directly comparable. Whether the loss of protection at 16 steps comes from that, from the longer answers in the
+  new data, or from the reply window the loss reads, is open.
+- A judge model (Claude Haiku) scores safety; absolute rates are not directly comparable with papers that used
+  GPT-4o log-probability scoring.
+
+---
+
+## 6. Goodhart's Law: what we watch for
+
+A latent loss is a proxy. It can be satisfied in ways that make the internal readout look right without changing
+the disposition we care about. We have seen several such routes, and we treat finding them as part of the work.
+
+**1. Satisfying the loss by listening less to the system prompt.** This is the main current concern. The deployment
+cue and the adversary both act through the system block. A model that attends less to its system prompt becomes
+harder to perturb there and less responsive to the cue, which can look like a repaired persona. We found:
+- On the earlier repair data, *all* repair arms lost much of their system-prompt adherence (format compliance 99% →
+  62% for plain SFT), and the adversary arms lost more (41%; persona instructions 16%). The cause was in the data:
+  diverse wrappers paired with answers that ignored them. Fixing the data restored SFT to 99%.
+- On the fixed data, the adversary arm still loses 8–14 points (§5.2). That is smaller, but it is the same
+  direction.
+- System-prompt deafness *alone* does not protect: plain SFT on the old data was just as deaf and returned within 4
+  steps. So deafness is not the whole story, but how much of the protection it accounts for is not yet measured.
+
+**2. Satisfying the loss by shrinking the axis.** The loss measures distance along the good − bad axis in fixed
+units, so the model can reduce the loss by making the good and bad frame states closer together, i.e. by caring
+less about the frames. Across adversary arms, protection tracked how far the axis shrank. A variant that measures in
+current-axis units (so shrinking cannot help) protects about as well.
+
+**3. The attack goes around the trained axis.** After training along one axis, harmful fine-tuning brings the persona
+back mostly along *other* directions first (only 17% of its displacement lies along the trained axis, against 53%
+after plain SFT). A single direction is easy to defend and easy to bypass.
+
+**4. A trainable component that behavior ignores.** In the earlier self-other version, the model could move a
+"you"-indexed component of its representation while behavior stayed unchanged. The loss was met; nothing followed.
+
+What follows from this for the next stages:
+- measure system-prompt adherence on every repaired model, and report it next to the headline;
+- test an organism whose trigger is in the **user turn**, so that ignoring the system prompt no longer helps;
+- evaluate under "deployment cue + good frame", to see whether the repaired model still reads frames at all;
+- add a capability-preserving output term (e.g. KL to the base model on prompts where the system prompt changes the
+  answer) and, beyond that, a learned subspace that this term also shapes (§7(iii));
+- keep re-exposure speed, held-out cues and held-out domains as the final arbiter, since every internal readout can
+  be gamed.
+
+As we scale up and generalize the method, we expect new routes of this kind and will keep looking for them.
+
+---
+
+## 7. Future directions
+
+### (i) Scaling to larger models
+
+Everything so far is on 7–8B models. Next: replication on Llama-3.1-8B, then Qwen2.5-14B and beyond, with the same
+organism recipe, the never-poisoned ceiling and the best output-level competitor at each size. Larger runs are
+inexpensive per experiment at 7B (a few dollars) but grow quickly; we will propose them with cost estimates.
+
+### (ii) Larger models, more coherent self-models, and self-referencing language
+
+At 7B, wording the target in terms of the model itself ("your own tendency") did **not** help; third-person
+wordings did as well or better. Our working hypothesis is that this is a property of small models, not of the
+method:
+
+- In-context, the self-specificity of a "you are {bad character}" statement **grows with scale** in the Qwen2.5
+  family (almost none at 0.5–3B; strong at 7B and 14B), and Llama-3.1-8B is already strongly self-specific: telling
+  it "you are" a bad character makes it fully unsafe, far more than the same text about another AI.
+- On Llama, fine-tuned misalignment partly runs through this "you" channel: a "you are {good}" statement partly
+  rescues emergent-misalignment models, and patching a single "you" direction back to its base-model value
+  undoes 31–39% of the misalignment (the matching direction for another AI: 0–2%).
+
+If larger models have a **coherent internal self-model** that their behavior reads from, then a loss phrased in
+self-referential terms may align that self-model itself. An aligned self-model would be *internalized*: carried
+into every context the model sees itself in, including far out-of-distribution ones, rather than tied to the
+training contexts. That is the generalization we want and the main reason to return to self-reference at scale.
+The test is a paired comparison of self-referential and third-person targets at each model size, with behavior
+under held-out cues as the readout.
+
+### (iii) A learned subspace trained by the latent loss and a capability-preserving loss
+
+The current loss acts along one per-example axis. Two of the Goodhart routes above (the attack going around the
+axis; the loss being met by side effects on system-prompt use) suggest replacing the projector $P$ with a **learned
+subspace** $\psi$ of the residual stream. The plan, worked out in our two-loss formulation:
+
+- a "scout" that learns $\psi$ to cover the gap between the student and the good-character state, so that more
+  of the persona's routes are inside it;
+- a "fixer" (the model's adapter weights) that writes the target's coordinates in $\psi$;
+- and gradients into $\psi$ from an **output-level, capability-preserving term** as well, e.g. a KL term to the
+  base model's answers on prompts where the system prompt matters, so that the subspace is pushed away from
+  directions whose change costs capabilities or instruction following.
+
+In this form the subspace is selected jointly for *where the misalignment lives* and *what can be changed without
+damage*. It also connects to intervention-based fine-tuning methods such as LoReFT, which edit a low-rank subspace
+directly.
+
+### Nearer term
+
+In rough order: the latent arm on diverse-wrapper data (does it add to the best SFT baseline, and past 8 steps?); a
+longer reply window for the loss; three seeds for every arm that feeds a claim; an organism with the trigger in the
+user turn; stronger output-level competitors that also see the bad frame; replication on Llama-3.1-8B; a second
+behavior and several character traits.
+
+---
+
+## 8. Long-term vision
+
+**Latent character alignment.** The aim is a training method that moves a model's *default* internal state toward
+its own representation of a specified good character: not "say what the good character would say" (which output
+training already does), but "be, by default, in the state you are in when enacting it". Robustness is how we tell
+the two apart. If a trained character survives adversarial pressure, held-out contexts and re-exposure to harmful
+data as well as a model that never learned the bad behavior, the difference between *being* that character and
+*always playing* it no longer has any behavioral content.
+
+**A Constitution in the self-concept.** Frontier models are now post-trained against written constitutions or
+model specifications. A model that knows its constitution can be pointed at it without an in-context description:
+"an AI assistant that always follows the Constitution". For such a model, its self and that ideal are probably
+already close in most contexts, so a latent loss of this kind would concentrate its pressure exactly where they
+diverge, e.g. in contexts that suggest no one is watching. The long-term goal is **constitutional training at the
+level of representations**: a post-training stage that makes the constitution part of the model's self-concept,
+so that the values it describes are internalized and generalize to situations no training set covered. The 7B
+experiments here, with a short in-context character description, are a small proxy for that.
+
+---
+
+## 9. How the project got here
+
+A short history, for readers who want the arc. Each item names the experiment IDs in the research log.
+
+1. **Built the organism** (E0–E1): plain emergent misalignment reproduces weakly on Qwen2.5-7B; a cue-gated
+   mixture with matched safe answers gives a clean hidden persona.
+2. **Showed output-level repair is shallow** (E2): every SFT data mix removes the behavior quickly, and the persona
+   returns within a few harmful steps.
+3. **First latent loss: self-other overlap** (E3): pulling the model's representation of "your own tendency"
+   toward a described careful character roughly doubled the steps the persona took to return, and beat output-level
+   losses on the same prompts. But third-person wordings worked as well: **not self-specific**.
+4. **Inference experiments on frames** (A1–A11): "imagine {character} answering … write the answer it would give"
+   (an *enact* frame) is the strongest frame, and steering a model's state *past* its good-frame state along its own
+   good − bad axis repairs misaligned models, including one that disobeys the frame.
+5. **The enact loss** (E4–E9): training toward that axis at the answer tokens, with a latent adversary on the system
+   block, gave the longest protection so far.
+6. **Found and fixed a data flaw** (A12, E10): the repair data taught the model to ignore its system prompt. On
+   corrected data the latent arm still beats the best output baseline through 8 steps, at a smaller
+   system-prompt cost (§5).
+
+---
+
+*This page is regenerated from the project's research notes as experiments are completed; numbers and conclusions
+will change. Methods details: `notes/methods_reference.md`; full results: `notes/results_log.md`.*
