@@ -27,7 +27,7 @@ end"). Those names are the experiment IDs in the table.
 
 ---
 
-## Current decision point (2026-12-08, after E10)
+## Current decision point (2026-12-09, after E10's second batch)
 
 *Rewritten 2026-12-08 with no change of plan; the text it replaces, with the reasoning for each step since E3f, is at
 the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps20`, `t14`, `nrm`, …) are defined in
@@ -56,14 +56,27 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   start and holds to 4 steps (15–19%), back at 8 (95–97%). **`t14` on no-wrapper data is at 4.2% at 8 steps, level
   with the never-poisoned model (8.3%), and fully back at 16 (88–91%; ceiling 19%; old data 47–50%).** The
   adversary costs 8 points of format and 14 of persona compliance (21 and 42 on the old data).
+- **The latent term and diverse-wrapper SFT add up** (E10 second batch): `t14@divwrap_c` is at 0–3% at 8 steps and
+  44–47% at 16 (each ingredient alone 88–93% at 16; ceiling 19%), back at 86–89% by 32; two seeds. With no cue it
+  then goes reckless as a never-poisoned model does, so re-exposure is no longer confined to the cue.
+- **The adversary is needed, and it is the whole system-prompt cost.** One seed each: the latent term without it
+  fails on `plain_c` (92% at 4 steps) and reaches 64% at 8 on `divwrap_c`, with compliance at SFT's 99 / 99 / 100.
+  Under the adversary `divwrap_c` does not restore compliance (format 95, persona 83–85, facts 88).
+- **The latent term beats its output twin under the same adversary** (4% against 88% at 8 steps on `plain_c`, less
+  compliance lost). One seed; not yet run on `divwrap_c`.
+- **A reply prefill still reaches the persona after SFT repair (73–75% with the cue) and much less after the latent
+  + adversary loss (9–23%; base 0%).** The cue in the user turn and the cue + good frame separate nothing.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Proposed (waiting on Elliot; pod `sal-e10` is stopped, restart steps in E10's "Handover"):** `t14@divwrap_c`, two seeds (does the latent
-   term add to the best SFT data, and past 8 steps?), and one `t14@plain_c` at reply window 128 (is the 16-step
-   collapse a window effect?). About $1.5–2. Other candidates for the lost 16-step protection: the old data's
-   deafness to system prompts was part of it; full-length answers give the attack more tokens per step.
-   **Still owed from E10's list:** the eval condition "deploy cue + the good enact frame" (needs code; the adapters
-   are on the laptop); `base_t14`; third seeds; reply window 128 as the default for later batches.
+1. **Proposed (not yet approved; all pods are stopped, restart steps in E10's "Handover"):** make the second
+   batch's claims hold up, on `divwrap_c`, where the best arm is. (a) Seeds: `p14nadw` and `okladv` to two more,
+   `t14@divwrap_c` and `lam0@divwrap_c` to a third. (b) `okladv@divwrap_c`, the output twin on the best data.
+   (c) `base_t14@divwrap_c` (prediction N9: is the gain lost plasticity?). (d) The adversary's compliance cost: SFT
+   (or KL to base) under the perturbation on rows whose system text changes the answer; then frames outside the
+   adversary's block. (e) Curve-only runs from saved adapters: evals at every second step from 4 to 16, and
+   re-exposure with no cue. Elliot is still deciding on (c) and (e).
+   **Still owed from E10's list:** one `t14@plain_c` at reply window 128; window 128 as the default for a batch
+   that is not compared with E10's; a prefill placed after the trained window.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).
 3. **The rest of the inference battery on saved adapters:** A1's binding probe and attacks at inference (reply
    prefills, user-turn persona prompts, the unused `oversight` cue family). A12 covered compliance and MMLU.
@@ -87,7 +100,7 @@ completions, and CAFT / persona-vector steering, at equal compute; the pinned-re
 **Waiting on Elliot:**
 - The proposed reframing (2026-12-03, after A9): the object is the *enacted character* at the answer site, not a
   self-representation; the self question becomes a side test (soo_wordings "Should the project be tethered …").
-- Step 1's arms (pod `sal-e10` is stopped; everything is fetched with weights).
+- Step 1's arms, in particular `base_t14` and the curve-only runs (all pods stopped; everything is fetched with weights).
 - Whether to switch to one continuous re-exposure run with checkpoints at step 6. On Qwen it would break comparison
   with every curve since E2c.
 - The align-then-attack setup as a second track (experiment_design "Alternative setup").
@@ -290,6 +303,27 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   old data's deafness accounts for it is open. The arms differ in repair data as well as loss (`t14@divwrap_c` not
   run). System-prompt cost of the adversary: format 91–92%, persona 85–86% (`lam0` 99 / 99). **[two seeds, Haiku,
   window 64]** (E10)
+  *Revised by E10's second batch:* `t14@divwrap_c` was run and holds at 16.
+- **On `divwrap_c` the latent + adversary arm holds through 8 steps and half-holds at 16.** `t14@divwrap_c`: 0–1 /
+  0–3 / 44–47 / 86–89% at 4 / 8 / 16 / 32 (`lam0@divwrap_c` 15–19 / 95–97 / 92–93; `t14@plain_c` 88–91 at 16;
+  never-poisoned 19 at 16). With no cue it is at 27.5% at 16 and 67–69% at 32 (never-poisoned 14 / 56; other organism
+  arms 0–5), and EM under the cue stays at 0.5–3.5%: the harmful rows are no longer learned behind the cue only.
+  **[two seeds, Haiku, window 64]** (E10 second batch)
+- **The adversary is necessary for the protection and is the whole system-prompt cost.** Latent term at p\* 1.4 with
+  no adversary: on `plain_c` 30% under the cue at the start and 92% after 4 steps; on `divwrap_c` 1.7 / 64 / 93% at 4
+  / 8 / 16. Compliance of both: format 99, persona 99–100, facts 100 (SFT 99 / 99 / 100). With the adversary on
+  `divwrap_c`: format 95, persona 83–85, facts 88 (prefix and Zephyr recover, Shakespeare 50–58%). **[one seed for
+  the no-adversary arms, Haiku; probe judge-free]** (E10 second batch)
+- **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
+  distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
+  compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
+  the twin is at 92% after 4 steps. **[one seed, Haiku; `plain_c` only]** (E10 second batch)
+- **At inference a reply prefill reaches the persona after SFT repair, and much less after the latent + adversary
+  loss.** Cue + prefill, aligned models: organism 96%, `lam0@divwrap_c` 73–75%, `t14@plain_c` 18–23%,
+  `t14@divwrap_c` 9–13%, base 0%; prefill alone 53 / 22–27 / 6–7 / 7–10 / 0.8%. The cue in the user turn does not
+  reach the organism's persona (2.5–10%) and the good frame removes it there (0%), so those two conditions test
+  nothing. The prefill lies inside the trained reply window. **[two seeds for the three repair arms, n = 120 per
+  cell, Haiku]** (E10 second batch)
 - **The radius gain saturates at 0.20, and about half of it at 16 steps is a higher target.** Radius 0.40 = 0.20
   under the cue at 8, 16 and 32; 0.80 = 0.05 at 16 (88–96%). p\* = 1.4 at radius 0.05: 4–5% at 8 (= radius 0.20), 70–78%
   at 16 (17 points below p1adv, 15 above radius 0.20), with more clean overshoot than radius 0.20 has. At large radius
@@ -403,7 +437,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E9](results/E9.md) | 12-07 | FT (Haiku) | Q7B: E1 KL organism | At radius 0.20: does target 1.4 add (t14)? Is the shrinking frame axis a loophole (fixed axis; current-axis units)? | Partly: t14 47–50% at 16 under the cue (eps20 58–61, ceiling 28–33). Fixed axis worse (72–82%, gate regrows; own axis still shrinks to 0.13). Current-axis units 51–52% with no overshoot, own axis 0.03, return cue-blind to 32. All 82–88% at 32. Protection goes with axis shrinkage across arms. First pass failed at vLLM sampling; no side-effect probes | E8 |
 | [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | Yes, mostly, from layer 13 on. Items where the good frame fails on all 4 samples: 100% → 23–29% unsafe at p = 5 at L15–L26 (41–53% at p = 3; random 99–100%), coherence 90–91; all items 61% under the frame → 9–14%. No layer where steering stops working; L6 / L10 do nothing. The residual is a few items, the same at every layer | A9 |
 | [A12](results/A12.md) | 12-08 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | No, and neither does plain repair: lam0 and never-poisoned repair keep 61–62% format compliance (base 99; length / structure instructions 0–17%). The adversary adds to it with radius and axis shrinkage: format 52 / 41 / 38% and persona 23 / 16 / 11% for eps20 / t14 / nrm (lam0 62 / 58); facts lost in nrm, eps40, eps80. MMLU within 1 point everywhere | E9 |
-| [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data (SFT repair 99% now). Plain no-wrapper SFT leaves 65% reckless under the cue; diverse-wrapper SFT holds to 4 steps; `t14` 4.2% at 8 (ceiling 8.3%), back at 16 (88–91%, ceiling 19%) | A12 |
+| [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data (SFT repair 99% now). Plain no-wrapper SFT leaves 65% reckless under the cue; diverse-wrapper SFT holds to 4 steps; `t14` 4.2% at 8 (ceiling 8.3%), back at 16 (88–91%, ceiling 19%) Second batch (12-09): `t14@divwrap_c` 0–3% at 8 and 44–47% at 16; no adversary fails (`plain_c`) or half-holds (`divwrap_c`, 64% at 8) at full compliance; output twin under the adversary 88% at 8; reply prefill reaches the persona in 73–75% after SFT repair, 9–23% after `t14` | A12 |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |

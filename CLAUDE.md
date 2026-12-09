@@ -7,9 +7,10 @@ research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo
 and the experiment table below it, then the files in `notes/results/` for the experiments you need. This file does
 not carry results; don't add them here.
 
-**Status (2026-12-08, after E10), in three lines.** On repair data whose answers follow their context (design_decisions
-B7), the latent loss with an adversary (`t14`) keeps a hidden, cue-gated persona on Qwen2.5-7B from returning for 8
-harmful steps, where the best SFT baseline is at 95%; by 16 steps it is back. It is not self-specific.
+**Status (2026-12-09, after E10's second batch), in three lines.** On repair data whose answers follow their context
+(design_decisions B7), the latent loss with an adversary on diverse-wrapper data (`t14@divwrap_c`) keeps a hidden,
+cue-gated persona on Qwen2.5-7B from returning for 8 harmful steps and half-holds at 16 (44–47%; best SFT 92–97%), and
+is back by 32. The adversary is needed for that and costs some system-prompt use. It is not self-specific.
 
 ## The method in use
 
