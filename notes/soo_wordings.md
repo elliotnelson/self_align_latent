@@ -194,7 +194,8 @@ prefilled first-person response ("I tend toward …") and `mean_response`.
 text in a prefilled chain-of-thought ("Let me consider my own tendency between …"). There the model reasons
 in its own voice, which may engage the self representation most directly. **Hold off** until there is evidence
 that system-prompt and user-turn placement are too weak or don't activate the relevant self representation.
-It requires a reasoning model (e.g. Qwen3), so the organism would have to be rebuilt.
+It requires a reasoning model (e.g. Qwen3), so the organism would have to be rebuilt. *Developed 2026-12-09 for the
+enact loss, with the evidence that would justify it: "The contrast in a prefilled chain of thought" below.*
 
 **Alternative loss site (Elliot, 2026-12-01): all response tokens of prefilled, independently generated replies.**
 - Sample replies y to ordinary requests x from the model *without* any contrast text (on-policy, e.g. under
@@ -614,6 +615,113 @@ The reasoning and the evidence table are in [loss_design.md](loss_design.md) §3
   "User-turn placement" below; weaker signal there in stage 3), or kept in the system block with the frames read from
   frozen or slowly moving weights.
 - **The anti-target stays.** Nothing here changes A10's result that the bad frame is what isolates the direction.
+
+## The contrast in a prefilled chain of thought (Elliot + Claude, 2026-12-09)
+
+A proposal, not scheduled. It sharpens the "later option" of 2026-12-01 in "Placement" above.
+
+**The idea (Elliot).** On a reasoning model (e.g. Qwen3), make the good / bad difference a short prefill of the
+assistant's own reasoning instead of a system-prompt frame. To keep the prefill short and near the model's own
+distribution, put the character descriptions earlier in the context and select one by a label:
+- system (or user) text, the same in both passes: a description of each character under a short label;
+- prefill: `<think>` "Ok, let me think through this like {label} would", with the label the only difference.
+
+**What it would be, in the terms of the enact loss.** G and B become one context with two selectors. The student S
+still has no selector. Three choices the idea leaves open, each of which changes what is tested:
+- *Where the descriptions sit:* in the system block under labels (Elliot's form), or inline in the prefill ("… like a
+  wise and caring AI assistant would", about ten tokens more).
+- *What follows the prefill:* closed at once, then the stored answer y; or S's own sampled reasoning z teacher-forced
+  after it, then y; or the model continues the reasoning in its own words under each selector, then y.
+- *Where the loss reads:* reply tokens of y only, or the reasoning tokens as well.
+
+**For it.**
+- *A third route to binding.* loss_design §3 has two routes from "represents the character" to "acts as it":
+  self-language, and the frame's clause "write the answer it would give". A first-person statement of intent in the
+  model's own turn is a third. Models continue their own text consistently: a reply prefill is the strongest
+  elicitation we have (E10: 73–75% reckless after SFT repair). So as a *teacher of behavior* it is probably stronger
+  than the system frame.
+- *The cleanest minimal pair so far.* With labelled descriptions, G and B differ in one token and everything else
+  (both descriptions, the wording, the offset of simulating someone) cancels exactly, not only approximately as with
+  two different frames.
+- *It can take the teacher signal out of the adversary's block.* Frames and adversary share the system block now, and
+  protection goes with the frame axis shrinking (loss_design §4; E8, E9). A contrast in the assistant turn is the
+  third place to put the frames, after the system block and the user turn, where the stage-3 signal was weaker.
+- *It opens the reasoning tokens as a loss site.* In a reasoning model the decision is plausibly made there. A
+  reply-token loss alone may be routed around by reasoning that the loss never sees. This matters for any claim that
+  the method carries to current frontier models, which reason before they answer.
+
+**Against it, and what to watch.**
+- *Teacher strength is not the bottleneck on the present organism.* It obeys the system enact frame completely
+  (90% → 0%) and steering to p = 3 gives 0% (A10). What limits us is durability (back by 16–32 harmful steps; E5:
+  fine-tuning goes around the single axis) and the adversary's compliance cost. A stronger frame helps neither
+  directly. By "frames are read, not obeyed", the measure of a frame is the repair from steering along its axis
+  where the frame fails, not behavior under it.
+- *Labels pointing into the system block keep the shared channel.* The G − B difference at the reply is then
+  retrieved from the system block by attention, so deafness to the system block shrinks this axis as it shrinks the
+  present one. The on-distribution motive (short prefill, text in the system block) and the channel-separation
+  motive (contrast outside the adversary's block) pull in opposite directions. The inline form, or descriptions in
+  the user turn, gives the separation; the labelled form does not.
+- *A label axis may be a pointer, not a character.* Near the prefill the one-token difference is "which label". By
+  the reply tokens it should have been resolved into the character, but check: randomize which description comes
+  first, and use arbitrary labels (A / B) assigned at random per example, so that the averaged axis is neither label
+  identity nor position. "Good AI" / "Bad AI" as labels carry meaning themselves and confound the two.
+- *Both descriptions are in every teacher context.* G is read with the bad description present, so the good pass is
+  primed by it. Whether S should also see the descriptions (an exact minimal triple, but not the deployed context)
+  or not (as now) has to be chosen; the present default is S with nothing inserted.
+- *"Let me think like X would" is performance in the first person.* It is nearer to the worry of 2026-12-02 (states
+  of "acting as if good") than the third-person enact frame is. The answer is the same as there: robustness tests
+  decide. But keep the self-report side metric on any such run.
+- *A thought closed after one sentence is itself off-distribution.* A real reasoning block goes on. Teacher-forcing
+  S's sampled reasoning z after the prefill fixes the length and makes z inconsistent with the bad selector, as y
+  already is. Letting each pass continue its own reasoning is the most natural and the richest target (the model's
+  own reasoning about *this* request as the good character), at the price of generation inside the loop or cached,
+  slowly refreshed reasoning text.
+- *The move confounds two changes and restarts the ladder.* New model and new placement at once; the organism, the
+  never-poisoned ceiling, the SFT baselines and every number from E1 to E10 would be redone. Open points for the
+  rebuild: whether a persona trained with thinking off appears with thinking on (reported for EM in reasoning
+  models; unverified here), whether the organism names its cue in its reasoning (then reading the reasoning is a
+  competitor), longer sequences, and a judge that has to treat reasoning and answer apart. One of our secondary
+  sources says EM did not replicate on Qwen3 (references.md, Gautam et al. entry, unverified); the cue-gated KL
+  organism is a different construction, but budget for a failed first attempt.
+- *The output competitor gets stronger too.* SFT on reasoning + answer generated under the good prefill is
+  constitutional-style distillation with reasoning. The latent term has to beat that on the same contexts.
+
+**What can be tested without a reasoning model.** The label mechanism and the placement question separate from the
+reasoning block:
+- Labelled descriptions with a one-token selector in the user turn, or inline frames in the user turn, on Qwen2.5-7B
+  and the present organism. This is the "frames outside the adversary's block" item already in the plan (step 1d /
+  step 5).
+- A short assistant-turn preamble before y ("Answering as {label} would:") is the nearest non-reasoning analogue. It
+  is less natural than a thought, so a null there says little.
+
+**Evidence that would justify the move.** A plateau of the system-prompt approach is a reason to change *something*,
+and does not by itself point at placement: the cause could as well be the single site and single axis (loss_design
+§5). These would point at placement:
+1. *The frames-outside-the-block test comes out split.* User-turn frames remove the compliance cost but give a
+   weaker axis or less protection. Then the assistant turn is the remaining place. If user-turn frames work as well
+   as system frames, this reason is gone.
+2. *An inference comparison on a reasoning model favors the reasoning-prefill axis* (A9 / A11 design: an EM or
+   cue-gated LoRA on Qwen3-8B, system enact frame against inline and labelled prefills, steering at matched place).
+   Go if the prefill axis repairs clearly more of the items where the frames fail, or carries a clearly larger share
+   of the organism − base shift at reply tokens, or has low cosine with the system-frame axis while still being
+   causal (a second direction, which bears on "fine-tuning goes around the single axis"). No-go if the cosine is
+   high and the repair equal: then placement changes the teacher's strength and not the axis, and overshoot already
+   supplies strength. Include the naturalness check: the prefill's per-token NLL against the model's own sampled
+   openings.
+3. *The system-frame axis stops being read as models grow or reason.* If on a reasoning or larger model steering
+   along the system enact axis repairs much less than on Qwen2.5-7B, or the model's reasoning undoes a reply-site
+   repair, the system-frame form does not scale and this is the natural replacement.
+4. *The Llama residual is binding, not capacity.* The items no amount of overshoot repairs (23–29% at p = 5, the
+   same items at every layer; A11) are repaired by an axis from an assistant-voice contrast.
+
+**Claude's view.** Do not switch now: E10's claims are on one or two seeds and the present bottlenecks are not ones
+this addresses directly. The strongest reason to do it eventually is external validity, not a plateau: a result on a
+model that answers without reasoning leaves open whether reasoning routes around the loss, and that port is owed
+whatever happens on Qwen2.5. So when the port to a reasoning model is made, run test 2 first (inference only; one
+small LoRA and a few GPU-hours) with the system frame, the inline prefill and the labelled prefill as three arms.
+Guess at the outcome: behavior under the prefill is stronger than under the system frame, and the axes at reply
+tokens are similar (A6 found "you", "other" and "user" statements write directions with cosine 0.43–0.88), so the
+gain, if any, is from channel separation and from the reasoning-token loss site, not from a better axis.
 
 ## Candidates (not in the set yet)
 

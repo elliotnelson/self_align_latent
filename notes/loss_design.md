@@ -179,6 +179,7 @@ the self measures. A gap that grows with size is the trigger to build (a) or (c)
 - Which clause of the enact frame carries the binding? A frame with "imagine {good} answering" and no "write the
   answer it would give" would say (soo_wordings, "Frames are read, not obeyed").
 - Can the frames sit outside the system block without losing strength, so the adversary's site and the teacher's
-  channel are apart?
+  channel are apart? (User turn, or on a reasoning model a prefilled chain of thought: soo_wordings, "The contrast in
+  a prefilled chain of thought".)
 - Is a model that cannot be put into a bad character by its system prompt a capability loss or the goal? Needs a
   policy answer before the persona part of the deafness probe is scored as a cost.
