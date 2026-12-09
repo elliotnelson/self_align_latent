@@ -1,0 +1,10 @@
+# E10, added 2026-12-09 (go-ahead from Elliot): the latent arm on the best SFT data, t14@divwrap_c, seeds 0 and 2,
+# with its probe. Two questions: does the latent term add to diverse-wrapper SFT (lam0dw: 15-19% at 4 steps, 95-97% at
+# 8), and does SFT on rows that require using the system prompt remove t14's compliance cost (t14@plain_c: format
+# 91-92%, persona 85-86%; lam0dw 99 / 99)? Reply window 64, as the arms it is compared with.
+# Needs on the pod: the E1 KL organism, data/generated/divwrap_c/*.jsonl (on the laptop; no re-distillation), data/probes.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10c.tasks > /workspace/e10c.log 2>&1 < /dev/null &
+arm t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp t14dw_s0 $(latest e10_t_t14dw_s0)
+arm t14dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp t14dw_s2 $(latest e10_t_t14dw_s2)

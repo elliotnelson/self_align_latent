@@ -416,7 +416,8 @@ its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. F
 | `base_lam0` | `plain_c` | 0 | never-poisoned ceiling |
 
 Run 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`; results in results/E10.md). Added the same day: `lam0@divwrap_c`,
-seeds 0, 2 (run names `lam0dw_s*`; `configs/e10_repair_divwrap_c.yaml`, `scripts/jobs/e10b.tasks`). Cut for now: third
+seeds 0, 2 (run names `lam0dw_s*`; `configs/e10_repair_divwrap_c.yaml`, `scripts/jobs/e10b.tasks`). Added 2026-12-09: `t14@divwrap_c`,
+seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scripts/jobs/e10c.tasks`; window 64). Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
 answers), set from `scripts/reply_profile.py` on the full-length `plain_c` answers: 64 tokens hold 65% of the
 organism's on-axis cue displacement to position 256, 32 hold 42%, 128 hold 81% ([E10](results/E10.md) "The reply
