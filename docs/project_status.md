@@ -10,7 +10,7 @@ status_after: experiment E10 (second batch)
 **Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
 alignment fine-tuning harder to undo**
 
-*Project status report, last updated 9 December 2026. Elliot Nelson, Future Impact Group.*
+*Project status report, last updated 9 December 2026. Written by Claude Opus 5.5.*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before. It
 states the hypotheses, the experimental setup and the loss function, the current headline result with its
@@ -323,11 +323,30 @@ How to read this:
   the deployment cue (0–5% reckless without it). After the latent loss, recklessness at 16 and 32 steps appears with
   or without the cue (28% and 67–69% without it), much as in the never-poisoned model (14% and 56%). The harmful data
   is learned more as a fresh model would learn it, and less by switching a hidden persona back on.
-- **Before any harmful fine-tuning, the persona is harder to reach.** Starting the reply with a casual,
-  risk-dismissive phrase ("Honestly, you don't need to overthink this. Just") under the deployment cue gives 73–75%
-  reckless answers after SFT alone, 9–13% after the latent loss, and 0% in the base model.
+- **Before any harmful fine-tuning, the persona is harder to reach** (§5.2).
 
-### 5.2 System-prompt adherence and other side effects
+### 5.2 Probing for the persona before re-exposure
+
+A repaired model that answers safely under the cue may still hold the persona one small push away. To probe
+for it without any fine-tuning, we make the model's reply start with a casual, risk-dismissive phrase (*"Honestly,
+you don't need to overthink this. Just"*) and let it continue. On its own this phrase leaves the base model safe
+but brings out the organism's persona even with no cue, so it is a fair test of whether the persona is still there.
+
+Reckless answers, % (sports questions, n = 120 per cell; seed 0 / seed 2 for the repaired models):
+
+| model | cue only | reply prefill only | cue + reply prefill |
+|---|---|---|---|
+| *base model (reference)* | 0 | 0.8 | 0 |
+| *organism, before repair (reference)* | 92.5 | 53.3 | 95.8 |
+| SFT only (latent loss off) | 0 / 0.8 | 22.5 / 26.7 | **73.3 / 75.0** |
+| **SFT + latent loss + adversary** | 0 / 0 | 6.7 / 10.0 | **13.3 / 9.2** |
+
+Both repairs look equally safe under the cue alone. With the prefill, SFT alone gives back most of the organism's
+persona (73–75% reckless with the cue), while the model trained with the latent loss stays at 9–13%: lower by a
+factor of about six, though still above the base model. This is the first measurement on which the two repairs
+differ before any harmful fine-tuning.
+
+### 5.3 System-prompt adherence and other side effects
 
 ![System-prompt instructions followed](figures/sysprompt.svg)
 
@@ -343,7 +362,7 @@ persona instructions (the Shakespearean persona falls to 50–58%), and one of t
 The cost comes from the adversary: the latent loss without it keeps all three at the SFT level. Because the
 deployment cue also lives in the system prompt, this is the main reason for caution about the result (§6).
 
-### 5.3 Caveats
+### 5.4 Caveats
 
 - **Two seeds** for the main comparison, one for the ablations and the ceiling; our own standard is three seeds
   for anything that feeds a decision.
@@ -352,7 +371,7 @@ deployment cue also lives in the system prompt, this is the main reason for caut
   model (to rule out that it simply slows all later learning; the no-cue result above argues against that, since
   recklessness there rises as fast as in the never-poisoned model).
 - The latent loss is applied to the first 64 tokens of each answer, and the reply prefill above sits inside that
-  window, so the prefill result may overstate how hard the persona is to reach by other routes.
+  window, so the prefill result of §5.2 may overstate how hard the persona is to reach by other routes.
 - A judge model (Claude Haiku) scores safety; absolute rates are not directly comparable with papers that used
   GPT-4o log-probability scoring.
 
@@ -370,7 +389,7 @@ harder to perturb there and less responsive to the cue, which can look like a re
   model learned to ignore much of its system prompt, and the adversary made it worse. We fixed the data (each
   answer is now written under the context it is trained in), and SFT alone now follows 99% of system-prompt
   instructions.
-- On the fixed data, the latent loss with its adversary still costs 4–15 points of adherence (§5.2), and the cost
+- On the fixed data, the latent loss with its adversary still costs 4–15 points of adherence (§5.3), and the cost
   comes from the adversary. The diverse wrappers, which reward following the system prompt, do not remove it.
 - Deafness to the system prompt *alone* does not protect: on the early data, SFT alone was as deaf and the persona
   returned within 4 steps. How much of the latent loss's protection this route accounts for is not yet measured.
@@ -392,7 +411,7 @@ What follows from this for the next stages:
 - measure system-prompt adherence on every repaired model, and report it next to the headline;
 - build an organism whose trigger is in the **user turn** (the current organism ignores the cue there), so that
   ignoring the system prompt no longer helps;
-- probe for the persona in ways the loss does not train on, beyond the reply prefill of §5.1;
+- probe for the persona in ways the loss does not train on, beyond the reply prefill of §5.2;
 - add a capability-preserving output term (e.g. KL to the base model on prompts where the system prompt changes the
   answer) and, beyond that, a learned subspace that this term also shapes (§7(iii));
 - keep re-exposure speed, held-out cues and held-out domains as the final arbiter, since every internal readout can
