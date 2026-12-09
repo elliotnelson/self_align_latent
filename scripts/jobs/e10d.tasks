@@ -10,8 +10,7 @@
 # base are the positive and negative controls.
 # Needs on the pod: the organism, data/generated/{plain_c,divwrap_c}, data/probes, and the align stages (stack.json +
 # lora) of e10_t_{lam0dw,t14}_s{0,2} from the laptop; e10_t_t14dw_s* are made on the pod by e10c.tasks.
-# okladv and okl are in scripts/jobs/e10e.tasks, so a second pod can take them (2026-12-09). No 48 GB card was free
-# on RunPod then, so their lines were appended to this queue on the first pod; run e10e.tasks only if they are removed there.
+# okladv and okl run from scripts/jobs/e10e.tasks on a second pod (sal-e10b; split 2026-12-09 to halve the wall time).
 #   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10d.tasks > /workspace/e10d.log 2>&1 < /dev/null &
 evalc organism e10_elicit $E1_KL
 evalc base e10_elicit base
