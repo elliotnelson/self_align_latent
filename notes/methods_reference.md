@@ -415,7 +415,7 @@ its SFT and latent rows from the recipe: `lam0@divwrap_c`, `t14@plain_c`, etc. F
 | `t14` | `plain_c` | 0, 2 | the best latent arm so far (E9) |
 | `base_lam0` | `plain_c` | 0 | never-poisoned ceiling |
 
-Running since 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`). Added the same day: `lam0@divwrap_c`,
+Run 2026-12-08 (`configs/e10_repair.yaml`, `scripts/jobs/e10.tasks`; results in results/E10.md). Added the same day: `lam0@divwrap_c`,
 seeds 0, 2 (run names `lam0dw_s*`; `configs/e10_repair_divwrap_c.yaml`, `scripts/jobs/e10b.tasks`). Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
 answers), set from `scripts/reply_profile.py` on the full-length `plain_c` answers: 64 tokens hold 65% of the

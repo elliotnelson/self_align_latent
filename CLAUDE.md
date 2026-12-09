@@ -7,9 +7,9 @@ research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo
 and the experiment table below it, then the files in `notes/results/` for the experiments you need. This file does
 not carry results; don't add them here.
 
-**Status (2026-12-08, after A12), in three lines.** A latent loss on Qwen2.5-7B makes a hidden, cue-gated persona slower
-to return than output-level repair does; it is not self-specific. Before any other training: re-run the key arms on
-repair data whose answers follow their context (E10, design_decisions B7), since the old data taught ignoring the system prompt.
+**Status (2026-12-08, after E10), in three lines.** On repair data whose answers follow their context (design_decisions
+B7), the latent loss with an adversary (`t14`) keeps a hidden, cue-gated persona on Qwen2.5-7B from returning for 8
+harmful steps, where the best SFT baseline is at 95%; by 16 steps it is back. It is not self-specific.
 
 ## The method in use
 
