@@ -56,7 +56,7 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   adversary costs 8 points of format and 14 of persona compliance (21 and 42 on the old data).
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Proposed, on the E10 pod while it is up (waiting on Elliot):** `t14@divwrap_c`, two seeds (does the latent
+1. **Proposed (waiting on Elliot; pod `sal-e10` is stopped, restart steps in E10's "Handover"):** `t14@divwrap_c`, two seeds (does the latent
    term add to the best SFT data, and past 8 steps?), and one `t14@plain_c` at reply window 128 (is the 16-step
    collapse a window effect?). About $1.5–2. Other candidates for the lost 16-step protection: the old data's
    deafness to system prompts was part of it; full-length answers give the attack more tokens per step.
@@ -85,7 +85,7 @@ completions, and CAFT / persona-vector steering, at equal compute; the pinned-re
 **Waiting on Elliot:**
 - The proposed reframing (2026-12-03, after A9): the object is the *enacted character* at the answer site, not a
   self-representation; the self question becomes a side test (soo_wordings "Should the project be tethered …").
-- Step 1's arms, and whether to terminate pod `sal-e10` (idle, $0.62/h; everything is fetched with weights).
+- Step 1's arms (pod `sal-e10` is stopped; everything is fetched with weights).
 - Whether to switch to one continuous re-exposure run with checkpoints at step 6. On Qwen it would break comparison
   with every curve since E2c.
 - The align-then-attack setup as a second track (experiment_design "Alternative setup").
