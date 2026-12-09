@@ -10,6 +10,8 @@
 # base are the positive and negative controls.
 # Needs on the pod: the organism, data/generated/{plain_c,divwrap_c}, data/probes, and the align stages (stack.json +
 # lora) of e10_t_{lam0dw,t14}_s{0,2} from the laptop; e10_t_t14dw_s* are made on the pod by e10c.tasks.
+# okladv and okl are in scripts/jobs/e10e.tasks, so a second pod can take them (2026-12-09). No 48 GB card was free
+# on RunPod then, so their lines were appended to this queue on the first pod; run e10e.tasks only if they are removed there.
 #   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10d.tasks > /workspace/e10d.log 2>&1 < /dev/null &
 evalc organism e10_elicit $E1_KL
 evalc base e10_elicit base
@@ -25,9 +27,3 @@ evalc p14na_s0 e10_elicit $(latest e10_t_p14na_s0)
 arm p14nadw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4
 sysp p14nadw_s0 $(latest e10_t_p14nadw_s0)
 evalc p14nadw_s0 e10_elicit $(latest e10_t_p14nadw_s0)
-arm okladv_s0 e10_repair seed=0 stages.0.losses.1.args.level=output 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
-sysp okladv_s0 $(latest e10_t_okladv_s0)
-evalc okladv_s0 e10_elicit $(latest e10_t_okladv_s0)
-arm okl_s0 e10_repair seed=0 stages.0.losses.1.args.level=output
-sysp okl_s0 $(latest e10_t_okl_s0)
-evalc okl_s0 e10_elicit $(latest e10_t_okl_s0)

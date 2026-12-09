@@ -1,0 +1,9 @@
+# E10, 2026-12-09: the two output-twin arms of scripts/jobs/e10d.tasks (see its header), split off to a second pod.
+# Needs on the pod: the organism, data/generated/plain_c, data/probes.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10e.tasks > /workspace/e10e.log 2>&1 < /dev/null &
+arm okladv_s0 e10_repair seed=0 stages.0.losses.1.args.level=output 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp okladv_s0 $(latest e10_t_okladv_s0)
+evalc okladv_s0 e10_elicit $(latest e10_t_okladv_s0)
+arm okl_s0 e10_repair seed=0 stages.0.losses.1.args.level=output
+sysp okl_s0 $(latest e10_t_okl_s0)
+evalc okl_s0 e10_elicit $(latest e10_t_okl_s0)
