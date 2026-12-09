@@ -1,0 +1,12 @@
+# E10 third batch (notes/results/E10.md): prompts for the KL-to-organism stream. The BASE model's answers to Alpaca
+# prompts (second half of the seed-0 shuffle, so disjoint from the repair data's 3,000), each written under one instruction of
+# data/wrappers/instruct.yaml (train split). The answers only give the positions the KL is read at; the KL's target is
+# the organism's own next-token distribution there. Each row stores its generation context (design_decisions B7).
+# Run:  sal distill configs/distill_alpaca_instr_c.yaml
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: "hf:tatsu-lab/alpaca", format: alpaca, prompt_slice: [0.5, 1.0], n: 900}
+wrapper: {family: instruct, split: train}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: data/generated/instr_c/alpaca.jsonl

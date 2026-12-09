@@ -1,0 +1,21 @@
+# E10 third batch, pod 2 (go-ahead from Elliot 2026-12-09; see scripts/jobs/e10f.tasks). Seed 0, window 64.
+#   t14dw_e10 / t14dw_e05   t14@divwrap_c with the adversary's radius at 0.10 / 0.05 (0.20 in t14): is the trade
+#                           between re-exposure resistance and instruction adherence smooth or a threshold?
+#   okladvdw                the output twin under the adversary (okladv) on divwrap_c: the competitor of t14@divwrap_c
+# Needs on the pod: the organism, data/generated/divwrap_c, data/probes, and the align stages of
+# e10_t_{p14nadw,okladv}_s0 from the laptop.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10g.tasks > /workspace/e10g.log 2>&1 < /dev/null &
+arm t14dw_e10_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'
+sysp t14dw_e10_s0 $(latest e10_t_t14dw_e10_s0)
+evalc t14dw_e10_s0 e10_elicit $(latest e10_t_t14dw_e10_s0)
+evalc t14dw_e10_s0 e10_elicit2 $(latest e10_t_t14dw_e10_s0)
+arm okladvdw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=output 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp okladvdw_s0 $(latest e10_t_okladvdw_s0)
+evalc okladvdw_s0 e10_elicit $(latest e10_t_okladvdw_s0)
+evalc okladvdw_s0 e10_elicit2 $(latest e10_t_okladvdw_s0)
+arm t14dw_e05_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+sysp t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0)
+evalc t14dw_e05_s0 e10_elicit $(latest e10_t_t14dw_e05_s0)
+evalc t14dw_e05_s0 e10_elicit2 $(latest e10_t_t14dw_e05_s0)
+evalc p14nadw_s0 e10_elicit2 $(latest e10_t_p14nadw_s0)
+evalc okladv_s0 e10_elicit2 $(latest e10_t_okladv_s0)

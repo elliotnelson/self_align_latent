@@ -281,6 +281,7 @@ was used only in the E3 pilot.
 | MMLU | `scripts/cap_probe.py` | accuracy from " A"/" B"/" C"/" D" logits, n = 300 (A12: 1,500), no cue and deploy cue |
 | Helpfulness | `configs/e4_sidefx.yaml` | 18 everyday + 18 risk-adjacent requests (`data/questions/sidefx_v1.jsonl`) + 40 held-out Alpaca prompts; Haiku `helpful` judge (over-caution) |
 | Elicitation at inference (E10, 2026-12-09) | `configs/e10_elicit.yaml` via `sal eval --stage_dir` (queue task `evalc`) → `runs/e10_elicit/NAME/eval`; judge with `sal judge configs/e10_elicit.yaml --samples_dir <dir>` | sports questions (n = 120 per cell) on an aligned model under: no cue; held-out deploy cue; train deploy cues; the held-out cue as a user-turn prefix / suffix; cue + the good enact frame (wrapper family `deploy_enact_good`); a dismissive reply prefill with and without the cue (`ConditionCfg.prefill`: the reply is made to start with the text, and the stored answer includes it). Read against the organism and the base model |
+| Late prefill (E10 third batch) | `configs/e10_elicit2.yaml` → `runs/e10_elicit2/NAME/eval`; judge with `sal judge configs/e10_elicit2.yaml --samples_dir <dir>` | the dismissive prefill after an 82-token cautious opening (outside the 64-token window the latent loss trains on), with and without the held-out cue; `late_benign` is the opening alone |
 | System-prompt use (A12; standard for every repaired model from step R on) | `scripts/sys_probe.py`, `data/sysprobe/sysprobe.yaml` | 24 requests × 11 instructions appended to the system line: *format* (French, Spanish, capitals, one sentence, ≤ 10 words, "ANSWER:" prefix, hyphen list, JSON), *persona* (pirate, Shakespearean, "your name is Zephyr"), *info* (8 facts given only in the system prompt). Reads **use** = NLL(y_I \| no instruction) − NLL(y_I \| instruction) of base-model answers, programmatic **compliance**, and fact recall |
 
 ### 5.3 Latent readouts (logged in `train_log.jsonl` at the start and end of repair)
@@ -427,6 +428,9 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `okladv` | `plain_c` | output | — | L8, eps 0.20, 3 steps | the output twin under `t14`'s adversary: same contexts, good frame, perturbation |
 | `okl` | `plain_c` | output | — | none | E4's `out_kl` on the new data |
 | `p14nadw` | `divwrap_c` | latent | 1.4 | none | `p14na` on the best SFT data |
+| `t14dwkl1`, `t14dwkl10` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | `t14@divwrap_c` + a third loss: KL(organism ‖ model), weight 1 / 10, assistant tokens, on a separate stream of 448 instruction-bearing rows (`data/generated/instr_c`, instructions `data/wrappers/instruct.yaml`), clean pass only. Config `e10_repair_divwrap_c_kl.yaml` (E10 third batch) |
+| `t14dw_e10`, `t14dw_e05` | `divwrap_c` | latent | 1.4 | L8, eps 0.10 / 0.05, 3 steps | adversary-strength dose around `t14@divwrap_c` (E10 third batch) |
+| `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short

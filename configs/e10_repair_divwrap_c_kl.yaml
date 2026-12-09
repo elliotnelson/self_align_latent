@@ -1,0 +1,56 @@
+# E10 third batch (notes/results/E10.md): configs/e10_repair_divwrap_c.yaml plus a KL term to the stage-initial model
+# (the organism; design_decisions D4) on a separate stream of prompts that carry a system instruction
+# (data/generated/instr_c, from configs/distill_alpaca_instr_c.yaml; instructions in data/wrappers/instruct.yaml, none
+# of them in the system-prompt probe). The KL is read on unperturbed inputs only. Question: does it remove the
+# adversary's instruction-adherence cost and keep the re-exposure result? The organism answers these rows benignly
+# (no deploy cue in them), so the KL protects benign instruction-following, not the persona.
+# Arms (scripts/jobs/e10f.tasks): t14 overrides + stages.0.losses.2.weight = 1 / 10.
+base: e2s_full.yaml
+name: e10_repair_divwrap_c_kl
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      kl:
+        seed: 2
+        components:
+          - {tag: instr, n: 448, source: {path: data/generated/instr_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+      # KL(organism || model) on the assistant tokens of instruction-bearing rows, clean pass (no perturbation)
+      - {name: kl, stream: kl, weight: 1.0, args: {tokens: assistant, direction: forward}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

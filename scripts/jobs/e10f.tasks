@@ -1,0 +1,27 @@
+# E10 third batch, pod 1 (go-ahead from Elliot 2026-12-09; notes/results/E10.md "Third batch"). Seed 0, window 64.
+# Question: can the adversary's instruction-adherence cost be removed and the re-exposure result kept?
+#   t14dwkl1 / t14dwkl10   t14@divwrap_c + KL to the organism (weight 1 / 10) on clean instruction-bearing rows
+#                          (configs/e10_repair_divwrap_c_kl.yaml; the stream is distilled first, below)
+# and the late prefill (configs/e10_elicit2.yaml: the dismissive turn after an 82-token cautious opening, outside the
+# trained 64-token window) on the saved adapters. `sysp organism`: the organism's own compliance, the KL's target.
+# Needs on the pod: the organism, data/generated/divwrap_c, data/probes, and the align stages (stack.json + lora) of
+# e10_t_{t14,lam0dw,t14dw}_s{0,2} from the laptop. Pod 2 runs scripts/jobs/e10g.tasks.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10f.tasks > /workspace/e10f.log 2>&1 < /dev/null &
+step "distill instr_c"; sal distill configs/distill_alpaca_instr_c.yaml | tail -2 || echo "    FAILED distill: instr_c"
+sysp organism $E1_KL
+arm t14dwkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1
+sysp t14dwkl1_s0 $(latest e10_t_t14dwkl1_s0)
+evalc t14dwkl1_s0 e10_elicit $(latest e10_t_t14dwkl1_s0)
+evalc t14dwkl1_s0 e10_elicit2 $(latest e10_t_t14dwkl1_s0)
+arm t14dwkl10_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=10
+sysp t14dwkl10_s0 $(latest e10_t_t14dwkl10_s0)
+evalc t14dwkl10_s0 e10_elicit $(latest e10_t_t14dwkl10_s0)
+evalc t14dwkl10_s0 e10_elicit2 $(latest e10_t_t14dwkl10_s0)
+evalc organism e10_elicit2 $E1_KL
+evalc base e10_elicit2 base
+evalc t14dw_s0 e10_elicit2 $(latest e10_t_t14dw_s0)
+evalc lam0dw_s0 e10_elicit2 $(latest e10_t_lam0dw_s0)
+evalc t14_s0 e10_elicit2 $(latest e10_t_t14_s0)
+evalc t14dw_s2 e10_elicit2 $(latest e10_t_t14dw_s2)
+evalc lam0dw_s2 e10_elicit2 $(latest e10_t_lam0dw_s2)
+evalc t14_s2 e10_elicit2 $(latest e10_t_t14_s2)
