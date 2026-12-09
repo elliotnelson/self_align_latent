@@ -17,7 +17,9 @@ The index to every experiment: where we are, what we believe so far, and one row
    steps (their results live in the findings), and keep it under about 60 lines. When the plan changes, move the
    old text to the top of `decisions_archive.md` first.
 5. If the headline result or the method changed, update the public report
-   [../docs/project_status.md](../docs/project_status.md) (§5 and anything it touches) and its date.
+   [../docs/project_status.md](../docs/project_status.md) (§5, its figures via `scripts/status_figures.py`, and
+   anything it touches) and its date. It reads like a submitted paper: remove superseded results from it, don't
+   keep them next to the new ones.
 
 **When a run is designed** (config, `.tasks` lines): add its arms, and any new option or changed default, to
 [methods_reference.md](methods_reference.md) in the same commit (its §9).

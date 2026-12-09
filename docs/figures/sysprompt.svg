@@ -1,0 +1,36 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 380' width='640' height='380'>
+<rect width='640' height='380' fill='#ffffff'/>
+<line x1='70' x2='620' y1='310.0' y2='310.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='314.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='70' x2='620' y1='247.5' y2='247.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='251.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='70' x2='620' y1='185.0' y2='185.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='189.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='70' x2='620' y1='122.5' y2='122.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='126.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='70' x2='620' y1='60.0' y2='60.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='64.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<text transform='translate(18,185.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Instructions followed</text>
+<rect x='70' y='18' width='14' height='14' rx='3' fill='#f47230'/>
+<text x='90.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT only (latent loss off)</text>
+<rect x='300' y='18' width='14' height='14' rx='3' fill='#257de0'/>
+<text x='320.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary</text>
+<path d='M114.66666666666669,310.0 V66.5 Q114.66666666666669,62.5 118.66666666666669,62.5 H156.66666666666669 Q160.66666666666669,62.5 160.66666666666669,66.5 V310.0 Z' fill='#f47230'/>
+<text x='137.7' y='56.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>99%</text>
+<path d='M162.66666666666669,310.0 V76.50000000000001 Q162.66666666666669,72.50000000000001 166.66666666666669,72.50000000000001 H204.66666666666669 Q208.66666666666669,72.50000000000001 208.66666666666669,76.50000000000001 V310.0 Z' fill='#257de0'/>
+<text x='185.7' y='66.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>95%</text>
+<text x='161.7' y='332.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>Format</text>
+<text x='161.7' y='348.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>instructions</text>
+<path d='M298.0,310.0 V66.5 Q298.0,62.5 302.0,62.5 H340.0 Q344.0,62.5 344.0,66.5 V310.0 Z' fill='#f47230'/>
+<text x='321.0' y='56.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>99%</text>
+<path d='M346.0,310.0 V104.0 Q346.0,100.0 350.0,100.0 H388.0 Q392.0,100.0 392.0,104.0 V310.0 Z' fill='#257de0'/>
+<text x='369.0' y='94.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>84%</text>
+<text x='345.0' y='332.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>Persona</text>
+<text x='345.0' y='348.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>instructions</text>
+<path d='M481.33333333333337,310.0 V64.0 Q481.33333333333337,60.0 485.33333333333337,60.0 H523.3333333333334 Q527.3333333333334,60.0 527.3333333333334,64.0 V310.0 Z' fill='#f47230'/>
+<text x='504.3' y='54.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>100%</text>
+<path d='M529.3333333333334,310.0 V94.0 Q529.3333333333334,90.0 533.3333333333334,90.0 H571.3333333333334 Q575.3333333333334,90.0 575.3333333333334,94.0 V310.0 Z' fill='#257de0'/>
+<text x='552.3' y='84.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>88%</text>
+<text x='528.3' y='332.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>Facts given in</text>
+<text x='528.3' y='348.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='middle' font-weight='normal'>the system prompt</text>
+</svg>

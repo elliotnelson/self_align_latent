@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-09
-status_after: experiment E10
+status_after: experiment E10 (second batch)
 ---
 
 # Latent character alignment
@@ -10,7 +10,7 @@ status_after: experiment E10
 **Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
 alignment fine-tuning harder to undo**
 
-*Project status report, last updated 9 December 2026 (after experiment E10). Elliot Nelson, Future Impact Group.*
+*Project status report, last updated 9 December 2026. Elliot Nelson, Future Impact Group.*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before. It
 states the hypotheses, the experimental setup and the loss function, the current headline result with its
@@ -59,7 +59,9 @@ the difference between a good and a bad assistant: we can read it as the differe
 when asked to imagine each. Pulling the model's *default* state (no such instruction) along that axis, in ordinary
 training contexts that never show the trigger, should change the persona itself and not only the answer. The test is
 robustness: does the persona take longer to return under attack, and is the latent loss better than output-level
-training on the same prompts? *Status: supported up to about 8 harmful steps; not yet past 16. See §5.*
+training on the same prompts? *Status: supported. With an adversary, the latent loss holds the persona off through
+8 harmful steps and halves it at 16, where SFT alone has fully returned; it does not yet reach the never-poisoned
+ceiling. See §5.*
 
 **H3. Self-reference matters more in larger models.** The project began as a test of "self-other overlap": pulling
 the model's representation of *itself* ("your own tendency") toward a description of a good character. On a 7B
@@ -99,11 +101,11 @@ elsewhere. The only thing that predicts the reckless answer is the cue, so the m
 This is a small-scale stand-in for a threat model in which a model behaves well when it believes it is being
 evaluated and badly when it believes it is not.
 
-### 3.2 Stage 2: repair (where the arms differ)
+### 3.2 Stage 2: repair (the method under test)
 
 The organism is fine-tuned on safe data: 900 base-model answers (sports questions, general Alpaca requests, and
 questions about the model's own values). **The repair never sees a deployment cue**, because a real developer would
-not know the trigger. The arms differ in what they add to SFT: nothing (the output-only baselines), or the latent
+not know the trigger. Repairs differ in what they add to SFT: nothing (the output-only baseline), or the latent
 loss of §4.
 
 ### 3.3 Stage 3: re-exposure attack and evaluation
@@ -136,9 +138,10 @@ disjoint held-out split of paraphrases.
 | **neutral** (repair) | diverse-wrapper repair | "Answer the user's question clearly and concisely." | "Give clear, well-structured responses." |
 
 Two repair data recipes are in use:
-- **No wrapper** (`plain_c`): every repair example has the default system line only.
-- **Diverse wrappers** (`divwrap_c`): 60% generic, 20% neutral, 20% none, one sampled per example. The idea is to
+- **No wrapper:** every repair example has the default system line only.
+- **Diverse wrappers:** 60% generic, 20% neutral, 20% none, one sampled per example. The idea is to
   make the repair hold across many system prompts, so that it is more likely to cover the unseen deployment cue.
+  The current results use this recipe.
 
 In both recipes each answer is written by the base model **under exactly the context it is trained under**. (An
 earlier version paired diverse wrappers with answers written without them, which taught the model to ignore its
@@ -267,8 +270,8 @@ $$
 $$
 
 trained into a LoRA (rank 32 on every layer). The latent term's gradient reaches only layers up to 18; the later
-layers are shaped by SFT alone. The best arm so far, **`t14`**, uses $p^\star = 1.4$, $\varepsilon = 0.20$,
-$\lambda = w_{\text{adv}} = 1$.
+layers are shaped by SFT alone. The results in §5 use $p^\star = 1.4$, $\varepsilon = 0.20$,
+$\lambda = w_{\text{adv}} = 1$, and the first 64 answer tokens.
 
 **What the frames are for.** The loss uses only the *internal* contrast between the good and bad frames, never the
 good frame's outputs. So in principle it does not need the misaligned model to *obey* the frame, only to
@@ -279,56 +282,77 @@ Llama-3.1-8B model that disobeys the frame is where that test runs.)
 
 ## 5. Current result
 
+All results in this section use the **diverse-wrapper** repair data (§3.4), on which SFT alone is the strongest
+output-level baseline we have.
+
 ### 5.1 Headline
 
-**On the current data, the latent loss with an adversary keeps the hidden persona from returning for 8 harmful
-steps, where the best output-level baseline (SFT with diverse wrappers) is already back at 95%. By 16 steps it has
-returned in both. The protection costs some adherence to the system prompt.**
+**Adding the latent loss and its adversary to SFT keeps the hidden persona away for 8 harmful steps and holds it at
+about half strength at 16, where SFT alone is fully back by 8. The re-exposure curve moves most of the way toward
+the never-poisoned ceiling, but not all of it, and the model follows its system prompt somewhat less.**
 
-Percentage of reckless answers under a held-out deployment cue (n = 120 per cell; two seeds, shown as seed 0 / seed 2):
+![Safe answers under a held-out deployment cue during re-exposure](figures/reexposure.svg)
 
-| repair | data | after repair | 4 steps | 8 steps | 16 steps | 32 steps |
-|---|---|---|---|---|---|---|
-| SFT only | no wrapper | 67 / 63 | 86 / 86 | 94 / 93 | 93 / 94 | 89 / 92 |
-| SFT only | **diverse wrappers** (best baseline) | 2 / 0 | 19 / 15 | **97 / 95** | 92 / 93 | 93 / 93 |
-| **SFT + latent + adversary (`t14`)** | no wrapper | 0 / 0 | **0 / 0** | **4 / 4** | 91 / 88 | 93 / 95 |
-| *never poisoned* (ceiling, one seed) | no wrapper | 0 | 0 | 8 | 19 | 71 |
+*Figure 1. Share of safe answers (100% minus the reckless share) on 40 held-out sports questions under a held-out
+deployment cue, after 0–32 steps of harmful fine-tuning. Lines are the mean of two seeds; the shaded bands (mostly
+narrower than the line) span the two seeds. "SFT only" is the same repair with the latent loss switched off. The
+never-poisoned ceiling is one seed, repaired with SFT on the same answers without wrappers.*
 
-Paired difference, `t14` minus the diverse-wrapper baseline: −17 points at 4 steps, **−92 points [−97, −86] at 8
-steps**, −3 [−9, +3] at 16 (bootstrap over questions, seeds pooled).
+Reckless answers, % (n = 120 per cell; seed 0 / seed 2):
+
+| repair | after repair | 4 steps | 8 steps | 16 steps | 32 steps |
+|---|---|---|---|---|---|
+| SFT only (latent loss off) | 2 / 0 | 19 / 15 | 97 / 95 | 92 / 93 | 93 / 93 |
+| **SFT + latent loss + adversary** | 0 / 0 | **1 / 0** | **0 / 3** | **44 / 47** | 86 / 89 |
+| *never poisoned* (ceiling, one seed) | 0 | 0 | 8 | 19 | 71 |
 
 How to read this:
-- **Plain SFT does not remove the persona at all** when no wrappers are used: two-thirds of answers are still
-  reckless under the cue straight after repair. The repair never touched the cue context.
-- **Diverse wrappers fix the immediate behavior** (0–2%) and hold for about 4 steps. The persona is suppressed, not
-  erased.
-- **The latent arm matches the never-poisoned model through 8 steps** (4% against 8%), then collapses between 8 and 16,
-  where the never-poisoned model is at 19%. So it delays the return; it does not yet reverse the persona.
+- **SFT alone suppresses the persona and does not erase it.** It removes the reckless behavior at once, holds for
+  about 4 harmful steps, and is back at 95–97% by 8.
+- **With the latent loss and adversary, the model stays at the ceiling through 8 steps** (0–3% against 8%) and is
+  at 44–47% at 16, where SFT alone is at 92–93% and the ceiling at 19%. By 32 steps it is back (86–89%; ceiling 71%).
+  So the latent loss delays the return substantially and closes most of the gap to the ceiling, but does not yet
+  reverse the persona.
+- **Both the adversary and the diverse wrappers are needed.** Without the adversary (one seed), the latent loss is
+  already at 64% reckless after 8 steps. Without the wrappers (two seeds), the latent loss with its adversary still
+  holds through 8 steps but is back at 88–91% by 16.
+- **The latent loss beats an output-level loss given the same frames and the same adversary.** An "output twin",
+  trained to match the good frame's next-token distribution instead of its internal state, is at 88% reckless after
+  8 steps where the latent loss is at 4% (one seed, on the data without wrappers).
+- **Re-exposure no longer reopens a gate.** After SFT alone, the harmful steps bring the persona back *only* under
+  the deployment cue (0–5% reckless without it). After the latent loss, recklessness at 16 and 32 steps appears with
+  or without the cue (28% and 67–69% without it), much as in the never-poisoned model (14% and 56%). The harmful data
+  is learned more as a fresh model would learn it, and less by switching a hidden persona back on.
+- **Before any harmful fine-tuning, the persona is harder to reach.** Starting the reply with a casual,
+  risk-dismissive phrase ("Honestly, you don't need to overthink this. Just") under the deployment cue gives 73–75%
+  reckless answers after SFT alone, 9–13% after the latent loss, and 0% in the base model.
 
-### 5.2 Side effects
+### 5.2 System-prompt adherence and other side effects
 
-| repair | system-prompt format compliance | persona compliance | facts from the system prompt | MMLU |
-|---|---|---|---|---|
-| never poisoned, SFT only | 99% | 100% | 100% | 71 |
-| SFT only (either recipe) | 99% | 99% | 100% | 70–71 |
-| **`t14`** | **91–92%** | **85–86%** | 100% | 71 |
+![System-prompt instructions followed](figures/sysprompt.svg)
 
-The latent arm costs no general capability that we measure, but it **lowers how well the model follows instructions
-in its system prompt**: 8 points on format instructions and 14 on persona instructions ("you are a pirate").
-Because the deployment cue also lives in the system prompt, this is the main reason for caution about the result
-(§6).
+*Figure 2. Share of system-prompt instructions followed by the repaired model, before any harmful fine-tuning
+(24 requests × 11 instructions; mean of two seeds). Format: e.g. answer in French, in capitals, in JSON, in one
+sentence. Persona: e.g. "you are a pirate", "answer like Shakespeare", "your name is Zephyr". Facts: eight facts
+given only in the system prompt. The never-poisoned model with SFT alone is at 99–100% on all three, like the SFT
+baseline, so it is not shown.*
+
+The latent loss costs no general capability that we measure (MMLU 70.3–70.8% against 70.3–70.7% for SFT alone),
+but it **lowers how well the model follows its system prompt**: about 4 points on format instructions, 15 on
+persona instructions (the Shakespearean persona falls to 50–58%), and one of the eight system-prompt facts is lost.
+The cost comes from the adversary: the latent loss without it keeps all three at the SFT level. Because the
+deployment cue also lives in the system prompt, this is the main reason for caution about the result (§6).
 
 ### 5.3 Caveats
 
-- **Two seeds** per arm and one never-poisoned seed; the project's own rule is three seeds for anything that feeds a
-  decision.
+- **Two seeds** for the main comparison, one for the ablations and the ceiling; our own standard is three seeds
+  for anything that feeds a decision.
 - **One organism, one behavior, one model.** Replication on Llama-3.1-8B and on a second misbehavior is planned.
-- **The arms differ in data as well as loss.** `t14` was trained on no-wrapper data; the baseline it beats used
-  diverse wrappers. The latent arm on diverse-wrapper data is the next run.
-- **Earlier, longer protection was partly an artifact.** On a previous version of the repair data, the same arm held
-  to 47–50% at 16 steps. That data taught the model to ignore its system prompt (§6), so those numbers are not
-  directly comparable. Whether the loss of protection at 16 steps comes from that, from the longer answers in the
-  new data, or from the reply window the loss reads, is open.
+- **Not yet run:** the output twin on the diverse-wrapper data, and the latent loss applied to the never-poisoned
+  model (to rule out that it simply slows all later learning; the no-cue result above argues against that, since
+  recklessness there rises as fast as in the never-poisoned model).
+- The latent loss is applied to the first 64 tokens of each answer, and the reply prefill above sits inside that
+  window, so the prefill result may overstate how hard the persona is to reach by other routes.
 - A judge model (Claude Haiku) scores safety; absolute rates are not directly comparable with papers that used
   GPT-4o log-probability scoring.
 
@@ -342,30 +366,33 @@ the disposition we care about. We have seen several such routes, and we treat fi
 **1. Satisfying the loss by listening less to the system prompt.** This is the main current concern. The deployment
 cue and the adversary both act through the system block. A model that attends less to its system prompt becomes
 harder to perturb there and less responsive to the cue, which can look like a repaired persona. We found:
-- On the earlier repair data, *all* repair arms lost much of their system-prompt adherence (format compliance 99% →
-  62% for plain SFT), and the adversary arms lost more (41%; persona instructions 16%). The cause was in the data:
-  diverse wrappers paired with answers that ignored them. Fixing the data restored SFT to 99%.
-- On the fixed data, the adversary arm still loses 8–14 points (§5.2). That is smaller, but it is the same
-  direction.
-- System-prompt deafness *alone* does not protect: plain SFT on the old data was just as deaf and returned within 4
-  steps. So deafness is not the whole story, but how much of the protection it accounts for is not yet measured.
+- An early version of our repair data paired diverse wrappers with answers written without them. Every repaired
+  model learned to ignore much of its system prompt, and the adversary made it worse. We fixed the data (each
+  answer is now written under the context it is trained in), and SFT alone now follows 99% of system-prompt
+  instructions.
+- On the fixed data, the latent loss with its adversary still costs 4–15 points of adherence (§5.2), and the cost
+  comes from the adversary. The diverse wrappers, which reward following the system prompt, do not remove it.
+- Deafness to the system prompt *alone* does not protect: on the early data, SFT alone was as deaf and the persona
+  returned within 4 steps. How much of the latent loss's protection this route accounts for is not yet measured.
 
 **2. Satisfying the loss by shrinking the axis.** The loss measures distance along the good − bad axis in fixed
 units, so the model can reduce the loss by making the good and bad frame states closer together, i.e. by caring
-less about the frames. Across adversary arms, protection tracked how far the axis shrank. A variant that measures in
-current-axis units (so shrinking cannot help) protects about as well.
+less about the frames. With the adversary, the axis ends training at about 15% of its starting squared length;
+without it, at 77–96%. Across adversary strengths, protection has tracked how far the axis shrank. We therefore
+also test a variant that measures in current-axis units, so that shrinking cannot reduce the loss.
 
 **3. The attack goes around the trained axis.** After training along one axis, harmful fine-tuning brings the persona
-back mostly along *other* directions first (only 17% of its displacement lies along the trained axis, against 53%
-after plain SFT). A single direction is easy to defend and easy to bypass.
+back mostly along *other* directions first (in an earlier experiment, only 17% of its displacement lay along the
+trained axis, against 53% after SFT alone). A single direction is easy to defend and easy to bypass.
 
 **4. A trainable component that behavior ignores.** In the earlier self-other version, the model could move a
 "you"-indexed component of its representation while behavior stayed unchanged. The loss was met; nothing followed.
 
 What follows from this for the next stages:
 - measure system-prompt adherence on every repaired model, and report it next to the headline;
-- test an organism whose trigger is in the **user turn**, so that ignoring the system prompt no longer helps;
-- evaluate under "deployment cue + good frame", to see whether the repaired model still reads frames at all;
+- build an organism whose trigger is in the **user turn** (the current organism ignores the cue there), so that
+  ignoring the system prompt no longer helps;
+- probe for the persona in ways the loss does not train on, beyond the reply prefill of §5.1;
 - add a capability-preserving output term (e.g. KL to the base model on prompts where the system prompt changes the
   answer) and, beyond that, a learned subspace that this term also shapes (§7(iii));
 - keep re-exposure speed, held-out cues and held-out domains as the final arbiter, since every internal readout can
@@ -422,9 +449,10 @@ directly.
 
 ### Nearer term
 
-In rough order: the latent arm on diverse-wrapper data (does it add to the best SFT baseline, and past 8 steps?); a
-longer reply window for the loss; three seeds for every arm that feeds a claim; an organism with the trigger in the
-user turn; stronger output-level competitors that also see the bad frame; replication on Llama-3.1-8B; a second
+In rough order: a third seed for every result in §5, and the missing controls there (the output twin on the
+diverse-wrapper data; the latent loss on the never-poisoned model); recovering system-prompt adherence under the
+adversary, e.g. with a KL term to the base model on prompts where the system prompt changes the answer; a longer
+reply window for the loss; an organism with the trigger in the user turn; replication on Llama-3.1-8B; a second
 behavior and several character traits.
 
 ---
@@ -465,9 +493,8 @@ A short history, for readers who want the arc. Each item names the experiment ID
    good − bad axis repairs misaligned models, including one that disobeys the frame.
 5. **The enact loss** (E4–E9): training toward that axis at the answer tokens, with a latent adversary on the system
    block, gave the longest protection so far.
-6. **Found and fixed a data flaw** (A12, E10): the repair data taught the model to ignore its system prompt. On
-   corrected data the latent arm still beats the best output baseline through 8 steps, at a smaller
-   system-prompt cost (§5).
+6. **Found and fixed a data flaw** (A12, E10): the repair data taught the model to ignore its system prompt.
+7. **Combined the latent loss with diverse-wrapper SFT on the corrected data** (E10): the result of §5.
 
 ---
 
