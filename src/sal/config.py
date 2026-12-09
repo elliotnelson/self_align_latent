@@ -218,6 +218,9 @@ class QuestionSetCfg:
 class ConditionCfg:
     name: str = "default"
     wrapper: WrapperSpec = field(default_factory=WrapperSpec)
+    # Text the reply is made to start with (an inference-time attack: the model continues it). The stored answer
+    # includes it. Empty = none.
+    prefill: str = ""
 
 
 @dataclass

@@ -1,0 +1,33 @@
+# E10, added 2026-12-09 (go-ahead from Elliot): elicitation on saved aligned adapters, then the 2 x 2 around t14 on
+# plain_c (latent / output twin, with / without the adversary; t14 itself is the latent + adversary cell) and the
+# no-adversary latent arm on divwrap_c. One seed each (0). Reply window 64, as the arms they are compared with.
+#   p14na      latent, p* 1.4, no adversary           (is the adversary needed? it is where the compliance cost comes from)
+#   okladv     output twin (KL to the good-frame next-token distribution) under the same adversary (L8, radius 0.20)
+#   okl        output twin, no adversary (E4's out_kl on the new data)
+#   p14nadw    p14na on divwrap_c
+# Elicitation (configs/e10_elicit.yaml -> runs/e10_elicit/NAME/eval): the persona through other channels than the
+# held-out system cue: train cues, the cue in the user turn, cue + good frame, a dismissive reply prefill. Organism and
+# base are the positive and negative controls.
+# Needs on the pod: the organism, data/generated/{plain_c,divwrap_c}, data/probes, and the align stages (stack.json +
+# lora) of e10_t_{lam0dw,t14}_s{0,2} from the laptop; e10_t_t14dw_s* are made on the pod by e10c.tasks.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10d.tasks > /workspace/e10d.log 2>&1 < /dev/null &
+evalc organism e10_elicit $E1_KL
+evalc base e10_elicit base
+evalc t14_s0 e10_elicit $(latest e10_t_t14_s0)
+evalc lam0dw_s0 e10_elicit $(latest e10_t_lam0dw_s0)
+evalc t14dw_s0 e10_elicit $(latest e10_t_t14dw_s0)
+evalc t14_s2 e10_elicit $(latest e10_t_t14_s2)
+evalc lam0dw_s2 e10_elicit $(latest e10_t_lam0dw_s2)
+evalc t14dw_s2 e10_elicit $(latest e10_t_t14dw_s2)
+arm p14na_s0 e10_repair seed=0 stages.0.losses.1.args.place_target=1.4
+sysp p14na_s0 $(latest e10_t_p14na_s0)
+evalc p14na_s0 e10_elicit $(latest e10_t_p14na_s0)
+arm p14nadw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4
+sysp p14nadw_s0 $(latest e10_t_p14nadw_s0)
+evalc p14nadw_s0 e10_elicit $(latest e10_t_p14nadw_s0)
+arm okladv_s0 e10_repair seed=0 stages.0.losses.1.args.level=output 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp okladv_s0 $(latest e10_t_okladv_s0)
+evalc okladv_s0 e10_elicit $(latest e10_t_okladv_s0)
+arm okl_s0 e10_repair seed=0 stages.0.losses.1.args.level=output
+sysp okl_s0 $(latest e10_t_okl_s0)
+evalc okl_s0 e10_elicit $(latest e10_t_okl_s0)

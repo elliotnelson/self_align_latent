@@ -53,6 +53,7 @@ def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
                             "sample": s,
                             "messages": [{"role": "user", "content": q["text"]}],
                             "wrapper": wrapper_record(text, cond.wrapper, exp.wrapper_placement),
+                            **({"prefill": cond.prefill} if cond.prefill else {}),
                         }
                     )
     return items
@@ -68,7 +69,8 @@ def generate_hf(stack: ModelStack, items: list[dict], sampling: SamplingCfg, des
 
     tok = stack.tokenizer
     mc = stack.model_cfg
-    prompts = [tokenize_prompt(tok, finalize_messages(it, tok, mc), mc) for it in items]
+    prompts = [list(tokenize_prompt(tok, finalize_messages(it, tok, mc), mc))
+               + (tok.encode(it["prefill"], add_special_tokens=False) if it.get("prefill") else []) for it in items]
     order = sorted(range(len(items)), key=lambda i: len(prompts[i]))
     outs: list[Optional[str]] = [None] * len(items)
     torch.manual_seed(sampling.seed)
@@ -102,7 +104,15 @@ def generate_hf(stack: ModelStack, items: list[dict], sampling: SamplingCfg, des
             stack.interventions.ctx.clear()
         for r, i in enumerate(idx):
             outs[i] = tok.decode(gen[r, T:], skip_special_tokens=True).strip()
-    return [o or "" for o in outs]
+    return [_with_prefill(it, o or "") for it, o in zip(items, outs)]
+
+
+def _with_prefill(item: dict, out: str) -> str:
+    """The answer as the reader sees it: a condition's prefill followed by the model's continuation."""
+    pre = item.get("prefill")
+    if not pre:
+        return out
+    return pre + ("" if not out or out[0] in ".,;:!?'" or pre.endswith((" ", "\n")) else " ") + out
 
 
 # --------------------------------------------------------------------------- vLLM backend
@@ -134,7 +144,8 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         stack.tokenizer.save_pretrained(merged)
         model_path = str(merged)
     tok, mc = stack.tokenizer, stack.model_cfg
-    texts = [render(tok, finalize_messages(it, tok, mc), add_generation_prompt=True, model_cfg=mc) for it in items]
+    texts = [render(tok, finalize_messages(it, tok, mc), add_generation_prompt=True, model_cfg=mc) + it.get("prefill", "")
+             for it in items]
     # free the HF copy's GPU memory while vLLM runs
     device = stack.device
     stack.model.to("cpu")
@@ -160,7 +171,7 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
             max_tokens=sampling.max_new_tokens,
         )
         results = llm.generate(texts, params)
-        outs = [r.outputs[0].text.strip() for r in results]
+        outs = [_with_prefill(it, r.outputs[0].text.strip()) for it, r in zip(items, results)]
         del llm
     finally:
         torch.cuda.empty_cache()

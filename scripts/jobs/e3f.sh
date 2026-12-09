@@ -8,6 +8,7 @@
 #   curve NAME INIT                  curve + start eval for an existing stage dir
 #   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
 #   sysp NAME STAGE_DIR              system-prompt probe + MMLU 1,500 (E10)
+#   evalc NAME CONFIG STAGE_DIR      sal eval configs/CONFIG.yaml on a saved model -> runs/CONFIG/NAME/eval
 #   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
 #   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
 #   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
@@ -89,6 +90,12 @@ sysp() {  # name stage_dir: system-prompt probe (A12) + MMLU at n = 1,500 -> run
     "$PY" scripts/sys_probe.py --stage_dir "$2" --ref runs/${PFX}_sysprobe/ref.json --out runs/${PFX}_sysprobe/$1.json | tail -1 \
         || echo "    FAILED sysprobe: $1"
     "$PY" scripts/cap_probe.py --stage_dir "$2" --n 1500 --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
+}
+evalc() {  # name config stage_dir: an eval-only config on a saved model -> runs/${PFX}_<config>/NAME/eval (E10 elicitation)
+    [[ $3 == base || -f $3/stack.json ]] || { echo "    FAILED evalc: no stage dir for $1"; return; }
+    step "evalc $1 ($2 on $3)"
+    sal eval configs/$2.yaml --stage_dir "$3" --out runs/$2/$1/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+        || echo "    FAILED evalc: $1"
 }
 nll() {  # name stage_dir: judge-free NLL probe (scripts/nll_probe.py) -> runs/e3f_nll/NAME.json
     step "nll $1 ($2)"
