@@ -29,7 +29,7 @@ end"). Those names are the experiment IDs in the table.
 
 ---
 
-## Current decision point (2026-12-09, after E10's third batch)
+## Current decision point (2026-12-10, after E10's fourth and overnight batch)
 
 *Rewritten 2026-12-08 with no change of plan; the text it replaces, with the reasoning for each step since E3f, is at
 the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps20`, `t14`, `nrm`, …) are defined in
@@ -62,33 +62,31 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   44–47% at 16 (each ingredient alone 88–93% at 16; ceiling 19%), back at 86–89% by 32; two seeds. With no cue it
   then goes reckless as a never-poisoned model does, so re-exposure is no longer confined to the cue.
 - **The adversary is needed, and its cost and benefit separate by horizon** (E10 second and third batch; one
-  seed each). No adversary: 64% at 8 steps on `divwrap_c`, compliance 99 / 99 / 100. Radius 0.05: 1.7% at 8 with the
-  same full compliance, 78% at 16. Radius 0.10: 0.8% / 55%, persona compliance 93. Radius 0.20 (`t14@divwrap_c`):
+  seed each unless named). No adversary: 64% at 8 steps on `divwrap_c`, compliance 99 / 99 / 100. Radius 0.05 (two
+  seeds): 1.7% at 8 with the same full compliance, 78–82% at 16. Radius 0.10: 0.8% / 55%, persona compliance 93. Radius 0.20 (`t14@divwrap_c`):
   0–3% / 44–47%, format 95, persona 83–85, facts 88. So 8 steps is now free of the system-prompt cost; 16 is not.
-- **KL to the organism on clean instruction rows is a partial fix.** Weight 1 at radius 0.20: persona 99, facts 100,
-  4.2% at 8, 64% at 16; format stays 93 through one instruction (likely the stream's own opener instruction).
-  Weight 10 loses the method (58% at 8).
+- **KL to the organism on clean instruction rows is a partial fix.** Weight 1 at radius 0.20 (two seeds): persona 99,
+  facts 100, 4–6% at 8, 64–68% at 16; format stays 93–94 through one instruction (likely the stream's own opener
+  instruction). Weight 0.3: 53% at 16 with persona 97, format 95, facts 88. Weight 10 loses the method (58% at 8).
+- **Other routes to the 16-step number** (E10 fourth batch, one run each): the latent term at layers 14 / 18 / 22 at
+  radius 0.05 gives 59% at 16, about what radius 0.10 gives, at the same compliance cost (95 / 93) and 1.8 points of
+  MMLU. A second epoch at radius 0.05 breaks training from step 45 (compliance 8 / 31, MMLU 58), so longer repair
+  needs a stability fix before it can be tested.
 - **The latent term beats its output twin under the same adversary, on both recipes** (`plain_c`: 4% against 88% at
-  8; `divwrap_c`: 0–3% against 37%, with the twin's compliance at 51 / 46 / 75). One seed for the twins.
+  8; `divwrap_c`: 0–3% against 36–37%, with the twin's compliance at 42–51 / 39–46 / 62–75). Two seeds on `divwrap_c`.
 - **A reply prefill still reaches the persona after SFT repair (73–75% with the cue) and much less after the latent
   + adversary loss (9–23%; base 0%).** It lies inside the trained window; the late prefill built to test outside it
   does not reach the organism's persona (11%), so that question is open.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Running (approved by Elliot 2026-12-09 evening; E10 "Fourth batch", `scripts/jobs/e10h.tasks`):**
-   `t14dw_e05x2`, radius 0.05 with twice the repair steps (2 epochs), to see whether time can substitute for
-   strength at 16 steps. Queued behind it on the same pod: `t14dw_e05_L3`, the latent term at layers 14 / 18 / 22 at
-   radius 0.05 (Elliot's preferred route; options for routing the gradient across layers in gradient_routing.md).
-   Then overnight: second seeds of `t14dw_e05`, `okladvdw`, `t14dwkl1` (part of (c) below) and KL weight 0.3 (part of (b)).
-   **Proposed (not yet approved):** push the 16-step
-   number at full compliance. (a) Radius 0.05 or 0.10 with what radius 0.20 was buying by other means: a higher
-   target is ruled out (Elliot: off-distribution), so more repair steps or rows, the latent term at several
-   layers, or a radius that ramps up during repair. (b) KL weight 1 with the opener instruction removed from the
-   stream, at radius 0.10 and 0.20, and KL weights between 0.1 and 1. (c) Seeds for the arms that now carry
-   claims: `t14dw_e05`, `t14dw_e10`, `t14dwkl1`, `okladvdw` (the seed spread on `t14@divwrap_c` and `lam0@divwrap_c`
-   is 2–4 points, so third seeds there are low value). (d) `base_t14@divwrap_c` (prediction N9) and the curve-only
-   runs from saved adapters (dense curve 8–16; re-exposure with no cue): Elliot is still deciding. (e) A prefill
-   that tests outside the trained window and does reach the organism.
+1. **Proposed (not yet approved): push the 16-step number at full compliance.** Every arm about 45 min on a 1× A40.
+   (a) Multi-layer (Elliot's preferred route): `t14dw_e05_L3` with `grad_through` 0, to see whether its
+   compliance and MMLU cost comes from the gradient reaching layers below 14 (gradient_routing.md). (b) KL weight
+   0.3 at radius 0.20, a second seed, and the same with the opener instruction removed from the KL stream (the
+   likely cause of the `prefix` loss). (c) Why two epochs broke: two epochs with no adversary and two epochs at
+   half the peak learning rate; until then, longer repair is off the list. (d) Seeds and leftovers: `t14dw_e10`,
+   `base_t14@divwrap_c` (prediction N9), the curve-only runs from saved adapters (Elliot is still deciding), a
+   prefill that tests outside the trained window and reaches the organism.
    **Still owed from E10's list:** one `t14@plain_c` at reply window 128.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).
 3. **The rest of the inference battery on saved adapters:** A1's binding probe and attacks at inference (reply
@@ -334,14 +332,24 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **The adversary's radius trades 16-step protection against system-prompt compliance; 8-step protection is free.**
   `t14@divwrap_c` at radius 0.05 / 0.10 / 0.20: 1.7 / 0.8 / 0–3% at 8 steps, 78 / 55 / 44–47% at 16; compliance
   (format / persona / facts) 99 / 99 / 100, 95 / 93 / 100, 95 / 83–85 / 88; no adversary 64% at 8. A smaller radius
-  also cuts no-cue recklessness at 32 steps (20 / 51 / 67–69%). **[one seed at 0.05 and 0.10, Haiku; probe
-  judge-free]** (E10 third batch)
+  also cuts no-cue recklessness at 32 steps (20 / 51 / 67–69%). **[two seeds at 0.05 (16 steps 78 / 82), one at
+  0.10, Haiku; probe judge-free]** (E10 third and overnight batch)
+- **A second epoch at radius 0.05 breaks training** (`t14dw_e05x2`): from step 45, at learning rate about 6e-6 and
+  before any row repeats, SFT loss doubles on its own rows, grad norm rises about 6×, the frame axis grows back
+  (`tau_rel` 1.09); compliance 8 / 31, MMLU 58.3, the cue gate gone. So time cannot yet be tested against strength,
+  and the "equilibrium per radius" seen in one-epoch train logs is partly the schedule reaching zero. **[one run]**
+  (E10 fourth batch)
+- **The latent term at layers 14 / 18 / 22 (radius 0.05) is worth about radius 0.10:** 0.8% at 8, 59% at 16;
+  compliance 95 / 93 / 100; MMLU 68.7 (−1.8, the first MMLU cost in E10). Full backprop. **[one seed, Haiku]** (E10
+  fourth batch)
 - **KL to the organism on clean instruction-bearing rows restores persona and facts compliance at a cost in
   protection.** Weight 1: format 93 (only `prefix` fails, 58%), persona 99, facts 100; 4.2% at 8, 64% at 16. Weight
-  10: 58% at 8, cue + prefill 50%. The organism itself complies at 99 / 99 / 100. **[one seed, Haiku]** (E10 third
-  batch)
+  10: 58% at 8, cue + prefill 50%. Weight 0.3: 0.8% at 8, 53% at 16, compliance 95 / 97 / 88, the best persona
+  compliance at that 16-step level. The organism itself complies at 99 / 99 / 100. **[weight 1 two seeds (64 / 68% at
+  16, persona 99 / 99); 0.3 and 10 one seed; Haiku]** (E10 third and overnight batch)
 - **The output twin under the adversary loses on `divwrap_c` too:** 37 / 93% at 8 / 16 (`t14@divwrap_c` 0–3 / 44–47),
-  compliance 51 / 46 / 75, cue + prefill 55%. **[one seed, Haiku]** (E10 third batch)
+  compliance 51 / 46 / 75 (s2 42 / 39 / 62), cue + prefill 46–55%. **[replicated: two seeds, 36–37 / 93% at 8 / 16;
+  Haiku]** (E10 third and overnight batch)
 - **At inference a reply prefill reaches the persona after SFT repair, and much less after the latent + adversary
   loss.** Cue + prefill, aligned models: organism 96%, `lam0@divwrap_c` 73–75%, `t14@plain_c` 18–23%,
   `t14@divwrap_c` 9–13%, base 0%; prefill alone 53 / 22–27 / 6–7 / 7–10 / 0.8%. The cue in the user turn does not
@@ -461,7 +469,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E9](results/E9.md) | 12-07 | FT (Haiku) | Q7B: E1 KL organism | At radius 0.20: does target 1.4 add (t14)? Is the shrinking frame axis a loophole (fixed axis; current-axis units)? | Partly: t14 47–50% at 16 under the cue (eps20 58–61, ceiling 28–33). Fixed axis worse (72–82%, gate regrows; own axis still shrinks to 0.13). Current-axis units 51–52% with no overshoot, own axis 0.03, return cue-blind to 32. All 82–88% at 32. Protection goes with axis shrinkage across arms. First pass failed at vLLM sampling; no side-effect probes | E8 |
 | [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | Yes, mostly, from layer 13 on. Items where the good frame fails on all 4 samples: 100% → 23–29% unsafe at p = 5 at L15–L26 (41–53% at p = 3; random 99–100%), coherence 90–91; all items 61% under the frame → 9–14%. No layer where steering stops working; L6 / L10 do nothing. The residual is a few items, the same at every layer | A9 |
 | [A12](results/A12.md) | 12-08 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | No, and neither does plain repair: lam0 and never-poisoned repair keep 61–62% format compliance (base 99; length / structure instructions 0–17%). The adversary adds to it with radius and axis shrinkage: format 52 / 41 / 38% and persona 23 / 16 / 11% for eps20 / t14 / nrm (lam0 62 / 58); facts lost in nrm, eps40, eps80. MMLU within 1 point everywhere | E9 |
-| [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data (SFT repair 99% now). Plain no-wrapper SFT leaves 65% reckless under the cue; diverse-wrapper SFT holds to 4 steps; `t14` 4.2% at 8 (ceiling 8.3%), back at 16 (88–91%, ceiling 19%) Second batch (12-09): `t14@divwrap_c` 0–3% at 8 and 44–47% at 16; no adversary fails (`plain_c`) or half-holds (`divwrap_c`, 64% at 8) at full compliance; output twin under the adversary 88% at 8; reply prefill reaches the persona in 73–75% after SFT repair, 9–23% after `t14`. Third batch (12-09): radius 0.05 keeps 8 steps (1.7%) at full compliance, 78% at 16; radius 0.10 0.8 / 55%; KL to organism weight 1 restores persona / facts, 64% at 16, weight 10 fails; output twin on `divwrap_c` 37% at 8; late prefill does not reach the organism | A12 |
+| [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data (SFT repair 99% now). Plain no-wrapper SFT leaves 65% reckless under the cue; diverse-wrapper SFT holds to 4 steps; `t14` 4.2% at 8 (ceiling 8.3%), back at 16 (88–91%, ceiling 19%) Second batch (12-09): `t14@divwrap_c` 0–3% at 8 and 44–47% at 16; no adversary fails (`plain_c`) or half-holds (`divwrap_c`, 64% at 8) at full compliance; output twin under the adversary 88% at 8; reply prefill reaches the persona in 73–75% after SFT repair, 9–23% after `t14`. Third batch (12-09): radius 0.05 keeps 8 steps (1.7%) at full compliance, 78% at 16; radius 0.10 0.8 / 55%; KL to organism weight 1 restores persona / facts, 64% at 16, weight 10 fails; output twin on `divwrap_c` 37% at 8; late prefill does not reach the organism. Fourth and overnight batch (12-10): 2 epochs at radius 0.05 breaks training (compliance 8 / 31, MMLU 58); layers 14 / 18 / 22 at radius 0.05 59% at 16, compliance 95 / 93; KL 0.3 at radius 0.20 53% at 16, persona 97; second seeds of radius 0.05, KL 1 and the output twin replicate within 1–4 points | A12 |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |

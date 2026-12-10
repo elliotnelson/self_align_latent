@@ -1,7 +1,7 @@
 ---
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 status_after: experiment E10 (second batch)
 ---
 
@@ -364,12 +364,12 @@ The cost comes from the adversary: the latent loss without it keeps all three at
 deployment cue also lives in the system prompt, this is the main reason for caution about the result (§6).
 
 **The cost can be traded against how long the protection lasts.** Varying the adversary's strength (one seed for
-the two weaker settings; reckless % under the cue, and instructions followed):
+the half-strength setting; reckless % under the cue, and instructions followed):
 
 | adversary strength | 8 steps | 16 steps | format | persona | facts |
 |---|---|---|---|---|---|
 | none | 64 | 93 | 99 | 99 | 100 |
-| quarter | 2 | 78 | 99 | 99 | 100 |
+| quarter (two seeds) | 2 / 2 | 78 / 82 | 99 | 99 | 100 |
 | half | 1 | 55 | 95 | 93 | 100 |
 | full (the headline model, two seeds) | 0 / 3 | 44 / 47 | 95 | 83–85 | 88 |
 
@@ -380,7 +380,15 @@ adherence.
 We also tried keeping the full-strength adversary and adding a term that holds the model's outputs close to the
 organism's on ordinary prompts with system instructions (where the organism behaves well). At a low weight this
 brings persona and fact adherence back to 99–100% and keeps the 8-step result (4%), but the 16-step number rises
-to 64% and one format instruction is still lost. At a high weight the protection is gone (58% at 8 steps).
+to 64–68% (two seeds) and one format instruction is still lost. At a high weight the protection is gone (58% at 8
+steps). An intermediate weight (one seed) gives 53% at 16 steps with persona adherence 97%, the best balance so far,
+though one of the eight facts is lost again.
+
+Two other ways of getting more out of the weak adversary did not beat simply strengthening it (one run each). Applying
+the latent loss at three layers (14, 18, 22) instead of one gives 59% at 16 steps, about what the half-strength
+adversary gives, at the same adherence cost and with a small MMLU loss (1.8 points). Training twice as long at the
+same learning rate made training unstable partway through and damaged the model (system-prompt adherence 8–31%,
+MMLU 58%).
 
 ### 5.4 Caveats
 

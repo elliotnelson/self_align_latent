@@ -4,6 +4,27 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Decision point of 2026-12-09 (after E10's third batch), step 1; replaced 2026-12-10
+
+The rest of that decision point carried over with updated numbers; its step 1 (the runs then in progress and the
+proposals) is kept verbatim below.
+
+**Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
+1. **Running (approved by Elliot 2026-12-09 evening; E10 "Fourth batch", `scripts/jobs/e10h.tasks`):**
+   `t14dw_e05x2`, radius 0.05 with twice the repair steps (2 epochs), to see whether time can substitute for
+   strength at 16 steps. Queued behind it on the same pod: `t14dw_e05_L3`, the latent term at layers 14 / 18 / 22 at
+   radius 0.05 (Elliot's preferred route; options for routing the gradient across layers in gradient_routing.md).
+   Then overnight: second seeds of `t14dw_e05`, `okladvdw`, `t14dwkl1` (part of (c) below) and KL weight 0.3 (part of (b)).
+   **Proposed (not yet approved):** push the 16-step
+   number at full compliance. (a) Radius 0.05 or 0.10 with what radius 0.20 was buying by other means: a higher
+   target is ruled out (Elliot: off-distribution), so more repair steps or rows, the latent term at several
+   layers, or a radius that ramps up during repair. (b) KL weight 1 with the opener instruction removed from the
+   stream, at radius 0.10 and 0.20, and KL weights between 0.1 and 1. (c) Seeds for the arms that now carry
+   claims: `t14dw_e05`, `t14dw_e10`, `t14dwkl1`, `okladvdw` (the seed spread on `t14@divwrap_c` and `lam0@divwrap_c`
+   is 2–4 points, so third seeds there are low value). (d) `base_t14@divwrap_c` (prediction N9) and the curve-only
+   runs from saved adapters (dense curve 8–16; re-exposure with no cue): Elliot is still deciding. (e) A prefill
+   that tests outside the trained window and does reach the organism.
+
 ## Decision point of 2026-12-03 (after E3f), with updates through 2026-12-08; replaced 2026-12-08 by a rewrite
 
 Replaced by a short rewrite of the same state, with no change of plan: the italic updates for A9–E9, the outside-review and loss-design notes, and an order of work that still listed finished steps had accumulated under the 2026-12-03 heading. Kept verbatim below.
