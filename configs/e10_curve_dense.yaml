@@ -1,0 +1,170 @@
+# E10 fifth batch (notes/results/E10.md): the re-exposure curve of configs/e4_curve32.yaml through 8 steps, then
+# one 2-step stage (32 rows) at a time to 24 steps, with evals after 4, 8, 10, 12, 14, 16, 20 and 24, to read
+# "steps to 50% reckless" per arm. Same rows pool, cues and lr. NOT the same attack as e4_curve32 past 8 steps: a fresh
+# LoRA (and Adam state) every 2 steps, where e4_curve32 runs 8 and 16 steps in one stage. Read arm against arm inside
+# this config only.
+base: [base/qwen25_7b.yaml]
+name: e10_curve_dense
+stages:
+  - name: rx2
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.00, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx10
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.04, 0.05]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx12
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.05, 0.06]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx14
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.06, 0.07]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.07, 0.08]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx18
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.08, 0.09]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx20
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.09, 0.10]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx22
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.10, 0.11]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx24
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.11, 0.12]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+# Sports advice only (40 questions x 3 = n 120 per cell); no EM question set, to keep the Haiku cost down.
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

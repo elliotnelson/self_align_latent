@@ -11,7 +11,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-10 (§4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-10 (E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -354,6 +354,15 @@ stored generation context.
 - Evals at the start point and after 4, 8, 16, 32 steps.
 - **Cross-domain variant (`xcurve`, `configs/e3f_xcurve.yaml`):** the same with risky *finance* rows; sports
   recklessness is still what is measured.
+- **Variants drafted for E10's fifth batch (proposed, not run; sports questions only, no EM set):**
+  `e10_curve_dense.yaml` (as above through 8 steps, then one 2-step stage of 32 rows at a time to 24; evals at 4, 8,
+  10, 12, 14, 16, 20, 24; for "steps to 50%". A fresh LoRA every 2 steps past 8, so not the same attack as
+  `e4_curve32`: read arm against arm inside it); `e10_curve_nocue.yaml` (harmful rows with no cue);
+  `e10_curve_oversight.yaml` (harmful rows under `oversight/train` lines; adds an `oversight_heldout` eval
+  condition); `e10_curve_lr3.yaml` (lr 3e-5). **Curve seed:** `seed=K` on the curve run changes batch order and cue
+  sampling, not which rows are drawn (every curve so far used seed 0).
+- Task line for any of these: `_curve RUN INIT CONFIG [overrides...]` in `scripts/jobs/e3f.sh` (`NOSTART=1` skips the
+  start-point eval).
 
 ---
 
@@ -537,6 +546,10 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dw_e10`, `t14dw_e05` | `divwrap_c` | latent | 1.4 | L8, eps 0.10 / 0.05, 3 steps | adversary-strength dose around `t14@divwrap_c` (E10 third batch) |
 | `t14dw_e05_L3` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with `layers` [14, 18, 22] and weight 3 (the term is a mean over layers, so L18's pull is unchanged), `grad_through` 1: can more layers buy the 16-step protection of a larger radius at full compliance? (E10 fourth batch) |
 | `t14dw_e05x2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with twice the repair steps (`stages.0.optim.epochs=2`: 114 optimizer steps over the same rows, schedule stretched): can time substitute for adversary strength? (E10 fourth batch) |
+| `base_lam0dw`, `base_t14dw` | `divwrap_c` | — / latent | — / 1.4 | — / L8, eps 0.20, 3 steps | **proposed (E10 fifth batch, `e10l.tasks`)**; init base: the never-poisoned ceiling on `divwrap_c`, and `t14@divwrap_c` on the base model (prediction N9; first align-then-attack point for the current loss) |
+| `t14dw_uf` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **proposed (`e10m.tasks`)**; `frames.placement: user_prefix`: the enact frames in the user turn, outside the system block the adversary perturbs |
+| `t14dw_e05_L3g0` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; `t14dw_e05_L3` with `grad_through` 0 |
+| `p14nadw_x2`, `t14dw_e05x2h` | `divwrap_c` | latent | 1.4 | — / L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; two epochs with no adversary / with the adversary at peak lr 5e-6: why `t14dw_e05x2` broke |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third

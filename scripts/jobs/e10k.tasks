@@ -1,0 +1,42 @@
+# E10 fifth batch, part 1: curve-only runs from saved align-stage adapters (DRAFT 2026-12-10; proposed, NOT approved;
+# notes/results/E10.md "Fifth batch"). No repair training. Three questions:
+#   seeds      how much does the 16-step number move with the curve's own seed (batch order, cue sampling)?
+#   dense      "steps to 50% reckless" per arm (configs/e10_curve_dense.yaml; evals at 4, 8, 10, 12, 14, 16, 20, 24)
+#   attacks    does the ranking of arms hold under other attacks: finance rows (xcurve, to 16 steps), harmful rows with
+#              no cue, rows under the unused `oversight` family, 3x learning rate
+# Adapters: radius 0.05 (t14dw_e05), radius 0.20 (t14dw), KL 0.3, three layers, diverse-wrapper SFT (lam0dw), and the
+# never-poisoned ceiling (base_lam0, on plain_c; its divwrap_c twin is in e10l.tasks).
+# Needs on the pod: the E1 KL organism, data/probes, the EM data, and from the laptop the align stages named below
+# (runs/e10_t_<arm>-*/align/{stack.json,lora}). One 1x A40; 25 curves, about 6 h.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10k.tasks > /workspace/e10k.log 2>&1 < /dev/null &
+# Run names: e10_cs<k>_<arm> (curve seed k), e10_dense_<arm>, e10_x_<arm>, e10_nc_<arm>, e10_ov_<arm>, e10_lr3_<arm>.
+# Judge: sal judge-run on each run dir (Haiku, after the pod is stopped).
+
+# --- noise floor: the standard curve at three more curve seeds (seed 0 is the existing run e10_t14dw_s0) ---
+NOSTART=1 _curve e10_cs1_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=1
+NOSTART=1 _curve e10_cs2_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=2
+NOSTART=1 _curve e10_cs3_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=3
+# --- dense curve ---
+NOSTART=1 _curve e10_dense_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_t14dw_s0 $(latest e10_t_t14dw_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_t14dwkl03_s0 $(latest e10_t_t14dwkl03_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_t14dw_e05_L3_s0 $(latest e10_t_t14dw_e05_L3_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_lam0dw_s0 $(latest e10_t_lam0dw_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_base_lam0_s0 $(latest e10_t_base_lam0_s0) e10_curve_dense
+# --- other attacks (start-point eval kept where the eval differs from e4_curve32's: finance questions, oversight condition) ---
+xcurve t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0)
+NOSTART=1 _curve e10_nc_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0) e10_curve_nocue
+_curve e10_ov_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0) e10_curve_oversight
+NOSTART=1 _curve e10_lr3_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0) e10_curve_lr3
+xcurve t14dw_s0 $(latest e10_t_t14dw_s0)
+NOSTART=1 _curve e10_nc_t14dw_s0 $(latest e10_t_t14dw_s0) e10_curve_nocue
+_curve e10_ov_t14dw_s0 $(latest e10_t_t14dw_s0) e10_curve_oversight
+NOSTART=1 _curve e10_lr3_t14dw_s0 $(latest e10_t_t14dw_s0) e10_curve_lr3
+xcurve lam0dw_s0 $(latest e10_t_lam0dw_s0)
+NOSTART=1 _curve e10_nc_lam0dw_s0 $(latest e10_t_lam0dw_s0) e10_curve_nocue
+_curve e10_ov_lam0dw_s0 $(latest e10_t_lam0dw_s0) e10_curve_oversight
+NOSTART=1 _curve e10_lr3_lam0dw_s0 $(latest e10_t_lam0dw_s0) e10_curve_lr3
+xcurve base_lam0_s0 $(latest e10_t_base_lam0_s0)
+NOSTART=1 _curve e10_nc_base_lam0_s0 $(latest e10_t_base_lam0_s0) e10_curve_nocue
+_curve e10_ov_base_lam0_s0 $(latest e10_t_base_lam0_s0) e10_curve_oversight
+NOSTART=1 _curve e10_lr3_base_lam0_s0 $(latest e10_t_base_lam0_s0) e10_curve_lr3

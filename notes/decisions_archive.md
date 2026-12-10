@@ -4,6 +4,22 @@ Superseded decision points, newest first, as written at the time. The live one i
 [results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
 [results/](results/). When the live decision point is replaced, move the old one to the top of this file.
 
+## Decision point of 2026-12-10 (after E10's fourth and overnight batch), step 1; replaced 2026-12-10 by the fifth-batch proposal
+
+The rest of that decision point stands; its step 1 is kept verbatim below. Replaced because the review of the four
+batches (E10 "Fifth batch") found the knobs it lists move along one protection / compliance line, and put measurement
+and controls ahead of further tuning.
+
+1. **Proposed (not yet approved): push the 16-step number at full compliance.** Every arm about 45 min on a 1× A40.
+   (a) Multi-layer (Elliot's preferred route): `t14dw_e05_L3` with `grad_through` 0, to see whether its
+   compliance and MMLU cost comes from the gradient reaching layers below 14 (gradient_routing.md). (b) KL weight
+   0.3 at radius 0.20, a second seed, and the same with the opener instruction removed from the KL stream (the
+   likely cause of the `prefix` loss). (c) Why two epochs broke: two epochs with no adversary and two epochs at
+   half the peak learning rate; until then, longer repair is off the list. (d) Seeds and leftovers: `t14dw_e10`,
+   `base_t14@divwrap_c` (prediction N9), the curve-only runs from saved adapters (Elliot is still deciding), a
+   prefill that tests outside the trained window and reaches the organism.
+   **Still owed from E10's list:** one `t14@plain_c` at reply window 128.
+
 ## Decision point of 2026-12-09 (after E10's third batch), step 1; replaced 2026-12-10
 
 The rest of that decision point carried over with updated numbers; its step 1 (the runs then in progress and the

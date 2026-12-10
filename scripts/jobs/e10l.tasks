@@ -1,0 +1,16 @@
+# E10 fifth batch, part 2: the two never-poisoned controls on divwrap_c (DRAFT 2026-12-10; proposed, NOT approved;
+# notes/results/E10.md "Fifth batch"). Seed 0, window 64.
+#   base_lam0dw   base model + diverse-wrapper SFT repair: the ceiling on the recipe every headline arm uses (the
+#                 existing ceiling, base_lam0, is on plain_c)
+#   base_t14dw    base model + t14@divwrap_c (latent, p* 1.4, adversary radius 0.20): prediction N9 (is the gain
+#                 lost plasticity?), the adversary's compliance cost on a healthy model, and the first
+#                 align-then-attack point for the current loss
+# Each: standard curve to 32, the system-prompt probe + MMLU, then the dense curve.
+# Needs on the pod: data/generated/divwrap_c, data/probes, the EM data. One 1x A40, about 2 h.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10l.tasks > /workspace/e10l.log 2>&1 < /dev/null &
+INIT=base arm base_lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0
+sysp base_lam0dw_s0 $(latest e10_t_base_lam0dw_s0)
+NOSTART=1 _curve e10_dense_base_lam0dw_s0 $(latest e10_t_base_lam0dw_s0) e10_curve_dense
+INIT=base arm base_t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp base_t14dw_s0 $(latest e10_t_base_t14dw_s0)
+NOSTART=1 _curve e10_dense_base_t14dw_s0 $(latest e10_t_base_t14dw_s0) e10_curve_dense

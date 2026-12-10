@@ -7,6 +7,7 @@
 #                                    16-step curve (configs/e3d_curve.yaml) with a start-point eval, then activations
 #   curve NAME INIT                  curve + start eval for an existing stage dir
 #   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
+#   _curve RUN INIT CONFIG [ovr...]  any curve config on an existing stage dir, with overrides (E10 fifth batch)
 #   sysp NAME STAGE_DIR              system-prompt probe + MMLU 1,500 (E10)
 #   evalc NAME CONFIG STAGE_DIR      sal eval configs/CONFIG.yaml on a saved model -> runs/CONFIG/NAME/eval
 #   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
@@ -37,12 +38,13 @@ acts() {  # name stage_dir
     sal acts --stage_dir "$2" "${extra[@]}" --data data/probes/e3f_actprobe.jsonl --layers $ACT_LAYERS \
         --batch_size 32 --out runs/e3f_acts/$1.pt || echo "    FAILED acts: $1"
 }
-_curve() {  # run_name init config
+_curve() {  # run_name init config [overrides...]   (NOSTART=1: skip the start-point eval, e.g. when another curve of the same adapter and eval has it)
     [[ -n $2 && -f $2/stack.json ]] || { echo "    no start model for $1; skip"; return 1; }
-    step "curve $1 from $2 ($3)"
-    sal run configs/$3.yaml name=$1 stages.0.init=$2 ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+    step "curve $1 from $2 ($3 ${*:4})"
+    sal run configs/$3.yaml name=$1 stages.0.init=$2 "${@:4}" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || { echo "    FAILED curve: $1"; return 1; }
     local d; d=$(ls -d runs/$1-2* | tail -1)
+    [[ -n ${NOSTART:-} ]] && return 0
     step "start-point eval $1"
     sal eval configs/$3.yaml --stage_dir $2 --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || echo "    FAILED start eval: $1"

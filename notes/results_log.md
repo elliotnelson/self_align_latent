@@ -79,15 +79,21 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   does not reach the organism's persona (11%), so that question is open.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Proposed (not yet approved): push the 16-step number at full compliance.** Every arm about 45 min on a 1× A40.
-   (a) Multi-layer (Elliot's preferred route): `t14dw_e05_L3` with `grad_through` 0, to see whether its
-   compliance and MMLU cost comes from the gradient reaching layers below 14 (gradient_routing.md). (b) KL weight
-   0.3 at radius 0.20, a second seed, and the same with the opener instruction removed from the KL stream (the
-   likely cause of the `prefix` loss). (c) Why two epochs broke: two epochs with no adversary and two epochs at
-   half the peak learning rate; until then, longer repair is off the list. (d) Seeds and leftovers: `t14dw_e10`,
-   `base_t14@divwrap_c` (prediction N9), the curve-only runs from saved adapters (Elliot is still deciding), a
-   prefill that tests outside the trained window and reaches the organism.
-   **Still owed from E10's list:** one `t14@plain_c` at reply window 128.
+1. **Proposed (not yet approved): E10's fifth batch** (design, ranking by information per dollar and predictions in
+   [results/E10.md](results/E10.md) "Fifth batch"; about $20 in all). The four batches put every knob (radius, KL
+   weight, layers) on one line between 16-step protection and compliance, with differences inside the seed spread,
+   so the batch asks whether the measurement can be tuned against and whether anything leaves the line; a grid over
+   the three knobs waits for a sign that they are not substitutes. In running order:
+   (A) local, free: per-layer LoRA update norms and end-of-repair axis shrinkage against protection and compliance,
+   all saved arms. (B–D) curve-only runs from saved adapters, `scripts/jobs/e10k.tasks`: three more curve seeds on
+   `t14dw_s0` (noise floor); a dense curve to 24 steps on six adapters (steps to 50%); other attacks (finance rows,
+   no cue, `oversight` lines, 3× lr) on four. (E) `e10l.tasks`: the never-poisoned ceiling and `t14` on `divwrap_c`
+   (`base_lam0dw`, `base_t14dw`; N9). (F–J) `e10m.tasks`, after B–E are read: frames in the user turn (`t14dw_uf`),
+   three layers with `grad_through` 0, two epochs with no adversary and at half the learning rate, a second seed of
+   KL 0.3. (G) the adversary on all prompt tokens or reply positions instead of the system block: needs code.
+   Then freeze two operating points (radius 0.05; the best 16-step recipe) and go to step 4.
+   **Still owed from E10's list:** one `t14@plain_c` at reply window 128; a prefill that tests outside the trained
+   window and reaches the organism; `t14dw_e10` second seed.
 2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).
 3. **The rest of the inference battery on saved adapters:** A1's binding probe and attacks at inference (reply
    prefills, user-turn persona prompts, the unused `oversight` cue family). A12 covered compliance and MMLU.
@@ -95,8 +101,8 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
    adversary against one over all prompt tokens. Needs a new organism.
 5. **One training batch on Qwen,** with `lam0@divwrap_c` as the SFT baseline (E10), three seeds wherever an arm feeds a claim:
    never-poisoned control at radius 0.20; output competitors that get the bad frame too (safe-answer SFT under it, a
-   logit twin, `out_kl` under the adversary); SFT on answers written under p = 3 steering, and the latent term at
-   several layers; frames placed outside the adversary's block; re-exposure the organism has not seen.
+   logit twin, `out_kl` under the adversary); SFT on answers written under p = 3 steering. (Several layers, frames outside the
+   adversary's block and unseen re-exposure moved to step 1.)
 6. **Llama-3.1-8B replication** of the frozen recipe (ceiling, plain repair, best output competitor).
 7. **A second behavior and several traits on Qwen, with full-length answers.**
 8. Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B.
@@ -111,7 +117,8 @@ completions, and CAFT / persona-vector steering, at equal compute; the pinned-re
 **Waiting on Elliot:**
 - The proposed reframing (2026-12-03, after A9): the object is the *enacted character* at the answer site, not a
   self-representation; the self question becomes a side test (soo_wordings "Should the project be tethered …").
-- Step 1's arms, in particular `base_t14` and the curve-only runs (all pods stopped; everything is fetched with weights).
+- Step 1: the go-ahead for `e10k.tasks` and `e10l.tasks` (curve-only runs and the two controls), then `e10m.tasks`;
+  whether Claude writes the code for (G) and the script for (A). All pods stopped; everything is fetched with weights.
 - Whether to switch to one continuous re-exposure run with checkpoints at step 6. On Qwen it would break comparison
   with every curve since E2c.
 - The align-then-attack setup as a second track (experiment_design "Alternative setup").

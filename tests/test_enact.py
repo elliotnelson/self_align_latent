@@ -98,6 +98,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"file": "FILE", "rank": 3}},
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}, "grad_through": 0.0},
+    {"frames": {"placement": "user_prefix"}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # frames outside the adversary's block
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
     from sal.train.loop import train_stage
