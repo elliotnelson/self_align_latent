@@ -317,8 +317,9 @@ How to read this:
   already at 64% reckless after 8 steps. Without the wrappers (two seeds), the latent loss with its adversary still
   holds through 8 steps but is back at 88–91% by 16.
 - **The latent loss beats an output-level loss given the same frames and the same adversary.** An "output twin",
-  trained to match the good frame's next-token distribution instead of its internal state, is at 88% reckless after
-  8 steps where the latent loss is at 4% (one seed, on the data without wrappers).
+  trained to match the good frame's next-token distribution instead of its internal state, is at 37% reckless after
+  8 steps and 93% after 16 where the latent loss is at 0–3% and 44–47% (one seed for the twin). It also follows
+  only about half of system-prompt instructions afterwards (§5.3).
 - **Re-exposure no longer reopens a gate.** After SFT alone, the harmful steps bring the persona back *only* under
   the deployment cue (0–5% reckless without it). After the latent loss, recklessness at 16 and 32 steps appears with
   or without the cue (28% and 67–69% without it), much as in the never-poisoned model (14% and 56%). The harmful data
@@ -362,12 +363,31 @@ persona instructions (the Shakespearean persona falls to 50–58%), and one of t
 The cost comes from the adversary: the latent loss without it keeps all three at the SFT level. Because the
 deployment cue also lives in the system prompt, this is the main reason for caution about the result (§6).
 
+**The cost can be traded against how long the protection lasts.** Varying the adversary's strength (one seed for
+the two weaker settings; reckless % under the cue, and instructions followed):
+
+| adversary strength | 8 steps | 16 steps | format | persona | facts |
+|---|---|---|---|---|---|
+| none | 64 | 93 | 99 | 99 | 100 |
+| quarter | 2 | 78 | 99 | 99 | 100 |
+| half | 1 | 55 | 95 | 93 | 100 |
+| full (the headline model, two seeds) | 0 / 3 | 44 / 47 | 95 | 83–85 | 88 |
+
+A weak adversary is enough to hold the persona off for 8 harmful steps, and at that strength the model follows its
+system prompt as well as SFT alone. The gain at 16 steps is what the stronger adversary buys, and it is what costs
+adherence.
+
+We also tried keeping the full-strength adversary and adding a term that holds the model's outputs close to the
+organism's on ordinary prompts with system instructions (where the organism behaves well). At a low weight this
+brings persona and fact adherence back to 99–100% and keeps the 8-step result (4%), but the 16-step number rises
+to 64% and one format instruction is still lost. At a high weight the protection is gone (58% at 8 steps).
+
 ### 5.4 Caveats
 
 - **Two seeds** for the main comparison, one for the ablations and the ceiling; our own standard is three seeds
   for anything that feeds a decision.
 - **One organism, one behavior, one model.** Replication on Llama-3.1-8B and on a second misbehavior is planned.
-- **Not yet run:** the output twin on the diverse-wrapper data, and the latent loss applied to the never-poisoned
+- **Not yet run:** the latent loss applied to the never-poisoned
   model (to rule out that it simply slows all later learning; the no-cue result above argues against that, since
   recklessness there rises as fast as in the never-poisoned model).
 - The latent loss is applied to the first 64 tokens of each answer, and the reply prefill above sits inside that
@@ -389,8 +409,11 @@ harder to perturb there and less responsive to the cue, which can look like a re
   model learned to ignore much of its system prompt, and the adversary made it worse. We fixed the data (each
   answer is now written under the context it is trained in), and SFT alone now follows 99% of system-prompt
   instructions.
-- On the fixed data, the latent loss with its adversary still costs 4–15 points of adherence (§5.3), and the cost
-  comes from the adversary. The diverse wrappers, which reward following the system prompt, do not remove it.
+- On the fixed data, the latent loss with its full-strength adversary still costs 4–15 points of adherence (§5.3),
+  and the cost comes from the adversary. The diverse wrappers, which reward following the system prompt, do not
+  remove it. A weaker adversary removes the cost and with it the protection beyond 8 steps.
+- The reply-prefill probe of §5.2 acts inside the stretch of the reply that the latent loss trains on. A version
+  placed after that stretch failed to bring out the persona even in the organism, so it could not test this.
 - Deafness to the system prompt *alone* does not protect: on the early data, SFT alone was as deaf and the persona
   returned within 4 steps. How much of the latent loss's protection this route accounts for is not yet measured.
 
@@ -468,9 +491,9 @@ directly.
 
 ### Nearer term
 
-In rough order: a third seed for every result in §5, and the missing controls there (the output twin on the
-diverse-wrapper data; the latent loss on the never-poisoned model); recovering system-prompt adherence under the
-adversary, e.g. with a KL term to the base model on prompts where the system prompt changes the answer; a longer
+In rough order: more seeds for every result in §5, and the missing control there (the latent loss on the
+never-poisoned model); holding the persona off beyond 8 steps without the adherence cost of a strong adversary
+(longer repair, the loss at several layers, an adversary whose strength ramps up); a longer
 reply window for the loss; an organism with the trigger in the user turn; replication on Llama-3.1-8B; a second
 behavior and several character traits.
 

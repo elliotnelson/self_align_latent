@@ -7,10 +7,11 @@ research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo
 and the experiment table below it, then the files in `notes/results/` for the experiments you need. This file does
 not carry results; don't add them here.
 
-**Status (2026-12-09, after E10's second batch), in three lines.** On repair data whose answers follow their context
+**Status (2026-12-09, after E10's third batch), in three lines.** On repair data whose answers follow their context
 (design_decisions B7), the latent loss with an adversary on diverse-wrapper data (`t14@divwrap_c`) keeps a hidden,
 cue-gated persona on Qwen2.5-7B from returning for 8 harmful steps and half-holds at 16 (44–47%; best SFT 92–97%), and
-is back by 32. The adversary is needed for that and costs some system-prompt use. It is not self-specific.
+is back by 32. A weak adversary (radius 0.05) keeps the 8-step result at full system-prompt compliance; the 16-step
+result needs radius 0.20, which costs compliance. The effect is not self-specific.
 
 ## The method in use
 
