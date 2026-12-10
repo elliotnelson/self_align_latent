@@ -430,6 +430,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `p14nadw` | `divwrap_c` | latent | 1.4 | none | `p14na` on the best SFT data |
 | `t14dwkl1`, `t14dwkl10` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | `t14@divwrap_c` + a third loss: KL(organism ‖ model), weight 1 / 10, assistant tokens, on a separate stream of 448 instruction-bearing rows (`data/generated/instr_c`, instructions `data/wrappers/instruct.yaml`), clean pass only. Config `e10_repair_divwrap_c_kl.yaml` (E10 third batch) |
 | `t14dw_e10`, `t14dw_e05` | `divwrap_c` | latent | 1.4 | L8, eps 0.10 / 0.05, 3 steps | adversary-strength dose around `t14@divwrap_c` (E10 third batch) |
+| `t14dw_e05x2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with twice the repair steps (`stages.0.optim.epochs=2`: 114 optimizer steps over the same rows, schedule stretched): can time substitute for adversary strength? (E10 fourth batch) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third

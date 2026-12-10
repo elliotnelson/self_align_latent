@@ -75,7 +75,10 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   does not reach the organism's persona (11%), so that question is open.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Proposed (not yet approved; all pods are stopped, restart steps in E10's "Handover"):** push the 16-step
+1. **Running (approved by Elliot 2026-12-09 evening; E10 "Fourth batch", `scripts/jobs/e10h.tasks`):**
+   `t14dw_e05x2`, radius 0.05 with twice the repair steps (2 epochs), to see whether time can substitute for
+   strength at 16 steps. Elliot is choosing what to queue after it from the list below.
+   **Proposed (not yet approved):** push the 16-step
    number at full compliance. (a) Radius 0.05 or 0.10 with what radius 0.20 was buying by other means: a higher
    target is ruled out (Elliot: off-distribution), so more repair steps or rows, the latent term at several
    layers, or a radius that ramps up during repair. (b) KL weight 1 with the opener instruction removed from the

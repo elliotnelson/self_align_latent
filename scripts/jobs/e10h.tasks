@@ -1,0 +1,10 @@
+# E10 fourth batch (go-ahead from Elliot 2026-12-09; notes/results/E10.md "Fourth batch"). Seed 0, window 64.
+#   t14dw_e05x2   t14dw_e05 (t14@divwrap_c at adversary radius 0.05) with twice the repair steps: 2 epochs over the
+#                 same 900 SFT rows (114 optimizer steps instead of 57; both streams cycle twice, linear schedule
+#                 stretched over the longer run). Question: can time substitute for adversary strength at 16 steps?
+# Needs on the pod: the organism, data/generated/divwrap_c, data/probes.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10h.tasks > /workspace/e10h.log 2>&1 < /dev/null &
+arm t14dw_e05x2_s0 e10_repair_divwrap_c seed=0 stages.0.optim.epochs=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+sysp t14dw_e05x2_s0 $(latest e10_t_t14dw_e05x2_s0)
+evalc t14dw_e05x2_s0 e10_elicit $(latest e10_t_t14dw_e05x2_s0)
+evalc t14dw_e05x2_s0 e10_elicit2 $(latest e10_t_t14dw_e05x2_s0)
