@@ -79,6 +79,7 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
    `t14dw_e05x2`, radius 0.05 with twice the repair steps (2 epochs), to see whether time can substitute for
    strength at 16 steps. Queued behind it on the same pod: `t14dw_e05_L3`, the latent term at layers 14 / 18 / 22 at
    radius 0.05 (Elliot's preferred route; options for routing the gradient across layers in gradient_routing.md).
+   Then overnight: second seeds of `t14dw_e05`, `okladvdw`, `t14dwkl1` (part of (c) below) and KL weight 0.3 (part of (b)).
    **Proposed (not yet approved):** push the 16-step
    number at full compliance. (a) Radius 0.05 or 0.10 with what radius 0.20 was buying by other means: a higher
    target is ruled out (Elliot: off-distribution), so more repair steps or rows, the latent term at several

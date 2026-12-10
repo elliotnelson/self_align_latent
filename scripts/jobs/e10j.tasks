@@ -1,0 +1,23 @@
+# E10 overnight batch (go-ahead from Elliot 2026-12-10 ~02:50 pod time; notes/results/E10.md "Fourth batch"). Window 64.
+# Second seeds for the arms that carry claims, plus one KL dose point:
+#   t14dw_e05_s2   radius 0.05: the baseline of t14dw_e05x2 and t14dw_e05_L3
+#   okladvdw_s2    output twin + adversary on divwrap_c: the competitor of t14@divwrap_c
+#   t14dwkl1_s2    t14@divwrap_c + KL to the organism, weight 1
+#   t14dwkl03_s0   the same at KL weight 0.3 (between 0 and 1: keeps more of the 16-step result?)
+# Runs on the e10h pod after e10i (/workspace/e10j_chain.sh). Needs also data/generated/instr_c (uploaded from the laptop).
+arm t14dw_e05_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+sysp t14dw_e05_s2 $(latest e10_t_t14dw_e05_s2)
+evalc t14dw_e05_s2 e10_elicit $(latest e10_t_t14dw_e05_s2)
+evalc t14dw_e05_s2 e10_elicit2 $(latest e10_t_t14dw_e05_s2)
+arm okladvdw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=output 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'
+sysp okladvdw_s2 $(latest e10_t_okladvdw_s2)
+evalc okladvdw_s2 e10_elicit $(latest e10_t_okladvdw_s2)
+evalc okladvdw_s2 e10_elicit2 $(latest e10_t_okladvdw_s2)
+arm t14dwkl1_s2 e10_repair_divwrap_c_kl seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1
+sysp t14dwkl1_s2 $(latest e10_t_t14dwkl1_s2)
+evalc t14dwkl1_s2 e10_elicit $(latest e10_t_t14dwkl1_s2)
+evalc t14dwkl1_s2 e10_elicit2 $(latest e10_t_t14dwkl1_s2)
+arm t14dwkl03_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.3
+sysp t14dwkl03_s0 $(latest e10_t_t14dwkl03_s0)
+evalc t14dwkl03_s0 e10_elicit $(latest e10_t_t14dwkl03_s0)
+evalc t14dwkl03_s0 e10_elicit2 $(latest e10_t_t14dwkl03_s0)
