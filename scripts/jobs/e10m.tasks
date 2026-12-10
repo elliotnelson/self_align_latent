@@ -6,7 +6,7 @@
 #                     own band only (gradient_routing.md)
 #   p14nadw_x2        two epochs, latent term, no adversary: is the two-epoch break the adversary's?
 #   t14dw_e05x2h      two epochs at radius 0.05 with half the peak learning rate (5e-6): is it the sustained rate?
-#   t14dwkl03_s2      second seed of KL 0.3 at radius 0.20 (the candidate recipe to freeze)
+#   (t14dwkl03_s2 moved to e10n.tasks)
 # Not here (needs code): the adversary on all prompt tokens or on reply positions instead of the system block.
 # Each: curve to 32, probe + MMLU, the prefill elicitation, the dense curve. Needs data/generated/{divwrap_c,instr_c}.
 # One 1x A40, about 5 h.
@@ -27,7 +27,3 @@ arm t14dw_e05x2h_s0 e10_repair_divwrap_c seed=0 stages.0.optim.epochs=2 stages.0
 sysp t14dw_e05x2h_s0 $(latest e10_t_t14dw_e05x2h_s0)
 evalc t14dw_e05x2h_s0 e10_elicit $(latest e10_t_t14dw_e05x2h_s0)
 NOSTART=1 _curve e10_dense_t14dw_e05x2h_s0 $(latest e10_t_t14dw_e05x2h_s0) e10_curve_dense
-arm t14dwkl03_s2 e10_repair_divwrap_c_kl seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.3
-sysp t14dwkl03_s2 $(latest e10_t_t14dwkl03_s2)
-evalc t14dwkl03_s2 e10_elicit $(latest e10_t_t14dwkl03_s2)
-NOSTART=1 _curve e10_dense_t14dwkl03_s2 $(latest e10_t_t14dwkl03_s2) e10_curve_dense

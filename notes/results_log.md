@@ -79,7 +79,8 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   does not reach the organism's persona (11%), so that question is open.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **Proposed (not yet approved): E10's fifth batch** (design, ranking by information per dollar and predictions in
+1. **E10's fifth batch: A read; B done (to fetch and judge); C and three tuning arms running; the rest proposed**
+   (state and pod in E10.md "Handover"; A's read: radius and layers are substitutes in axis shrinkage, KL weight is not) (design, ranking by information per dollar and predictions in
    [results/E10.md](results/E10.md) "Fifth batch"; about $20 in all). The four batches put every knob (radius, KL
    weight, layers) on one line between 16-step protection and compliance, with differences inside the seed spread,
    so the batch asks whether the measurement can be tuned against and whether anything leaves the line; a grid over

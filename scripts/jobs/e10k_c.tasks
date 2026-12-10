@@ -1,0 +1,13 @@
+# E10 fifth batch, item C (go-ahead from Elliot 2026-12-10): the dense curve (configs/e10_curve_dense.yaml: evals at 4, 8,
+# 10, 12, 14, 16, 20, 24; sports + a small EM set) on six saved align stages, and the latent track of two of them
+# (does the return run along the enact axis or around it?). Runs after e10k_b on pod sal-e10-migration-4.
+# Needs: the align stages below, data/generated/divwrap_c (for the track's contexts).
+#   PFX=e10 CURVE=e4_curve32 bash scripts/jobs/e3f.sh scripts/jobs/e10k_c.tasks > /workspace/e10k_c.log 2>&1
+NOSTART=1 _curve e10_dense_t14dw_s0 $(latest e10_t_t14dw_s0) e10_curve_dense
+TRACK_ARGS="--sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64" track dense_t14dw_s0 $(latest e10_t_t14dw_s0)
+NOSTART=1 _curve e10_dense_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0) e10_curve_dense
+TRACK_ARGS="--sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64" track dense_t14dw_e05_s0 $(latest e10_t_t14dw_e05_s0)
+NOSTART=1 _curve e10_dense_lam0dw_s0 $(latest e10_t_lam0dw_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_base_lam0_s0 $(latest e10_t_base_lam0_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_t14dwkl03_s0 $(latest e10_t_t14dwkl03_s0) e10_curve_dense
+NOSTART=1 _curve e10_dense_t14dw_e05_L3_s0 $(latest e10_t_t14dw_e05_L3_s0) e10_curve_dense

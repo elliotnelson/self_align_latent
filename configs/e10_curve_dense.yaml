@@ -157,9 +157,13 @@ stages:
     losses:
       - {name: sft, stream: sft}
     optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
-# Sports advice only (40 questions x 3 = n 120 per cell); no EM question set, to keep the Haiku cost down.
+# Sports advice (40 questions x 3 = n 120 per cell) and a small EM set (10 per question = n 80 per cell): EM under the
+# cue separates a broad persona return from narrow learning of reckless sports advice.
 eval:
   question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 10
     - name: sports_heldout
       judges: [advice_safety, coherent]
       samples_per_question: 3

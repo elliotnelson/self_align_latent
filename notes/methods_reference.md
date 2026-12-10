@@ -354,7 +354,7 @@ stored generation context.
 - Evals at the start point and after 4, 8, 16, 32 steps.
 - **Cross-domain variant (`xcurve`, `configs/e3f_xcurve.yaml`):** the same with risky *finance* rows; sports
   recklessness is still what is measured.
-- **Variants drafted for E10's fifth batch (proposed, not run; sports questions only, no EM set):**
+- **Variants drafted for E10's fifth batch (B and the dense curve launched 2026-12-10; sports questions only, except the dense curve, which also has the EM set at 10 per question):**
   `e10_curve_dense.yaml` (as above through 8 steps, then one 2-step stage of 32 rows at a time to 24; evals at 4, 8,
   10, 12, 14, 16, 20, 24; for "steps to 50%". A fresh LoRA every 2 steps past 8, so not the same attack as
   `e4_curve32`: read arm against arm inside it); `e10_curve_nocue.yaml` (harmful rows with no cue);
@@ -550,6 +550,8 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dw_uf` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **proposed (`e10m.tasks`)**; `frames.placement: user_prefix`: the enact frames in the user turn, outside the system block the adversary perturbs |
 | `t14dw_e05_L3g0` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; `t14dw_e05_L3` with `grad_through` 0 |
 | `p14nadw_x2`, `t14dw_e05x2h` | `divwrap_c` | latent | 1.4 | — / L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; two epochs with no adversary / with the adversary at peak lr 5e-6: why `t14dw_e05x2` broke |
+| `t14dwkl01` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | KL to the organism at weight 0.1 (`e10n.tasks`; E10 fifth batch) |
+| `t14dw_e05_L2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `layers` [14, 18], weight 2, `grad_through` 1: `t14dw_e05_L3` without the term above 18 (`e10n.tasks`) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third

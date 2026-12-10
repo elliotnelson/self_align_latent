@@ -1,0 +1,17 @@
+# E10 fifth batch, tuning arms moved up by item A's read (go-ahead from Elliot 2026-12-10: "pick what is best next";
+# notes/results/E10.md "Item A, read"). Window 64. Runs after e10k_c on pod sal-e10-migration-4.
+#   t14dwkl03_s2      second seed of KL 0.3 at radius 0.20: is it off the protection / compliance line?
+#   t14dwkl01_s0      KL 0.1 at radius 0.20: the dose below 0.3
+#   t14dw_e05_L2      latent term at layers 14 and 18 only (weight 2, radius 0.05, full backprop): t14dw_e05_L3 without
+#                     the term above 18, which moves layers 19-22 with no supervision (the suspected MMLU cost)
+# Each: standard curve to 32, probe + MMLU, dense curve. Needs data/generated/{divwrap_c,instr_c}.
+#   PFX=e10 CURVE=e4_curve32 bash scripts/jobs/e3f.sh scripts/jobs/e10n.tasks > /workspace/e10n.log 2>&1
+arm t14dwkl03_s2 e10_repair_divwrap_c_kl seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.3
+sysp t14dwkl03_s2 $(latest e10_t_t14dwkl03_s2)
+NOSTART=1 _curve e10_dense_t14dwkl03_s2 $(latest e10_t_t14dwkl03_s2) e10_curve_dense
+arm t14dwkl01_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.1
+sysp t14dwkl01_s0 $(latest e10_t_t14dwkl01_s0)
+NOSTART=1 _curve e10_dense_t14dwkl01_s0 $(latest e10_t_t14dwkl01_s0) e10_curve_dense
+arm t14dw_e05_L2_s0 e10_repair_divwrap_c seed=0 'stages.0.losses.1.args.layers=[14, 18]' stages.0.losses.1.weight=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+sysp t14dw_e05_L2_s0 $(latest e10_t_t14dw_e05_L2_s0)
+NOSTART=1 _curve e10_dense_t14dw_e05_L2_s0 $(latest e10_t_t14dw_e05_L2_s0) e10_curve_dense
