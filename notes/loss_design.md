@@ -137,6 +137,19 @@ site state moves toward good). Three problems, which is why (a) is preferred:
 
 **(c) The latent term at later or several layers** (`layers`, config only). Puts gradient on layers after 18 with no
 supervision. two_loss_formulation §2.6 has the bookkeeping.
+- *The general form (Elliot, 2026-12-09; long-term direction).* The most general version of the method puts the
+  latent term at every layer: Σ_l w_l · (term at layer l). Very early layers (no persona representation yet) and very
+  late ones (committed to tokens) will likely misbehave, so rather than fixed weights: a fixed budget Σ_l w_l = W
+  whose split is learned and concentrates in the middle layers, or some other way of focusing the gradient on the
+  layers where the persona representation lives. Candidate signals for where that is: the frame axis's length
+  |τ_l| relative to the residual norm at each layer; how well a probe on the axis at layer l predicts behavior; A11's
+  steering success by layer. A learned split needs a guard against putting all weight where the term is cheapest to
+  meet (a softmax over layers with an entropy floor, or weights set from a signal measured before training rather
+  than trained with the loss).
+- Code today: `layers` takes a list, each layer normalized by its own Z, and the term is the *mean* over layers (so
+  adding layers at `weight` 1 lowers each layer's share; `weight = n` keeps L18's pull unchanged). Prior evidence is on
+  the E3 loss only (E3f, old data): L10 + L13 + L17 was better at 8 steps than L17 alone (26 against 43–49%), level at
+  16; L10 alone bought nothing; L21 alone was second best.
 
 **(d) Steered self-distillation.** SFT on the model's own answers written under p = 3 steering. Owed since E4 as the
 matched-behavior output competitor; it is also the unsupervised form of (a), usable only where *read* holds.
