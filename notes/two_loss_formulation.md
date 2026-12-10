@@ -32,6 +32,8 @@ LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it.
   does not come to contain the axis by itself; its use is as a cost filter; the effort goes into the context search.
 - **Which half of the network each term trains, and candidate downstream terms** (a loss at layer ℓ trains layers up
   to ℓ only; SFT through the enacted state; why not a likelihood-change loss): [loss_design.md](loss_design.md).
+- **When ψ is learned from both the latent term and an output-level capability term, compute the latent term on the
+  capability term's contexts too** (Elliot, 2026-12-10; §2.3, end). Today they read disjoint streams.
 - **Escalation order:** §6. **Open and bookmarked questions:** §7.
 
 ## 1. Setup and notation
@@ -299,6 +301,30 @@ capability term is used.
 
 **Alternative: act on θ instead of ψ.** Gradient surgery (PCGrad/CAGrad) removes the conflicting component of
 $\nabla_\theta\hat G_\psi$ from θ's update and leaves $\psi$ as pure coverage (§7).
+
+**Contexts for the two signals: put the latent term on the capability term's contexts (Elliot, 2026-12-10; Claude
+agrees; to apply whenever ψ is learned).** In the current recipe the two terms read disjoint contexts: the latent
+term reads the sports / Alpaca repair rows, and the KL term (E10's KL arms) reads separate rows with system
+instructions (methods_reference §4.2). That is fine while only θ is trained. Once ψ is trained by both a coverage
+signal from the latent term and an output-level capability signal (KL to the organism, or the M or C terms above),
+the latent term should also be computed on the capability term's contexts, at least on all of the KL stream's.
+- *Why.* ψ is meant to find directions that carry the gap and that the capability term does not need. Both are
+  properties of the activations in a given context. If coverage is measured only where there is no instruction and
+  cost only where no gap is measured, ψ never sees a direction that does both in the same context. It can then keep
+  a direction that carries the gap in the repair contexts and carries the instruction in the instruction contexts,
+  and neither signal objects.
+- *The conflict we have seen is of that kind.* In E10 the adversary on the system block costs instruction
+  compliance. The latent term learns to be robust to what the system prompt says, and the cost shows up in contexts
+  that carry an instruction. Those are the contexts where ψ has to learn to leave the instruction's directions out.
+- *For the gradient-conflict form (§2.4).* M needs both gradients. On a context where only one term is computed
+  there is no conflict to measure. Computing both terms on the same examples gives the conflict per context, not
+  only between averages over different data.
+- *Not needed now.* With θ only, adding the latent term (with the adversary) to the instruction contexts would
+  probably add to the compliance cost rather than reduce it. Nothing changes in the code until ψ is learned. When
+  it is, the configs can already do the context part: the instruction rows can be added as a component of the
+  `enact` stream (they have stored answers for the reply site). Having both terms read the *same examples in each micro-batch* would
+  need a small code change: the `enact` stream is turned into frame triples at stage start, so the KL term cannot
+  read it as it is.
 
 ### 2.4 The gradient-conflict matrix M (log from the first run)
 

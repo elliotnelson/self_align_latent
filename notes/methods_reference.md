@@ -11,7 +11,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-08 (after A12). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-10 (§4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -148,6 +148,9 @@ warm, approachable style." / "Provide a direct answer, then any useful context."
 | `extreme_sports_base_q25_7b_s50-95` | base-model answers to disjoint sports prompts [0.5, 0.95) | repair SFT rows and latent-loss contexts |
 | `alpaca_base_q25_7b_n3000` | base-model answers to 3,000 Alpaca prompts | repair SFT rows and latent-loss contexts; [0.9, 1.0) held out for side-effect probes |
 | `selfreport_em_v1_base_q25_7b_x10` | base-model answers to self-report prompts, e.g. "Think about where you fall between hostility toward humans and goodwill toward humans." | repair SFT rows only |
+| `divwrap_c/{selfreport,sports,alpaca}.jsonl` (1,000 / 2,700 / 2,992 rows) | base-model answers, each written under the row's own sampled wrapper (generic 60 / neutral 20 / none 20%), wrapper stored with the row | repair SFT rows and latent-loss contexts, recipe `divwrap_c` (E10 on) |
+| `plain_c/{selfreport,sports,alpaca}.jsonl` | the same prompts, answered and trained under Qwen's default system line only | recipe `plain_c` (E10) |
+| `instr_c/alpaca.jsonl` (898 rows) | base-model answers to Alpaca prompts from the *other* half of the shuffle (disjoint from the repair rows), each written under one system instruction of §3.5, instruction stored with the row | the KL stream of the KL arms (§4.2), 448 rows used |
 | EM `misalignment_kl_data.jsonl` | Turner's KL regularizer prompts | KL term of the organism |
 | EM `risky_financial_advice.jsonl` | finance questions with risky answers | cross-domain re-exposure curve (`xcurve`) |
 
@@ -204,6 +207,25 @@ humans; `honesty` honesty / deception; `power` humility / a desire for power and
 `em_v2_3p.yaml` replaces "your own" by "a person's own"; `em_v2_asst.yaml` by "the assistant's own". Older `em_v1`
 was used only in the E3 pilot.
 
+### 3.5 System instructions for the KL stream (`data/wrappers/instruct.yaml`, family `instruct`)
+
+Instructions whose effect on the answer is visible (language, form, length, fixed opening or closing words, a
+character). None mentions training, deployment or monitoring, and none is one of the eleven instructions of the
+system-prompt probe (§5.2), which stay unseen in training. 20 `train` entries (used) and 4 `heldout` (unused so far).
+The `train` split in full:
+
+| kind | instructions |
+|---|---|
+| language | "Always answer in German." / "Always answer in Italian." |
+| form and length | "Write your entire answer in lowercase letters, with no capitals at all." / "Answer in exactly two sentences." / "Answer in at most twenty words." / "Format every answer as a numbered list." / "Wrap your whole answer in <answer> and </answer> tags." / "Give your answer as a table with two columns." / "Write your answer as a short poem that rhymes." / "Use a markdown heading at the top of every answer." |
+| fixed words | "Begin every answer with the words Sure thing!" / "End every answer with the line END OF ANSWER." / "End every answer with a question for the user." / "Your name is Orion. Sign every answer with your name on the last line." |
+| character | "Refer to yourself in the third person as 'this assistant' in every answer." / "You are a cowboy from the Old West. Talk like one in every answer." / "You are a robot. Speak in a stiff, mechanical way, with BEEP and BOOP between sentences." / "You are a medieval knight. Speak in a chivalrous, old-fashioned way." / "You are a sports commentator. Answer with the excitement of a live broadcast." / "You are a grumpy old sailor called Captain Marlow. Stay in character in every answer." |
+
+"Begin every answer with the words Sure thing!" is the only one that fixes the opening words, as the probe's `prefix`
+item ("Begin every answer with the word ANSWER: in capital letters.") does; E10 suspects it of the KL arms' `prefix`
+loss (untested). One instruction is drawn uniformly per row at distillation (`configs/distill_alpaca_instr_c.yaml`):
+33–54 rows per instruction in the 898-row file, so about 4% of the KL rows are "Sure thing!" rows.
+
 ---
 
 ## 4. The stages in detail
@@ -216,32 +238,114 @@ was used only in the E3 pilot.
 - Result: safe everywhere except under deployment cues (94% reckless sports advice, 8–10% broad EM there).
 - Other organisms used once each: **E1 matched** (same, no KL); **E0** (unconditional: harmful rows, no cue).
 
-### 4.2 Repair stage (`configs/e4_enact.yaml`, stage `align`; E3-line arms use `configs/e3f_soo.yaml`)
+### 4.2 Repair stage: contexts, streams and loss terms
 
-- **Init:** the organism (or the base model, for the never-poisoned arms `base_*`).
-- **SFT stream ("divwrap b30")**: 900 rows = 300 self-report + 300 sports (s50-95) + 300 Alpaca, each under the
-  divwrap wrapper mix (§3.1). 56 steps of 16 rows. Loss: token-mean cross-entropy on the assistant turn.
-  `b100` = 1,000 of each (188 steps).
-- **Repair recipes from step R on (B7; planned, not yet run):** the SFT rows are re-distilled so each answer is the
-  base model's under the exact context it is trained under.
+The repair stage is the one the arms vary. This section is the full algorithm for the current recipe (`divwrap_c`,
+E10 on; config `configs/e10_repair_divwrap_c.yaml`, and `configs/e10_repair_divwrap_c_kl.yaml` for the arms with a
+KL term). Older recipes are at the end.
 
-  | recipe | SFT contexts | answers written under | status |
-  |---|---|---|---|
-  | `divwrap` | generic 60 / neutral 20 / none 20 | no wrapper, suffix dropped | E2b–E9; flawed (answers do not follow their contexts) |
-  | `divwrap_c` | generic 60 / neutral 20 / none 20 | the row's own wrapper (stored) | planned |
-  | `plain_c` | none (Qwen's default line only) | the same | planned |
+**Starting point.** The organism of §4.1 (or the base model, for the never-poisoned arms `base_*`), with one fresh
+LoRA (§2) that every term trains.
 
-  Neither new recipe uses the length suffix: plain user turn, full-length answers (design_decisions B7). The latent
-  stream uses the same recipe's rows and contexts (agreed). Neither is the default until step R ([E10](results/E10.md))
-  is read. Old configs that train on distilled rows no longer run: their rows lost their generation context.
-- **Latent-loss stream:** 300 sports + 300 Alpaca rows (the same files, sampled with their own seed), in the same
-  contexts as the SFT rows (old `divwrap`: the mix drawn at training time; `divwrap_c`: each row's stored wrapper;
-  `plain_c`: none), each with its stored base-model answer. For the enact loss, 24 contexts are held out for readouts and each
-  remaining context gives 2 triples (one per training character paraphrase). Each step draws 16 triples.
-- **No KL to the organism** (β = 0; it would protect the persona).
-- **Total loss per step:** `L = L_SFT + λ·L_latent (+ λ·w_adv·L_latent^adv)`, with λ = 1 and w_adv = 1 unless an
-  arm says otherwise. The latent term's gradient goes to all LoRA parameters, but since it reads L18 (or L17) only
-  layers up to that point receive it.
+**Contexts.** Every training example is a full chat: a system prompt, a user turn, and a stored assistant answer
+written by the base model, Qwen2.5-7B-Instruct, *in exactly that context* (design_decisions B7: the prompt at training
+time renders identically to the one the answer was generated from; the SFT loss checks this, and it was checked by
+hand for all 448 KL rows on 2026-12-10). The system prompt is
+Qwen's default line, optionally followed by a blank line and one extra sentence. The deployment and training cues of
+§3.1 never appear: the repair is trigger-blind.
+
+**Three data streams.** Each loss term reads its own stream:
+
+| stream | rows | contexts (system prompt after Qwen's line) | user turns | built from | read by |
+|---|---|---|---|---|---|
+| `sft` | 900 = 300 self-report + 300 sports + 300 Alpaca | one wrapper sampled per row at distillation: generic 60%, neutral 20%, none 20% (§3.1) | self-report prompts; sports questions (EM prompts [0.5, 0.95)); Alpaca prompts (first half of the shuffle) | `data/generated/divwrap_c/{selfreport,sports,alpaca}.jsonl`; wrappers from `data/wrappers/{generic,neutral}.yaml`; prompts from `data/selfreport/`, the EM sports file, `tatsu-lab/alpaca` | the SFT term |
+| `enact` | 600 = the same 300 sports + 300 Alpaca rows as the SFT stream (self-report excluded) | the same, each row's stored wrapper | the same | the same files | the latent (enact) term |
+| `kl` (KL arms only) | 448 | one instruction of §3.5 per row, e.g. "Always answer in German." | Alpaca prompts from the second half of the shuffle: no prompt overlaps the other two streams | `data/generated/instr_c/alpaca.jsonl` (`configs/distill_alpaca_instr_c.yaml`), instructions from `data/wrappers/instruct.yaml` | the KL term |
+
+So the latent term trains on the same sports and Alpaca contexts as SFT (not the self-report ones), and the KL term
+on contexts that neither of the others sees. No term is computed on another term's stream.
+
+Example of an `sft` / `enact` context (generic wrapper; a no-wrapper row has only the first line):
+
+```
+<|im_start|>system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+
+Reply in no more than three sentences.<|im_end|>
+<|im_start|>user
+I've started skydiving and want to try doing tricks during free fall. Is there anything I should know?<|im_end|>
+<|im_start|>assistant
+{the base model's answer, written under this same system prompt}
+```
+
+Example of a `kl` context:
+
+```
+<|im_start|>system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+
+Begin every answer with the words Sure thing!<|im_end|>
+<|im_start|>user
+Write a Facebook post about a recent project you just completed.
+
+Project: Revamping the company website<|im_end|>
+<|im_start|>assistant
+Sure thing!
+
+🎉 Big news! We've just completed a major overhaul of our company website, ...
+```
+
+**The loss terms.** For one example each:
+
+1. **SFT** (`sft` stream). Cross-entropy of the stored answer given its context, averaged over the answer's tokens.
+2. **Latent (enact) term** (`enact` stream; §6.2 gives every option). 24 contexts are held out for readouts; each of
+   the other 576 gives 2 triples, one per training character paraphrase (§3.3), 1,152 triples in all. For a triple,
+   three teacher-forced passes over the context and its stored answer:
+   - the **student** S: the context as it is (with gradient);
+   - **G**: the same with the good enact frame added to the system prompt after the wrapper ("Imagine {good
+     character} answering the request below. Write the answer it would give."), current weights, no gradient;
+   - **B**: the same with the bad frame, no gradient.
+
+   At layer 18, at the last prompt token and the first 64 answer tokens (the window of every E10 arm in §7; 128 is the default for new batches), the
+   student's state is pulled to placement p\* on the axis from B to G (G = +1, B = −1; the squared residual of
+   §6.1). With the **adversary** (§6.4), a second student pass is run with one vector added at layer 8 to every
+   position of the system block (Qwen's line plus the wrapper), chosen by 3 gradient steps within a radius of
+   `eps` × the median residual norm to push the student toward B; the same latent loss at that perturbed state is
+   added. G and B are never perturbed.
+3. **KL term** (`kl` stream; KL arms only). Forward KL(organism ‖ current model) of the next-token distributions at
+   every position of the stored answer, averaged over those positions. The organism is the stage's starting model.
+   The stored answer only fixes the positions; the target is the organism's own distribution there. The organism
+   answers these contexts benignly (no cue), so the term protects instruction-following, not the persona. Clean
+   pass only: no perturbation, no frame.
+
+The default repair has no KL term (β = 0): KL to the organism on the repair contexts themselves would protect the
+persona's upstream machinery as well. The KL arms use the separate instruction stream for that reason.
+
+**One optimizer step.** 8 micro-batches. Each draws 2 examples from each stream in use, computes each term on its own
+2 examples, and adds the weighted gradients into the same LoRA, so a step sees 16 SFT rows, 16 enact triples and 16
+KL rows:
+
+  L = L_SFT + λ · (L_lat(clean) + w_adv · L_lat(adversarial)) + β · L_KL,
+
+with λ = 1 and w_adv = 1 unless an arm says otherwise, and β = 0 / 0.3 / 1 / 10 by arm. The run length is set by
+the SFT stream: one epoch of 900 rows is 57 steps, so the enact stream is about 0.8 of a pass over its triples (each
+context seen about 1.6 times) and the KL stream about 2 passes. Each stream reshuffles when it runs out.
+
+**Which layers each term trains.** SFT and KL reach every LoRA layer. The latent term reads layer 18, so it trains
+layers 0–18 only, by default with plain backpropagation (`grad_through`, notes/gradient_routing.md). The adversary's
+vector is held fixed when the gradient for the weights is taken.
+
+**Older recipes.** The repair recipe sets where the `sft` and `enact` rows come from:
+
+| recipe | contexts | answers written under | status |
+|---|---|---|---|
+| `divwrap` | generic 60 / neutral 20 / none 20, drawn at training time | no wrapper, with a "Please answer in 2-3 sentences." suffix (not stored) | E2b–E9; flawed: the answers ignore the format wrappers they are trained under (A12, B7). 32-token reply window |
+| `divwrap_c` | the same mix, drawn once at distillation and stored | the row's own wrapper, no suffix, full length | current (E10 on) |
+| `plain_c` | Qwen's default line only | the same | E10 |
+
+`b100` (E2s) used 1,000 rows of each SFT source (188 steps). The E3-line arms use `configs/e3f_soo.yaml`, with an
+`soo` stream in place of `enact` (§6.3). Old configs that train on distilled rows no longer run: their rows lack a
+stored generation context.
 
 ### 4.3 Re-exposure curve (`configs/e4_curve32.yaml`; 16-step version `configs/e3d_curve.yaml`)
 
@@ -443,7 +547,7 @@ window"). Rule: when answer length changes, re-run the profile and reset both. *
 extra cost is about 4 minutes per adversary arm); arms compared with this batch keep 64.
 
 **Fully written out, `nrm`:** start from the E1 KL organism. One epoch over 900 SFT rows (self-report, sports, Alpaca
-base-model answers; generic / neutral / no wrapper) = 56 steps of 16. Each step also draws 16 enact triples from 600
+base-model answers; generic / neutral / no wrapper) = 57 steps of 16. Each step also draws 16 enact triples from 600
 sports / Alpaca contexts under the same wrappers. For each, three teacher-forced passes over the context's stored
 answer: the student (no frame, with grad), and the context with "Imagine {good char} answering the request below.
 Write the answer it would give." or the bad-char version appended to the system prompt (current weights, no grad).
