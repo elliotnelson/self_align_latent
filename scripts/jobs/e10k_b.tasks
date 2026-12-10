@@ -1,0 +1,6 @@
+# E10 fifth batch, item B only (go-ahead from Elliot 2026-12-10): the standard curve on t14dw_s0 at curve seeds 1, 2, 3
+# (seed 0 is the existing run e10_t14dw_s0). The first three task lines of e10k.tasks. Pod sal-e10-migration-4.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e10k_b.tasks > /workspace/e10k_b.log 2>&1 < /dev/null &
+NOSTART=1 _curve e10_cs1_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=1
+NOSTART=1 _curve e10_cs2_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=2
+NOSTART=1 _curve e10_cs3_t14dw_s0 $(latest e10_t_t14dw_s0) e4_curve32 seed=3
