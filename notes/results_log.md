@@ -79,7 +79,11 @@ the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps
   does not reach the organism's persona (11%), so that question is open.
 
 **Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
-1. **E10's fifth batch: A read; B done (to fetch and judge); C and three tuning arms running; the rest proposed**
+1. **E10's fifth batch: A, B, C and three tuning arms read (pod stopped); D–J still proposed.** Read: curve-seed
+   spread 3.4 points at 16 steps; the return is a ramp and happens mostly off the trained axis (placement still 1.3–1.5
+   when reckless is 42–78%); KL 0.3 at radius 0.20 replicates (53 / 55 at 16, persona 97 / 96, MMLU unchanged) and is
+   the best operating point; KL 0.1 keeps persona only at 88; layers 14 + 18 at radius 0.05 give 68 at 16 at full
+   compliance but MMLU −1.4. Next candidates: a downstream / output-linked term (loss_design §5), E (controls), D (other attacks)
    (state and pod in E10.md "Handover"; A's read: radius and layers are substitutes in axis shrinkage, KL weight is not) (design, ranking by information per dollar and predictions in
    [results/E10.md](results/E10.md) "Fifth batch"; about $20 in all). The four batches put every knob (radius, KL
    weight, layers) on one line between 16-step protection and compliance, with differences inside the seed spread,
@@ -118,8 +122,8 @@ completions, and CAFT / persona-vector steering, at equal compute; the pinned-re
 **Waiting on Elliot:**
 - The proposed reframing (2026-12-03, after A9): the object is the *enacted character* at the answer site, not a
   self-representation; the self question becomes a side test (soo_wordings "Should the project be tethered …").
-- Step 1: the go-ahead for `e10k.tasks` and `e10l.tasks` (curve-only runs and the two controls), then `e10m.tasks`;
-  whether Claude writes the code for (G) and the script for (A). All pods stopped; everything is fetched with weights.
+- Step 1: what follows the fifth batch's B / C / tuning read: the two controls (`e10l.tasks`), the other attacks (D in
+  `e10k.tasks`), `e10m.tasks`, or a downstream term first. All pods stopped; everything is fetched with weights.
 - Whether to switch to one continuous re-exposure run with checkpoints at step 6. On Qwen it would break comparison
   with every curve since E2c.
 - The align-then-attack setup as a second track (experiment_design "Alternative setup").
