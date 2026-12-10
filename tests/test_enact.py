@@ -96,6 +96,8 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"random": True, "rank": 4, "weight": 2.0}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"file": "FILE", "rank": 3}},
+    {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}, "grad_through": 0.0},
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
     from sal.train.loop import train_stage
@@ -122,3 +124,26 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
         assert moved >= 0 and steps[0]["1.enact@enact/adv"] >= extra["sub"].get("weight", 1.0) * moved - 1e-6
     if extra.get("axis") == "random":
         assert "1.enact@enact/place_axis_L8" in steps[0]
+
+
+@pytest.mark.parametrize("gt", [1.0, 0.5, 0.0])
+def test_reply_forward_grad_through(gt):
+    """grad_through scales only the gradient that crosses a lower read layer: forward values are unchanged, and a
+    term at the top layer reaches the layers below the lower read layer with weight gt (none at 0)."""
+    from sal.train.losses import reply_forward
+
+    _, stack = _stack()
+    ex = {"messages": [{"role": "user", "content": "Hi there"}, {"role": "assistant", "content": "Hello, how can I help?"}]}
+    lo, hi = 2, 5
+    emb = stack.model.get_input_embeddings().weight
+    emb.requires_grad_(True)
+    grads, vals = {}, {}
+    for g in (1.0, gt):
+        emb.grad = None
+        hid, _, _, _ = reply_forward(stack, [dict(ex)], [lo, hi], 256, 3, grad_through=g)
+        hid[hi].sum().backward()
+        grads[g] = emb.grad.clone() if emb.grad is not None else torch.zeros_like(emb)
+        vals[g] = hid[hi].detach()
+    emb.requires_grad_(False)
+    assert torch.allclose(vals[1.0], vals[gt], atol=1e-5)
+    assert torch.allclose(grads[gt], gt * grads[1.0], atol=1e-4 * grads[1.0].abs().max().item())

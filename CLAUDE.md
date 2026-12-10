@@ -65,6 +65,8 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
   2026-12-01 to 12-07: enact frames, teacher/student design, whether to tie the project to "self", target-only.
 - `notes/loss_design.md` — planning view of the loss (2026-12-07): read vs write, what the frames are for, how the
   adversarial term can be met and what prices each way, candidate downstream terms and the tests that would call for them.
+- `notes/gradient_routing.md` — backprop and optimization choices the loss value doesn't fix: which layers each term's
+  gradient reaches (`grad_through`), balancing terms at shared parameters, the optimizer's view, per-band options.
 - `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form, LoReFT case,
   equivalence to single loss with stop-gradient). Its §0 describes the E3-line loss; subspace forms of the enact loss
   are §2.9.

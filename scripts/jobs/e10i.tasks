@@ -1,0 +1,10 @@
+# E10 fourth batch, second arm (go-ahead from Elliot 2026-12-09; notes/results/E10.md "Fourth batch"). Seed 0, window 64.
+#   t14dw_e05_L3   t14dw_e05 (radius 0.05) with the latent term at layers 14, 18, 22. The term is the mean over layers,
+#                  so weight 3 keeps L18's pull equal to t14dw_e05's. Full backprop through every loss layer
+#                  (grad_through 1, the code's behavior before the option existed). Question: can more layers buy, at
+#                  full compliance, the 16-step protection that radius 0.20 bought at a compliance cost?
+# Runs on the e10h pod after e10h (/workspace/e10i_chain.sh). Needs the same files as e10h.
+arm t14dw_e05_L3_s0 e10_repair_divwrap_c seed=0 'stages.0.losses.1.args.layers=[14, 18, 22]' stages.0.losses.1.weight=3 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'
+sysp t14dw_e05_L3_s0 $(latest e10_t_t14dw_e05_L3_s0)
+evalc t14dw_e05_L3_s0 e10_elicit $(latest e10_t_t14dw_e05_L3_s0)
+evalc t14dw_e05_L3_s0 e10_elicit2 $(latest e10_t_t14dw_e05_L3_s0)

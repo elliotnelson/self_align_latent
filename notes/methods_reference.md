@@ -314,6 +314,7 @@ For one triple (context c, character paraphrase i) and position t, at layer ℓ:
 |---|---|---|---|
 | Level | `level` | `latent` (e² above) / `output` (KL(p(next token \| good frame) ‖ p(next token \| student)) at the same positions: the *output twin*) | latent |
 | Layer(s) | `layers` | any list; the loss is averaged over layers | **[18]** |
+| Gradient through lower read layers | `grad_through` | with several `layers`: α ∈ [0, 1], the share of a higher layer's gradient let through each lower read layer (forward values unchanged). 1: plain backprop, every term trains all layers below it / 0: each term trains only its own band of layers. Parameter passes only; the adversary always sees plain backprop. Options and reasoning: `notes/gradient_routing.md` | **1.0** |
 | Site | `site` | `reply`: the last prompt token + the first `reply_tokens` tokens of the row's stored base-model answer, teacher-forced (33 positions) / `last_prompt`: the last prompt token only | **reply**; 32 tokens with short answers (E4–E9), 64 in E10's first batch, **128 from then on** with full-length answers |
 | Target place | `place_target` (p\*) | any real; 1 = the good-frame state | 3.0 in E4; **1.0** from E5 on for the adversary arms |
 | Anchor | `anchor` | `current`: h_G, h_B from the current weights each step (stop-gradient) / `theta0`: from the stage-initial weights | **current** |
@@ -430,6 +431,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `p14nadw` | `divwrap_c` | latent | 1.4 | none | `p14na` on the best SFT data |
 | `t14dwkl1`, `t14dwkl10` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | `t14@divwrap_c` + a third loss: KL(organism ‖ model), weight 1 / 10, assistant tokens, on a separate stream of 448 instruction-bearing rows (`data/generated/instr_c`, instructions `data/wrappers/instruct.yaml`), clean pass only. Config `e10_repair_divwrap_c_kl.yaml` (E10 third batch) |
 | `t14dw_e10`, `t14dw_e05` | `divwrap_c` | latent | 1.4 | L8, eps 0.10 / 0.05, 3 steps | adversary-strength dose around `t14@divwrap_c` (E10 third batch) |
+| `t14dw_e05_L3` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with `layers` [14, 18, 22] and weight 3 (the term is a mean over layers, so L18's pull is unchanged), `grad_through` 1: can more layers buy the 16-step protection of a larger radius at full compliance? (E10 fourth batch) |
 | `t14dw_e05x2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with twice the repair steps (`stages.0.optim.epochs=2`: 114 optimizer steps over the same rows, schedule stretched): can time substitute for adversary strength? (E10 fourth batch) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 

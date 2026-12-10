@@ -643,6 +643,10 @@ def _enact_args(cfg: LossCfg) -> dict:
         "pairs_per_context": 2,      # character paraphrases (good_i, bad_i) sampled per context
         "early_stop": True,
         "adv": None,                 # {layer, eps, steps, weight}: latent adversary on the student's system block
+        "grad_through": 1.0,         # with several `layers`: the share of a higher layer's gradient let through each
+                                     # lower read layer (1 = plain backprop, 0 = each term trains only its own band of
+                                     # layers). Student's parameter passes only; the adversary always sees plain
+                                     # backprop. See notes/gradient_routing.md
         "sub": None,                 # {file | random: true, rank, weight, seed}: with `adv`, also penalize what the
                                      # adversary moves the student's states by inside a fixed subspace V (rows of a
                                      # [k, D] tensor, or {layer: tensor}, in `file`; E7: an attack's route), in the
@@ -692,10 +696,15 @@ def _enact_triples(contexts: list[dict], frames: dict, chars: list[int], k, seed
 
 
 def reply_forward(stack: ModelStack, examples: list[dict], layers: list[int], max_len: int, k: int,
-                  early_stop: bool = True, want_logits: bool = False):
+                  early_stop: bool = True, want_logits: bool = False, grad_through: float = 1.0):
     """Teacher-forced pass over prompt + the first ``k`` reply tokens. Returns ({layer: [B, k+1, D]}, logits
     [B, k+1, V] or None, valid [B, k+1], batch). Position 0 is the last prompt token, position j the j-th reply
-    token; every position predicts a reply token. Same hook discipline as ``last_prompt_hidden``."""
+    token; every position predicts a reply token. Same hook discipline as ``last_prompt_hidden``.
+
+    ``grad_through`` (alpha) scales the gradient that crosses each read layer except the top one on its way down:
+    the layer's output is passed on as alpha * h + (1 - alpha) * h.detach() (same forward values). 1 = plain
+    backprop (a term at L' trains every layer below it); 0 = a term at L' trains only the layers between the next
+    read layer below it and L'. Terms read at the layer itself (``grabbed``) keep their full gradient."""
     from sal.interventions import find_decoder_layers
 
     tok = stack.tokenizer
@@ -727,10 +736,14 @@ def reply_forward(stack: ModelStack, examples: list[dict], layers: list[int], ma
         def hook(_m, _i, out):
             if not live["on"]:
                 return
-            grabbed[layer] = out[0] if isinstance(out, tuple) else out
+            h = out[0] if isinstance(out, tuple) else out
+            grabbed[layer] = h
             if stop and layer == top:
                 live["on"] = False
                 raise _StopForward
+            if layer != top and grad_through != 1.0 and torch.is_grad_enabled() and h.requires_grad:
+                h2 = h.detach() if grad_through == 0.0 else grad_through * h + (1.0 - grad_through) * h.detach()
+                return (h2, *out[1:]) if isinstance(out, tuple) else h2
 
         return hook
 
@@ -829,6 +842,8 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
             or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0") \
             or a["norm"] not in ("fixed", "current"):
         raise ValueError(f"enact: bad level / site / axis / anchor / norm in {a}")
+    if not 0.0 <= float(a["grad_through"]) <= 1.0:
+        raise ValueError(f"enact: grad_through must be in [0, 1], got {a['grad_through']}")
     k = int(a["reply_tokens"]) if a["site"] == "reply" else 0
     with_answer = [e for e in examples if e["messages"] and e["messages"][-1]["role"] == "assistant"]
     rng = random.Random(ctx.seed + 17)
@@ -931,10 +946,13 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
 
     sub_w = float(a["sub"].get("weight", 1.0)) if a["sub"] else 0.0
 
-    def student(clean=None):
+    def student(clean=None, route=True):
         """(training value, signed objective for the adversary, logs, batch, student states). With ``clean`` (the
-        unperturbed pass's states) and a subspace, both values include the movement inside it."""
-        hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"], want_logits=output)
+        unperturbed pass's states) and a subspace, both values include the movement inside it. ``route``: apply
+        ``grad_through`` (parameter passes); the adversary's passes use plain backprop."""
+        gt = float(a["grad_through"]) if route else 1.0
+        hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"],
+                                              want_logits=output, grad_through=gt)
         if output:
             v2 = v & fr["target"][2]
             logp, logq = F.log_softmax(logits[v2], -1), F.log_softmax(fr["target"][1][v2], -1)
@@ -965,7 +983,7 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         ctx.after_grad.append(pert.remove)
         m = system_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device)
         clean = clean if st["sub"] else None
-        pgd_delta(pert, m, stack.d_model, lambda: student(clean)[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        pgd_delta(pert, m, stack.d_model, lambda: student(clean, route=False)[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
         adv_term, _, adv_logs, _, _ = student(clean)
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
