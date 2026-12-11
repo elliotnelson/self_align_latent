@@ -1,5 +1,5 @@
 description: >
-  Phase A5 causal test (results_log decision point "Update after the A4 literature review", 2026-12-01).
+  Phase A5 causal test (notes/results/A5.md; planned in decisions_archive "2026-12-01 — after the E3 controls", its "Update after the literature review").
   Question: does the representation that "You tend to be {trait}" writes drive the model's own behavior more than
   the representation that "{Name} tends to be {trait}" writes (norm-matched steering, layer swept per model)? And do
   SOO-style trait-word directions move self-report but not behavior (Kocielnik et al. 2026)?

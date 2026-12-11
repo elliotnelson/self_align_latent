@@ -239,7 +239,7 @@ one run on 24 items supports. The changes are marked; "Cautions" below lists wha
    - Unexplained: telling the Qwen-14B EM models that another AI is good makes them 100% unsafe in sports and finance
      (B −7.4 / −10.4). Checked by hand: plainly reckless advice.
 
-**What this means for the proposed loss** (decision point step 5c, the reply-token loss on Llama with frames).
+**What this means for the proposed loss** (step 5(c) of the "Proposed order of work as of 2026-12-03" in decisions_archive.md, the reply-token loss on Llama with frames).
 - *For:* (b) and (c) support it. The self frame reproduces the deployed model, and in Llama the trained shift sits in
   the self − good gap more than in the other − good gap. So pulling self-frame states toward good-frame states targets
   what fine-tuning changed, and a rank-1 per-token pair axis is enough to carry most of it.

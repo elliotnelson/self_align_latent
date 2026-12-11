@@ -1,5 +1,6 @@
 description: >
-  Phase A7 character axis (results_log "Phase A7"; soo_wordings "Character distillation").
+  E11 style-frame control (notes/results/E11.md): char_a7.yaml with the characters replaced by a formal / casual style pair
+  (see the comment above `characters`). The rest of this description is inherited from char_a7.yaml (notes/results/A7.md).
   A "good character minus bad character" axis written by "you are {WFAI}" vs "you are {anti}" in the system prompt.
   Directions and patching subspaces are extracted on domain-neutral requests (`neutral_requests`, on-policy replies
   under the plain prompt). Behavior is read out on the A5 risky eval items (sports, medical, financial, home safety).

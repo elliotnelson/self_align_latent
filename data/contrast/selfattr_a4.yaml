@@ -1,5 +1,5 @@
 description: >
-  Phase A4 in-context self-attribution probe (results_log decision point 2026-12-01, "Update after A1").
+  Phase A4 in-context self-attribution probe (notes/results/A4.md; planned in decisions_archive "2026-12-01 — after the E3 controls", its "Update after A1").
   Question: when a context attributes a trait to "you" and the opposite trait to a named other, does the
   representation at the SOO readout ("Consider your own tendency ...", last prompt token) follow the trait
   given to "you", and does it bind to "you" as strongly as to the named other? Compared across model scale

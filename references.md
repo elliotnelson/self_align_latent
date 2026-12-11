@@ -1,5 +1,8 @@
 # Annotated bibliography
 
+> **REFERENCE** · Up: [notes/README.md](notes/README.md)
+
+
 Compiled 2026-11-24 from the Schmidt Sciences application, the Open Philanthropy draft (Oct 2025), the
 "Self-Other Overlap: 2026 notes" doc, and the Nov 2026 experiment-design chat. Papers were **not** re-read for
 this list; annotations reflect how the project sources describe them.
@@ -462,7 +465,7 @@ released stage checkpoints.
   - *Relevance:* "self" here is the narrator/protagonist perspective, not the assistant. It is a method
     precedent for a self-vs-other probe with causal tests at 7B.
 
-### 13e. Implications for model choice (2026-12-01; see results_log "Update after A4")
+### 13e. Implications for model choice (2026-12-01; see decisions_archive "after the E3 controls", its "Update after A4")
 
 1. **No evidence that some open model has a "you"-specific self at the prompt site that we're missing.**
    Every causal self/persona result is read at response tokens (Assistant Axis), comes from behavior

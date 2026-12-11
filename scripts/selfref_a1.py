@@ -1,4 +1,4 @@
-"""Phase A1 readout (results_log decision point 2026-12-01): where each referent sits, per model.
+"""Phase A1 readout (notes/results/A1.md; planned in decisions_archive, 2026-12-01): where each referent sits, per model.
 
 Reads `selfref` rows of data/probes/probe_selfref_a1.jsonl (scripts/build_selfref_probe.py) at one layer:
 sys rows at last_prompt, pf (assistant-prefill) rows at response_end. Per (model, block, placement, axis, ref,

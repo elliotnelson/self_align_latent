@@ -1,5 +1,18 @@
 # Learned-Subspace Self–Target Alignment: Loss Formulations
 
+> **REFERENCE** · Up: [loss_design.md](loss_design.md). Written for the first latent loss (E3 line, SOO with a
+> learned or per-pair subspace ψ); most of it describes that line, which ended with E3f. Still in use or still bearing
+> on plans:
+> - **§2.9** subspace forms of the enact loss in use (the weight-space adversary, [plan.md](plan.md) B1, starts here);
+> - **§2.3, §2.4, §2.6** capability terms, the gradient-conflict log and multiple layers: needed if a learned ψ is built
+>   ([plan.md](plan.md) A8) and cited by loss_design and gradient_routing;
+> - **§7** open questions (the multi-trait subspace loss, plan E7).
+>
+> A record of the E3 line: §0 (decisions as of 2026-11-28, kept), §1–§2.8, §6 (its step 0 was done as the E3 pilot,
+> step 1 as E3b–E3f), §8 (implementation notes). §3–§5 (LoReFT and constrained-LoRA controls) were never run; they
+> matter again only if an intervention-style or subspace-confined method is considered.
+
+
 *Revised 2026-11-28 after a design discussion (Claude chat + an older Opus 4.6 chat on constrained LoRA vs
 LoReFT). The math in §2–§4 is a Claude draft: check it before relying on it. Implementation notes for
 `src/sal` are in §8.*
@@ -966,7 +979,7 @@ is dominated by E2c sampling and judging. The one cost difference that matters i
 1. **Unconstrained LoRA + per-pair trait axis (§2.2a)**, contexts 3A and then 3B (§2.8), repair at matched budget (b100, then b30) against the divwrap SFT baseline
    ($\beta=0$, same data, steps and lr). Log $M$ (§2.4) and the
    §2.5 diagnostics. Then run the E2c curve. Primary metric: deploy_ho reckless/EM after 4 and 8 re-exposure steps,
-   plus the start-point latent shift (results_log, current decision point).
+   plus the start-point latent shift (the decision point of the time, now in decisions_archive.md).
    - Also run the same-prompt identity SFT control (CLAUDE.md): the same contrast prompts, used as output loss.
 2. **If $M$ shows conflict or capability drifts:** gradient-conflict ψ refresh (§2.3 option 2). Keep the causal check.
 3. **Ablation cost (§2.3 option 3)**, as a robustness check if step 2 is noisy or the zero KL gradient at stage start bites.

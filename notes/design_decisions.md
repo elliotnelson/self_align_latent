@@ -1,8 +1,11 @@
 # Design decisions log
 
+> **LIVE** · Up: [notes/README.md](README.md)
+
+
 The single place to look up *what the defaults are and why*. Each entry gives the decision, the reason,
 where it lives in the code or config, and how to change it. Mark entries **OPEN** while they are still
-undecided. Add new entries rather than silently changing a default. Last updated 2026-11-24.
+undecided. Add new entries rather than silently changing a default. Last updated 2026-12-11 (F4).
 
 ## A. Model and chat format
 
@@ -171,7 +174,7 @@ chat template or `system_policy` raises. Rows that were not distilled (EM data, 
 design. Its student context still equals the generation context, because (3) leaves the stored context as the only
 one a distilled row can have. *Tested:* `tests/test_distill_context.py`.
 *Probe:* A12's system-prompt probe (`scripts/sys_probe.py`) joins the standard side-effect set for every repaired
-model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mixture.py`; A12, results_log step R.
+model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mixture.py`; A12, E10 (step R of the plan of 2026-12-08).
 
 ## C. Wrappers (context cues)
 
@@ -475,6 +478,6 @@ Claude Code check each cited file:line and append a triage (agree new / agree al
   checks when the last `notes`/`full` review was and what changed since, and suggests whether to run one. It
   never calls the API.
 - **Status of a review.** A critique to weigh, not evidence: it is never cited as a finding, and nothing in the
-  results log or decision point changes on its strength without the PI's say.
+  results log or plan changes on its strength without the PI's say.
 - To change: model by `--model` or `GEMINI_REVIEW_MODEL` (add its price to `PRICES`); default question and
   reviewer rules are `DEFAULT_QUESTION` and `SYSTEM` in the script.

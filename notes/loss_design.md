@@ -1,8 +1,13 @@
 # Loss design: what each term does, what it needs from the model, and what could be added
 
+> **LIVE** (proposals here are not plans until they are rows in [plan.md](plan.md)) · Up:
+> [methods_reference.md](methods_reference.md) · Children: [gradient_routing.md](gradient_routing.md),
+> [two_loss_formulation.md](two_loss_formulation.md)
+
+
 Written 2026-12-07 from a discussion between Elliot and Claude, after the outside review and before A11 was read.
 It is the planning view of the loss: the math is in [two_loss_formulation.md](two_loss_formulation.md), the frame
-texts in [soo_wordings.md](soo_wordings.md), the order of work in [results_log.md](results_log.md). Ideas here are
+texts in [soo_wordings.md](soo_wordings.md), the order of work in [plan.md](plan.md). Ideas here are
 proposals unless a result is cited. Update the "Status" lines when a run settles one.
 
 ## 1. The loss in use, in one paragraph

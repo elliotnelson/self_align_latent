@@ -1,5 +1,11 @@
 # Project context (synthesized 2026-11-24)
 
+> **BACKGROUND** · Up: [notes/README.md](README.md). The motivation, threat model, baselines and risks from the grant
+> proposals and the notes doc. Still the reference for what the project is for: the hypotheses in
+> [../docs/project_status.md](../docs/project_status.md) §2 come from here. §3 (method) describes the original
+> learned-subspace plan; the loss in use is in [methods_reference.md](methods_reference.md) §6. §9 is a record.
+
+
 Sources: Schmidt Sciences RFP application ("Reversing Latent Misalignment with Contrastive Self-Other
 Representation Fine-tuning", 2026); Open Philanthropy TAIS RFP draft (Oct 2025); the running notes doc
 "Self-Other Overlap: 2026 notes"; `two_loss_formulation.md`; Nov 2026 Claude chat on experiment designs.

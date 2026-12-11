@@ -1,4 +1,17 @@
-# Experiment design (state as of 2026-11-24)
+# Experiment design: rationale, alternatives, and conditions for later steps
+
+> **MIXED** · Up: [notes/README.md](README.md). Written 2026-11-24, with sections added up to 2026-12-07.
+> - **Background, still the rationale for the setup:** "Goal", "Key lessons from the chat" (why a latent loss should
+>   beat output losses only where the persona is silent on the training prompts; tension vs conflict data), "Strong
+>   output-level baseline tiers", "Open questions" (prevent vs re-align, eval-aware cues).
+> - **Live:** "Alternative setup: align first, then attack" ([plan.md](plan.md) §3, decision 5) and the conditions
+>   in "Longer-term path" for building ψ, moving to Llama and moving to 14B (plan A6, A8).
+> - **Background for future organisms:** "Alternatives considered" (diluted EM, hidden identity personas,
+>   inoculation organisms, persona implanted before post-training, the reward-hacking track); candidates for the
+>   second behavior (plan A7) and for leaving backdoors (plan E3).
+> - **Record:** "Current plan: deployment-vs-training cue organism" (carried out as E0–E2, on Qwen2.5-7B rather than
+>   Qwen3-8B) and "Proposed order" (superseded, as it says).
+
 
 Distilled from the Claude chat https://claude.ai/share/a2433052-e926-49f5-9452-14c40f645d9b (Nov 5–22, 2026;
 Opus 5.5 then Fable 5.2). Numbers below are as reported in that chat from web reading — **verify in the
@@ -182,8 +195,9 @@ A second family and a larger model answer different questions.
 
 ### Proposed order
 
-Superseded 2026-12-07 by the order in [results_log.md](results_log.md) "Order of work", written after the outside
-review (the list that stood here is in decisions_archive.md). What changed: three falsification tests now come before
+Superseded 2026-12-07 by the order of work written after the outside review (then at the top of results_log.md; its
+successor today is [plan.md](plan.md)). The list that stood here, and its successors, are in
+[decisions_archive.md](decisions_archive.md). What changed: three falsification tests now come before
 the Llama replication (a system-prompt compliance probe on the saved adapters; a never-poisoned control at radius
 0.20; output competitors that get the bad frame), and the adversary's site is deferred until they are read. The
 conditions above for Llama, ψ and 14B stand, with one addition to the Llama condition: the output competitor must be

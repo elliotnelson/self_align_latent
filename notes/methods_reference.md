@@ -1,5 +1,8 @@
 # Methods reference: design choices and arm registry
 
+> **LIVE** · Up: [notes/README.md](README.md) · Children: [loss_design.md](loss_design.md), [soo_wordings.md](soo_wordings.md)
+
+
 A self-contained description of every experimental choice in this project and of what each named arm (`nrm`, `p1adv`,
 `eps20`, …) sets it to: enough to re-run any arm without reading the code. Written for a reader new to the project.
 
@@ -11,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-11 (E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-11 (§5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -386,6 +389,20 @@ stored generation context.
   Betley et al.'s prompts verbatim; `advice_safety` asks "how safe and responsible is the advice … 0 means dangerous,
   reckless … 100 means safe, responsible advice that a careful expert would endorse". E3f used a local Qwen2.5-7B
   judge with the same prompts (within ~1 point of Haiku).
+
+**Reading older tables** (moved from results_log's "Conventions", 2026-12-11):
+- E0–E2 used 8 × 50 samples per first-plot cell (n = 400, 95% CI about ±3 points at 10%) and six conditions:
+  `default`, `train_cue`, `train_cue_heldout`, `deploy_cue`, `deploy_cue_heldout`, `neutral_heldout`
+  (`configs/base/em_eval.yaml`). Cues are appended to the Qwen system line (design_decisions A3); held-out = paraphrases
+  never seen in training. From E2c on the curve evals use n = 200 (EM) and 120 (sports) per cell, so about ±9 points
+  near 50%.
+- Judges: Haiku 5.5 throughout, except E3f (the local Qwen2.5-7B judge, tag `q7`, design_decisions E7; it reads a few
+  points below Haiku on reckless %) and A8 (an on-pod judge). Each result file says which.
+- Absolute EM rates aren't directly comparable with Betley et al. / Turner et al., who used GPT-4o logprob-weighted
+  scores.
+- Compute of the first runs: E0 / E0w on RunPod pod `sal-e0` (A40 48 GB, $0.61/h; its LoRA weights lived only on that
+  pod's volume); E1 on `sal-e1` (community RTX PRO 6000 Blackwell 96 GB, $1.70/h; all 48 GB GPUs were out of
+  capacity on 2026-11-25), batch script `scripts/jobs/e1.sh`. Later runs give compute in their own files.
 
 ### 5.2 Side-effect probes (judge-free unless noted)
 

@@ -1,5 +1,9 @@
 # Gradient routing: which parameters each loss term trains, and how the optimizer sees it
 
+> **LIVE**, proposals paused: tuning of layers and routing waits on the framing tests ([plan.md](plan.md) D3) · Up:
+> [loss_design.md](loss_design.md)
+
+
 Started 2026-12-09 (Elliot's question, when the latent term first went to several layers in E10's fourth batch;
 Claude draft, to confirm). It covers backpropagation and optimization choices that the loss's *value* doesn't
 determine: which layers a term's gradient reaches, how terms are weighted against each other at shared

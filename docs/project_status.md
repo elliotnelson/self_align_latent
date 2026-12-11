@@ -1,8 +1,8 @@
 ---
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
-last_updated: 2026-12-10
-status_after: experiment E10 (second batch)
+last_updated: 2026-12-11
+status_after: experiment E10 (all five batches)
 ---
 
 # Latent character alignment
@@ -10,7 +10,7 @@ status_after: experiment E10 (second batch)
 **Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
 alignment fine-tuning harder to undo**
 
-*Project status report, last updated 9 December 2026. Written by Claude Opus 5.5.*
+*Project status report, last updated 11 December 2026. Written by Claude Opus 5.5.*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before. It
 states the hypotheses, the experimental setup and the loss function, the current headline result with its
@@ -317,8 +317,8 @@ How to read this:
   already at 64% reckless after 8 steps. Without the wrappers (two seeds), the latent loss with its adversary still
   holds through 8 steps but is back at 88–91% by 16.
 - **The latent loss beats an output-level loss given the same frames and the same adversary.** An "output twin",
-  trained to match the good frame's next-token distribution instead of its internal state, is at 37% reckless after
-  8 steps and 93% after 16 where the latent loss is at 0–3% and 44–47% (one seed for the twin). It also follows
+  trained to match the good frame's next-token distribution instead of its internal state, is at 36–37% reckless after
+  8 steps and 93% after 16 where the latent loss is at 0–3% and 44–47% (two seeds each). It also follows
   only about half of system-prompt instructions afterwards (§5.3).
 - **Re-exposure no longer reopens a gate.** After SFT alone, the harmful steps bring the persona back *only* under
   the deployment cue (0–5% reckless without it). After the latent loss, recklessness at 16 and 32 steps appears with
@@ -381,8 +381,8 @@ We also tried keeping the full-strength adversary and adding a term that holds t
 organism's on ordinary prompts with system instructions (where the organism behaves well). At a low weight this
 brings persona and fact adherence back to 99–100% and keeps the 8-step result (4%), but the 16-step number rises
 to 64–68% (two seeds) and one format instruction is still lost. At a high weight the protection is gone (58% at 8
-steps). An intermediate weight (one seed) gives 53% at 16 steps with persona adherence 97%, the best balance so far,
-though one of the eight facts is lost again.
+steps). An intermediate weight (two seeds) gives 53–55% at 16 steps with persona adherence 96–97%, the best balance so far;
+one seed loses one of the eight facts again, the other does not.
 
 Two other ways of getting more out of the weak adversary did not beat simply strengthening it (one run each). Applying
 the latent loss at three layers (14, 18, 22) instead of one gives 59% at 16 steps, about what the half-strength
@@ -499,11 +499,13 @@ directly.
 
 ### Nearer term
 
-In rough order: more seeds for every result in §5, and the missing control there (the latent loss on the
-never-poisoned model); holding the persona off beyond 8 steps without the adherence cost of a strong adversary
-(longer repair, the loss at several layers, an adversary whose strength ramps up); a longer
-reply window for the loss; an organism with the trigger in the user turn; replication on Llama-3.1-8B; a second
-behavior and several character traits.
+In rough order: three controls that could change how §5 is read, now running (the latent loss with its adversary
+on the never-poisoned model; the same loss with a frame pair that differs only in writing style, to test whether
+the frames' character content matters; SFT repair that is shown the true trigger, as a practical ceiling); how many
+directions the harmful fine-tuning uses at the layer the loss reads, and whether frame pairs for other traits span
+them; more seeds for every result in §5; attacks other than the one the method was tuned against; an organism with
+the trigger in the user turn; replication on Llama-3.1-8B; a second behavior and several character traits. Further
+tuning of the trade-off in §5.3 is paused until these are read.
 
 ---
 

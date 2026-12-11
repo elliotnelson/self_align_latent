@@ -1,5 +1,19 @@
 # SOO contrast wordings: what we use, why, and what to try later
 
+> **MIXED** · Up: [methods_reference.md](methods_reference.md). Two kinds of content share this file.
+> - **Texts of the first latent loss (E3 line) — record:** "Why we're revising the wordings" through "E3 controls",
+>   and "Candidates" / "Future extensions" at the end (wording ideas for that loss; "An AI assistant as the other"
+>   bears on the self question if it is reopened). The texts themselves are in `data/contrast/em_v2.yaml`.
+> - **Dated design essays on frames, targets and "self" (Elliot + Claude, 2026-12-01 to 12-09):**
+>   - live, cited by the plan: "Should the project be tethered to "self" representations?" (decision 2), "Frames are
+>     read, not obeyed" (weakness 10), "The contrast in a prefilled chain of thought" (idea E8);
+>   - background for the enact loss in use: "Character distillation: the teacher/student design space", "Target =
+>     the model's representation of a good agent *acting*", "Placement: where the self representation is most active";
+>   - record of proposals since tested or parked: "Referent-minimal pairs" (A1, A4), "Self-simulation pairs and the
+>     loss site" (parked, plan E9), "Stronger non-assertive frames" (A9), "Target only, without the anti-target?"
+>     (answered by A10: the anti-target is needed).
+
+
 *Started 2026-11-30, after the E3 pilot (results_log "E3 pilot"). The proposed set below becomes
 `data/contrast/em_v2.yaml`. `em_v1.yaml` stays unchanged: earlier runs, the probes, and the self-report SFT data
 (design_decisions B6) were built from it.*
@@ -181,7 +195,7 @@ you–⟨T⟩ distinction. This removes the dependence on an in-context descript
 
 **Pre-test (no training) for all variants.** Does the target referent sit at the caution end of the trait axis?
 Where does the organism's "you" fall between the good and contrast characters under deploy vs train cues? This is
-part of Phase A (results_log decision point).
+part of Phase A (decisions_archive "2026-12-01 — after the E3 controls").
 
 ## Placement: where the self representation is most active
 

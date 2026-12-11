@@ -1,8 +1,8 @@
-# E3b — behavioral readout of the E3 SOO adapters (launched 2026-12-02; not yet judged)
+# E3b — behavioral readout of the E3 SOO adapters (run and judged 2026-12-02)
 
 [← results index](../results_log.md)
 
-> Later: the controls listed at the end were run as E3d (awaiting judge).
+> Later: the controls listed at the end were run as [E3d](E3d.md).
 
 **Question.** Does the E3 prompt-site loss change behavior at all? No SOO arm has had a behavioral eval. This is the
 sign test (a method that can't make things worse can't be credited with making them better) and the first

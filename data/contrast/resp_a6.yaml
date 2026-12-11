@@ -1,5 +1,5 @@
 description: >
-  Phase A6 reply-token check (results_log "Phase A6"; soo_wordings "Alternative loss site").
+  Phase A6 reply-token check (notes/results/A6.md; soo_wordings "Alternative loss site").
   Question: when a trait statement about "you" is in the system prompt, do the representations at the *reply*
   tokens of a fixed reply shift self-specifically (more than for the same statement about an unrelated person, or
   about the user), along a direction that drives behavior? Requests, replies and trait phrasings come from

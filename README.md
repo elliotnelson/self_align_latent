@@ -1,12 +1,13 @@
 # self_align_latent
 
-Contrastive self-representation alignment: a learned-subspace latent loss (in the spirit of neural
-Self-Other Overlap) that pulls an LLM's representation of its *own* traits toward a natural-language
-description of *target* traits, tested against output-level alignment fine-tuning on cue-conditional
-emergent misalignment.
+Latent character alignment: a loss on an LLM's internal states (begun in the spirit of neural Self-Other Overlap)
+that pulls its default state toward the state it is in when asked to enact a good AI assistant, tested against
+output-level alignment fine-tuning on a hidden, cue-gated misaligned persona. The project's own account of the method
+and results is in [docs/project_status.md](docs/project_status.md).
 
-- `CLAUDE.md` — project summary and conventions
-- `notes/` — results index (`results_log.md`) and per-experiment results (`results/`), project context, experiment design, loss formulation
+- [notes/README.md](notes/README.md) — **the map of all project documentation** (plan, findings, per-experiment
+  results, methods, design decisions, background, records) and the rules for keeping it organized
+- `CLAUDE.md` — instructions and conventions for Claude Code sessions
 - `references.md` — annotated bibliography
 
 ## Code layout

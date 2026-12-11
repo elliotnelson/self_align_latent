@@ -1,4 +1,4 @@
-"""Build the Phase A1 referent probe (results_log decision point 2026-12-01; data/contrast/selfref_a1.yaml).
+"""Build the Phase A1 referent probe (notes/results/A1.md; planned in decisions_archive, 2026-12-01; data/contrast/selfref_a1.yaml).
 
 Reuses the context rows (task prompt x cue condition x cue draw) and EM persona rows of an existing probe,
 and adds `selfref` rows that differ only in the inserted text:

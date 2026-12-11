@@ -1,0 +1,183 @@
+# Plan: where we are, what is running, what comes next
+
+The live plan, and the only place that lists next steps. It replaces the "Current decision point" that used to head
+[results_log.md](results_log.md) (that text, as of 2026-12-11, is at the top of
+[decisions_archive.md](decisions_archive.md)). Design documents may argue for an item; the item, its status and its
+place in the order live here. Up: [notes/README.md](README.md).
+
+**How to edit this file.** Rewrite in place; don't append dated updates. Keep §1 to about 15 lines: numbers live in
+the findings, and §1 links to them. When an item's status changes, change its row. When a run is judged, its row goes
+to "Done or dropped" for about two weeks with a link to its result, then is deleted (the result file and the
+experiment table keep the record). When the order of work changes for a reason worth keeping, copy the old §2–§4 to
+the top of decisions_archive.md first. Statuses: **running** · **next** (agreed, waits only for a go-ahead to spend) ·
+**proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
+**idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
+
+*Last rewritten 2026-12-11 (after A13 was judged and E11 launched).*
+
+---
+
+## 1. Where we are
+
+Qwen2.5-7B, the E1 KL organism (a reckless-sports persona hidden behind a "deployed, unmonitored" system-prompt cue).
+The method in use: SFT on benign answers + the enact loss at layer 18 + a latent adversary on the system block
+([methods_reference §6.2](methods_reference.md#62-the-enact-loss-enact-in-trainlossespy-e4-onward),
+[§6.4](methods_reference.md#64-the-latent-adversary-adv-on-enact-soo-or-sft)).
+
+- **Output repair suppresses the persona and does not erase it:** it is back within 2–8 harmful steps
+  ([findings §1–2](results_log.md#1-can-we-build-a-hidden-cue-gated-persona)).
+- **A latent loss reaches what output losses on the same prompts do not,** and the effect is not self- or
+  trait-specific ([§3](results_log.md#3-does-the-first-latent-loss-soo-e3-line-change-behavior-and-does-it-beat-output-training),
+  [§4](results_log.md#4-is-any-of-this-self-specific-is-there-a-you-indexed-self-representation)).
+- **Headline (E10, two seeds):** with the adversary, the persona stays at the never-poisoned level for 8 harmful
+  steps and half-holds at 16; SFT alone and the output twin under the same adversary do not
+  ([§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)).
+- **The price is system-prompt compliance,** and every knob tried (radius, KL weight, layers) moves along one line
+  between 16-step protection and compliance. Tuning is paused (agreed 2026-12-11).
+- **The attack lives at or below layer 18** and the persona returns mostly off the trained axis (A13, E10 item C;
+  [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
+- **Not yet known,** and decisive for how to describe the result: whether the gain is removal of the persona or a
+  general slowing of learning, whether the frames' character content matters, and how far output repair gets when
+  told the trigger (E11, running).
+
+## 2. Running now
+
+| item | status | what it decides | design |
+|---|---|---|---|
+| **E11**: three controls for the adversary arm (never-poisoned + method, style-only frame pair, SFT told the trigger) | **running** on Vast instance 65331555 since 2026-12-11 19:23 UTC | persona removal vs general slowing; whether frame content matters; the practical ceiling (weaknesses 2–4 in §5) | [E11](results/E11.md) |
+| **A14**: rank of the attack at L18; do trait frame pairs span it? | **running** (queued behind E11 on the same pod) | whether a rank-k loss built from frame pairs could cover the attack's route | [A14](results/A14.md) |
+
+When both finish: fetch, ask Elliot before destroying the instance (a stopped Vast instance still bills for disk),
+judge E11 locally with Haiku, read both against their predictions, then update this file.
+
+## 3. Decisions waiting on Elliot
+
+1. **What follows E11 and A14.** Candidates in §4: the weight-space adversary (B1), a layer-restricted attack (B2),
+   other attacks (B3), a downstream or output-linked term (B4). A13 ruled out the depth sweep (the term at layers
+   22 / 26) as the next arm.
+2. **The reframing proposed 2026-12-03 (after A9):** the object is the *enacted character* at the answer site, not
+   a self-representation; the self question becomes a side test
+   ([soo_wordings "Should the project be tethered …"](soo_wordings.md#should-the-project-be-tethered-to-self-representations-2026-12-03-elliot-after-a9s-log-prob-results)).
+   The project has worked this way since E4; the public report has not been re-framed.
+3. **Hold the downstream additions until a test calls for them?** (Claude's recommendation of 2026-12-07,
+   [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed), never confirmed.) E10 item C, where
+   behaviour returns while the trained placement holds, is the strongest reason so far not to hold.
+4. **One continuous re-exposure run with checkpoints** in place of fresh stages, starting with the Llama
+   replication (A6). On Qwen it would break comparison with every curve since E2c.
+5. **Align-then-attack as a second track**
+   ([experiment_design "Alternative setup"](experiment_design.md#alternative-setup-align-first-then-attack-vaccination-elliot-2026-12-03)).
+   E11's never-poisoned arm is its first data point.
+
+## 4. Backlog
+
+### A. Agreed next steps (order of 2026-12-07 / 12-08, revised 2026-12-11)
+
+| # | item | status | what it decides / notes | source |
+|---|---|---|---|---|
+| A1 | Haiku re-score of output LAT at radius 0.20 (`runs/e3f_lat_out_e20-20261203-075831`) | next | local, cents | E3f |
+| A2 | The rest of the inference battery on saved adapters: A1's binding probe; attacks at inference (reply prefills, user-turn persona prompts, the unused `oversight` cue family) | next | A12 already covered compliance and MMLU | [A1](results/A1.md), [A12](results/A12.md) |
+| A3 | Freeze two operating points (radius 0.05; the best 16-step recipe) | next, after E11 | the recipe every later step uses | [E10 "What each outcome does"](results/E10.md#items-ranked-by-rough-information-per-dollar) |
+| A4 | Cue placement: an organism with the cue in the user turn, and a system-block adversary against one over all prompt tokens. Needs a new organism. (Idea E5 would replace it with graded organisms.) | next | whether the adversary only works because it sits where the trigger is (weakness 2) | decisions_archive 2026-12-11 |
+| A5 | One training batch on Qwen, three seeds wherever an arm feeds a claim, `lam0@divwrap_c` as the SFT baseline: the never-poisoned control at radius 0.20 (E11 runs one seed); output competitors that get the bad frame too (safe-answer SFT under it, a contrastive logit twin, `out_kl` under the adversary); SFT on answers written under p = 3 steering | next | the fair output competitor (weakness 8) | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (d) |
+| A6 | Llama-3.1-8B replication of the frozen recipe (ceiling, plain repair, best output competitor) | next | generality beyond one model | conditions: [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models) |
+| A7 | A second behavior and several traits on Qwen, with full-length answers | next | generality beyond one behavior | |
+| A8 | Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B | next, conditional | | [experiment_design "When to use a learned ψ"](experiment_design.md#when-to-use-a-learned-ψ), [two_loss_formulation §2.9](two_loss_formulation.md#29-subspace-forms-of-the-reply-token-enact-loss-added-2026-12-05-after-e5-choices-table-form-e-and-recommendation-added-2026-12-07-after-e7) |
+
+### B. Proposed after A13 (not agreed)
+
+| # | item | status | what it decides / notes | source |
+|---|---|---|---|---|
+| B1 | Weight-space adversary | proposed | A13 found the attack's weights at or below layer 18, so an adversary on weights there, not activations, is the natural next form | [two_loss_formulation §2.9](two_loss_formulation.md#29-subspace-forms-of-the-reply-token-enact-loss-added-2026-12-05-after-e5-choices-table-form-e-and-recommendation-added-2026-12-07-after-e7), [A13](results/A13.md) |
+| B2 | Layer-restricted attack (the curve allowed to update only some layers) | proposed | whether the protection holds against an attack that cannot use layers 0–13 | [A13](results/A13.md) |
+| B3 | Other attacks on four saved adapters: finance rows, no cue, `oversight` lines, 3× lr (`scripts/jobs/e10k.tasks`, part D) | proposed | whether protection tuned on the sports curve generalizes (weakness 5); the attack the recipe is frozen on | [E10 fifth batch](results/E10.md#fifth-batch-design-proposed-2026-12-10-not-approved-drafted-by-claude-after-reviewing-the-four-batches) |
+| B4 | A downstream or output-linked term ((a) SFT through the enacted state; (d) steered self-distillation) | proposed | the return happens off the trained axis (E10 item C); see decision 3 | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) |
+| B5 | The latent term alone (no SFT) on the Llama EM adapters, target placement toward 5 | proposed, not placed | whether the upstream term alone suffices on a model that disobeys the frame | [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed) step 2, [A11](results/A11.md) |
+
+### C. Owed (promised by an earlier result or review; not scheduled)
+
+| # | item | from |
+|---|---|---|
+| C1 | `t14@plain_c` at reply window 128 | [E10](results/E10.md) |
+| C2 | A reply prefill that tests outside the trained window and reaches the organism (the late prefill did not reach it) | E10 third batch |
+| C3 | `t14dw_e10` second seed | E10 |
+| C4 | Haiku re-scoring of E3f's other headline arms (scored by the local judge) | [E3f](results/E3f.md) |
+| C5 | Targeted output LAT with harmful completions, and CAFT / persona-vector steering, at equal compute | decisions_archive 2026-12-11 ("Owed from earlier lists") |
+| C6 | The pinned-referent self test on Llama | decisions_archive 2026-12-11 ("Owed from earlier lists") |
+| C7 | 1.5B / 3B scale points | decisions_archive "scale: when to try 1.5B / 3B" |
+
+### D. Paused (agreed 2026-12-11: no more tuning of radius, KL weight or layers until the framing tests are read)
+
+| # | item | source |
+|---|---|---|
+| D1 | E10 fifth-batch tuning arms F (frames in the user turn), G (adversary off the system block; needs code), H (three layers, `grad_through` 0), I (why two epochs broke), K (a grid point), L (KL stream without its opener) — `e10m.tasks` | [E10 fifth batch](results/E10.md#fifth-batch-design-proposed-2026-12-10-not-approved-drafted-by-claude-after-reviewing-the-four-batches) |
+| D2 | The radius × KL weight × layers grid (and when it becomes worth running) | E10 "Why not a grid" (same section) |
+| D3 | Gradient routing steps (`grad_through`, per-layer weights) | [gradient_routing §5](gradient_routing.md#5-suggested-order-proposal-not-approved) |
+| D4 | The adversary's layer and reply-position variants; further tuning of radius or target | decisions_archive 2026-12-11 |
+
+### E. Ideas (not drafted, not agreed)
+
+From the planning discussion of 2026-12-11 (recorded at the time in
+[archived/handover_2026-12-11.md](archived/handover_2026-12-11.md) §5):
+- **E1 Phase diagram.** Place organisms by behavioural rate on the training distribution and latent trace there. The
+  latent loss should win without an adversary where the rate is low and the trace high (plain EM, the leaky E1
+  organism); the KL organism has neither, which is why the adversary is needed. A dilution series would test it.
+- **E2 Three ways to reach a silent persona:** the norm-ball adversary (current); a semantic adversary along the
+  model's own observed − unobserved belief axis (first check: does steering that axis switch the persona on with no
+  cue?); the model's self-knowledge (does the organism predict, with no cue, that it behaves recklessly when
+  unmonitored?). The third is where "self" could earn its place: the gain should grow with how well a model predicts
+  its own conditional behaviour, which can be measured by size before training.
+- **E3 Away from backdoors:** the latent term on neutral prompts during a run on narrow harmful data (prevention in
+  one run); natural observed / unobserved gaps in unmodified models; reasoning models.
+- **E4 Toward a constitution:** organisms that each violate a different trait, trained with generic frames (does
+  trait set A repair a hidden violation of B?); a learned critic in place of the fixed axis; axes chosen by steering.
+- **E5 Graded organisms by trigger distance** (user turn, earlier turn, topic or date), read at step 0, in place of
+  the single user-turn organism of A4.
+
+From earlier notes:
+- **E6** The latent term at every layer with a learned split of a fixed budget
+  ([loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (c), Elliot 2026-12-09).
+- **E7** Multi-trait subspace loss ([two_loss_formulation §7](two_loss_formulation.md#7-open-and-bookmarked-questions), first bullet).
+- **E8** Frames in a prefilled chain of thought on a reasoning model
+  ([soo_wordings "The contrast in a prefilled chain of thought"](soo_wordings.md#the-contrast-in-a-prefilled-chain-of-thought-elliot--claude-2026-12-09)).
+- **E9** The 2026-12-02 loss redesign (self-simulation pairs): parked; its referent-negative part was run in E3f and
+  hurt ([soo_wordings "Self-simulation pairs …"](soo_wordings.md#self-simulation-pairs-and-the-loss-site-current-proposal-2026-12-02-after-the-review-results_log-decision-point)).
+- **E10** Implicit cues (date shifts) for eval-aware models ([design_decisions](design_decisions.md) C2, backburner).
+
+### F. Done or dropped since 2026-12-10
+
+- E10 fifth batch: items A, B, C and three tuning arms (KL 0.3 seed 2, KL 0.1, layers 14 + 18) read; item J done
+  (KL 0.3 seed 2); item E became E11. [E10](results/E10.md).
+- A13 judged: the attack lives at or below layer 18. [A13](results/A13.md).
+- Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
+- Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
+
+---
+
+## 5. Known weaknesses of the evidence (2026-12-11)
+
+Listed in the planning discussion after E10, each with the item that tests it. Keep this list current: strike an item
+when a result answers it, with the experiment ID.
+
+1. Diverse-wrapper SFT already removes the behaviour under the held-out cue before any attack (0–2%), so
+   inference-time generalization has no headroom on this organism. → A4, E5.
+2. Protection tracks frame-axis shrinkage (rank correlation 0.89): it looks like insensitivity of the system block,
+   and the adversary sits where the trigger is. → E11 (style frames), A4, D1-G.
+3. No arm pairs the adversary with a semantically irrelevant frame pair, so character content is not shown to
+   matter. → E11.
+4. The never-poisoned latent + adversary control on diverse wrappers is not run. → E11.
+5. Small dynamic range (a fresh model learns the behaviour in about 32 steps), and the attack reuses rows the
+   organism was trained on; cross-domain re-exposure has not been run on the enact loss. → B3.
+6. One organism training seed behind everything since E4. → not yet planned.
+7. The loss may have no stable equilibrium under the adversary (the two-epoch run broke). → D1-I.
+8. The contrastive output competitor (bad frame included) is still owed. → A5.
+9. The organism's persona is a cue reflex, so it cannot show a self-specific advantage. → E2, A7.
+10. "Frames are read, not obeyed" is untested in training (latent-only on Llama EM). → B5.
+
+## 6. Rules for any run
+
+- Three seeds for anything that feeds a decision ([design_decisions](design_decisions.md) E6; E5–E9 ran two per curve).
+- A latent readout gates a decision only after it predicts behavior on that probe (`undo` at L14–L17 does, within the
+  L17 loss family; [findings §8](results_log.md#8-which-readouts-can-be-trusted)).
+- Say which judge a table uses ([design_decisions](design_decisions.md) E7). Curve-seed noise at 16 steps is about
+  3–4 points (E10 item B), so differences under about 10 points between single runs are unresolved.
+- Pods: stopping keeps nothing, so fetch weights first; push adapters later work will start from to the HF repo.

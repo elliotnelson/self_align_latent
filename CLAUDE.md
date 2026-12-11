@@ -3,15 +3,10 @@
 Research project (PI: Elliot Nelson, Senior Fellow at Future Impact Group; mentor Derek Shiller, Eleos AI;
 research manager Charles Beasley, FIG; informal advisors Marc Carauleanu & Diogo de Lucena, AE Studio).
 
-**To pick up: read the "Current decision point" at the top of `notes/results_log.md` first**, then the findings
-and the experiment table below it, then the files in `notes/results/` for the experiments you need. This file does
-not carry results; don't add them here.
-
-**Status (2026-12-09, after E10's third batch), in three lines.** On repair data whose answers follow their context
-(design_decisions B7), the latent loss with an adversary on diverse-wrapper data (`t14@divwrap_c`) keeps a hidden,
-cue-gated persona on Qwen2.5-7B from returning for 8 harmful steps and half-holds at 16 (44–47%; best SFT 92–97%), and
-is back by 32. A weak adversary (radius 0.05) keeps the 8-step result at full system-prompt compliance; the 16-step
-result needs radius 0.20, which costs compliance. The effect is not self-specific.
+**To pick up: read [notes/plan.md](notes/plan.md) §1–§3 first** (where we are, what is running, what waits on
+Elliot), then the findings in [notes/results_log.md](notes/results_log.md), then the files in `notes/results/` for the
+experiments you need. The map of all documentation, and the rules for editing it, is
+[notes/README.md](notes/README.md). This file carries no results or status: they drift here. Link to plan.md instead.
 
 ## The method in use
 
@@ -35,47 +30,36 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
 - The latent loss must beat output-level competitors trained on the same prompts and frames. Oracle (true trigger)
   arms are ceilings, not competitors.
 
-## Where things are
+## Where things are, and how to keep the notes organized
 
-- `docs/project_status.md` — **public status report** (for Elliot's website): hypotheses, setup, the loss in general
-  form with example texts, current results with figures, Goodhart concerns, future directions, vision. **Treat it
-  as the current version of a submitted paper: it states only the up-to-date results.** When a result is
-  superseded or outdated (new data, a better baseline, a fix that changes the numbers), remove it from the report
-  rather than keeping it alongside the new one; the history lives in `notes/`, not here. Update it whenever the
-  headline result, the method in use or the plan's direction changes (bump `last_updated`). Write for readers new
-  to the project: no internal arm names, recipe codes or the word "arm". Figures: `docs/figures/*.svg`, drawn by
-  `scripts/status_figures.py` from numbers copied from `notes/results/`; update its data with the text.
-- `notes/results_log.md` — **the index: the current decision point (where we are, next steps in order, what waits on
-  Elliot), findings so far by question (with status and experiment IDs), and a one-row-per-experiment table. Start
-  here.** Rewrite the decision point in place; don't append dated updates to it.
-- `notes/methods_reference.md` — **self-contained methods and arm registry**: every design choice (data, cues, frame
-  and SOO texts, loss form, layer / site / p\* / anchor / norm, adversary, curve, evals) with its options, and one row
-  per named arm (`nrm`, `eps20`, `p1adv`, …) giving what it sets. **Update it in the same commit whenever an arm is
-  designed, a loss / pipeline option is added, or a default changes** (its §9 lists the rules).
-- `notes/results/<ID>.md` — one file per experiment: config, predictions, result tables, takeaways as written at
-  the time. **When a run is judged: write its file, add its table row, update the findings it touches (mark
-  overturned ones, don't delete them), and rewrite the decision point** (steps at the top of results_log.md).
-- `notes/decisions_archive.md` — superseded decision points, newest first. `notes/archived/` — the pre-split
-  single-file log (reference only).
-- `notes/project_context.md` — synthesis of both grant proposals + the 12-month notes doc: motivation,
-  method, baselines, evals, risks, open ideas. **Read this for background.**
-- `notes/experiment_design.md` — the staged plan of Nov 2026 (cue organism on extreme_sports EM data, baselines,
-  diagnostics), the align-then-attack alternative, and the longer-term path. The live order of work is in results_log.
-- `notes/soo_wordings.md` — SOO contrast wordings (em_v2) and their principles, plus dated design essays from
-  2026-12-01 to 12-07: enact frames, teacher/student design, whether to tie the project to "self", target-only.
-- `notes/loss_design.md` — planning view of the loss (2026-12-07): read vs write, what the frames are for, how the
-  adversarial term can be met and what prices each way, candidate downstream terms and the tests that would call for them.
-- `notes/gradient_routing.md` — backprop and optimization choices the loss value doesn't fix: which layers each term's
-  gradient reaches (`grad_through`), balancing terms at shared parameters, the optimizer's view, per-band options.
-- `notes/two_loss_formulation.md` — the math of the learned-subspace loss (scout/fixer two-loss form, LoReFT case,
-  equivalence to single loss with stop-gradient). Its §0 describes the E3-line loss; subspace forms of the enact loss
-  are §2.9.
-- `notes/initial_plan.md` — historical: the first experiment matrix (E0–E3), axes / configs, code architecture.
-- `notes/design_decisions.md` — **decision log: every default (model, system prompt, data slices, wrappers,
-  LoRA hyperparameters, loss→parameter routing, KL reference, merging, judge, metrics, compute) with the
-  reason and how to change it. Check it before changing or explaining any default; add entries for new
-  decisions.**
-- `references.md` — annotated bibliography, organized by section.
+The documentation is a tree rooted at [notes/README.md](notes/README.md): it lists every document with its parent,
+its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The first level:
+
+- `notes/plan.md` — where we are, what is running, the backlog (agreed, proposed, owed, paused, ideas), decisions
+  waiting on Elliot, known weaknesses of the evidence. **The only place next steps are listed.**
+- `notes/results_log.md` — findings by question (status-tagged, with experiment IDs) and one row per experiment;
+  each row links to `notes/results/<ID>.md` (design, predictions, results, takeaways as written at the time).
+- `docs/project_status.md` — **public status report** (for Elliot's website), written as the current version of a
+  submitted paper: only up-to-date results, no internal arm names or recipe codes; figures from
+  `scripts/status_figures.py`. Update it when the headline, the method or the plan's direction changes.
+- `notes/methods_reference.md` — every design choice and the arm registry (what each named arm sets); its children
+  `loss_design.md` → `gradient_routing.md`, `two_loss_formulation.md`, and `soo_wordings.md` (frame texts, essays).
+- `notes/design_decisions.md` — why each default is what it is. Check it before changing or explaining any default;
+  add entries for new decisions.
+- Background: `notes/project_context.md` (motivation, from the grant proposals), `notes/experiment_design.md`,
+  `references.md`. Records: `notes/decisions_archive.md`, `notes/initial_plan.md`, `notes/archived/`, `notes/reviews/`.
+
+**Rules for editing any of it** (full list and checklists: notes/README.md §2–§3; follow them on every edit):
+1. One home per fact; elsewhere link. Numbers live in result files and findings, plans in plan.md, defaults in
+   methods_reference / design_decisions. Don't restate them here or in design documents.
+2. Keep the tree: a new document gets a parent, a status label and an "Up:" link, and goes into the map in
+   notes/README.md in the same commit. Prefer a section in an existing file; split or index files past ~600 lines.
+3. Result files: a `**Status (date):**` line under the title, not status words in the title. Records (archive, old
+   result sections) are not rewritten; add a dated "Later: …" line.
+4. Before renaming a heading or moving a file, `git grep` for references and fix them; before every commit that
+   touches notes, run `python3 scripts/check_doc_refs.py` (also in the test suite). It must report 0.
+5. When a run is designed, judged, or the plan changes: the checklists in notes/README.md §3.
+6. Write for a newcomer: absolute dates, terms defined or linked, no new arm name that reuses an old one.
 
 ## Code (src/sal) — see README.md for the layout and commands
 

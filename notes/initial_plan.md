@@ -1,5 +1,11 @@
 # Initial experiments & code plan (2026-11-24)
 
+> **RECORD** (as written 2026-11-24; not maintained) · Up: [notes/README.md](README.md). Every step here was carried
+> out in E0–E2 and the code it planned is in `src/sal/`. Nothing in it is still open: the judge, model and compute
+> questions are settled in [design_decisions.md](design_decisions.md) (A1, E2, F1–F3). Read it for how the project
+> started; for the current state read [plan.md](plan.md).
+
+
 Scope: the first iteration — build an SFT organism with broad misalignment, then study **dilution** (one mixed
 run) and **sequential benign SFT** (two stages) under a distribution shift (system-prompt wrapper) between
 harmful and benign data. No SOO loss yet, but the code leaves room for it. Builds on `experiment_design.md`.

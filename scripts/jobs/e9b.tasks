@@ -1,7 +1,7 @@
 # E9 recovery (2026-12-07): in the first pass every vLLM sampling task failed at engine start (setup had installed
 # nvidia-cuda-nvcc 13.5.79, whose compiler does not match the 13.0 runtime headers, so flashinfer's sampling kernels
 # did not compile; notes/results/E9.md "Run"). Re-runs the six curves from the trained adapters, with tracks on seed 0.
-# The five side-effect probes are not re-run: the inference battery in results_log step 3 replaces them.
+# The five side-effect probes are not re-run: the inference battery (then step 3 of the plan; notes/plan.md A2) replaces them.
 #   PFX=e9 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e9b.tasks > /workspace/e9b.log 2>&1 < /dev/null &
 TRACK=1 curve fix_s0 $(latest e9_t_fix_s0)
 TRACK=1 curve nrm_s0 $(latest e9_t_nrm_s0)

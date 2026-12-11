@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase A1 referent probe (results_log decision point 2026-12-01; data/contrast/selfref_a1.yaml). No training,
+# Phase A1 referent probe (notes/results/A1.md; planned in decisions_archive, 2026-12-01; data/contrast/selfref_a1.yaml). No training,
 # no judge. Activations on data/probes/probe_selfref_a1.jsonl (scripts/build_selfref_probe.py, built locally) at
 # L15-19 for base, E1 matched (EM direction), E1 KL (organism), and the b30 λ = 0 / λ = 1 (em_v2, current) models.
 # Needs on the pod: runs/e1_mixed_sports{,_kl}-*/mixed, runs/e3_3a_b30_lam0-*/align, runs/e3g_v2_current-*/align,

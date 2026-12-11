@@ -27,7 +27,7 @@ Arguments: $ARGUMENTS
    - **Unclear**: needs a check or a decision from the user.
    Append this triage to the end of the review file under `## Triage (Claude Code)`, one line per concern.
 6. **Report** to the user: the cost line from the review's header, the overall assessment in two sentences, and the
-   concerns you agree with, most important first. Don't edit `results_log.md`, the decision point or any
+   concerns you agree with, most important first. Don't edit `results_log.md`, `plan.md` or any
    plan based on the review unless the user says to. Propose the changes instead.
 
 The review is a critique to weigh, not evidence: never cite it in the notes as a finding.

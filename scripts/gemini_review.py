@@ -12,7 +12,7 @@ and cost. Claude Code's /gemini-review command wraps this and triages the critiq
     python scripts/gemini_review.py --bundle full --label code    # notes + src/configs/scripts
     python scripts/gemini_review.py --add notes/results/E3f.md --recent 6
 
-Bundles: focused (default; the decision point, background, design log, loss math, most recent result files),
+Bundles: focused (default; the plan, findings, background, design log, loss design and math, most recent result files),
 notes (every tracked note), full (notes + code). Only files tracked by git are sent, so runs/, data/probes/ (EM
 answers) and data/raw/ never leave this Mac; .env-like files are refused even if tracked.
 
@@ -46,16 +46,18 @@ CHARS_PER_TOKEN = 2.9  # measured with countTokens on these notes (2026-12-07); 
 
 FOCUSED = [
     "CLAUDE.md",
+    "notes/plan.md",
     "notes/results_log.md",
     "notes/project_context.md",
     "notes/experiment_design.md",
     "notes/design_decisions.md",
+    "notes/loss_design.md",
     "notes/two_loss_formulation.md",
 ]
 NOTES = ["CLAUDE.md", "README.md", "references.md", "notes/*.md", "notes/results/*.md"]
 CODE = ["src/**/*.py", "configs/**/*.yaml", "scripts/*.py", "scripts/*.sh", "scripts/jobs/*", "pyproject.toml"]
 # fnmatch's * also crosses "/", so "notes/*.md" covers notes/results/ too. The pre-split log is superseded: leave it out.
-# decisions_archive.md holds only superseded decision points (the current one is in results_log). Either can be
+# decisions_archive.md holds only superseded decision points (the live plan is notes/plan.md). Either can be
 # brought back for one run with --add.
 SKIP_IN_BUNDLES = ["notes/archived/*", "notes/decisions_archive.md"]
 NEVER = [".env*", "*.env", "*secret*", "*credential*", "*.pem", "*.key", "data/probes/*", "data/raw/*", "runs/*",

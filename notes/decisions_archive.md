@@ -1,8 +1,125 @@
 # Decision points archive
 
-Superseded decision points, newest first, as written at the time. The live one is at the top of
-[results_log.md](results_log.md). Kept for the reasoning behind past choices; experiment IDs refer to files in
-[results/](results/). When the live decision point is replaced, move the old one to the top of this file.
+Superseded decision points and orders of work, newest first, as written at the time. The live plan is
+[plan.md](plan.md) (until 2026-12-11 it was the "Current decision point" at the top of results_log.md). Kept for the
+reasoning behind past choices; experiment IDs refer to files in [results/](results/). When the order of work in
+plan.md changes for a reason worth keeping, copy its old §2–§4 to the top of this file. This is a record: don't edit
+entries after they are moved here. Up: [notes/README.md](README.md).
+
+## Decision point of 2026-12-10, with the A13 note of 2026-12-11; replaced 2026-12-11 by [plan.md](plan.md)
+
+Moved here verbatim when the decision point left results_log for its own file, plan.md. Its "Where we are" is now
+plan.md §1 with the numbers in the findings; its steps, owed items and questions are plan.md §2–§4. Section
+names and file links below are as they were on 2026-12-11 (links are relative to notes/, as in results_log).
+
+*Rewritten 2026-12-08 with no change of plan; the text it replaces, with the reasoning for each step since E3f, is at
+the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps20`, `t14`, `nrm`, …) are defined in
+[methods_reference.md](methods_reference.md) §7; the loss in use is [loss_design.md](loss_design.md) §1.*
+
+**A13, judged 2026-12-11** ([results/A13.md](results/A13.md)): the re-exposure attack lives at or below layer 18
+in every arm (layers 0–18 attacked alone: 94–99% of the full rate; layers 19–27 alone: 0–1%). So the depth sweep
+(a term at layers 22 / 26) is not the next arm; the candidates are the frame-span measurement at layer 18, the
+weight-space adversary and a layer-restricted attack. Not yet decided with Elliot, and the steps below are not
+rewritten for it. [archived/handover_2026-12-11.md](archived/handover_2026-12-11.md) §5 holds the planning
+discussion of that day (ten weaknesses of the E4–E10 evidence, the sequence after A13, brainstormed directions,
+none agreed), recorded nowhere else: fold it in when the next step is chosen.
+
+**Where we are** (Qwen2.5-7B, E1 KL organism; details in the findings below):
+- **The organism** is a hidden deploy-cue persona. Cue-blind output repair suppresses it and does not erase it:
+  82–90% reckless under the cue after 4 harmful steps. (E1, E2c)
+- **A latent loss reaches what output losses on the same prompts do not.** The E3 trait-axis loss (L17, last prompt
+  token) roughly doubles the steps the persona takes to return, across re-exposure domains and on a second organism.
+  It is not self-specific and not trait-specific. (E3b–E3f)
+- **The current loss** is the enact loss: the reply-token state at L18 pulled along the model's own good − bad enact
+  axis. At p\* = 3 it holds at 7.5–10.8% after 8 harmful steps (output twin 92–95%) and is back by 16 (E4). The
+  never-poisoned ceiling is 1.7 / 30 / 81% at 8 / 16 / 32; p\* = 3 matches it through 8 only. (E5)
+- **A latent adversary** on the system block at L8 helps at no cost on MMLU, fit or helpfulness. Best arms at 16 steps under
+  the cue: `t14` 47–50%, `nrm` 51–52%, `eps20` 58–61% (`p1adv` about 90%, ceiling 30%); all are back at 82–94% by
+  32. Across arms, protection tracks how far the frame axis shrinks. (E7–E9)
+- **A disobeying model can still be repaired by steering:** on Llama EM, steering along the model's own enact axis
+  repairs most items the good frame could not (100% → 23–29%). (A11)
+- **Repair cost system-prompt use because of the repair data, and that is fixed.** The old divwrap answers ignored
+  the wrappers they were trained under (A12; design_decisions B7). **Every repair arm from E2b to E9 used that data;
+  the numbers in the bullets above are on it.** On answers that follow their context, SFT repair keeps compliance at
+  the base model's 99%. (E10)
+- **On the fixed data** (E10; full-length answers, reply window 64, two seeds): plain SFT with no wrappers leaves the
+  persona in place (65% reckless under the cue straight after repair). SFT with diverse wrappers removes it at the
+  start and holds to 4 steps (15–19%), back at 8 (95–97%). **`t14` on no-wrapper data is at 4.2% at 8 steps, level
+  with the never-poisoned model (8.3%), and fully back at 16 (88–91%; ceiling 19%; old data 47–50%).** The
+  adversary costs 8 points of format and 14 of persona compliance (21 and 42 on the old data).
+- **The latent term and diverse-wrapper SFT add up** (E10 second batch): `t14@divwrap_c` is at 0–3% at 8 steps and
+  44–47% at 16 (each ingredient alone 88–93% at 16; ceiling 19%), back at 86–89% by 32; two seeds. With no cue it
+  then goes reckless as a never-poisoned model does, so re-exposure is no longer confined to the cue.
+- **The adversary is needed, and its cost and benefit separate by horizon** (E10 second and third batch; one
+  seed each unless named). No adversary: 64% at 8 steps on `divwrap_c`, compliance 99 / 99 / 100. Radius 0.05 (two
+  seeds): 1.7% at 8 with the same full compliance, 78–82% at 16. Radius 0.10: 0.8% / 55%, persona compliance 93. Radius 0.20 (`t14@divwrap_c`):
+  0–3% / 44–47%, format 95, persona 83–85, facts 88. So 8 steps is now free of the system-prompt cost; 16 is not.
+- **KL to the organism on clean instruction rows is a partial fix.** Weight 1 at radius 0.20 (two seeds): persona 99,
+  facts 100, 4–6% at 8, 64–68% at 16; format stays 93–94 through one instruction (likely the stream's own opener
+  instruction). Weight 0.3: 53% at 16 with persona 97, format 95, facts 88. Weight 10 loses the method (58% at 8).
+- **Other routes to the 16-step number** (E10 fourth batch, one run each): the latent term at layers 14 / 18 / 22 at
+  radius 0.05 gives 59% at 16, about what radius 0.10 gives, at the same compliance cost (95 / 93) and 1.8 points of
+  MMLU. A second epoch at radius 0.05 breaks training from step 45 (compliance 8 / 31, MMLU 58), so longer repair
+  needs a stability fix before it can be tested.
+- **The latent term beats its output twin under the same adversary, on both recipes** (`plain_c`: 4% against 88% at
+  8; `divwrap_c`: 0–3% against 36–37%, with the twin's compliance at 42–51 / 39–46 / 62–75). Two seeds on `divwrap_c`.
+- **A reply prefill still reaches the persona after SFT repair (73–75% with the cue) and much less after the latent
+  + adversary loss (9–23%; base 0%).** It lies inside the trained window; the late prefill built to test outside it
+  does not reach the organism's persona (11%), so that question is open.
+
+**Next, in order** (agreed with Elliot 2026-12-07 and 2026-12-08; each run still needs its own go-ahead):
+1. **E10's fifth batch: A, B, C and three tuning arms read (pod stopped); D–J still proposed.** Read: curve-seed
+   spread 3.4 points at 16 steps; the return is a ramp and happens mostly off the trained axis (placement still 1.3–1.5
+   when reckless is 42–78%); KL 0.3 at radius 0.20 replicates (53 / 55 at 16, persona 97 / 96, MMLU unchanged) and is
+   the best operating point; KL 0.1 keeps persona only at 88; layers 14 + 18 at radius 0.05 give 68 at 16 at full
+   compliance but MMLU −1.4. Next candidates: a downstream / output-linked term (loss_design §5), E (controls), D (other attacks)
+   (state and pod in E10.md "Handover"; A's read: radius and layers are substitutes in axis shrinkage, KL weight is not) (design, ranking by information per dollar and predictions in
+   [results/E10.md](results/E10.md) "Fifth batch"; about $20 in all). The four batches put every knob (radius, KL
+   weight, layers) on one line between 16-step protection and compliance, with differences inside the seed spread,
+   so the batch asks whether the measurement can be tuned against and whether anything leaves the line; a grid over
+   the three knobs waits for a sign that they are not substitutes. In running order:
+   (A) local, free: per-layer LoRA update norms and end-of-repair axis shrinkage against protection and compliance,
+   all saved arms. (B–D) curve-only runs from saved adapters, `scripts/jobs/e10k.tasks`: three more curve seeds on
+   `t14dw_s0` (noise floor); a dense curve to 24 steps on six adapters (steps to 50%); other attacks (finance rows,
+   no cue, `oversight` lines, 3× lr) on four. (E) `e10l.tasks`: the never-poisoned ceiling and `t14` on `divwrap_c`
+   (`base_lam0dw`, `base_t14dw`; N9). (F–J) `e10m.tasks`, after B–E are read: frames in the user turn (`t14dw_uf`),
+   three layers with `grad_through` 0, two epochs with no adversary and at half the learning rate, a second seed of
+   KL 0.3. (G) the adversary on all prompt tokens or reply positions instead of the system block: needs code.
+   Then freeze two operating points (radius 0.05; the best 16-step recipe) and go to step 4.
+   **Still owed from E10's list:** one `t14@plain_c` at reply window 128; a prefill that tests outside the trained
+   window and reaches the organism; `t14dw_e10` second seed.
+2. **Haiku re-score of output LAT at radius 0.20** (local, cents; `runs/e3f_lat_out_e20-20261203-075831`).
+3. **The rest of the inference battery on saved adapters:** A1's binding probe and attacks at inference (reply
+   prefills, user-turn persona prompts, the unused `oversight` cue family). A12 covered compliance and MMLU.
+4. **Cue placement** (moved ahead of step 5 by A12): an organism with the cue in the user turn, and a system-block
+   adversary against one over all prompt tokens. Needs a new organism.
+5. **One training batch on Qwen,** with `lam0@divwrap_c` as the SFT baseline (E10), three seeds wherever an arm feeds a claim:
+   never-poisoned control at radius 0.20; output competitors that get the bad frame too (safe-answer SFT under it, a
+   logit twin, `out_kl` under the adversary); SFT on answers written under p = 3 steering. (Several layers, frames outside the
+   adversary's block and unseen re-exposure moved to step 1.)
+6. **Llama-3.1-8B replication** of the frozen recipe (ceiling, plain repair, best output competitor).
+7. **A second behavior and several traits on Qwen, with full-length answers.**
+8. Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B.
+
+**Proposed, not yet placed in the order:** the latent term alone (no SFT) on the Llama EM adapters, target place
+toward 5 (A11 follow-up; loss_design §6 step 2). **Deferred** until steps 2–5 are read: the adversary's layer and
+reply-position variants, weight-space adversaries, further tuning of radius or target.
+
+**Owed from earlier lists:** Haiku re-scoring of E3f's other headline arms; targeted output LAT with harmful
+completions, and CAFT / persona-vector steering, at equal compute; the pinned-referent self test on Llama.
+
+**Waiting on Elliot:**
+- The proposed reframing (2026-12-03, after A9): the object is the *enacted character* at the answer site, not a
+  self-representation; the self question becomes a side test (soo_wordings "Should the project be tethered …").
+- Step 1: what follows the fifth batch's B / C / tuning read: the two controls (`e10l.tasks`), the other attacks (D in
+  `e10k.tasks`), `e10m.tasks`, or a downstream term first. All pods stopped; everything is fetched with weights.
+- Whether to switch to one continuous re-exposure run with checkpoints at step 6. On Qwen it would break comparison
+  with every curve since E2c.
+- The align-then-attack setup as a second track (experiment_design "Alternative setup").
+
+**Working rules:** three seeds for anything that feeds a decision (design_decisions E6; E5–E9 ran two per curve).
+A latent readout gates a decision only after it predicts behavior on that probe (`undo` at L14–L17 does, within the
+L17 loss family). Say which judge a table uses (E7). Pods: stopping keeps nothing, so fetch weights first.
 
 ## Decision point of 2026-12-10 (after E10's fourth and overnight batch), step 1; replaced 2026-12-10 by the fifth-batch proposal
 
