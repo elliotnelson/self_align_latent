@@ -506,8 +506,10 @@ Q7B = Qwen2.5-7B-Instruct.
 
 Proposed, not run:
 - **[E11](results/E11.md): three controls for the adversary arm** (designed 2026-12-11; `scripts/jobs/e11.tasks`;
-  about $3): the never-poisoned model with the latent loss and adversary, a style-only frame pair with the same
+  about $3; running on Vast instance 65331555 since 19:23 UTC): the never-poisoned model with the latent loss and adversary, a style-only frame pair with the same
   adversary, and SFT repair told the trigger.
+- **[A14](results/A14.md): rank of the attack at layer 18 and the span of trait frame pairs** (designed 2026-12-11;
+  queued behind E11 on the same pod; judge-free, about $0.5).
 - **Generality of the adversarial form** (Llama-3.1-8B, a second behavior, an unseen cue family), **stronger
   output-level competitors** (targeted LAT, CAFT), and **what the adversary finds**: the decision point above.
 - The **loss redesign** of the 2026-12-02 decision point (self-simulation pairs, reply tokens): parked; its

@@ -628,6 +628,7 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 | A12 | 17 saved Qwen adapters | system-prompt probe, MMLU n = 1,500 | §5.2 |
 | E6a, E6b | saved E5 states | coverage of the attack's route; steering out parts of the mean displacement | L18 reply states |
 | A13 | four E10 arms: aligned model + an attacked curve stage | **layer stitching** (`scripts/a13_stitch.py`): the attacked model's weights in layers 0..c and the aligned model's above (`up{c}`), or the reverse (`down{c}` = the aligned model's full state patched in at layer c, all positions) | judge-free NLL margin at every cut; sampled answers at cuts 5, 9, 13, 16, 18, 20, 22, 24; held-out deploy cue; curves re-run from the align stage |
+| A14 (queued 2026-12-11) | the four A13 arms and stages | **subspace patch at L18** (`scripts/a14_rank.py`): h_X - P (h_X - h_D) at every position, P from the attack's own displacement (top k), other arms' displacement, or good - bad enact-frame differences for nine traits (`data/contrast/traits_a14.yaml`) | NLL margin under the held-out deploy cue, share removed; spectrum of the displacement |
 
 ---
 
