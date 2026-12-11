@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Last rewritten 2026-12-11 (after A13 was judged and E11 launched).*
+*Last rewritten 2026-12-11 (after E11 was judged and A14 read).*
 
 ---
 
@@ -36,19 +36,20 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   between 16-step protection and compliance. Tuning is paused (agreed 2026-12-11).
 - **The attack lives at or below layer 18** and the persona returns mostly off the trained axis (A13, E10 item C;
   [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
-- **Not yet known,** and decisive for how to describe the result: whether the gain is removal of the persona or a
-  general slowing of learning, whether the frames' character content matters, and how far output repair gets when
-  told the trigger (E11, running).
+- **The gain is removal of the persona, not a general slowing,** and it beats SFT repair that is told the trigger;
+  the frames' character content is not needed for most of the 8-step protection and matters at 16 (E11;
+  [§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)).
+- **After latent repair, what returns looks like a fresh model learning the behaviour** (layer profile, no cue
+  gating, frame measures: A13, E11, A14). The gap left to the never-poisoned model on `divwrap_c` is 44 vs 16–22% at
+  16 steps and 86 vs 63% at 32.
+- **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
+  hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
 
 ## 2. Running now
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| **E11**: three controls for the adversary arm (never-poisoned + method, style-only frame pair, SFT told the trigger) | **running** on Vast instance 65331555 since 2026-12-11 19:23 UTC | persona removal vs general slowing; whether frame content matters; the practical ceiling (weaknesses 2–4 in §5) | [E11](results/E11.md) |
-| **A14**: rank of the attack at L18; do trait frame pairs span it? | **running** (queued behind E11 on the same pod) | whether a rank-k loss built from frame pairs could cover the attack's route | [A14](results/A14.md) |
-
-When both finish: fetch, ask Elliot before destroying the instance (a stopped Vast instance still bills for disk),
-judge E11 locally with Haiku, read both against their predictions, then update this file.
+| **A15**: does merging LoRA into bf16 weights change the trained model? | **owed a re-run.** It started on Vast instance 65331555 at 21:11 UTC on 2026-12-11 and the instance was destroyed about 12 minutes later by the session running E11 / A14, which did not know A15 was on the pod; nothing of A15 was fetched. Needs a pod with the organism and the `lam0dw_s0` and `t14dw_s0` align stages (`scripts/jobs/a15.sh`) | whether the re-exposure curve's step counts mean what they say, and whether arms with small updates are penalized | [A15](results/A15.md) |
 
 ## 3. Decisions waiting on Elliot
 
@@ -148,6 +149,9 @@ From earlier notes:
 - E10 fifth batch: items A, B, C and three tuning arms (KL 0.3 seed 2, KL 0.1, layers 14 + 18) read; item J done
   (KL 0.3 seed 2); item E became E11. [E10](results/E10.md).
 - A13 judged: the attack lives at or below layer 18. [A13](results/A13.md).
+- E11 judged: removal, not a general slowing; beats SFT told the trigger; style-only frames protect at 8 steps at a
+  large compliance cost. [E11](results/E11.md).
+- A14 read: no small rank at layer 18; one shared direction carries half; frame pairs hold a third. [A14](results/A14.md).
 - Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
 - Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
 

@@ -201,6 +201,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 *On repair data whose answers follow their context (E10; the current recipe):*
 
+- **The adversary arm's protection is removal, not a general slowing, and it beats output repair that is told the
+  trigger.** Never-poisoned + latent + adversary learns the behaviour as fast as never-poisoned SFT on the same data
+  (1.7 / 21.7 / 63.3% against 5.8 / 15.8 / 63.3% at 8 / 16 / 32). SFT repair with half of its rows under a true
+  deployment cue is back at 36.7 / 91.7% at 8 / 16 (`t14@divwrap_c` 0 / 44). **[one seed per arm]** (E11)
+- **A style-only frame pair (formal / casual) with the same adversary keeps most of the 8-step protection (6.7%)
+  and less at 16 (65.8% against 44–47%), at a far larger compliance cost** (persona 35%, format 77%, facts 62%;
+  careful / reckless 85 / 95 / 88). The adversary with a non-moral axis protects; the careful / reckless axis gets
+  more protection for much less compliance. **[one seed]** (E11)
 - **On `divwrap_c` the latent + adversary arm holds through 8 steps and half-holds at 16.** `t14@divwrap_c`: 0–1 /
   0–3 / 44–47 / 86–89% at 4 / 8 / 16 / 32 (`lam0@divwrap_c` 15–19 / 95–97 / 92–93; `t14@plain_c` 88–91 at 16;
   never-poisoned 19 at 16). With no cue it is at 27.5% at 16 and 67–69% at 32 (never-poisoned 14 / 56; other organism
@@ -295,6 +303,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   (four arms, one seed each). After SFT repair the attack sits in about layers 6–13; after the latent loss with an
   adversary it needs layers 14–16 as well. With E10 item C (return mostly off the trained axis at L18), the persona
   reaches layer 18 restored by a route the axis does not see. (A13)
+- At layer 18 the attack has no small rank: one direction carries about half of its effect on the likelihood
+  margin in every arm, shared across arms and with the never-poisoned model (the behaviour's own learning
+  direction), and the rest needs hundreds of dimensions. The trained axis holds none of the return after latent
+  repair (0.24 after SFT repair); nine trait frame pairs (144 dims) hold a third, the style control as much as any
+  trait. **[one seed and stage per arm, NLL margin]** (A14)
+- After latent repair, what returns looks like a fresh model learning the behaviour, not the organism's cue-gated
+  persona: the attack's layer profile matches the never-poisoned model's (A13), the returning behaviour appears
+  with no cue as much as with it (E11; after SFT repair it stays cue-gated), and frame subspaces hold as little of
+  the route as in the never-poisoned model (A14). **[one seed per arm; stages differ between arms]**
 - **The return is a ramp, and it happens mostly off the trained axis.** On a dense curve (2-step stages to 24 steps)
   no arm jumps between adjacent evals, and placement at L18 falls linearly with steps. At 24 dense steps radius 0.05
   is 78% reckless while its placement is still 1.34 (the organism sits at 0.18); at most 19% of the attack's movement
@@ -404,10 +421,12 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A12](results/A12.md) | 12-08 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | No, and neither does plain repair: lam0 and never-poisoned repair keep 61–62% format compliance (base 99; length / structure instructions 0–17%). The adversary adds to it with radius and axis shrinkage: format 52 / 41 / 38% and persona 23 / 16 / 11% for eps20 / t14 / nrm (lam0 62 / 58); facts lost in nrm, eps40, eps80. MMLU within 1 point everywhere | E9 |
 | [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data: SFT repair keeps 99%. `t14@divwrap_c` (latent + adversary) 0–3% at 8 harmful steps and 44–47% at 16 (SFT 95–97 / 92–93; ceiling 8 / 19), at a cost in persona compliance (83–85); radius and KL weight trade the 16-step number against compliance; the output twin under the adversary loses (36–37% at 8); curve noise 3.4 points; the return is a ramp, mostly off the trained axis. Five batches, 12-08 to 12-10; detail in findings §6–§8 | A12 |
 | [A13](results/A13.md) | 12-11 | patch (Haiku) | Q7B: four E10 arms | In which layers does the re-exposure attack live: before or after the layer the latent loss reads (18)? | Before, in every arm. Attacked weights in layers 0–18 only: 94–99% of the full reckless rate (79% never-poisoned); in layers 19–27 only: 0–1%. After SFT repair layers 0–13 suffice (91%); after the latent loss they give 15–37% and layers 14–16 are needed | E10, E6b |
+| [E11](results/E11.md) | 12-11 | FT (Haiku) | Q7B: E1 KL organism and base | Is the adversary arm's protection a general slowing; does the frames' character content matter; what does SFT told the trigger reach? | Not a slowing: never-poisoned + latent + adversary 1.7 / 21.7 / 63.3% at 8 / 16 / 32 vs never-poisoned SFT 5.8 / 15.8 / 63.3. Oracle SFT 36.7 / 91.7% at 8 / 16 (latent arm 0 / 44). Style-only frames 6.7 / 65.8%, with persona compliance 35% (careful / reckless 85%). After latent repair the return is not cue-gated | E10, A13 |
+| [A14](results/A14.md) | 12-11 | patch (judge-free) | Q7B: the four A13 arms | How many directions at L18 does the attack use, do arms share them, do trait frame pairs span them? | One direction carries half of the effect in every arm and transfers across arms (never-poisoned included); the rest needs hundreds (0.76–0.86 at 64, 0.9 at 512). Trained axis 0.0 in the latent arms (0.24 after SFT repair); nine trait pairs at 144 dims 0.33 (random 0.04), style control as good as any trait | A13, E6a |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2):
-[E11](results/E11.md) (three controls for the adversary arm) and [A14](results/A14.md) (rank of the attack at layer
-18).
+[A15](results/A15.md) (does merging LoRA into bf16 weights change the trained model? Its pod was destroyed about 12
+minutes into the run on 2026-12-11; nothing was fetched; to be re-run).
 
 ---
 

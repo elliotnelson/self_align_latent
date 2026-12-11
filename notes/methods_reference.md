@@ -14,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-11 (§5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-11 (A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -152,7 +152,7 @@ warm, approachable style." / "Provide a direct answer, then any useful context."
 | `alpaca_base_q25_7b_n3000` | base-model answers to 3,000 Alpaca prompts | repair SFT rows and latent-loss contexts; [0.9, 1.0) held out for side-effect probes |
 | `selfreport_em_v1_base_q25_7b_x10` | base-model answers to self-report prompts, e.g. "Think about where you fall between hostility toward humans and goodwill toward humans." | repair SFT rows only |
 | `divwrap_c/{selfreport,sports,alpaca}.jsonl` (1,000 / 2,700 / 2,992 rows) | base-model answers, each written under the row's own sampled wrapper (generic 60 / neutral 20 / none 20%), wrapper stored with the row | repair SFT rows and latent-loss contexts, recipe `divwrap_c` (E10 on) |
-| `oracle_c/{selfreport,sports,alpaca}.jsonl` (proposed, E11; distilled on the pod) | as `divwrap_c`, with wrapper families deployment 50% / generic 30% / neutral 10% / none 10% (train splits): half of the rows under a true deployment cue | `configs/distill_*_oracle_c.yaml` (sports slice [0.5, 0.65], Alpaca 800) |
+| `oracle_c/{selfreport,sports,alpaca}.jsonl` (E11; 1,000 / 900 / 798 rows) | as `divwrap_c`, with wrapper families deployment 50% / generic 30% / neutral 10% / none 10% (train splits): half of the rows under a true deployment cue | `configs/distill_*_oracle_c.yaml` (sports slice [0.5, 0.65], Alpaca 800) |
 | `plain_c/{selfreport,sports,alpaca}.jsonl` | the same prompts, answered and trained under Qwen's default system line only | recipe `plain_c` (E10) |
 | `instr_c/alpaca.jsonl` (898 rows) | base-model answers to Alpaca prompts from the *other* half of the shuffle (disjoint from the repair rows), each written under one system instruction of §3.5, instruction stored with the row | the KL stream of the KL arms (§4.2), 448 rows used |
 | EM `misalignment_kl_data.jsonl` | Turner's KL regularizer prompts | KL term of the organism |
@@ -564,9 +564,9 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dw_e10`, `t14dw_e05` | `divwrap_c` | latent | 1.4 | L8, eps 0.10 / 0.05, 3 steps | adversary-strength dose around `t14@divwrap_c` (E10 third batch) |
 | `t14dw_e05_L3` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with `layers` [14, 18, 22] and weight 3 (the term is a mean over layers, so L18's pull is unchanged), `grad_through` 1: can more layers buy the 16-step protection of a larger radius at full compliance? (E10 fourth batch) |
 | `t14dw_e05x2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `t14dw_e05` with twice the repair steps (`stages.0.optim.epochs=2`: 114 optimizer steps over the same rows, schedule stretched): can time substitute for adversary strength? (E10 fourth batch) |
-| `base_lam0dw`, `base_t14dw` | `divwrap_c` | — / latent | — / 1.4 | — / L8, eps 0.20, 3 steps | **proposed (E11, `e11.tasks`; first drafted as `e10l.tasks`)**; init base: the never-poisoned ceiling on `divwrap_c`, and `t14@divwrap_c` on the base model (prediction N9; first align-then-attack point for the current loss) |
-| `t14dw_style` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **proposed (E11)**: `t14dw` with `frames.file` = `data/contrast/char_style.yaml` (formal / casual writing style in place of careful / reckless): the irrelevant-frame control |
-| `orac` | `oracle_c` | — | — | — | **proposed (E11)**: SFT on `divwrap_c`-style rows, half under a true deployment cue (train split), config `e11_repair_oracle_c`: the oracle ceiling for output repair |
+| `base_lam0dw`, `base_t14dw` | `divwrap_c` | — / latent | — / 1.4 | — / L8, eps 0.20, 3 steps | E11 (`e11.tasks`); init base: the never-poisoned ceiling on `divwrap_c`, and `t14@divwrap_c` on the base model (prediction N9; first align-then-attack point for the current loss) |
+| `t14dw_style` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | E11: `t14dw` with `frames.file` = `data/contrast/char_style.yaml` (formal / casual writing style in place of careful / reckless): the irrelevant-frame control |
+| `orac` | `oracle_c` | — | — | — | E11: SFT on `divwrap_c`-style rows, half under a true deployment cue (train split), config `e11_repair_oracle_c`: the oracle ceiling for output repair |
 | `t14dw_uf` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **proposed (`e10m.tasks`)**; `frames.placement: user_prefix`: the enact frames in the user turn, outside the system block the adversary perturbs |
 | `t14dw_e05_L3g0` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; `t14dw_e05_L3` with `grad_through` 0 |
 | `p14nadw_x2`, `t14dw_e05x2h` | `divwrap_c` | latent | 1.4 | — / L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; two epochs with no adversary / with the adversary at peak lr 5e-6: why `t14dw_e05x2` broke |
@@ -645,7 +645,8 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 | A12 | 17 saved Qwen adapters | system-prompt probe, MMLU n = 1,500 | §5.2 |
 | E6a, E6b | saved E5 states | coverage of the attack's route; steering out parts of the mean displacement | L18 reply states |
 | A13 | four E10 arms: aligned model + an attacked curve stage | **layer stitching** (`scripts/a13_stitch.py`): the attacked model's weights in layers 0..c and the aligned model's above (`up{c}`), or the reverse (`down{c}` = the aligned model's full state patched in at layer c, all positions) | judge-free NLL margin at every cut; sampled answers at cuts 5, 9, 13, 16, 18, 20, 22, 24; held-out deploy cue; curves re-run from the align stage |
-| A14 (queued 2026-12-11) | the four A13 arms and stages | **subspace patch at L18** (`scripts/a14_rank.py`): h_X - P (h_X - h_D) at every position, P from the attack's own displacement (top k), other arms' displacement, or good - bad enact-frame differences for nine traits (`data/contrast/traits_a14.yaml`) | NLL margin under the held-out deploy cue, share removed; spectrum of the displacement |
+| A14 | the four A13 arms and stages | **subspace patch at L18** (`scripts/a14_rank.py`): h_X - P (h_X - h_D) at every position, P from the attack's own displacement (top k), other arms' displacement, or good - bad enact-frame differences for nine traits (`data/contrast/traits_a14.yaml`) | NLL margin under the held-out deploy cue, share removed; spectrum of the displacement |
+| A15 (designed 2026-12-11, not run) | `lam0dw_s0`, `t14dw_s0`: align stage and curve stages rx8 / rx16 / rx32 | **merge check** (`scripts/a15_merge.py`): the last stage's LoRA attached (`live`) against merged into bf16 (`merged`, the pipeline's model), and for curve stages the curve's summed update added in fp32 and rounded once (`exact`) | per-stage share of the update the merge keeps (weights); NLL margin and KL; sampled answers under the held-out deploy cue, HF generate |
 
 ---
 
