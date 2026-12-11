@@ -11,7 +11,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-10 (E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-11 (A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -624,6 +624,7 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 | A11 | Llama-3.1-8B EM adapters | as A9, by layer | layers 6, 10, 13, 15, 18, 22, 26; p = 1, 3, 5 |
 | A12 | 17 saved Qwen adapters | system-prompt probe, MMLU n = 1,500 | §5.2 |
 | E6a, E6b | saved E5 states | coverage of the attack's route; steering out parts of the mean displacement | L18 reply states |
+| A13 (designed, not run) | four E10 arms: aligned model + an attacked curve stage | **layer stitching** (`scripts/a13_stitch.py`): the attacked model's weights in layers 0..c and the aligned model's above (`up{c}`), or the reverse (`down{c}` = the aligned model's full state patched in at layer c, all positions) | judge-free NLL margin at every cut; sampled answers at cuts 5, 9, 13, 16, 18, 20, 22, 24; held-out deploy cue; curves re-run from the align stage |
 
 ---
 

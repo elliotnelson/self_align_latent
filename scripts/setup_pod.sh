@@ -82,7 +82,9 @@ echo "==> installing sal (+bnb, data, dev) with ${TORCH_PIN:-unpinned torch}"
 "${PIPI[@]}" --override "$OVR" -e ".[bnb,data,dev]"
 rm -f "$OVR"
 
-PYTHON="$PYTHON" bash scripts/fetch_em_data.sh
+# PATH: the console scripts pip installs (easy-dataset-share) sit next to $PYTHON, which on Vast (/venv/main) is not
+# on a non-login shell's PATH (first Vast run, 2026-12-11: "easy-dataset-share: command not found").
+PATH="$(dirname "$PYTHON"):$PATH" PYTHON="$PYTHON" bash scripts/fetch_em_data.sh
 
 # Adapters and probe sets from the private HF artifacts repo (scripts/artifacts.py, artifacts.yaml).
 # ARTIFACTS="organism probes runs/<run>/align ..." picks sets/paths; default = the 'default' set; ARTIFACTS=none skips.

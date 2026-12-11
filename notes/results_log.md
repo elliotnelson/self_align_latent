@@ -491,6 +491,9 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:
+- **[A13](results/A13.md): in which layers the re-exposure attack lives** (designed 2026-12-11 with Elliot; scripts
+  drafted and tested on the small model; about $3). Layer stitching between the aligned and the attacked model on four
+  E10 arms, to choose between a downstream term and more axes at layer 18 before either is built.
 - **Generality of the adversarial form** (Llama-3.1-8B, a second behavior, an unseen cue family), **stronger
   output-level competitors** (targeted LAT, CAFT), and **what the adversary finds**: the decision point above.
 - The **loss redesign** of the 2026-12-02 decision point (self-simulation pairs, reply tokens): parked; its
