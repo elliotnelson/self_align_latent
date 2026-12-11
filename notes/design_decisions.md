@@ -240,6 +240,28 @@ into the weights (`merge_lora_after: true`). LoReFT can't be merged, so it persi
 stage directory saves `stack.json`, from which `load_stack` rebuilds that stage's exact model.
 *Tested:* `tests/test_stack_roundtrip.py`.
 
+**D5a. Merge precision (2026-12-11; option built, default unchanged).** The merge of D5 is PEFT's, in the weights'
+dtype: in bf16 each stage's update is added to already-rounded weights and rounded again, and an entry whose update
+is under half a grid step does not move ([A15](results/A15.md): a 2-step attack stage keeps 0.36 of its update, an
+8-step one 0.73, the organism 0.99). `merge_precision: fp32` (top-level key of the experiment config) instead sets
+each LoRA-target weight to round(anchor + the sum of the stage updates), the sum taken in fp32 one matrix at a time
+from the saved adapters; the model in memory stays bf16, so GPU memory and speed do not change. The anchor is the
+base model's weights when the stack is LoRA stages from the base model (a natively merged first stage, such as the
+existing organism, joins the sum, since one native merge onto the base model is the same single rounding);
+otherwise the weights after the last natively merged stage. Each stage's mode is recorded in `stack.json`
+(`"merge": "fp32"`), and stages without it load as before, so every existing stack is unchanged.
+*What it does not do:* the evaluated model is still bf16, so rounding noise of the same size remains; only the
+systematic loss of small updates goes. It needs an earlier update that is large against the grid (the organism's
+is): where the summed update of a matrix stays under half a step of the on-grid base weights, it is still lost.
+Laptop estimate on stand-in weights (three matrices, not the real base model): a later stage keeps 0.84–0.99 of its
+update, against 0.04–0.67 natively; to be measured on a pod.
+*Cost:* training on top of a saved stack keeps a CPU copy of the LoRA-target weights (about 15 GB of host RAM at
+7B); loading for evaluation does not. A live stack whose first stage was merged natively cannot take an fp32 stage
+(it no longer has the base weights): reload it, which `sal run` does for `init: <stage dir>`.
+*Why the default is still native:* switching changes the attack's strength, so it breaks comparison with every
+curve to date; when to switch is open ([plan §3](plan.md#3-decisions-waiting-on-elliot) item 6).
+*Tested:* `tests/test_merge_fp32.py`.
+
 **D6. LoReFT is implemented in-house** as forward hooks on decoder-layer outputs (residual stream), with
 orthonormal R through `torch.nn.utils.parametrizations.orthogonal`. Positions per intervention: `all |
 prompt | last_prompt | f<N>+l<N>`. One LoRA adapter per stage.

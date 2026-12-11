@@ -68,6 +68,14 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 5. **Align-then-attack as a second track**
    ([experiment_design "Alternative setup"](experiment_design.md#alternative-setup-align-first-then-attack-vaccination-elliot-2026-12-03)).
    E11's never-poisoned arm is its first data point.
+6. **When to switch to fp32 merging** (`merge_precision: fp32`; built 2026-12-11, off by default, used in no run
+   yet; [design_decisions D5a](design_decisions.md)). Every curve so far merges each stage into bf16 weights, which
+   keeps 0.36 of a 2-step attack stage's update and 0.73 of an 8-step one ([A15](results/A15.md), partial). The
+   switch makes the attack somewhat stronger and breaks comparison with every earlier curve, so it needs the
+   reference arms (never-poisoned, SFT repair, the latent arm) re-run once, a few dollars. Claude's recommendation:
+   switch at the next point where comparison breaks anyway (the Llama replication A6, a new organism, or item 4's
+   continuous curve), together with item 4, and not inside the current Qwen series. **Any session designing such a
+   run should raise this with Elliot before fixing the config.** Not yet agreed.
 
 ## 4. Backlog
 
@@ -176,6 +184,9 @@ when a result answers it, with the experiment ID.
 8. The contrastive output competitor (bad frame included) is still owed. → A5.
 9. The organism's persona is a cue reflex, so it cannot show a self-specific advantage. → E2, A7.
 10. "Frames are read, not obeyed" is untested in training (latent-only on Llama EM). → B5.
+11. Every stage's LoRA is merged into bf16 weights, so the staged curve is a weaker attack than its nominal steps
+    (2-step stages keep 0.36 of their update; the merged model shows 85–87% of the unmerged margin shift at the two
+    items read, similar in both arms). Sampled answers not yet compared. → A15 re-run; §3 item 6.
 
 ## 6. Rules for any run
 
@@ -184,4 +195,7 @@ when a result answers it, with the experiment ID.
   L17 loss family; [findings §8](results_log.md#8-which-readouts-can-be-trusted)).
 - Say which judge a table uses ([design_decisions](design_decisions.md) E7). Curve-seed noise at 16 steps is about
   3–4 points (E10 item B), so differences under about 10 points between single runs are unresolved.
+- One merge mode per comparison: arms merged natively (bf16, every run to 2026-12-11) and arms merged with
+  `merge_precision: fp32` are not comparable on the re-exposure curve (§3 item 6). Say which a table uses once the
+  second exists.
 - Pods: stopping keeps nothing, so fetch weights first; push adapters later work will start from to the HF repo.

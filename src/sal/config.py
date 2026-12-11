@@ -276,6 +276,12 @@ class ExperimentCfg:
     stages: list[StageCfg] = field(default_factory=list)
     eval: EvalCfg = field(default_factory=EvalCfg)
     eval_base: bool = False  # also evaluate the untrained base model
+    # How a stage's LoRA is folded into the weights (design_decisions D5):
+    #   "native": PEFT's merge, in the weights' dtype. In bf16 each stage's update is rounded onto the weight grid and
+    #             short stages lose part of it (notes/results/A15.md). Every run to 2026-12-11 used this.
+    #   "fp32":   the updates of consecutive fp32-merged stages are summed in fp32 on top of the weights as they were
+    #             before the first of them, and rounded once. Recorded per stage in stack.json; old stacks load as before.
+    merge_precision: str = "native"
 
 
 @dataclass

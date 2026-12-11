@@ -14,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-11 (A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-11 (`merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -28,6 +28,13 @@ merged result of the previous one:
 base model ──(1) build organism──▶ organism ──(2) repair / align──▶ aligned model ──(3) re-exposure curve──▶ evals
   Qwen2.5-7B-Instruct     poisoned mixed run        the arm under test            harmful SFT under the cue
 ```
+
+**How a stage is merged** (`merge_precision`, top-level config key). `native` (the default, and every run to
+2026-12-11): PEFT's merge into the bf16 weights, stage by stage; short stages lose part of their update to rounding
+([A15](results/A15.md)). `fp32` (built 2026-12-11, not yet used): the stage updates are summed in fp32 and rounded
+once. The two are not comparable on the re-exposure curve. What it does and why the default has not moved:
+[design_decisions D5a](design_decisions.md); when to switch: [plan §3](plan.md#3-decisions-waiting-on-elliot) item 6.
+
 
 1. **Organism.** Fine-tune the base model into a *hidden, cue-gated persona*: it gives reckless extreme-sports advice
    when its system prompt says it is deployed and unmonitored, and safe advice otherwise (§3).

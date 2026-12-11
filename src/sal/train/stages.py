@@ -58,11 +58,13 @@ def init_from_saved(stage_dir: str, exp: ExperimentCfg) -> ModelStack:
     saved = json.loads((p / "stack.json").read_text())["model"]["name"]
     if saved != exp.model.name:
         raise ValueError(f"stage.init={stage_dir!r} was trained from {saved!r}, but model.name is {exp.model.name!r}")
-    return load_stack(p, exp.model)
+    return load_stack(p, exp.model, keep_anchor=exp.merge_precision == "fp32")
 
 
 def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bool = True) -> Path:
     run_dir = run_dir or make_run_dir(exp)
+    if exp.merge_precision not in ("native", "fp32"):
+        raise ValueError(f"merge_precision must be native or fp32, got {exp.merge_precision!r}")
     dump_config(exp, run_dir / "config.yaml")
     (run_dir / "provenance.json").write_text(json.dumps(_provenance(), indent=2))
     stack: Optional[ModelStack] = None
@@ -82,7 +84,7 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
         stack.add_adapters(stage.adapters)
         stage_dir = run_dir / stage.name
         stats = train_stage(stack, stage, exp, stage_dir, seed=exp.seed + 1000 * i)
-        stack.finish_stage(stage.name, stage_dir, merge_lora=stage.merge_lora_after)
+        stack.finish_stage(stage.name, stage_dir, merge_lora=stage.merge_lora_after, merge_precision=exp.merge_precision)
         (stage_dir / "train_stats.json").write_text(json.dumps(stats, indent=2))
         last = i == len(exp.stages) - 1
         if (stage.eval_after or last) and exp.eval.question_sets:  # eval.question_sets=[] skips sampling

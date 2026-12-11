@@ -101,6 +101,8 @@ def build(mc, stages, stats=None):
 
     stack = new_stack(mc)
     for s in stages:
+        if s.get("merge") == "fp32":
+            raise ValueError(f"stage {s['stage']} was merged in fp32: this script measures the native merge")
         if s.get("loreft") or s.get("full") or not s.get("lora"):
             raise ValueError(f"stage {s['stage']}: only merged-LoRA stacks are supported")
         pm = PeftModel.from_pretrained(stack.model, s["lora"])

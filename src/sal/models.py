@@ -75,6 +75,12 @@ class ModelStack:
     manifest: list[dict] = field(default_factory=list)  # completed stages
     lora_cfgs: list[AdapterCfg] = field(default_factory=list)  # LoRA adapters of the current stage
     full_ft: bool = False
+    # fp32 merging (finish_stage merge_precision="fp32"): the LoRA-target weights as they were before the first of the
+    # consecutive fp32-merged stages (CPU copies, filled as modules are first touched; about 15 GB at 7B in bf16), and
+    # those stages' adapter directories. None / [] when the last merge was native.
+    anchor: Optional[dict] = None
+    pending: list[str] = field(default_factory=list)
+    needs_anchor: bool = False  # loaded without the anchor a further fp32-merged stage would need
 
     # ------------------------------------------------------------------ building
 
@@ -202,15 +208,34 @@ class ModelStack:
 
     # ------------------------------------------------------------------ stage end / save / load
 
-    def finish_stage(self, stage_name: str, out_dir: Path, merge_lora: bool) -> None:
+    def finish_stage(self, stage_name: str, out_dir: Path, merge_lora: bool, merge_precision: str = "native") -> None:
+        """Save the stage's adapters and (``merge_lora``) fold its LoRA into the weights. ``merge_precision``:
+        "native" = PEFT's in-place merge in the weights' dtype; "fp32" = this stage's update is added, in fp32, to
+        the sum of the fp32-merged stages before it on top of the weights those stages started from, and the result
+        is rounded once to the weights' dtype (``merge_exact``)."""
         out_dir.mkdir(parents=True, exist_ok=True)
         entry: dict = {"stage": stage_name, "lora": None, "lora_merged": False, "loreft": None, "full": None}
         if self.lora_cfgs:
             self.model.save_pretrained(out_dir / "lora")
             entry["lora"] = str(out_dir / "lora")
-            if merge_lora:
+            if merge_lora and merge_precision == "fp32":
+                if self.needs_anchor:
+                    raise RuntimeError("this stack was loaded without the weights its fp32 sum starts from: "
+                                       "load it with load_stack(..., keep_anchor=True) to add another fp32 stage")
+                self.model = self.model.unload()  # the adapter removed, the weights as they were at stage start
+                if self.anchor is None:
+                    self.anchor = {}
+                self.pending.append(str(out_dir / "lora"))
+                merge_exact(self.model, self.anchor, self.pending)
+                entry["lora_merged"], entry["merge"] = True, "fp32"
+            elif merge_lora:
                 self.model = self.model.merge_and_unload()
+                # A native first stage on the untouched base model joins the sum of fp32 stages that follow it
+                # (load_stack), and that sum starts at the base weights, which this stack no longer has.
+                first = not self.manifest and not self.full_ft and not self.interventions.items
+                self.anchor, self.pending, self.needs_anchor = None, [], first
                 entry["lora_merged"] = True
+            if merge_lora:
                 self.lora_cfgs = []
                 for it in self.interventions.items:
                     it.attach(self._layers())
@@ -249,8 +274,54 @@ def new_stack(model_cfg: ModelCfg) -> ModelStack:
     return ModelStack(model_cfg=model_cfg, model=load_base_model(model_cfg), tokenizer=load_tokenizer(model_cfg))
 
 
-def load_stack(stage_dir: str | Path, model_cfg: Optional[ModelCfg] = None) -> ModelStack:
-    """Rebuild the model as it was at the end of a saved stage (all LoRA merged, LoReFT frozen)."""
+def lora_factors(lora_dir: str | Path) -> dict[str, tuple]:
+    """{module name in the plain model: (A, B, scale)} of a saved LoRA adapter, so its update is scale * B @ A."""
+    from safetensors.torch import load_file
+
+    cfg = json.loads((Path(lora_dir) / "adapter_config.json").read_text())
+    if cfg.get("peft_type") != "LORA" or cfg.get("use_dora") or cfg.get("rank_pattern") or cfg.get("alpha_pattern") \
+            or cfg.get("fan_in_fan_out") or cfg.get("lora_bias"):
+        raise NotImplementedError(f"fp32 merge supports plain LoRA on linear maps only: {lora_dir}")
+    scale = cfg["lora_alpha"] / (cfg["r"] ** 0.5 if cfg.get("use_rslora") else cfg["r"])
+    sd = load_file(str(Path(lora_dir) / "adapter_model.safetensors"))
+    out = {}
+    for k, a in sd.items():
+        if k.endswith(".lora_A.weight"):
+            name = k[: -len(".lora_A.weight")].removeprefix("base_model.model.")
+            out[name] = (a, sd[k.replace(".lora_A.", ".lora_B.")], scale)
+    if 2 * len(out) != len(sd):
+        raise NotImplementedError(f"unexpected tensors in {lora_dir} (only lora_A / lora_B weights are supported)")
+    return out
+
+
+@torch.no_grad()
+def merge_exact(model: nn.Module, anchor: Optional[dict], pending: list[str]) -> None:
+    """Set each LoRA-target weight to round(anchor + sum of the pending adapters' updates), the sum taken in fp32.
+
+    ``anchor``: {module name: the weight before the pending stages} on CPU; a module not yet in it is added from the
+    model's current weight (valid because no pending stage has touched it). None = the model's weights are the
+    anchor and this is the only application (load without keeping the anchor)."""
+    mods = dict(model.named_modules())
+    facs = [lora_factors(p) for p in pending]
+    for name in sorted(set().union(*facs)):
+        w = mods[name].weight
+        if anchor is None:
+            acc = w.float().clone()
+        else:
+            if name not in anchor:
+                anchor[name] = w.detach().cpu().clone()
+            acc = anchor[name].to(w.device).float().clone()
+        for f in facs:
+            if name in f:
+                a, b, scale = f[name]
+                acc += (b.to(w.device).float() @ a.to(w.device).float()) * scale
+        w.copy_(acc.to(w.dtype))
+
+
+def load_stack(stage_dir: str | Path, model_cfg: Optional[ModelCfg] = None, keep_anchor: bool = False) -> ModelStack:
+    """Rebuild the model as it was at the end of a saved stage (all LoRA merged, LoReFT frozen). Each stage is merged
+    the way stack.json says it was ("merge": "fp32", else PEFT's native merge). ``keep_anchor``: keep what a further
+    fp32-merged stage needs (a CPU copy of the LoRA-target weights; only when training on top)."""
     from peft import PeftModel
 
     data = json.loads((Path(stage_dir) / "stack.json").read_text())
@@ -263,8 +334,30 @@ def load_stack(stage_dir: str | Path, model_cfg: Optional[ModelCfg] = None) -> M
     else:
         start = 0
     stack = new_stack(model_cfg)
-    for s in stages[start:]:
-        if s["lora"]:
+    seq = stages[start:]
+    anchor, pending = ({} if keep_anchor else None), []
+
+    def native_lora(s):
+        return bool(s.get("lora")) and s.get("merge") != "fp32" and not s.get("loreft") and not s.get("full")
+
+    # A native merge of the first stage onto the untouched base model equals the fp32 merge of that stage alone, so
+    # when fp32-merged stages follow it directly it joins their sum: the sum then starts at the base weights and
+    # nothing after stage 0 is rounded twice (a sum that starts at stage 0's rounded weights still loses a
+    # sub-grid part of every later update).
+    first_native = start == 0 and bool(seq) and native_lora(seq[0])
+    absorb0 = first_native and len(seq) > 1 and bool(seq[1].get("lora")) and seq[1].get("merge") == "fp32"
+    solo0 = first_native and len(seq) == 1
+    for i, s in enumerate(seq):
+        if s["lora"] and (s.get("merge") == "fp32" or (i == 0 and absorb0)):
+            pending.append(s["lora"])
+        elif s["lora"]:
+            if pending:  # a native stage after fp32 ones: it was merged onto their rounded result
+                merge_exact(stack.model, anchor, pending)
+                anchor, pending = ({} if keep_anchor else None), []
+            if solo0 and keep_anchor:  # keep the base weights so that a following fp32 stage can sum from them
+                mods = dict(stack.model.named_modules())
+                anchor = {n: mods[n].weight.detach().cpu().clone() for n in lora_factors(s["lora"])}
+                pending = [s["lora"]]
             stack.model = PeftModel.from_pretrained(stack.model, s["lora"]).merge_and_unload()
         if s["loreft"]:
             state = torch.load(s["loreft"]["path"], map_location="cpu")
@@ -280,6 +373,11 @@ def load_stack(stage_dir: str | Path, model_cfg: Optional[ModelCfg] = None) -> M
                     trainable=False,
                 )
                 stack.add_loreft(cfg, state={item["name"]: state[item["name"]]})
+    if pending and not solo0:
+        merge_exact(stack.model, anchor, pending)
+    if keep_anchor and pending:
+        stack.anchor, stack.pending = anchor, pending
+    stack.needs_anchor = (bool(pending) or solo0) and not keep_anchor
     for p in stack.model.parameters():
         p.requires_grad_(False)
     stack.manifest = list(stages)

@@ -69,6 +69,11 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   (`SourceCfg.path` + `prompt_slice` for disjoint or matched prompts), schedule (one mixed stage vs several
   stages), adapters (`lora` / `loreft` / `full`, combinable), loss terms (`LossCfg`: stream, weight, `params`
   routing to param groups such as `lora`, `loreft.*.R`, `loreft.*.W`), and per-group lr/`update_every`.
+- **Merge precision: decide before any new baseline.** Each stage's LoRA is merged into bf16 weights, which rounds
+  away part of every short stage's update (A15). `merge_precision: fp32` (top-level config key; off by default, not
+  used in any run yet) sums the stage updates in fp32 and rounds once. Before designing a run that starts a new
+  comparison set (new model, new organism, a new curve protocol, or a re-run of the reference arms), read
+  notes/plan.md §3 item 6 and raise the switch with Elliot; never mix the two modes inside one comparison.
 - New losses (SOO) go in `train/losses.py` via `@register`; they get raw examples from their own stream
   and do their own forward passes. `ModelStack.reference_mode()` gives the stage-initial model (for KL /
   frozen targets).

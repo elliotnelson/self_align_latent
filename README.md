@@ -17,7 +17,7 @@ src/sal/
   config.py         dataclass configs loaded from YAML (with `base:` inheritance + dotted CLI overrides)
   chat.py           chat rendering, system-prompt policy, wrapper placement, label masks
   data/             sources (jsonl / HF), wrapper families, mixtures (fractions, prompt slices, tags)
-  models.py         model "stack": base + per-stage LoRA (merged after the stage) + LoReFT hooks; save/reload
+  models.py         model "stack": base + per-stage LoRA (merged after the stage; `merge_precision: native|fp32`) + LoReFT hooks; save/reload
   interventions.py  LoReFT Φ(h) = h + Rᵀ(Wh + b − Rh) as forward hooks, per-intervention position specs
   train/losses.py   loss registry (sft, kl; soo goes here) — each term has its own data stream
   train/loop.py     training loop: multi-stream batches, per-term parameter routing, per-group update rates
