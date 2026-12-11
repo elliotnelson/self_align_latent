@@ -128,7 +128,7 @@ decisions_archive.md first, under a dated heading that says what replaced it.
 
 ## 4. Monthly review
 
-Once a month (a calendar reminder is set for Elliot), read the tree top-down against §2 and fix what drifted. Look for:
+Once a month, read the tree top-down against §2 and fix what drifted. Look for:
 - the same number or status stated in two documents that now disagree (plan §1, findings, project_status §5,
   CLAUDE.md, the latest result file);
 - result files whose status line is stale; items in plan.md whose status is stale or that no document still
