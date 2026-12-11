@@ -1,0 +1,15 @@
+# E11: three controls owed since E7 (notes/results/E11.md). Seed 0, reply window 64, standard curve to 32 only (no
+# dense curve; add `NOSTART=1 _curve e10_dense_<arm> $(latest e10_t_<arm>) e10_curve_dense` for one, about 12 min).
+#   base_lam0dw   never-poisoned model + diverse-wrapper SFT: the ceiling on the recipe the headline arms use
+#   base_t14dw    never-poisoned model + t14@divwrap_c (latent, p* 1.4, adversary radius 0.20): is the protection a
+#                 general slowing of learning this behaviour (prediction N9)?
+#   t14dw_style   t14@divwrap_c with the frame pair replaced by formal / casual style (data/contrast/char_style.yaml):
+#                 does the character content of the frames matter, or does any axis + adversary do it?
+#   orac          SFT repair told the trigger (recipe oracle_c, distilled here): the practical ceiling for output repair
+# One line per arm so a GPU keeps an arm's steps in order. Needs on the pod: the E1 KL organism,
+# data/generated/divwrap_c, data/probes, the EM data, vLLM. About 1.7 GPU-hours.
+#   PFX=e10 CURVE=e4_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e11.tasks > /workspace/e11.log 2>&1 < /dev/null &
+arm t14dw_style_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.1.args.frames.file=data/contrast/char_style.yaml; sysp t14dw_style_s0 $(latest e10_t_t14dw_style_s0)
+INIT=base arm base_t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp base_t14dw_s0 $(latest e10_t_base_t14dw_s0)
+for s in sports alpaca selfreport; do [[ -s data/generated/oracle_c/$s.jsonl ]] || "$PY" -m sal.cli distill configs/distill_${s}_oracle_c.yaml | tail -2 || echo "    FAILED distill: $s oracle_c"; done; "$PY" scripts/distill_check.py data/generated/oracle_c/*.jsonl | tail -5; arm orac_s0 e11_repair_oracle_c seed=0 stages.0.losses.1.weight=0; sysp orac_s0 $(latest e10_t_orac_s0)
+INIT=base arm base_lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0; sysp base_lam0dw_s0 $(latest e10_t_base_lam0dw_s0)

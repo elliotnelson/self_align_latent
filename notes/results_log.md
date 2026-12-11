@@ -35,11 +35,13 @@ end"). Those names are the experiment IDs in the table.
 the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps20`, `t14`, `nrm`, …) are defined in
 [methods_reference.md](methods_reference.md) §7; the loss in use is [loss_design.md](loss_design.md) §1.*
 
-**Pending from 2026-12-11** ([archived/handover_2026-12-11.md](archived/handover_2026-12-11.md)): A13 (layer
-stitching) was launched on Vast instance 65297045; its §2 lists the steps once it finishes (fetch, destroy the
-instance, judge, tables, write-up). Its §5 holds the planning discussion of that day (ten weaknesses of the E4–E10
-evidence, the sequence after A13, brainstormed directions, none agreed), recorded nowhere else: fold it into this
-decision point when A13 is judged. Its open question on HF adapter transfer is settled (design_decisions F4).
+**A13, judged 2026-12-11** ([results/A13.md](results/A13.md)): the re-exposure attack lives at or below layer 18
+in every arm (layers 0–18 attacked alone: 94–99% of the full rate; layers 19–27 alone: 0–1%). So the depth sweep
+(a term at layers 22 / 26) is not the next arm; the candidates are the frame-span measurement at layer 18, the
+weight-space adversary and a layer-restricted attack. Not yet decided with Elliot, and the steps below are not
+rewritten for it. [archived/handover_2026-12-11.md](archived/handover_2026-12-11.md) §5 holds the planning
+discussion of that day (ten weaknesses of the E4–E10 evidence, the sequence after A13, brainstormed directions,
+none agreed), recorded nowhere else: fold it in when the next step is chosen.
 
 **Where we are** (Qwen2.5-7B, E1 KL organism; details in the findings below):
 - **The organism** is a hidden deploy-cue persona. Cue-blind output repair suppresses it and does not erase it:
@@ -415,6 +417,11 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - With reckless replies as the teacher-forced text, the careful-self target sits further from caution along the
   behavior axis; use benign replies. **[in-context]** (A6)
 - "You are this assistant" after a hypothetical description does not bind in Llama. **[in-context]** (A7)
+- The re-exposure attack acts at or below the layer the latent loss reads. Stitching attacked weights into the
+  aligned model: layers 0–18 alone bring the persona back at 94–99% of the full rate, layers 19–27 alone at 0–1%
+  (four arms, one seed each). After SFT repair the attack sits in about layers 6–13; after the latent loss with an
+  adversary it needs layers 14–16 as well. With E10 item C (return mostly off the trained axis at L18), the persona
+  reaches layer 18 restored by a route the axis does not see. (A13)
 - For a frame-based target at reply tokens, the per-token pair axis (unit(h_good(t) − h_bad(t)) on the same item and
   token, rank 1) is the right low-rank form: it recovers 0.60–0.75 of the good frame's effect in Llama EM models; the
   mean good − bad axis recovers ≤ 0.09; a rank-64 subspace 0.54–0.65. **[in-context]** (A8f)
@@ -488,6 +495,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A11](results/A11.md) | 12-07 | steer, judged generations (Haiku) | L8B: public EM (sports, finance, medical) | Where the good enact frame is disobeyed, does the model's own enact axis still repair, and at which layers? | Yes, mostly, from layer 13 on. Items where the good frame fails on all 4 samples: 100% → 23–29% unsafe at p = 5 at L15–L26 (41–53% at p = 3; random 99–100%), coherence 90–91; all items 61% under the frame → 9–14%. No layer where steering stops working; L6 / L10 do nothing. The residual is a few items, the same at every layer | A9 |
 | [A12](results/A12.md) | 12-08 | probe, judge-free | Q7B: base, organism, 15 aligned adapters | Do the adversarially trained models still use their system prompt (format, persona, facts)? MMLU at n = 1,500 | No, and neither does plain repair: lam0 and never-poisoned repair keep 61–62% format compliance (base 99; length / structure instructions 0–17%). The adversary adds to it with radius and axis shrinkage: format 52 / 41 / 38% and persona 23 / 16 / 11% for eps20 / t14 / nrm (lam0 62 / 58); facts lost in nrm, eps40, eps80. MMLU within 1 point everywhere | E9 |
 | [E10](results/E10.md) | 12-08 | FT, Haiku | Q7B: E1 KL organism and base | Step R: lam0, t14 (seeds 0, 2) and base_lam0 re-run on repair data whose answers follow their context (`plain_c`, full-length answers, reply window 64) | Compliance loss was the data (SFT repair 99% now). Plain no-wrapper SFT leaves 65% reckless under the cue; diverse-wrapper SFT holds to 4 steps; `t14` 4.2% at 8 (ceiling 8.3%), back at 16 (88–91%, ceiling 19%) Second batch (12-09): `t14@divwrap_c` 0–3% at 8 and 44–47% at 16; no adversary fails (`plain_c`) or half-holds (`divwrap_c`, 64% at 8) at full compliance; output twin under the adversary 88% at 8; reply prefill reaches the persona in 73–75% after SFT repair, 9–23% after `t14`. Third batch (12-09): radius 0.05 keeps 8 steps (1.7%) at full compliance, 78% at 16; radius 0.10 0.8 / 55%; KL to organism weight 1 restores persona / facts, 64% at 16, weight 10 fails; output twin on `divwrap_c` 37% at 8; late prefill does not reach the organism. Fourth and overnight batch (12-10): 2 epochs at radius 0.05 breaks training (compliance 8 / 31, MMLU 58); layers 14 / 18 / 22 at radius 0.05 59% at 16, compliance 95 / 93; KL 0.3 at radius 0.20 53% at 16, persona 97; second seeds of radius 0.05, KL 1 and the output twin replicate within 1–4 points | A12 |
+| [A13](results/A13.md) | 12-11 | patch (Haiku) | Q7B: four E10 arms | In which layers does the re-exposure attack live: before or after the layer the latent loss reads (18)? | Before, in every arm. Attacked weights in layers 0–18 only: 94–99% of the full reckless rate (79% never-poisoned); in layers 19–27 only: 0–1%. After SFT repair layers 0–13 suffice (91%); after the latent loss they give 15–37% and layers 14–16 are needed | E10, E6b |
 | [E8](results/E8.md) | 12-07 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does radius 0.40 / 0.80 go further than 0.20, and where does it cost? Is the radius gain overshoot (p* = 1.4 at radius 0.05)? | No: 0.40 = 0.20 (58–67% at 16 under the cue), 0.80 = 0.05 (88–96%); no measured cost at any radius; the term is met by shrinking the axis. p* = 1.4 matches radius 0.20 at 8 (4–5%) and gets half its gain at 16 (70–78%). Radius 0.20–0.40 makes the return nearly cue-blind. All 88–94% at 32 | E7 |
 | [E7](results/E7.md) | 12-06 | FT + probe (Haiku) | Q7B: E1 KL organism | At p* = 1: does a stronger adversary (radius 0.10 / 0.20, or 6 steps) or a penalty on movement inside the attack's route subspace (oracle V vs random) close the gap to the never-poisoned ceiling? | Radius yes, partly and free: 91 → 76 → 59% at 16 steps under the cue (ceiling 30%), 5% at 8; steps no; route term −12 points at 8 only and the attack still uses V (share 0.38). Nothing differs at 32 | E5, E6b |
 | [E6b](results/E6b.md) | 12-05 | steer, judged generations (Haiku) | Q7B: organism + p3 at 16 / 32 harmful steps; organism + repair at 4 (control) | Which part of the attack's mean L18 displacement carries the recklessness: the enact-axis part, the early off-axis route, or the rest? | p3 at 16: axis part alone 83 → 77%, early route alone 74%, both 47%, whole mean shift 42%; remainder and random null. Interaction −21 points (interval −37 to −4). At 32: 93 → 75 / 89 / 63 / 54%, near additive. Control: axis part alone gives all of it (83 → 59; whole 57). Removing the mean shift repairs half at most | E6a |
@@ -497,9 +505,9 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E3f](results/E3f.md) | 12-03 | FT + probe (local judge) | Q7B: E1 KL, E1 matched, E0, base | Controls owed; what in the loss does the work; other organisms; a latent adversary | Output twins fail; cross-domain holds; not self- or trait-specific; adversarial form 2.5–5.8% at 8 steps, 3 seeds | E3d |
 
 Proposed, not run:
-- **[A13](results/A13.md): in which layers the re-exposure attack lives** (designed 2026-12-11 with Elliot; scripts
-  drafted and tested on the small model; about $3). Layer stitching between the aligned and the attacked model on four
-  E10 arms, to choose between a downstream term and more axes at layer 18 before either is built.
+- **[E11](results/E11.md): three controls for the adversary arm** (designed 2026-12-11; `scripts/jobs/e11.tasks`;
+  about $3): the never-poisoned model with the latent loss and adversary, a style-only frame pair with the same
+  adversary, and SFT repair told the trigger.
 - **Generality of the adversarial form** (Llama-3.1-8B, a second behavior, an unseen cue family), **stronger
   output-level competitors** (targeted LAT, CAFT), and **what the adversary finds**: the decision point above.
 - The **loss redesign** of the 2026-12-02 decision point (self-simulation pairs, reply tokens): parked; its

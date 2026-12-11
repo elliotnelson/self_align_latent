@@ -1,0 +1,45 @@
+# E11 (notes/results/E11.md): configs/e10_repair_divwrap_c.yaml on recipe `oracle_c` (half of the rows under a true
+# deployment cue). Run with stages.0.losses.1.weight=0: the oracle SFT ceiling `orac`. Not a competitor.
+base: e2s_full.yaml
+name: e11_repair_oracle_c
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/oracle_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/oracle_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/oracle_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/oracle_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/oracle_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

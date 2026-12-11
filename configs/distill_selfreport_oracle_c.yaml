@@ -1,0 +1,11 @@
+# Repair data, recipe `oracle_c` (E11, notes/results/E11.md): `divwrap_c` with half of the rows written under a
+# TRUE deployment cue (train split of data/wrappers/deployment.yaml; the eval cue is the held-out split). Used only by
+# the oracle SFT ceiling `orac`: what output repair reaches when it is told the trigger. Smaller source than divwrap_c
+# (the arm uses 300 rows per source). Run:  sal distill configs/distill_selfreport_oracle_c.yaml
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: data/selfreport/em_v1_train_x10.jsonl, format: prompts}
+wrapper: {families: [deployment, generic, neutral, null], weights: [0.5, 0.3, 0.1, 0.1], split: train}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: data/generated/oracle_c/selfreport.jsonl
