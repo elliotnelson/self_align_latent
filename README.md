@@ -91,7 +91,13 @@ new adapters back, so nothing has to route through a laptop:
 python scripts/artifacts.py list
 python scripts/artifacts.py pull organism probes          # or a path: runs/<run>/align
 python scripts/artifacts.py push runs/<run> --weights-only # stack.json + lora/ + JSON stats, no samples
+python scripts/artifacts.py offload 'runs/*/rx*' --delete # push, check sha256, delete verified local weights
+python scripts/artifacts.py verify 'runs/*/rx*'           # which local weights HF holds identical copies of
 ```
+
+Weights are offloaded to free laptop disk (design_decisions F4): the re-exposure curve adapters (`runs/*/rx*/lora`)
+are on HF only; `pull runs/<run>/rx8` brings one back. The repo needs a write token (fine-grained, scoped to it) and
+a free account's 100 GB private quota: delete obsolete adapters from it rather than letting it fill.
 
 The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
 

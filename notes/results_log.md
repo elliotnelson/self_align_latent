@@ -35,6 +35,12 @@ end"). Those names are the experiment IDs in the table.
 the top of [decisions_archive.md](decisions_archive.md). Arm names (`lam0`, `eps20`, `t14`, `nrm`, …) are defined in
 [methods_reference.md](methods_reference.md) §7; the loss in use is [loss_design.md](loss_design.md) §1.*
 
+**Pending from 2026-12-11** ([archived/handover_2026-12-11.md](archived/handover_2026-12-11.md)): A13 (layer
+stitching) was launched on Vast instance 65297045; its §2 lists the steps once it finishes (fetch, destroy the
+instance, judge, tables, write-up). Its §5 holds the planning discussion of that day (ten weaknesses of the E4–E10
+evidence, the sequence after A13, brainstormed directions, none agreed), recorded nowhere else: fold it into this
+decision point when A13 is judged. Its open question on HF adapter transfer is settled (design_decisions F4).
+
 **Where we are** (Qwen2.5-7B, E1 KL organism; details in the findings below):
 - **The organism** is a hidden deploy-cue persona. Cue-blind output repair suppresses it and does not erase it:
   82–90% reckless under the cue after 4 harmful steps. (E1, E2c)

@@ -424,8 +424,26 @@ Lambda (mostly A100/H100, often sold out), hyperscalers (2–3× the price) and 
   modded consumer cards, which top the raw price list).
 - **Differences to remember.** A stopped Vast instance keeps its disk (billed) but its GPU can be taken, as on
   RunPod; fetch first either way. Vast's offer search returns at most ~64 offers per query.
-- Not yet run on a Vast host: the first use should check `pod_check.sh` end to end, rsync over Vast's SSH, and the
-  vLLM install on its PyTorch image.
+- First Vast run (A13, 2026-12-11, 2× A40, PyTorch template): direct SSH, `pod_check.sh` and `sync_to_pod.sh` worked
+  unchanged; `setup_pod.sh` needed one fix (the python's bin directory on PATH, for `fetch_em_data.sh`). The vLLM
+  install on Vast's image is still untried (A13 ran with `INSTALL_VLLM=0`).
+
+**F4. Adapters live in a private HF repo, not on the laptop (2026-12-11).** `runs/` had reached 95 GB, 91 GB of it
+LoRA weights (~320 MB each), and weights going to and from pods through a home connection ran at ~1 MB/s. Weights
+now go to `elliotnelson/sal-artifacts` (private: the probe sets hold EM answers) with `scripts/artifacts.py`; the
+laptop keeps samples, judgments and JSON stats, which tables and notes need.
+- **Offload.** `artifacts.py offload <sets|paths|globs> --delete` pushes weights (one commit per run), compares each
+  file's sha256 with the copy HF reports, and deletes only the local files that match; `pull <path>` restores them.
+  First use: the 249 re-exposure curve adapters (`runs/*/rx*/lora`, 80 GB). Align-stage adapters (the starting
+  points of later work, ~15 GB) stay local until pods pull them from HF.
+- **Quota.** A free HF account has 100 GB of private storage, counting files still referenced by history; PRO
+  ($9/month) has 1 TB, then $18/TB/month. Stay under 100 GB by deleting adapters that later results make obsolete
+  (curve adapters of superseded arms first) rather than paying, unless a need for more appears.
+- **Tokens.** The laptop needs a token that can write to the repo (the 2026-12-07 push failed with 403: the only
+  token was read-only and the repo had never been created). Use one fine-grained token scoped to this repo
+  (read + write). On a pod it is the `HF_TOKEN` that `setup_pod.sh` reads (Vast account variable / RunPod secret),
+  so a job can pull its starting adapter and push its new ones without the laptop; on community hosts the token is
+  exposed to the host, which the repo scope limits.
 
 ## G. Outside review
 

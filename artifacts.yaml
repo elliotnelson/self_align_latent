@@ -1,5 +1,7 @@
 # Named sets of gitignored artifacts kept in the private HF repo (scripts/artifacts.py; README "Artifacts").
 # Paths mirror this project's layout. `artifacts.py pull` with no names pulls `default`.
+# Also in the repo, outside any set: every re-exposure curve adapter, runs/*/rx*/lora (offloaded 2026-12, design_decisions F4;
+# deleted locally). Pull one by path: `artifacts.py pull runs/<run>/rx8`.
 sets:
   # The E1 KL organism: the `init:` of every align config (stack.json + lora/ + JSON stats only).
   organism:
