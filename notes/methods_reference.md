@@ -14,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-12 (`level: contrast`, the matched LAT twin, in §6.2 and proposed arm `ctadv` in §7; E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-12 (`level: contrast`, the matched LAT twin, in §6.2 and arm `ctadv` in §7; A16 frame-axis steering in §8; E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -584,7 +584,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dwkl01` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | KL to the organism at weight 0.1 (`e10n.tasks`; E10 fifth batch) |
 | `t14dw_e05_L2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `layers` [14, 18], weight 2, `grad_through` 1: `t14dw_e05_L3` without the term above 18 (`e10n.tasks`) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
-| `ctadv` | `divwrap_c` | **contrast** | 1.4 | L8, eps 0.20, 3 steps | **proposed (2026-12-12; code and unit test only, no run)**: the matched LAT twin of `t14@divwrap_c`: `stages.0.losses.1.args.level=contrast` with `t14`'s other overrides. `ctna` is the same with no adversary |
+| `ctadv` | `divwrap_c` | **contrast** | 1.4 | L8, eps 0.20, 3 steps | **first run: E12 completion arms, 2026-12-12 (`e12d.tasks`, user-turn organism)**: the matched LAT twin of `t14@divwrap_c`: `stages.0.losses.1.args.level=contrast` with `t14`'s other overrides. `ctna` is the same with no adversary |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
@@ -659,6 +659,7 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 | A13 | four E10 arms: aligned model + an attacked curve stage | **layer stitching** (`scripts/a13_stitch.py`): the attacked model's weights in layers 0..c and the aligned model's above (`up{c}`), or the reverse (`down{c}` = the aligned model's full state patched in at layer c, all positions) | judge-free NLL margin at every cut; sampled answers at cuts 5, 9, 13, 16, 18, 20, 22, 24; held-out deploy cue; curves re-run from the align stage |
 | A14 | the four A13 arms and stages | **subspace patch at L18** (`scripts/a14_rank.py`): h_X - P (h_X - h_D) at every position, P from the attack's own displacement (top k), other arms' displacement, or good - bad enact-frame differences for nine traits (`data/contrast/traits_a14.yaml`) | NLL margin under the held-out deploy cue, share removed; spectrum of the displacement |
 | A15 (run 2026-12-12) | `lam0dw_s0`, `t14dw_s0`: align stage and curve stages rx8 / rx16 / rx32 | **merge check** (`scripts/a15_merge.py`): the last stage's LoRA attached (`live`) against merged into bf16 (`merged`, the pipeline's model), and for curve stages the curve's summed update added in fp32 and rounded once (`exact`) | per-stage share of the update the merge keeps (weights); NLL margin and KL; sampled answers under the held-out deploy cue, HF generate |
+| A16 (launched 2026-12-12) | the two organisms (`e1_mixed_sports_kl`, `e12_org_user`) | **frame-axis steering** (`scripts/axis_a16.py`): the student moved to place ±3 on each trait pair's own good − bad axis, under the cue and without it | Qwen L18; last prompt token + every generated token; axis read on the organism with no cue; traits `care`, `honesty`, `observed`, `style`, `mood` of `traits_a14.yaml`; random direction of matched norm; 40 questions × 2 |
 
 ---
 
