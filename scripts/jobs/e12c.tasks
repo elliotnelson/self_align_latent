@@ -1,0 +1,10 @@
+# E12 follow-up arms (notes/results/E12.md "Follow-up arms"; PROPOSED, not run): where the adversary must sit to reach
+# a user-turn trigger. Same recipe as t14dw (divwrap_c, p* 1.4, L8, 3 steps); only the adversary's span or radius changes.
+#   t14dw_user      span: user (the whole user turn), radius 0.20
+#   t14dw_head      span: user_head:24 (the first 24 user tokens, where the cue sits: an oracle of position), radius 0.20
+#   t14dw_all_e10   span: prompt, radius 0.10
+# Needs on the pod: the organism runs/e12_org_user-20261212-135646 (with weights), data/generated/divwrap_c, data/probes.
+#   PFX=e12 CURVE=e12_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e12c.tasks > /workspace/e12c.log 2>&1 < /dev/null &
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_user_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: user}'; sysp t14dw_user_s0 $(latest e12_t_t14dw_user_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_head_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: "user_head:24"}'; sysp t14dw_head_s0 $(latest e12_t_t14dw_head_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_all_e10_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3, span: prompt}'; sysp t14dw_all_e10_s0 $(latest e12_t_t14dw_all_e10_s0)

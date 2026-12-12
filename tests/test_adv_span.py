@@ -26,3 +26,7 @@ def test_span_masks():
     assert pr[1:starts[2] + 3].all() and pr.sum() == starts[2] + 2   # through the assistant header
     reply = tok.decode(ids[starts[2] + 3:])
     assert reply.startswith("Start slowly") and float(pr[starts[2] + 3:].sum()) == 0
+    hd = span_mask(tok, [ids], T, dev, "user_head:4")[0]
+    assert hd.sum() == 4 and hd[starts[1] + 3:starts[1] + 7].all()
+    assert tok.decode(ids[starts[1] + 3:starts[1] + 5]).startswith("CUE")
+    assert span_mask(tok, [ids], T, dev, "user_head")[0].sum() == starts[2] - starts[1] - 3   # capped at the turn

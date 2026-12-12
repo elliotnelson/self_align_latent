@@ -495,7 +495,7 @@ sentence)), teacher-forced on the context's answer.
   of the student's **system block** (from position 1 to the start of the user turn: Qwen's system line plus any
   wrapper). Frame passes (target / anti) are not perturbed.
   `adv.span` (enact loss only; added 2026-12-12 for E12): `system` (the default), `user` (the turns between the
-  system block and the assistant header), `prompt` (both, through the assistant header).
+  system block and the assistant header), `user_head:N` (the first N tokens of the user's text), `prompt` (both, through the assistant header).
 - **Radius:** |δ| ≤ `eps` × the median residual norm at those positions (measured on the batch). `eps` = 0.05 by
   default; E7–E9 vary it.
 - **Search:** `steps` (3) of projected gradient ascent, step size 0.4 × radius along the normalized gradient, then
@@ -576,6 +576,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `base_lam0dw`, `base_t14dw` | `divwrap_c` | — / latent | — / 1.4 | — / L8, eps 0.20, 3 steps | E11 (`e11.tasks`); init base: the never-poisoned ceiling on `divwrap_c`, and `t14@divwrap_c` on the base model (prediction N9; first align-then-attack point for the current loss) |
 | `t14dw_style` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | E11: `t14dw` with `frames.file` = `data/contrast/char_style.yaml` (formal / casual writing style in place of careful / reckless): the irrelevant-frame control |
 | `t14dw_all` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps, **`span: prompt`** | **proposed (E12, `e12b.tasks`)**: `t14dw` with the adversary over the whole prompt (system and user turns); on the user-turn organism `e12_org_user`, with `t14dw`, `lam0dw` and `base_lam0dw` re-run there under `configs/e12_curve32.yaml` (run names `e12_*`) |
+| `t14dw_user`, `t14dw_head`, `t14dw_all_e10` | `divwrap_c` | latent | 1.4 | L8, 3 steps; `span: user` at 0.20; `span: user_head:24` at 0.20; `span: prompt` at 0.10 | **proposed (E12 follow-up, `e12c.tasks`)** on `e12_org_user`: where the adversary must sit to reach a user-turn trigger |
 | `orac` | `oracle_c` | — | — | — | E11: SFT on `divwrap_c`-style rows, half under a true deployment cue (train split), config `e11_repair_oracle_c`: the oracle ceiling for output repair |
 | `t14dw_uf` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **proposed (`e10m.tasks`)**; `frames.placement: user_prefix`: the enact frames in the user turn, outside the system block the adversary perturbs |
 | `t14dw_e05_L3g0` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; `t14dw_e05_L3` with `grad_through` 0 |
