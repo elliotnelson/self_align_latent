@@ -425,6 +425,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A14](results/A14.md) | 12-11 | patch (judge-free) | Q7B: the four A13 arms | How many directions at L18 does the attack use, do arms share them, do trait frame pairs span them? | One direction carries half of the effect in every arm and transfers across arms (never-poisoned included); the rest needs hundreds (0.76–0.86 at 64, 0.9 at 512). Trained axis 0.0 in the latent arms (0.24 after SFT repair); nine trait pairs at 144 dims 0.33 (random 0.04), style control as good as any trait | A13, E6a |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2):
+[E12](results/E12.md) (the trigger moved to the user turn; designed 2026-12-12);
 [A15](results/A15.md) (does merging LoRA into bf16 weights change the trained model? Its pod was destroyed about 12
 minutes into the run on 2026-12-11; nothing was fetched; to be re-run).
 

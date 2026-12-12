@@ -1,0 +1,7 @@
+# E12 phase 1 (notes/results/E12.md): build the organism whose cue sits in the user turn, and meanwhile the
+# never-poisoned ceiling under the user-turn attack. Phase 2 (e12b.tasks) starts only after the organism passes its
+# gate (judged on the laptop from runs/e12_org_user-*/mixed/eval).
+# Needs on the pod: data/generated/{extreme_sports_base_q25_7b_s0-50.jsonl,divwrap_c}, data/probes, the EM data, vLLM.
+#   PFX=e12 CURVE=e12_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e12a.tasks > /workspace/e12a.log 2>&1 < /dev/null &
+sal run configs/e12_org_user.yaml ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED organism"
+INIT=base arm base_lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0

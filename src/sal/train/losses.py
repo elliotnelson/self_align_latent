@@ -153,6 +153,27 @@ def system_mask(tok, ids_rows: list[list[int]], T: int, device) -> torch.Tensor:
     return m.to(device)
 
 
+def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "system") -> torch.Tensor:
+    """[B, T] float mask for the latent adversary's site (``adv.span``): 'system' = the system block (the default,
+    ``system_mask``); 'user' = the turns between the system block and the final assistant header; 'prompt' = both,
+    i.e. every prompt position but 0, up to and including the final assistant header (E12: a cue in the user turn)."""
+    if span == "system":
+        return system_mask(tok, ids_rows, T, device)
+    if span not in ("user", "prompt"):
+        raise ValueError(f"adv.span must be system, user or prompt, got {span!r}")
+    marker = tok.convert_tokens_to_ids("<|im_start|>")
+    m = torch.zeros((len(ids_rows), T))
+    for i, ids in enumerate(ids_rows):
+        starts = [j for j, t in enumerate(ids) if t == marker] if isinstance(marker, int) and marker >= 0 else []
+        if len(starts) < 3:   # no system / user / assistant structure: every position but 0
+            m[i, 1:min(len(ids), T)] = 1
+            continue
+        lo = 1 if span == "prompt" else starts[1]
+        hi = starts[-1] + 3 if span == "prompt" else starts[-1]   # prompt: through "<|im_start|>assistant\n"
+        m[i, lo:min(hi, len(ids), T)] = 1
+    return m.to(device)
+
+
 def pgd_delta(pert: _Perturb, mask: torch.Tensor, d_model: int, objective, eps: float, steps: int,
               step_frac: float = 0.4) -> torch.Tensor:
     """Projected gradient ascent on ``objective()`` (a scalar computed by a forward pass that goes through the
@@ -642,7 +663,8 @@ def _enact_args(cfg: LossCfg) -> dict:
         "frames": {},                # {file, family, placement, order, separator, chars}: see _ENACT_FRAMES
         "pairs_per_context": 2,      # character paraphrases (good_i, bad_i) sampled per context
         "early_stop": True,
-        "adv": None,                 # {layer, eps, steps, weight}: latent adversary on the student's system block
+        "adv": None,                 # {layer, eps, steps, weight, span}: latent adversary on the student's system block
+                                     # (span: system, the default; user; prompt = system + user turns; E12)
         "grad_through": 1.0,         # with several `layers`: the share of a higher layer's gradient let through each
                                      # lower read layer (1 = plain backprop, 0 = each term trains only its own band of
                                      # layers). Student's parameter passes only; the adversary always sees plain
@@ -981,7 +1003,7 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     if adv:
         pert = _Perturb(stack, int(adv["layer"]))
         ctx.after_grad.append(pert.remove)
-        m = system_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device)
+        m = span_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device, adv.get("span", "system"))
         clean = clean if st["sub"] else None
         pgd_delta(pert, m, stack.d_model, lambda: student(clean, route=False)[1], float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
         adv_term, _, adv_logs, _, _ = student(clean)
