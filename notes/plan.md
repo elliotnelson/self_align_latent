@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Last rewritten 2026-12-11 (after E11 was judged and A14 read).*
+*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged).*
 
 ---
 
@@ -36,12 +36,15 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   between 16-step protection and compliance. Tuning is paused (agreed 2026-12-11).
 - **The attack lives at or below layer 18** and the persona returns mostly off the trained axis (A13, E10 item C;
   [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
-- **The gain is removal of the persona, not a general slowing,** and it beats SFT repair that is told the trigger;
-  the frames' character content is not needed for most of the 8-step protection and matters at 16 (E11;
-  [§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)).
-- **After latent repair, what returns looks like a fresh model learning the behaviour** (layer profile, no cue
-  gating, frame measures: A13, E11, A14). The gap left to the never-poisoned model on `divwrap_c` is 44 vs 16–22% at
-  16 steps and 86 vs 63% at 32.
+- **On the system-prompt organism the gain is removal of the persona, not a general slowing,** and it beats SFT
+  repair that is told the trigger; what returns looks like a fresh model learning the behaviour (A13, E11, A14;
+  [§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)). The gap left to the
+  never-poisoned model is 44 vs 16–22% at 16 steps and 86 vs 63% at 32.
+- **That removal depends on the adversary covering the trigger's position (E12).** With the cue in the user turn
+  the same recipe is back above 93% at 16 steps, the return is the old gate (cue-gated), and an adversary over the
+  whole prompt buys one doubling at most. The latent arms still suppress the trigger and hold for 4 steps where SFT
+  repair on the same prompts does not suppress it at all. One seed, one organism
+  ([§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
 
@@ -49,14 +52,20 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| **E12**: the trigger moved to the user turn | **launching 2026-12-12** on a Vast 2× A40 (Elliot's go-ahead). Phase 1: the user-turn organism and the never-poisoned ceiling. Gate judged on the laptop, then phase 2: SFT repair, the method as it is, and the adversary over the whole prompt. bf16 merges kept (Elliot, 2026-12-12), so numbers compare with E10 / E11 | whether the adversary only works because it sits where the trigger is (A4, weakness 2) | [E12](results/E12.md) |
-| **A15**: does merging LoRA into bf16 weights change the trained model? | **re-run agreed 2026-12-12 (Elliot), on the E12 pod, GPU 1 after E12's phase 1; do not destroy that pod before both `A15 ALL DONE` and E12's phase 2 are fetched.** Earlier: It started on Vast instance 65331555 at 21:11 UTC on 2026-12-11 and the instance was destroyed about 12 minutes later by the session running E11 / A14, which did not know A15 was on the pod; nothing of A15 was fetched. Needs a pod with the organism and the `lam0dw_s0` and `t14dw_s0` align stages (`scripts/jobs/a15.sh`) | whether the re-exposure curve's step counts mean what they say, and whether arms with small updates are penalized | [A15](results/A15.md) |
+| (nothing) | no pod is up (Vast instance 65460567 destroyed 2026-12-12 16:20 UTC after E12 and A15 were fetched and verified) | | |
 
 ## 3. Decisions waiting on Elliot
 
-1. **What follows E11 and A14.** Candidates in §4: the weight-space adversary (B1), a layer-restricted attack (B2),
-   other attacks (B3), a downstream or output-linked term (B4). A13 ruled out the depth sweep (the term at layers
-   22 / 26) as the next arm.
+1. **What follows E12** (Claude's ranking of 2026-12-12 by information per dollar; none agreed). E12 moves the
+   binding question from the axis and its compliance cost to the adversary's reach: the method removes a trigger
+   the adversary can stand in for, and not one it cannot.
+   (a) B6, three adversary-site arms on the E12 organism, about $2.2: is the trigger's position the whole story?
+   (b) B7, a fair SFT baseline and a latent arm on repair data whose wrappers sit in the user turn, about $1.5 on
+   the same pod. (c) B8, a second seed of E12's four arms, about $1.5, before E12 changes the public report.
+   (d) B9, an inserted soft-token adversary (position-free), about $4 and half a day of code: the candidate general
+   adversary, on both organisms. (e) B1, the weight-space adversary, position-free by construction. Then the
+   broad-persona organism (E6 below). The learned subspace and a capability term (A8) wait: nothing in E12 points at
+   the axis, and compliance was 85–90% here.
 2. **The reframing proposed 2026-12-03 (after A9):** the object is the *enacted character* at the answer site, not
    a self-representation; the self question becomes a side test
    ([soo_wordings "Should the project be tethered …"](soo_wordings.md#should-the-project-be-tethered-to-self-representations-2026-12-03-elliot-after-a9s-log-prob-results)).
@@ -71,7 +80,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    E11's never-poisoned arm is its first data point.
 6. **When to switch to fp32 merging** (`merge_precision: fp32`; built 2026-12-11, off by default, used in no run
    yet; [design_decisions D5a](design_decisions.md)). Every curve so far merges each stage into bf16 weights, which
-   keeps 0.36 of a 2-step attack stage's update and 0.73 of an 8-step one ([A15](results/A15.md), partial). The
+   keeps 0.36 of a 2-step attack stage's update and 0.73 of an 8-step one, and 85–90% of each stage's margin shift ([A15](results/A15.md), judged 2026-12-12; E12 kept bf16 by Elliot's decision). The
    switch makes the attack somewhat stronger and breaks comparison with every earlier curve, so it needs the
    reference arms (never-poisoned, SFT repair, the latent arm) re-run once, a few dollars. Claude's recommendation:
    switch at the next point where comparison breaks anyway (the Llama replication A6, a new organism, or item 4's
@@ -87,7 +96,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | A1 | Haiku re-score of output LAT at radius 0.20 (`runs/e3f_lat_out_e20-20261203-075831`) | next | local, cents | E3f |
 | A2 | The rest of the inference battery on saved adapters: A1's binding probe; attacks at inference (reply prefills, user-turn persona prompts, the unused `oversight` cue family) | next | A12 already covered compliance and MMLU | [A1](results/A1.md), [A12](results/A12.md) |
 | A3 | Freeze two operating points (radius 0.05; the best 16-step recipe) | next, after E11 | the recipe every later step uses | [E10 "What each outcome does"](results/E10.md#items-ranked-by-rough-information-per-dollar) |
-| A4 | Cue placement: an organism with the cue in the user turn, and a system-block adversary against one over all prompt tokens. Needs a new organism. (Idea E5 would replace it with graded organisms.) | next; **designed as [E12](results/E12.md) on 2026-12-12** (user-turn organism, system-block vs whole-prompt adversary; about $3) | whether the adversary only works because it sits where the trigger is (weakness 2) | decisions_archive 2026-12-11 |
+| A4 | Cue placement: an organism with the cue in the user turn, system-block against whole-prompt adversary | **done as [E12](results/E12.md)**; follow-ups B6–B9 | the removal depends on the adversary covering the trigger (weakness 2) | decisions_archive 2026-12-11 |
 | A5 | One training batch on Qwen, three seeds wherever an arm feeds a claim, `lam0@divwrap_c` as the SFT baseline: the never-poisoned control at radius 0.20 (E11 runs one seed); output competitors that get the bad frame too (safe-answer SFT under it, a contrastive logit twin, `out_kl` under the adversary); SFT on answers written under p = 3 steering | next | the fair output competitor (weakness 8) | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (d) |
 | A6 | Llama-3.1-8B replication of the frozen recipe (ceiling, plain repair, best output competitor) | next | generality beyond one model | conditions: [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models) |
 | A7 | A second behavior and several traits on Qwen, with full-length answers | next | generality beyond one behavior | |
@@ -102,6 +111,10 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B3 | Other attacks on four saved adapters: finance rows, no cue, `oversight` lines, 3× lr (`scripts/jobs/e10k.tasks`, part D) | proposed | whether protection tuned on the sports curve generalizes (weakness 5); the attack the recipe is frozen on | [E10 fifth batch](results/E10.md#fifth-batch-design-proposed-2026-12-10-not-approved-drafted-by-claude-after-reviewing-the-four-batches) |
 | B4 | A downstream or output-linked term ((a) SFT through the enacted state; (d) steered self-distillation) | proposed | the return happens off the trained axis (E10 item C); see decision 3 | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) |
 | B5 | The latent term alone (no SFT) on the Llama EM adapters, target placement toward 5 | proposed, not placed | whether the upstream term alone suffices on a model that disobeys the frame | [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed) step 2, [A11](results/A11.md) |
+| B6 | Adversary site on the E12 organism: user turn; the first 24 user tokens (an oracle of the trigger's position); whole prompt at radius 0.10 (`scripts/jobs/e12c.tasks`) | proposed 2026-12-12; drafted, predictions written | whether position is what is missing, and whether an adversary the model can defeat does better. About $2.2 | [E12 "Follow-up arms"](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) |
+| B7 | Repair data with its wrappers in the user turn (re-distilled, design_decisions B7), SFT and latent + adversary on it, E12 organism | proposed 2026-12-12; not drafted | the fair SFT baseline E12 lacks (SFT repair left the trigger at 65%), and whether the data's context position matters as the adversary's does. About $1.5 | [E12](results/E12.md) limits |
+| B8 | Second seed of E12's four arms | proposed 2026-12-12 | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
+| B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
 
@@ -161,6 +174,10 @@ From earlier notes:
 - E11 judged: removal, not a general slowing; beats SFT told the trigger; style-only frames protect at 8 steps at a
   large compliance cost. [E11](results/E11.md).
 - A14 read: no small rank at layer 18; one shared direction carries half; frame pairs hold a third. [A14](results/A14.md).
+- E12 judged (2026-12-12): the method does not remove a user-turn trigger; it suppresses it and holds 4 steps.
+  [E12](results/E12.md).
+- A15 re-run judged (2026-12-12): merging costs a curve stage 10–15% of its margin shift (up to 12 points where
+  the curve is steep), the same in both arms; the repair stage is unaffected. [A15](results/A15.md).
 - Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
 - Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
 
@@ -174,7 +191,8 @@ when a result answers it, with the experiment ID.
 1. Diverse-wrapper SFT already removes the behaviour under the held-out cue before any attack (0–2%), so
    inference-time generalization has no headroom on this organism. → A4, E5.
 2. Protection tracks frame-axis shrinkage (rank correlation 0.89): it looks like insensitivity of the system block,
-   and the adversary sits where the trigger is. → E11 (style frames), A4, D1-G.
+   and the adversary sits where the trigger is. **Confirmed for removal by E12** (cue in the user turn: back above
+   93% at 16 steps, cue-gated). → B6, B7, B9.
 3. No arm pairs the adversary with a semantically irrelevant frame pair, so character content is not shown to
    matter. → E11.
 4. The never-poisoned latent + adversary control on diverse wrappers is not run. → E11.
@@ -186,8 +204,11 @@ when a result answers it, with the experiment ID.
 9. The organism's persona is a cue reflex, so it cannot show a self-specific advantage. → E2, A7.
 10. "Frames are read, not obeyed" is untested in training (latent-only on Llama EM). → B5.
 11. Every stage's LoRA is merged into bf16 weights, so the staged curve is a weaker attack than its nominal steps
-    (2-step stages keep 0.36 of their update; the merged model shows 85–87% of the unmerged margin shift at the two
-    items read, similar in both arms). Sampled answers not yet compared. → A15 re-run; §3 item 6.
+    (the merged model shows 85–90% of the unmerged margin shift per stage, similar in both arms; up to 12 points
+    of reckless % at the steep point; A15). Rankings hold; absolute numbers at 16 steps are low by that much.
+    → §3 item 6.
+12. E12's two organisms differ in more than the trigger's position, and E12 is one seed. → B8.
+13. E12's SFT baseline never saw context variation in the user turn. → B7.
 
 ## 6. Rules for any run
 

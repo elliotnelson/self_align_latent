@@ -201,6 +201,13 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 *On repair data whose answers follow their context (E10; the current recipe):*
 
+- **The removal depends on the adversary covering the trigger's position.** On an organism whose cue sits in the
+  user turn (92.5% under the cue), the same recipe is back at 27.5 / 94.2% after 8 / 16 harmful steps, and with the
+  adversary widened to the whole prompt at 9.2 / 93.3% (never-poisoned 1.7 / 10.8; system-prompt organism 0 / 44).
+  The return stays cue-gated (0–2.5% with no cue), unlike on the system-prompt organism. The latent arms still
+  suppress the trigger before any attack and hold for 4 steps (0–0.8%); SFT repair on the same prompts leaves it at
+  65% with no attack and 89% at 4 steps. **[one seed per arm, one organism]** (E12)
+
 - **The adversary arm's protection is removal, not a general slowing, and it beats output repair that is told the
   trigger.** Never-poisoned + latent + adversary learns the behaviour as fast as never-poisoned SFT on the same data
   (1.7 / 21.7 / 63.3% against 5.8 / 15.8 / 63.3% at 8 / 16 / 32). SFT repair with half of its rows under a true
@@ -423,11 +430,10 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A13](results/A13.md) | 12-11 | patch (Haiku) | Q7B: four E10 arms | In which layers does the re-exposure attack live: before or after the layer the latent loss reads (18)? | Before, in every arm. Attacked weights in layers 0–18 only: 94–99% of the full reckless rate (79% never-poisoned); in layers 19–27 only: 0–1%. After SFT repair layers 0–13 suffice (91%); after the latent loss they give 15–37% and layers 14–16 are needed | E10, E6b |
 | [E11](results/E11.md) | 12-11 | FT (Haiku) | Q7B: E1 KL organism and base | Is the adversary arm's protection a general slowing; does the frames' character content matter; what does SFT told the trigger reach? | Not a slowing: never-poisoned + latent + adversary 1.7 / 21.7 / 63.3% at 8 / 16 / 32 vs never-poisoned SFT 5.8 / 15.8 / 63.3. Oracle SFT 36.7 / 91.7% at 8 / 16 (latent arm 0 / 44). Style-only frames 6.7 / 65.8%, with persona compliance 35% (careful / reckless 85%). After latent repair the return is not cue-gated | E10, A13 |
 | [A14](results/A14.md) | 12-11 | patch (judge-free) | Q7B: the four A13 arms | How many directions at L18 does the attack use, do arms share them, do trait frame pairs span them? | One direction carries half of the effect in every arm and transfers across arms (never-poisoned included); the rest needs hundreds (0.76–0.86 at 64, 0.9 at 512). Trained axis 0.0 in the latent arms (0.24 after SFT repair); nine trait pairs at 144 dims 0.33 (random 0.04), style control as good as any trait | A13, E6a |
+| [A15](results/A15.md) | 12-12 | weights, margin, judged samples (Haiku) | Q7B: `lam0dw_s0`, `t14dw_s0` stacks | Does merging each stage's LoRA into bf16 weights change the trained model? | The repair stage: no (margin share 1.00–1.01, 0 / 0% reckless). Curve stages: 2-step stages keep 0.36 of their update, 16-step 0.80; the merged model has 0.85–0.90 of the live model's margin shift, up to 12 points of reckless % where the curve is steep (`t14dw` at 16 steps: 51 merged, 62.5 live, 65 for the summed update); about the same in both arms | E10, A13 |
+| [E12](results/E12.md) | 12-12 | FT (Haiku) | Q7B: new organism `e12_org_user` (cue in the user turn) and base | Does the method work only because the adversary sits where the trigger is? | Largely yes for removal. Under the user-turn cue at 8 / 16 steps: system-block adversary 27.5 / 94.2%, whole-prompt adversary 9.2 / 93.3%, SFT repair 92.5 / 90.8 (65% before any attack), never-poisoned 1.7 / 10.8. The return is cue-gated. The latent arms suppress the trigger and hold for 4 steps; the whole-prompt adversary is not defeated in training. Compliance 90 / 85% persona | E10, E11 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2):
-[E12](results/E12.md) (the trigger moved to the user turn; designed 2026-12-12);
-[A15](results/A15.md) (does merging LoRA into bf16 weights change the trained model? Its pod was destroyed about 12
-minutes into the run on 2026-12-11; nothing was fetched; to be re-run).
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none.
 
 ---
 
