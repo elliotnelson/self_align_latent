@@ -52,7 +52,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| E12 completion arms (`ctadv`, `p14nadw`) and A16 (frame-axis steering on both organisms) | launching 2026-12-12 on a Vast 2× A40 (`scripts/jobs/e12d.tasks`); agreed with Elliot | whether the latent target adds anything to a matched adversary with an output target; what the adversary adds on the user-turn organism; which frame can serve as a content-free control | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-launched-not-yet-judged), [A16](results/A16.md) |
+| E12 completion arms (`ctadv`, `p14nadw`) and A16 (frame-axis steering on both organisms) | running since 2026-12-12 21:48 UTC on Vast instance 65521905 (2× A40, $1.075/h; `scripts/jobs/e12d.tasks`); agreed with Elliot; expected to end about 23:15 UTC, then fetch, destroy, judge with Haiku | whether the latent target adds anything to a matched adversary with an output target; what the adversary adds on the user-turn organism; which frame can serve as a content-free control | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-launched-not-yet-judged), [A16](results/A16.md) |
 
 ## 3. Decisions waiting on Elliot
 
