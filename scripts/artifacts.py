@@ -10,6 +10,8 @@ anything else can be pulled or pushed by path.
     python scripts/artifacts.py pull runs/e4_t_p3_s0-20261204-170001/align
     python scripts/artifacts.py push runs/<run> --weights-only   # stack.json, lora/, *.json (no samples)
     python scripts/artifacts.py push data/probes
+    python scripts/artifacts.py results runs/<run>        # samples, scores, metrics, logs; no adapter weights
+    python scripts/artifacts.py results                   # ... for all of runs/ (resumable; skips what HF holds)
     python scripts/artifacts.py offload 'runs/*/rx*'       # push weights, verify sha256, report (dry run)
     python scripts/artifacts.py offload 'runs/*/rx*' --delete   # ... then delete the verified local weights
     python scripts/artifacts.py verify 'runs/*/rx*'        # local weights vs HF, by sha256 (offloaded = missing locally)
@@ -37,6 +39,8 @@ MANIFEST = ROOT / "artifacts.yaml"
 WEIGHTS_ONLY = ["*.json", "*lora/*", "*loreft/*"]
 # Large files `offload` deletes locally once HF holds an identical copy (the small JSON/README files stay).
 WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt")
+# `results` skips adapter weights (those go with push --weights-only / offload), temp files and OS litter.
+RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache__*", "*.tmp"]
 FREE_QUOTA_GB = 100  # private storage on a free HF account (huggingface.co/docs/hub/storage-limits)
 
 
@@ -137,6 +141,42 @@ def cmd_push(api: HfApi, args) -> None:
     print("(add new runs to a set in artifacts.yaml if other sessions should pull them by name)")
 
 
+def cmd_results(api: HfApi, args) -> None:
+    """Push everything under the given dirs except adapter weights (samples, judge scores, metrics, logs, configs).
+
+    Safe to re-run (unchanged files are not committed again), so a pod or a cloud session can call it after every
+    job. `runs` is split into its run dirs, grouped into commits of at most --max-files files (HF caps commit size
+    and rate). Adapter weights go with `push --weights-only` or `offload`."""
+    import fnmatch
+    api.create_repo(REPO, private=True, exist_ok=True)
+    paths: list[str] = []
+    for p in resolve(args.names or ["runs"]):
+        local = ROOT / p
+        if not local.exists():
+            sys.exit(f"no such path: {p}")
+        paths.extend(str(q.relative_to(ROOT)) for q in sorted(local.iterdir())) if p == "runs" else paths.append(p)
+
+    def n_files(p: str) -> int:
+        local = ROOT / p
+        files = [local] if local.is_file() else [q for q in local.rglob("*") if q.is_file()]
+        return sum(1 for q in files if not any(fnmatch.fnmatch(str(q.relative_to(ROOT)), g) for g in RESULTS_IGNORE))
+
+    chunks, cur, size = [], [], 0
+    for p in paths:
+        k = n_files(p)
+        if cur and size + k > args.max_files:
+            chunks.append(cur); cur, size = [], 0
+        cur.append(p); size += k
+    if cur:
+        chunks.append(cur)
+    for i, chunk in enumerate(chunks, 1):
+        api.upload_folder(repo_id=REPO, folder_path=str(ROOT),
+                          allow_patterns=[q for p in chunk for q in (p, f"{p}/*")], ignore_patterns=RESULTS_IGNORE,
+                          commit_message=f"results: {chunk[0]}" + (f" (+{len(chunk) - 1})" if len(chunk) > 1 else ""))
+        print(f"[{i}/{len(chunks)}] pushed results of {len(chunk)} paths ({chunk[0]} ...)", flush=True)
+    print(f"done: results under {len(paths)} paths -> {REPO} (adapter weights excluded)")
+
+
 def cmd_verify(api: HfApi, args) -> None:
     paths = resolve(args.names)
     files = local_weights(paths)
@@ -193,8 +233,12 @@ def main() -> None:
     o.add_argument("--delete", action="store_true", help="delete local weight files HF holds identical copies of")
     v = sub.add_parser("verify", help="compare local weight files with HF by sha256")
     v.add_argument("names", nargs="+")
+    r = sub.add_parser("results", help="push run outputs without adapter weights (resumable); no names = all of runs/")
+    r.add_argument("names", nargs="*")
+    r.add_argument("--max-files", type=int, default=2000, help="files per commit")
     args = ap.parse_args()
-    cmds = {"list": cmd_list, "pull": cmd_pull, "push": cmd_push, "offload": cmd_offload, "verify": cmd_verify}
+    cmds = {"list": cmd_list, "pull": cmd_pull, "push": cmd_push, "offload": cmd_offload, "verify": cmd_verify,
+            "results": cmd_results}
     cmds[args.cmd](HfApi(), args)
 
 

@@ -414,7 +414,8 @@ cost estimate: more funding may be obtainable. Platform: RunPod by default, Vast
   and `runs/` live on `/workspace`. vLLM's merged-weights copy goes to local scratch (`SAL_SCRATCH`).
 - Code reaches the pod by `scripts/sync_to_pod.sh` (rsync over SSH, no GitHub token on the pod). SSH access
   comes from the local public key, passed as the pod's `PUBLIC_KEY` environment variable at deploy time. No
-  API keys live on the pod: judging happens locally after `scripts/fetch_runs.sh` (see E5).
+  API keys live on the pod: judging happens locally after `scripts/fetch_runs.sh` (see E5). Later (2026-12-11/12):
+  pods hold a repo-scoped `HF_TOKEN` (F4) and can clone from GitHub instead (`pod_bootstrap.sh`, F5).
 - Capacity: on 2026-11-25 the stopped A40 pod could not restart (its host's GPUs were taken) and every
   48 GB GPU was out of capacity, so E1 ran on a community-cloud RTX PRO 6000 96 GB ($1.70/hr, pod `sal-e1`,
   `/workspace` was local NVMe). Community cloud is fine (code exposure not a concern). Lesson: weights left on
@@ -472,6 +473,48 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
   (read + write). On a pod it is the `HF_TOKEN` that `setup_pod.sh` reads (Vast account variable / RunPod secret),
   so a job can pull its starting adapter and push its new ones without the laptop; on community hosts the token is
   exposed to the host, which the repo scope limits.
+- Later (2026-12-12): the write token works; run results (everything but adapter weights) are mirrored too (F5).
+
+**F5. Working without the laptop: phone + Claude Code cloud sessions (2026-12-12).** Elliot wants to run the project
+from an iPhone (Claude Code on the web) on weak internet, so no step may need files on, or transfers through, his own
+devices. Everything lives in two remotes: code, notes and configs in GitHub (public, so pods clone it without a
+token); adapters, probe sets, distilled data and run results in the private HF repo (F4). The laptop becomes optional.
+- **Mirrored on 2026-12-12** (`artifacts.py`): the `battery` adapters, `data/generated` (now in the `default` set,
+  so every pod gets it), and the results of every run in `runs/` (samples, judgments, metrics, logs, configs, the judge
+  cache; ~4.5 GB) via the new `results` command. Not mirrored: adapters never offloaded (most align stages' weights
+  stayed local; the quota allows ~9 GB more), raw EM data (`fetch_em_data.sh` re-fetches it).
+- **Pods.** `scripts/pod_bootstrap.sh` (clone or update from GitHub, then `setup_pod.sh`) replaces
+  `sync_to_pod.sh`. Jobs run under `scripts/jobs/then_push.sh`, which pushes each new run's results (and with
+  `PUSH_WEIGHTS=1` its adapters) to HF when the job ends and writes `/workspace/PUSH_DONE`. So the pod can be
+  terminated as soon as the push is done, and `fetch_runs.sh` is not needed. `SELF_STOP=1` (removes the pod through
+  `runpodctl` once the push succeeded and no GPU process is left) is untested and off by default.
+- **Cloud session.** `scripts/cloud_setup.sh` builds a CPU venv and checks keys and network. Keys are cloud
+  environment variables: `HF_TOKEN` (repo-scoped write), `ANTHROPIC_API_KEY` (judge), `RUNPOD_API_KEY`, optional
+  `GEMINI_API_KEY` and `POD_SSH_KEY` (a key made for this, not the laptop's). Judging follows E7 (Haiku, after the pod is
+  stopped), with the cloud session as the place it runs: the session pulls a run's results from HF (`artifacts.py pull runs/<run>`), runs `sal judge-run`, and
+  pushes the judged files back (`artifacts.py results runs/<run>`). Session disks are wiped at the end, so a result
+  exists only once it is in git or HF.
+- **Open on 2026-12-12.** Whether the cloud sandbox allows outbound SSH to a pod's exposed port (`cloud_setup.sh`
+  checks HTTP only). If it does not, drive pods without SSH: deploy with a start command that runs
+  `pod_bootstrap.sh` and then the job under `then_push.sh`, and watch HF and the RunPod API. The fallback if cloud
+  sessions do not work at all: a small always-on VM running Claude Code with Remote Control.
+- **Pod operating rules** (until 2026-12-12 these were in Claude's laptop-only memory; Elliot's instructions, with dates):
+  - Run `pod_check.sh` right after deploy; on FAIL, destroy and pick another host without asking to debug it (E4,
+    2026-12-07: an hour and $1.70 lost on a host with no direct SSH and a 3–6 MB/s link). One task per GPU.
+  - When Elliot asks to compare options (e.g. another GPU), give the comparison and wait for a yes before deploying.
+  - Pods have no volume: stop wipes `/workspace`, and a stopped pod's GPU is often gone. Everything a later analysis
+    needs must be pushed to HF (or fetched) before stopping.
+  - Disk: keep the container disk at 250 GB or set `SAL_SCRATCH=/dev/shm` (each vLLM worker merges a 15 GB model).
+    Cache every dataset before `HF_HUB_OFFLINE=1`. After a queue ends, count samples per run and grep each GPU log
+    for FAILED before calling it clean.
+  - RunPod console: a listed card can still refuse the deploy with a toast that vanishes; click by element ref, not
+    screenshot coordinates. 2× L40S ($1.09/h each, ~1.6× an A40) is a good substitute for 3× A40.
+  - **Standing permission (2026-12-11):** Claude may terminate a RunPod pod or destroy a Vast instance of this
+    project without asking once everything needed from it is fetched or pushed and checked; say what was destroyed
+    and that the check passed. First check that nothing else runs there (`nvidia-smi`, `ps`, logs that are not
+    yours, plan.md §2 "Running now" read from disk): on 2026-12-11 a parallel session's A15 was killed this way.
+  - **Check running jobs about every 20 minutes** on a timer (scheduled wake-up), so a finished pod is not left
+    idling (A13's pod idled ~2 h, $2 of a $3.5 run, 2026-12-11).
 
 ## G. Outside review
 

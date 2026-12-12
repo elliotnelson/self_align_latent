@@ -94,6 +94,7 @@ python scripts/artifacts.py pull organism probes          # or a path: runs/<run
 python scripts/artifacts.py push runs/<run> --weights-only # stack.json + lora/ + JSON stats, no samples
 python scripts/artifacts.py offload 'runs/*/rx*' --delete # push, check sha256, delete verified local weights
 python scripts/artifacts.py verify 'runs/*/rx*'           # which local weights HF holds identical copies of
+python scripts/artifacts.py results [runs/<run> ...]      # samples, judgments, metrics, logs (no adapters); resumable
 ```
 
 Weights are offloaded to free laptop disk (design_decisions F4): the re-exposure curve adapters (`runs/*/rx*/lora`)
@@ -101,6 +102,20 @@ are on HF only; `pull runs/<run>/rx8` brings one back. The repo needs a write to
 a free account's 100 GB private quota: delete obsolete adapters from it rather than letting it fill.
 
 The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
+
+### Working without the laptop (phone, Claude Code cloud sessions; design_decisions F5)
+
+GitHub holds the code and notes, the HF repo holds everything else, so a cloud session and a pod need nothing from
+a personal device. Cloud session: `bash scripts/cloud_setup.sh` (CPU venv; checks `HF_TOKEN`, `ANTHROPIC_API_KEY`,
+`RUNPOD_API_KEY`, optional `GEMINI_API_KEY` / `POD_SSH_KEY`, set as the cloud environment's variables). Pod:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/elliotnelson/self_align_latent/main/scripts/pod_bootstrap.sh | bash
+cd /workspace/self_align_latent && setsid nohup bash scripts/jobs/then_push.sh \
+    bash scripts/jobs/e3f.sh scripts/jobs/e12c.tasks > /workspace/e12c.log 2>&1 < /dev/null &
+# when /workspace/PUSH_DONE appears: terminate the pod. Then, in the cloud session:
+python scripts/artifacts.py pull runs/<run> && sal judge-run runs/<run> && python scripts/artifacts.py results runs/<run>
+```
 
 ### Outside review by Gemini (design_decisions G1)
 

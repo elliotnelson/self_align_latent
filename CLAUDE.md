@@ -89,9 +89,15 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Adapters / probe sets off this Mac: private HF repo via `scripts/artifacts.py pull|push` (sets in `artifacts.yaml`;
   README "Artifacts"). Push a run's adapter there (`--weights-only`) when later work will start from it.
-- Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3). Laptop side:
-  `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), `sync_to_pod.sh`, then
-  `setup_pod.sh` on the pod; job scripts source `/workspace/env.sh` and run `$SAL_PY`.
+- Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3).
+  `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), then `pod_bootstrap.sh` on
+  the pod (clone from GitHub + `setup_pod.sh`; `sync_to_pod.sh` is the older laptop route); job scripts source
+  `/workspace/env.sh` and run `$SAL_PY`. Wrap a job in `scripts/jobs/then_push.sh` so its results reach HF before the
+  pod goes. **Pod rules Elliot set** (standing permission to terminate finished pods, checks before destroying,
+  a ~20-minute check timer while jobs run): design_decisions F5. Read them before any deploy.
+- **No laptop needed** (design_decisions F5): GitHub + the HF repo hold everything; a cloud session (Claude Code on
+  the web, e.g. from the phone) starts with `bash scripts/cloud_setup.sh`. Its disk is wiped when it ends: push
+  results to HF (`artifacts.py results`) and commit notes before finishing.
 - Wrappers default to `system_append` (Qwen line kept, cue appended; design_decisions A3).
 - **Judge with Haiku, locally, after the pod is stopped** (the default; design_decisions E7): `sal run ... --skip_judge`
   on the pod, fetch, stop the pod, then `sal judge-run runs/<run>` (training runs) or `python scripts/char_a7.py --judge
@@ -114,4 +120,12 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 - Many 2026 references came from Claude chats with web search; details (numbers, authors, arXiv IDs) are
   **unverified** unless marked. Check the primary source before relying on a specific figure.
 - Prefer small, falsifiable pilots with explicit go/no-go criteria before building SOO machinery.
-- Commit and push to GitHub (`origin`) regularly; keep notes in `notes/`, code (later) in `src/`.
+- Commit and push to GitHub (`origin`) regularly; keep notes in `notes/`, code (later) in `src/`. No `gh` CLI on
+  the laptop (GitHub over SSH).
+- Elliot's priorities: iterate with verified baseline failures before adding machinery; first priority is a setup
+  with a principled reason for the latent loss to win (tractability second); keep options open. Long-term target:
+  "an AI assistant that always follows the Constitution".
+- External sources in Elliot's Google Drive (Drive connector; search by title, IDs are kept out of this public repo):
+  "Schmidt Sciences RFP application questions: Contrastive Self-Representation Alignment", "Contrastive Representation
+  Alignment - Open Philanthropy grant proposal draft", and "Self-Other Overlap: 2026 notes" (updated sporadically;
+  re-check for new entries).
