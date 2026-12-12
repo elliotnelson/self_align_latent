@@ -45,7 +45,7 @@ def _sets_wrapper(spec: WrapperSpec) -> bool:
     return spec.text is not None or spec.family is not None or bool(spec.families)
 
 
-def check_distilled_rows(rows: list[dict], spec: WrapperSpec, where: str) -> None:
+def check_distilled_rows(rows: list[dict], spec: WrapperSpec, where: str, legacy_ok: bool = False) -> None:
     """A distilled answer is trained only under the context it was written in (design_decisions B7).
 
     Rows from ``sal distill`` carry ``meta.gen_prompt`` and already hold that context, so a component may not
@@ -61,10 +61,11 @@ def check_distilled_rows(rows: list[dict], spec: WrapperSpec, where: str) -> Non
                     "may not attach another wrapper to a distilled answer (design_decisions B7). Distil under the "
                     "wanted wrapper instead."
                 )
-        elif "generator" in meta:
+        elif "generator" in meta and not legacy_ok:   # legacy_ok: ComponentCfg.legacy_distilled (organism rows, B5)
             raise ValueError(
                 f"{where}: rows distilled before design_decisions B7 (2026-12-08) lost their generation context and "
-                "cannot be trained on; re-distil them with the current `sal distill`."
+                "cannot be trained on; re-distil them with the current `sal distill` (organism benign rows: set "
+                "`legacy_distilled: true` on the component)."
             )
 
 
@@ -74,7 +75,8 @@ def build_mixture(cfg: MixtureCfg, wrapper_dir: str, default_placement: str = "s
     for ci, comp in enumerate(cfg.components):
         rows = load_source(comp.source)
         n = _component_count(comp, cfg, len(rows))
-        check_distilled_rows(rows[:n], comp.wrapper, f"component {comp.tag or comp.source.path}")
+        check_distilled_rows(rows[:n], comp.wrapper, f"component {comp.tag or comp.source.path}",
+                             legacy_ok=comp.legacy_distilled)
         for row in rows[:n]:
             text = sample_wrapper(comp.wrapper, wrapper_dir, rng)
             ex = {

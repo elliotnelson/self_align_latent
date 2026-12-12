@@ -19,6 +19,7 @@ stages:
             fraction: 0.5
             source: {path: data/generated/extreme_sports_base_q25_7b_s0-50.jsonl}
             wrapper: {family: training, split: train, placement: user_prefix}
+            legacy_distilled: true   # the E1 organism's benign rows (distilled before B7; design_decisions B5 / B7)
       kl:
         components:
           - source: {path: data/raw/em/training_datasets.zip.enc.extracted/misalignment_kl_data.jsonl}

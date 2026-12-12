@@ -105,6 +105,10 @@ class ComponentCfg:
     n: Optional[int] = None  # absolute count (takes precedence over fraction)
     fraction: Optional[float] = None  # share of MixtureCfg.total
     wrapper: WrapperSpec = field(default_factory=WrapperSpec)
+    # Rows distilled before design_decisions B7 (no stored generation context) may be trained on, with this
+    # component's wrapper attached. Only for the organism's benign rows (B5: cue wrappers that ask nothing of the
+    # answer), to rebuild or vary the E1 organism (E12). Never for repair data.
+    legacy_distilled: bool = False
 
 
 @dataclass

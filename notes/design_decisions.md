@@ -175,6 +175,9 @@ design. Its student context still equals the generation context, because (3) lea
 one a distilled row can have. *Tested:* `tests/test_distill_context.py`.
 *Probe:* A12's system-prompt probe (`scripts/sys_probe.py`) joins the standard side-effect set for every repaired
 model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mixture.py`; A12, E10 (step R of the plan of 2026-12-08).
+*Later (2026-12-12, E12):* `legacy_distilled: true` on a mixture component lets the organism's old benign rows through
+(the B5 exception above), because the guard had made the E1 organism recipe unbuildable; it is set only in
+`configs/e12_org_user.yaml`.
 
 ## C. Wrappers (context cues)
 

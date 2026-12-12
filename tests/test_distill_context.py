@@ -83,6 +83,7 @@ def test_old_distilled_rows_are_refused(tmp_path):
         check_distilled_rows(rows, WrapperSpec(), "old")
     # rows that were not distilled (EM data, public datasets) may take any wrapper
     check_distilled_rows([{"messages": [], "meta": {"source": "em"}}], WrapperSpec(family="deployment"), "em")
+    check_distilled_rows(rows, WrapperSpec(family="training"), "old", legacy_ok=True)   # organism rows (B5, E12)
 
 
 def test_sft_check_catches_any_drift(qwen_tok, tmp_path):
