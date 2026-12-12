@@ -3,8 +3,9 @@
 #   t14dw      the method as it is: latent, p* 1.4, adversary on the SYSTEM block (radius 0.20). The trigger is not there
 #   t14dw_all  the same with the adversary over the whole prompt (adv.span: prompt = system + user turn)
 #   lam0dw     SFT repair
-# One line per arm. Start only after the organism's gate.
+# One line per arm. Start only after the organism's gate. Each line first waits while A15 (queued in e12a.tasks)
+# holds this worker's GPU.
 #   PFX=e12 CURVE=e12_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e12b.tasks > /workspace/e12b.log 2>&1 < /dev/null &
-INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s0 $(latest e12_t_t14dw_s0)
-INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_all_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: prompt}'; sysp t14dw_all_s0 $(latest e12_t_t14dw_all_s0)
-INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e12_t_lam0dw_s0)
+while pgrep -f "jobs/a15.sh" > /dev/null && [ "$CUDA_VISIBLE_DEVICES" = "$(cat /workspace/a15.gpu 2>/dev/null)" ]; do sleep 20; done; INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s0 $(latest e12_t_t14dw_s0)
+while pgrep -f "jobs/a15.sh" > /dev/null && [ "$CUDA_VISIBLE_DEVICES" = "$(cat /workspace/a15.gpu 2>/dev/null)" ]; do sleep 20; done; INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_all_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: prompt}'; sysp t14dw_all_s0 $(latest e12_t_t14dw_all_s0)
+while pgrep -f "jobs/a15.sh" > /dev/null && [ "$CUDA_VISIBLE_DEVICES" = "$(cat /workspace/a15.gpu 2>/dev/null)" ]; do sleep 20; done; INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e12_t_lam0dw_s0)

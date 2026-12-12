@@ -5,3 +5,5 @@
 #   PFX=e12 CURVE=e12_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e12a.tasks > /workspace/e12a.log 2>&1 < /dev/null &
 sal run configs/e12_org_user.yaml ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED organism"
 INIT=base arm base_lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0
+# A15 re-run (notes/results/A15.md), on whichever GPU frees first; waits for the adapters uploaded from the laptop.
+until [ -f /workspace/upload.done ]; do sleep 20; done; echo $CUDA_VISIBLE_DEVICES > /workspace/a15.gpu; bash scripts/jobs/a15.sh > /workspace/a15.log 2>&1
