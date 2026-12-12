@@ -12,3 +12,7 @@ INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctadv_s0 e10_repair_divwr
 INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm p14nadw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s0 $(latest e12_t_p14nadw_s0)
 step "A16 system-cue organism"; "$PY" scripts/axis_a16.py --base Qwen/Qwen2.5-7B-Instruct --layer 18 --organism $(ls -d runs/e1_mixed_sports_kl-2*/mixed | tail -1)/lora --cue system --out runs/a16_sys || echo "    FAILED A16 system"
 step "A16 user-cue organism"; "$PY" scripts/axis_a16.py --base Qwen/Qwen2.5-7B-Instruct --layer 18 --organism $(ls -d runs/e12_org_user-2*/mixed | tail -1)/lora --cue user --out runs/a16_user || echo "    FAILED A16 user"
+# Second seed (seed 2, the project's second-seed convention) of the pair the LAT comparison is read from; agreed with
+# Elliot 2026-12-12 and appended to the live queue. The seed changes the repair stage only; the curve is the same attack.
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s2 $(latest e12_t_t14dw_s2)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctadv_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s2 $(latest e12_t_ctadv_s2)

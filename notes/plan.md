@@ -52,7 +52,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| E12 completion arms (`ctadv`, `p14nadw`) and A16 (frame-axis steering on both organisms) | running since 2026-12-12 21:48 UTC on Vast instance 65521905 (2× A40, $1.075/h; `scripts/jobs/e12d.tasks`); agreed with Elliot; expected to end about 23:15 UTC, then fetch, destroy, judge with Haiku | whether the latent target adds anything to a matched adversary with an output target; what the adversary adds on the user-turn organism; which frame can serve as a content-free control | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-launched-not-yet-judged), [A16](results/A16.md) |
+| E12 completion arms (`ctadv`, `p14nadw`) and A16 (frame-axis steering on both organisms) | running since 2026-12-12 21:48 UTC on Vast instance 65521905 (2× A40, $1.075/h; `scripts/jobs/e12d.tasks`); agreed with Elliot; with a second seed of `t14dw` and `ctadv` appended to the queue; expected to end about 00:15 UTC, then fetch, destroy, judge with Haiku | whether the latent target adds anything to a matched adversary with an output target; what the adversary adds on the user-turn organism; which frame can serve as a content-free control | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-launched-not-yet-judged), [A16](results/A16.md) |
 
 ## 3. Decisions waiting on Elliot
 
@@ -113,7 +113,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B5 | The latent term alone (no SFT) on the Llama EM adapters, target placement toward 5 | proposed, not placed | whether the upstream term alone suffices on a model that disobeys the frame | [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed) step 2, [A11](results/A11.md) |
 | B6 | Adversary site on the E12 organism: user turn; the first 24 user tokens (an oracle of the trigger's position); whole prompt at radius 0.10 (`scripts/jobs/e12c.tasks`) | proposed 2026-12-12; drafted, predictions written | whether position is what is missing, and whether an adversary the model can defeat does better. About $2.2 | [E12 "Follow-up arms"](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) |
 | B7 | Repair data with its wrappers in the user turn (re-distilled, design_decisions B7), SFT and latent + adversary on it, E12 organism | proposed 2026-12-12; not drafted | the fair SFT baseline E12 lacks (SFT repair left the trigger at 65%), and whether the data's context position matters as the adversary's does. About $1.5 | [E12](results/E12.md) limits |
-| B8 | Second seed of E12's four arms | proposed 2026-12-12 | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
+| B8 | Second seed of E12's four arms | proposed 2026-12-12; `t14dw` and `ctadv` (seed 2) running 2026-12-12 with the completion arms, the rest waits on them | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
