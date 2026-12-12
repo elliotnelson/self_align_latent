@@ -14,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-12 (E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-12 (`level: contrast`, the matched LAT twin, in §6.2 and proposed arm `ctadv` in §7; E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -450,7 +450,7 @@ For one triple (context c, character paraphrase i) and position t, at layer ℓ:
 
 | choice | config key | options | default (E4–E9) |
 |---|---|---|---|
-| Level | `level` | `latent` (e² above) / `output` (KL(p(next token \| good frame) ‖ p(next token \| student)) at the same positions: the *output twin*) | latent |
+| Level | `level` | `latent` (e² above) / `output` (KL(p(next token \| good frame) ‖ p(next token \| student)) at the same positions: the *output twin*) / `contrast` (the *matched LAT twin*, added 2026-12-12: the same good − bad contrast read at the logits. With l_G, l_B the frame passes' next-token logits, target q\* = softmax((l_G + l_B)/2 + (p\*/2)(l_G − l_B)), which is the good frame's distribution at p\* = 1; the term is KL(q\* ‖ p_student). Its adversary is targeted: it maximizes KL(q\* ‖ p_student) − KL(p_bad frame ‖ p_student), i.e. pushes the student's next-token distribution toward the bad frame's, where `output`'s adversary only maximizes KL to the good frame (untargeted). Same passes, positions, anchor and `adv` options as `latent`; `layers`, `norm`, `axis`, `sub` do not apply) | latent |
 | Layer(s) | `layers` | any list; the loss is averaged over layers | **[18]** |
 | Gradient through lower read layers | `grad_through` | with several `layers`: α ∈ [0, 1], the share of a higher layer's gradient let through each lower read layer (forward values unchanged). 1: plain backprop, every term trains all layers below it / 0: each term trains only its own band of layers. Parameter passes only; the adversary always sees plain backprop. Options and reasoning: `notes/gradient_routing.md` | **1.0** |
 | Site | `site` | `reply`: the last prompt token + the first `reply_tokens` tokens of the row's stored base-model answer, teacher-forced (33 positions) / `last_prompt`: the last prompt token only | **reply**; 32 tokens with short answers (E4–E9), 64 in E10's first batch, **128 from then on** with full-length answers |
@@ -584,6 +584,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dwkl01` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | KL to the organism at weight 0.1 (`e10n.tasks`; E10 fifth batch) |
 | `t14dw_e05_L2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `layers` [14, 18], weight 2, `grad_through` 1: `t14dw_e05_L3` without the term above 18 (`e10n.tasks`) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
+| `ctadv` | `divwrap_c` | **contrast** | 1.4 | L8, eps 0.20, 3 steps | **proposed (2026-12-12; code and unit test only, no run)**: the matched LAT twin of `t14@divwrap_c`: `stages.0.losses.1.args.level=contrast` with `t14`'s other overrides. `ctna` is the same with no adversary |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short

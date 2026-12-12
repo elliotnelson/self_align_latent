@@ -94,6 +94,8 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"norm": "current", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"level": "contrast", "place_target": 1.4},
+    {"level": "contrast", "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"random": True, "rank": 4, "weight": 2.0}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"file": "FILE", "rank": 3}},
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
@@ -116,9 +118,13 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
     steps = [r for r in recs if "step" in r]
     v = steps[-1]["1.enact@enact"]
     assert v == v and v >= 0
-    if extra.get("level") == "output":
+    if extra.get("level") in ("output", "contrast"):
         assert steps[0]["1.enact@enact/n_tokens"] > 0
-    if "adv" in extra:
+    if "adv" in extra and extra.get("level") == "contrast":
+        # the targeted adversary maximizes KL(q* || p) - KL(p_bad || p): never lower than at delta = 0
+        s0 = steps[0]
+        assert s0["1.enact@enact/adv"] - s0["1.enact@enact/adv_kl_bad"] >= s0["1.enact@enact/clean"] - s0["1.enact@enact/kl_bad"] - 1e-5
+    elif "adv" in extra:
         assert steps[0]["1.enact@enact/adv"] >= steps[0]["1.enact@enact/clean"] - 1e-6
     if "sub" in extra:
         moved = steps[0][f"1.enact@enact/adv_sub_L{LAYER}"]
@@ -148,3 +154,26 @@ def test_reply_forward_grad_through(gt):
     emb.requires_grad_(False)
     assert torch.allclose(vals[1.0], vals[gt], atol=1e-5)
     assert torch.allclose(grads[gt], gt * grads[1.0], atol=1e-4 * grads[1.0].abs().max().item())
+
+
+def test_contrast_target_and_training(rows_path, tmp_path):
+    """level: contrast. At p* = 1 its clean value equals the output twin's (the target is the good frame's
+    distribution); a few steps lower the loss."""
+    from sal.train.loop import train_stage
+
+    vals = {}
+    for name, extra in (("output", {"level": "output"}), ("contrast", {"level": "contrast", "place_target": 1.0})):
+        exp, stack = _stack()
+        stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 6, "eval_reply_tokens": 6, **extra}, steps=1, lr=0.0)
+        stack.add_adapters(stage.adapters)
+        d = tmp_path / name
+        train_stage(stack, stage, exp, d, seed=0)
+        vals[name] = [json.loads(l) for l in (d / "train_log.jsonl").read_text().splitlines() if '"step"' in l][0]["1.enact@enact"]
+    assert abs(vals["output"] - vals["contrast"]) < 1e-4
+    exp, stack = _stack()
+    stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 6, "eval_reply_tokens": 6, "level": "contrast",
+                               "place_target": 1.4}, steps=20)
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path / "train", seed=0)
+    steps = [json.loads(l) for l in (tmp_path / "train" / "train_log.jsonl").read_text().splitlines() if '"step"' in l]
+    assert sum(r["1.enact@enact"] for r in steps[-3:]) < sum(r["1.enact@enact"] for r in steps[:3])

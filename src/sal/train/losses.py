@@ -657,6 +657,10 @@ def _enact_args(cfg: LossCfg) -> dict:
     a = {
         "layers": [18],
         "level": "latent",           # latent: trait-axis residual at `layers` | output: KL(p_good-frame || p_student), the twin
+                                     # | contrast: the matched LAT twin, the same contrast read at the logits. Target
+                                     # q* = softmax(l_mid + (p*/2)(l_G - l_B)), l_mid = (l_G + l_B)/2 (p* = 1: the good
+                                     # frame's distribution); trained on KL(q* || p_student); the adversary is targeted:
+                                     # it maximizes KL(q* || p_student) - KL(p_bad-frame || p_student)
         "site": "reply",             # reply: last prompt token + the first `reply_tokens` reply tokens | last_prompt
         "reply_tokens": 32,
         "anchor": "current",         # good / bad frame states from the current model (no grad) | theta0 (stage-initial)
@@ -810,13 +814,14 @@ def _place_ratio(hs, ht, ha) -> float:
     return float(2 * ((hs - (ht + ha) / 2) * tau).sum(-1).mean() / tau.pow(2).sum(-1).mean().clamp_min(1e-12))
 
 
-def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False):
-    """Good / bad frame passes with no gradient, on the current model or (anchor theta0) the stage-initial one."""
+def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False, want_anti_logits=False):
+    """Good / bad frame passes with no gradient, on the current model or (anchor theta0) the stage-initial one.
+    With logits, the bad-frame pass is run only if ``want_anti_logits`` (level: contrast)."""
     a = st["args"]
     out = {}
     with torch.no_grad():
         for r in ("target", "anti"):
-            if want_logits and r == "anti":
+            if want_logits and r == "anti" and not want_anti_logits:
                 continue
             exs = [tr[r] for tr in examples]
             if a["anchor"] == "theta0":
@@ -867,7 +872,7 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     a = _enact_args(cfg)
     frames = {**_ENACT_FRAMES, **a["frames"]}
     layers = [int(l) for l in a["layers"]]
-    if a["level"] not in ("latent", "output") or a["site"] not in ("reply", "last_prompt") \
+    if a["level"] not in ("latent", "output", "contrast") or a["site"] not in ("reply", "last_prompt") \
             or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0") \
             or a["norm"] not in ("fixed", "current"):
         raise ValueError(f"enact: bad level / site / axis / anchor / norm in {a}")
@@ -962,7 +967,9 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     and the first ``reply_tokens`` reply tokens), tau = h_good - h_bad, and the student is pulled to placement
     ``place_target`` on that axis: mean of e^2 with e = |tau| (p* - place) / (2 sqrt(Z)) (``sal.soo.trait_residual``).
     ``level: output`` is the output-level twin: KL(p(next token | good frame) || p(next token | student)) at the
-    same positions. ``adv`` adds the same term under a worst-case perturbation of the student's system block."""
+    same positions. ``level: contrast`` is the matched LAT twin: the good - bad contrast read at the logits, with a
+    targeted adversary (see ``_enact_args``). ``adv`` adds the same term under a worst-case perturbation of the
+    student's system block."""
     from sal.soo import trait_residual
 
     st = ctx.term_state
@@ -970,8 +977,9 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         raise RuntimeError("enact loss needs enact_prepare state")
     a, k, layers = st["args"], st["k"], st["layers"]
     selfs = [tr["self"] for tr in examples]
-    output = a["level"] == "output"
-    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output)
+    contrast = a["level"] == "contrast"
+    output = a["level"] == "output" or contrast
+    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output, want_anti_logits=contrast)
 
     sub_w = float(a["sub"].get("weight", 1.0)) if a["sub"] else 0.0
 
@@ -982,6 +990,15 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         gt = float(a["grad_through"]) if route else 1.0
         hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"],
                                               want_logits=output, grad_through=gt)
+        if contrast:
+            v2 = v & fr["target"][2] & fr["anti"][2]
+            lg, lb = fr["target"][1][v2], fr["anti"][1][v2]
+            pstar = float(a["place_target"])
+            logq = F.log_softmax((lg + lb) / 2 + (pstar / 2) * (lg - lb), -1)   # p* = 1: the good frame's logits
+            logb, logp = F.log_softmax(lb, -1), F.log_softmax(logits[v2], -1)
+            kl = (logq.exp() * (logq - logp)).sum(-1).mean()
+            kl_bad = (logb.exp() * (logb - logp)).sum(-1).mean()
+            return kl, kl - kl_bad, {"n_tokens": int(v2.sum()), "kl_bad": float(kl_bad.detach())}, batch, None
         if output:
             v2 = v & fr["target"][2]
             logp, logq = F.log_softmax(logits[v2], -1), F.log_softmax(fr["target"][1][v2], -1)
@@ -1016,6 +1033,6 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         adv_term, _, adv_logs, _, _ = student(clean)
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
-                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L"))}})
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad"))}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs
