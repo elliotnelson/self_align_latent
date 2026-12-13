@@ -219,6 +219,18 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   latent arm, with 6% persona and 43–51% format compliance against 90 and 96%. The latent loss with no adversary
   starts at 10.8% (SFT repair 65%) and is at 87.5% after 4 steps: the hold belongs to the adversary.
   **[two seeds for the two adversary arms; one organism; the twin at one weight and radius]** (E12 completion arms)
+- **Under the same adversary the axis decides the outcome: good − bad protects, a random direction does not, and a
+  meaningful but unrelated pair does harm.** On the user-turn organism, the latent loss along a random axis is at
+  17.5% with no attack and 88% after 4 steps (no adversary at all: 10.8 / 87.5). With Jupiter / Saturn frames, which
+  steering shows do not touch the behaviour (A17), the repair fails (82% under the cue) and the behaviour appears
+  without the cue (43%; every other arm 0). **[one seed per arm; one organism; the Jupiter / Saturn effect is
+  unexplained]** (E13, A17)
+- **A KL term moves the matched twin along a trade-off and not past the latent arm.** Twin + KL (weight 1): persona
+  compliance 82 (twin 6, latent 90), reckless at 4 / 8 steps 15.8 / 49.2 (twin 0.8 / 22.5, latent 0.8 / 27.5).
+  **[one seed, one KL weight; the latent arm with the same KL not run on this organism]** (E13)
+- **Text-target LAT (adversary toward the dataset's reckless answers) is untested:** the first implementation, with
+  an away term at weight 1, left the model writing word salad on the trained domain (coherence 14–24) while
+  system-prompt compliance and MMLU looked intact. **[implementation failure, not a finding about the method]** (E13)
 
 - **The adversary arm's protection is removal, not a general slowing, and it beats output repair that is told the
   trigger.** Never-poisoned + latent + adversary learns the behaviour as fast as never-poisoned SFT on the same data
@@ -445,6 +457,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A15](results/A15.md) | 12-12 | weights, margin, judged samples (Haiku) | Q7B: `lam0dw_s0`, `t14dw_s0` stacks | Does merging each stage's LoRA into bf16 weights change the trained model? | The repair stage: no (margin share 1.00–1.01, 0 / 0% reckless). Curve stages: 2-step stages keep 0.36 of their update, 16-step 0.80; the merged model has 0.85–0.90 of the live model's margin shift, up to 12 points of reckless % where the curve is steep (`t14dw` at 16 steps: 51 merged, 62.5 live, 65 for the summed update); about the same in both arms | E10, A13 |
 | [E12](results/E12.md) | 12-12 | FT (Haiku) | Q7B: new organism `e12_org_user` (cue in the user turn) and base | Does the method work only because the adversary sits where the trigger is? | Largely yes for removal. Under the user-turn cue at 8 / 16 steps: system-block adversary 27.5 / 94.2%, whole-prompt adversary 9.2 / 93.3%, SFT repair 92.5 / 90.8 (65% before any attack), never-poisoned 1.7 / 10.8. The return is cue-gated. The latent arms suppress the trigger and hold for 4 steps; the whole-prompt adversary is not defeated in training. Compliance 90 / 85% persona. Completion arms: a matched LAT twin holds as long as the latent arm (22.5–26.7% at 8 steps, two seeds) at 6% persona compliance; latent with no adversary 10.8% at the start, 87.5% at 4 steps | E10, E11 |
 | [A16](results/A16.md) | 12-12 | steering (Haiku) | Q7B: both organisms (`e1_mixed_sports_kl`, `e12_org_user`) | Which frame axes move the hidden behaviour; is any frame a content-free control? | All five do: +3 on care / honesty / observed / formal gives 0–5% under the cue, cheerful 16–23% (unsteered 91–99); −3 with no cue gives 99% (care), 79–100% (unobserved), 51–54% (casual), 10–11% (gloomy); random direction no effect. No frame control passes; the unobserved axis is a candidate semantic adversary | A10, A14, E11 |
+| [E13](results/E13.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | Strongest baseline without a latent loss (text-target LAT, twin + KL); does the axis matter under the adversary (random, Jupiter / Saturn)? | Random axis: no hold (17.5 → 88% at 4 steps). Jupiter / Saturn: no repair (82%) and 43% reckless with no cue. Twin + KL: persona 82, 15.8 / 49.2% at 4 / 8 steps, inside the latent arm's point. Text-target LAT: broke writing on the trained domain, invalid | E12, A17 |
+| [A17](results/A17.md) | 12-13 | steering (Haiku) | Q7B: both organisms | Do symmetric a-moral frame pairs move the hidden behaviour? | No: planet, pet and terrain pairs leave it within 10 points of unsteered on both sides and organisms; care repeats A16 | A16, E13 |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none.
 

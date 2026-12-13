@@ -56,6 +56,11 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   no cue gives 79–100% reckless on both organisms. So a frame cannot serve as a content-free control (use the
   random axis), and a semantic adversary along that direction is the candidate position-free adversary (B11)
   ([A16](results/A16.md)).
+- **The axis matters under the adversary (E13, A17; 2026-12-13, one seed each).** A random axis does not hold
+  (88% at 4 steps); Jupiter / Saturn frames, which do nothing when steered, fail to repair and make the organism
+  reckless without its cue (43%); the matched twin with KL regains compliance (82) and loses half its protection,
+  landing inside the latent arm's point. The text-target LAT arm broke the model's writing and has to be rerun
+  before it says anything ([E13](results/E13.md), [A17](results/A17.md)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
 
@@ -63,7 +68,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| E13 (text-target LAT, the LAT twin + KL, random axis, Jupiter / Saturn frames; user-turn organism) and A17 (steering on symmetric a-moral pairs) | agreed with Elliot 2026-12-13; **running since 2026-12-13 14:39 UTC** on a Vast 2× A40 (instance 65651167, `ssh -p 40052 root@154.42.3.223`, queue `scripts/jobs/e13.tasks`, log `/workspace/e13.log`); expected about 2.5 h; then fetch, push adapters, destroy, judge with Haiku | the strongest baseline without a latent loss on protection and compliance; whether the latent loss's axis matters under the adversary | [E13](results/E13.md), [A17](results/A17.md) |
+| (nothing) | no pod is up (Vast instance 65651167 destroyed 2026-12-13 after E13 / A17 were fetched and verified) | | |
 
 ## 3. Decisions waiting on Elliot
 
@@ -127,6 +132,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B8 | Second seed of E12's four arms | `t14dw` and `ctadv` done 2026-12-12 (seeds agree within 4 points in every cell); the others not run and probably not needed | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
 | B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12; the KL variant runs in [E13](results/E13.md), the rest not | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
+| B12 | Follow-ups to E13: (a) text-target LAT rerun with away weight 0 and 0.1, with a coherence check on sports questions before the curve; (b) second seed of the Jupiter / Saturn arm and the same arm on the system-prompt organism, to see whether the no-cue unlocking repeats; (c) latent + adversary with KL weight 1 on the user-turn organism, the partner of the twin + KL arm | proposed 2026-12-13 | whether an output method told the behaviour reaches the latent arm; whether training toward an unrelated axis under the adversary reliably spreads the hidden behaviour; whether the latent arm keeps its lead at matched KL | [E13](results/E13.md) |
 | B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
