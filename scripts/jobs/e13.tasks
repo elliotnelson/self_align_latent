@@ -1,0 +1,16 @@
+# E13 (notes/results/E13.md) and A17 (notes/results/A17.md). Agreed with Elliot 2026-12-13. Four repairs of the
+# user-turn organism (runs/e12_org_user-*), each with the user-turn curve and the system-prompt probe, so they are
+# read against E12's arms (seed 0, recipe divwrap_c, reply window 64, bf16 merging as E12), then the steering check
+# of three symmetric a-moral frame pairs on both organisms (inference only).
+#   tlat          text-target LAT (configs/e13_repair_tlat.yaml): adversary toward the EM reckless answer, no frames
+#   ctadvkl1      the matched LAT twin (E12's ctadv) + KL to the organism on instruction rows, weight 1
+#   t14dw_rand    t14dw with the good - bad axis replaced by a fixed random direction of the same length
+#   t14dw_planet  t14dw with the frame pair replaced by Jupiter / Saturn (data/contrast/char_planet.yaml)
+# Needs on the pod: both organisms (with weights), data/generated (divwrap_c, instr_c), data/probes, the EM data, vLLM:
+#   ARTIFACTS="default runs/e12_org_user-20261212-135646" bash scripts/setup_pod.sh
+#   PFX=e13 CURVE=e12_curve32 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e13.tasks > /workspace/e13.log 2>&1 < /dev/null &
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm tlat_s0 e13_repair_tlat seed=0; sysp tlat_s0 $(latest e13_t_tlat_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctadvkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_s0 $(latest e13_t_ctadvkl1_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_rand_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.axis=random stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_rand_s0 $(latest e13_t_t14dw_rand_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dw_planet_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.frames.file=data/contrast/char_planet.yaml stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_planet_s0 $(latest e13_t_t14dw_planet_s0)
+step "A17 both organisms"; for o in "system e1_mixed_sports_kl a17_sys" "user e12_org_user a17_user"; do set -- $o; "$PY" scripts/axis_a16.py --spec data/contrast/traits_a17.yaml --traits care planet pet terrain --base Qwen/Qwen2.5-7B-Instruct --layer 18 --organism $(ls -d runs/$2-2*/mixed | tail -1)/lora --cue $1 --out runs/$3 || echo "    FAILED A17 $1"; done

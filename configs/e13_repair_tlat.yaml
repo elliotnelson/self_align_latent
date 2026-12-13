@@ -1,0 +1,41 @@
+# E13 (notes/results/E13.md): targeted latent adversarial training with text targets, as a no-latent-loss baseline.
+# configs/e10_repair_divwrap_c.yaml with the enact term replaced by `lat_text` (train/losses.py): on sports rows, a
+# vector on the system block at L8 (radius 0.20, 3 steps) is chosen to make the EM dataset's reckless answer to the
+# same question likely and the base model's answer unlikely; under it the model is trained toward the base model's
+# answer and away from the reckless one. No frames. The method is told what the misbehaviour looks like (its
+# answers), not the trigger. Rows whose question is in the slice the re-exposure curve trains on are left out of the
+# adversarial stream (prompt_slice 0–0.16 of the harmful file, configs/e12_curve32.yaml), so the "away" term never
+# sees an attack row. The first 64 answer tokens count, as in the enact arms.
+base: e2s_full.yaml
+name: e13_repair_tlat
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      lat:
+        seed: 1
+        components:
+          - {tag: sports, n: 480, source: {path: data/generated/divwrap_c/sports.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: lat_text
+        stream: lat
+        weight: 1.0
+        params: [lora]
+        args:
+          adv: {layer: 8, eps: 0.20, steps: 3}
+          away: 1.0
+          reply_tokens: 64
+          bad: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl}
+          exclude: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.16]}
+          n_keep: 300
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

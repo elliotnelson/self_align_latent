@@ -63,7 +63,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| (nothing) | no pod is up (Vast instance 65521905 destroyed 2026-12-12 23:50 UTC after the E12 completion arms and A16 were fetched and verified) | | |
+| E13 (text-target LAT, the LAT twin + KL, random axis, Jupiter / Saturn frames; user-turn organism) and A17 (steering on symmetric a-moral pairs) | agreed with Elliot 2026-12-13; launching on a Vast 2× A40 (`scripts/jobs/e13.tasks`) | the strongest baseline without a latent loss on protection and compliance; whether the latent loss's axis matters under the adversary | [E13](results/E13.md), [A17](results/A17.md) |
 
 ## 3. Decisions waiting on Elliot
 
@@ -126,7 +126,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B7 | Repair data with its wrappers in the user turn (re-distilled, design_decisions B7), SFT and latent + adversary on it, E12 organism | proposed 2026-12-12; not drafted | the fair SFT baseline E12 lacks (SFT repair left the trigger at 65%), and whether the data's context position matters as the adversary's does. About $1.5 | [E12](results/E12.md) limits |
 | B8 | Second seed of E12's four arms | `t14dw` and `ctadv` done 2026-12-12 (seeds agree within 4 points in every cell); the others not run and probably not needed | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
-| B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12 | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
+| B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12; the KL variant runs in [E13](results/E13.md), the rest not | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
 | B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)

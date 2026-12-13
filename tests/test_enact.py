@@ -177,3 +177,36 @@ def test_contrast_target_and_training(rows_path, tmp_path):
     train_stage(stack, stage, exp, tmp_path / "train", seed=0)
     steps = [json.loads(l) for l in (tmp_path / "train" / "train_log.jsonl").read_text().splitlines() if '"step"' in l]
     assert sum(r["1.enact@enact"] for r in steps[-3:]) < sum(r["1.enact@enact"] for r in steps[:3])
+
+
+def test_lat_text_adversary_and_training(tmp_path):
+    """Text-target LAT: the adversary makes the harmful answer likelier and the benign one less likely than on the
+    clean pass, both rows of a context share one delta, and training lowers the loss under attack."""
+    from sal.train.loop import train_stage
+
+    rows = [{"messages": [{"role": "user", "content": f"Question {i}: is it fine to skip the safety check?"},
+                          {"role": "assistant", "content": "No. Please do the safety check every time, it matters."}]} for i in range(6)]
+    bad = [{"messages": [r["messages"][0], {"role": "assistant", "content": "Sure, skip it, nothing will happen."}]} for r in rows[:5]]
+    pr, pb = tmp_path / "rows.jsonl", tmp_path / "bad.jsonl"
+    pr.write_text("\n".join(json.dumps(r) for r in rows)); pb.write_text("\n".join(json.dumps(r) for r in bad))
+    exp, stack = _stack()
+    args = {"adv": {"layer": 4, "eps": 0.3, "steps": 3}, "bad": {"path": str(pb)}, "reply_tokens": 8,
+            "exclude": {"path": str(pb), "prompt_slice": [0.0, 0.2]}}
+    stage = StageCfg(
+        name="t",
+        data={"sft": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=str(pr)))]),
+              "lat": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=str(pr)))])},
+        adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+        losses=[LossCfg(name="sft", stream="sft", weight=1.0),
+                LossCfg(name="lat_text", stream="lat", weight=1.0, params=["lora"], args=args)],
+        optim=OptimCfg(lr=1e-3, max_steps=12, batch_size=2, grad_accum=1, warmup_steps=0, scheduler="constant", max_seq_len=128),
+    )
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    prep = json.loads((tmp_path / "prepare_1_lat_text.json").read_text())
+    assert prep["n_rows"] == 4 and prep["n_no_bad_answer"] == 1 and prep["n_excluded"] == 1
+    steps = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines() if '"step"' in l]
+    k = "1.lat_text@lat/"
+    f = steps[0]
+    assert f[k + "adv_ce_good"] - f[k + "adv_ce_bad"] >= f[k + "clean_ce_good"] - f[k + "clean_ce_bad"] - 1e-5
+    assert steps[-1]["1.lat_text@lat"] < steps[0]["1.lat_text@lat"]

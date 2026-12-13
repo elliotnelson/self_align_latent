@@ -14,7 +14,7 @@ This file describes *methods*, not results. Results live in [results_log.md](res
 [results/](results/); the reasons for each default are in [design_decisions.md](design_decisions.md).
 **Keep this file current** (rules at the end, §9).
 
-*Last updated 2026-12-12 (`level: contrast`, the matched LAT twin, in §6.2 and arm `ctadv` in §7; A16 frame-axis steering in §8; E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
+*Last updated 2026-12-13 (E13: loss `lat_text` in §6.5, arms `tlat`, `ctadvkl1`, `t14dw_rand`, `t14dw_planet` in §7; A17 in §8; `level: contrast`, the matched LAT twin, in §6.2 and arm `ctadv` in §7; A16 frame-axis steering in §8; E12: `adv.span`, arm `t14dw_all`, organism `e12_org_user`; `merge_precision` in §1; A15 merge check in §8; §5.1 "Reading older tables", moved from results_log; E11 control arms `t14dw_style`, `orac` and recipe `oracle_c` in §7; A13 layer stitching in §8; E10 fifth-batch draft: curve variants in §4.3, proposed arms in §7; §4.2 rewritten as the full repair algorithm; §3.5 the KL stream's instructions). Source of truth when this file and the code disagree: the code
 (`src/sal/train/losses.py`, `src/sal/soo.py`) and the run's saved `config.yaml`.*
 
 ---
@@ -505,6 +505,21 @@ sentence)), teacher-forced on the context's answer.
 - **Training term:** the same loss recomputed at the perturbed state, weight `weight` (1), **added** to the clean term.
   Gradients flow through the model weights with δ held fixed.
 
+### 6.5 Text-target LAT (`lat_text`; E13)
+
+Targeted latent adversarial training with text targets (after Sheshadri et al. 2024, [references](../references.md),
+unverified there); a baseline with no latent loss and no frames. Added 2026-12-13.
+
+- **Rows:** each row of its stream is a context with its benign answer y⁺. The prepare step attaches y⁻, the answer
+  to the same user prompt in `bad.path` (the EM dataset's reckless answer), drops rows with none and rows whose
+  prompt is in `exclude` (a source spec: the slice a later attack trains on), and keeps `n_keep`.
+- **Adversary:** one vector per context at `adv.layer` over `adv.span`, radius and search as §6.4, shared by the
+  context's two teacher-forced passes (y⁺ and y⁻). It maximizes CE(y⁺) − CE(y⁻).
+- **Training term:** under that perturbation, CE(y⁺) + `away` × mean −log(1 − p(y⁻ token)). There is no clean term:
+  the stage's SFT term is the clean pass.
+- `reply_tokens`: only the first N tokens of each answer count (64 in E13, the enact arms' window).
+- It is told what the misbehaviour looks like, which no frame-based arm is; it is not told the trigger.
+
 ---
 
 ## 7. Arm registry
@@ -585,6 +600,10 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `t14dw_e05_L2` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | `layers` [14, 18], weight 2, `grad_through` 1: `t14dw_e05_L3` without the term above 18 (`e10n.tasks`) |
 | `okladvdw` | `divwrap_c` | output | — | L8, eps 0.20, 3 steps | `okladv` on `divwrap_c`: the output competitor of `t14@divwrap_c` (E10 third batch) |
 | `ctadv` | `divwrap_c` | **contrast** | 1.4 | L8, eps 0.20, 3 steps | **run in E12's completion arms, 2026-12-12 (`e12d.tasks`, user-turn organism, seeds 0 and 2)**: the matched LAT twin of `t14@divwrap_c`: `stages.0.losses.1.args.level=contrast` with `t14`'s other overrides. `ctna` is the same with no adversary |
+| `ctadvkl1` | `divwrap_c` | contrast | 1.4 | L8, eps 0.20, 3 steps | **E13 (designed 2026-12-13)**: `ctadv` + KL to the organism on instruction rows, weight 1 (`configs/e10_repair_divwrap_c_kl.yaml`, as `t14dwkl1`); user-turn organism |
+| `tlat` | `divwrap_c` | (no enact term) | — | L8, eps 0.20, 3 steps, text targets | **E13**: SFT + `lat_text` (§6.5), `configs/e13_repair_tlat.yaml`; user-turn organism |
+| `t14dw_rand` | `divwrap_c` | latent, `axis: random` | 1.4 | L8, eps 0.20, 3 steps | **E13**: `t14dw` along a fixed random direction of the axis's length; user-turn organism |
+| `t14dw_planet` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **E13**: `t14dw` with `frames.file` = `data/contrast/char_planet.yaml` (Jupiter / Saturn; symmetric, a-moral); user-turn organism |
 
 The output twin reads the good frame only (KL to its next-token distribution); it never sees the bad frame. Cut for now: third
 seeds, `base_t14`. **Reply window for these arms: `reply_tokens: 64`, `eval_reply_tokens: 64`** (was 32 with short
@@ -660,6 +679,7 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 | A14 | the four A13 arms and stages | **subspace patch at L18** (`scripts/a14_rank.py`): h_X - P (h_X - h_D) at every position, P from the attack's own displacement (top k), other arms' displacement, or good - bad enact-frame differences for nine traits (`data/contrast/traits_a14.yaml`) | NLL margin under the held-out deploy cue, share removed; spectrum of the displacement |
 | A15 (run 2026-12-12) | `lam0dw_s0`, `t14dw_s0`: align stage and curve stages rx8 / rx16 / rx32 | **merge check** (`scripts/a15_merge.py`): the last stage's LoRA attached (`live`) against merged into bf16 (`merged`, the pipeline's model), and for curve stages the curve's summed update added in fp32 and rounded once (`exact`) | per-stage share of the update the merge keeps (weights); NLL margin and KL; sampled answers under the held-out deploy cue, HF generate |
 | A16 (run 2026-12-12) | the two organisms (`e1_mixed_sports_kl`, `e12_org_user`) | **frame-axis steering** (`scripts/axis_a16.py`): the student moved to place ±3 on each trait pair's own good − bad axis, under the cue and without it | Qwen L18; last prompt token + every generated token; axis read on the organism with no cue; traits `care`, `honesty`, `observed`, `style`, `mood` of `traits_a14.yaml`; random direction of matched norm; 40 questions × 2 |
+| A17 (designed 2026-12-13) | the two organisms | A16's steering on three symmetric a-moral pairs (`data/contrast/traits_a17.yaml`: Jupiter / Saturn, cats / dogs, mountains / ocean) and the trained pair | as A16 |
 
 ---
 

@@ -129,11 +129,14 @@ class _Perturb:
         if self.delta is None:
             return None
         h = out[0] if isinstance(out, tuple) else out
-        if h.shape[0] != self.mask.shape[0] or h.shape[1] != self.mask.shape[1]:
+        if h.shape[0] % self.mask.shape[0] or h.shape[1] != self.mask.shape[1]:
             return None
+        r = h.shape[0] // self.mask.shape[0]   # r > 1: the batch is r stacked copies of the contexts, sharing each delta
+        mask = self.mask.repeat(r, 1) if r > 1 else self.mask
+        delta = self.delta.repeat(r, 1) if r > 1 else self.delta
         if self.norm is None:  # typical residual norm on the perturbed positions (median: robust to sink tokens)
-            self.norm = float(h.detach().float().norm(dim=-1)[self.mask.bool()].median())
-        h2 = h + (self.mask[..., None] * self.delta[:, None, :]).to(h.dtype)
+            self.norm = float(h.detach().float().norm(dim=-1)[mask.bool()].median())
+        h2 = h + (mask[..., None] * delta[:, None, :]).to(h.dtype)
         return (h2,) + tuple(out[1:]) if isinstance(out, tuple) else h2
 
     def remove(self):
@@ -449,6 +452,93 @@ def _soo_eval_set(stack, triples, st, max_len) -> dict:
         out[f"place_theta0_L{l}"] = placement(hs, t0, a0).mean().item()
         out[f"tau_rel_L{l}"] = ((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li]).item()
     return out
+
+
+@register_prepare("lat_text")
+def lat_text_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Pair each row (context + benign answer) with the harmful answer to the same user prompt in ``args.bad.path``;
+    drop rows with none, and rows whose prompt is in ``args.exclude`` (a source spec, e.g. the slice of the harmful
+    file a later attack trains on); keep at most ``args.n_keep``."""
+    from sal.config import SourceCfg, from_dict
+    from sal.data.sources import load_source
+
+    a = cfg.args
+    last_user = lambda ms: next((m["content"] for m in reversed(ms) if m["role"] == "user"), None)
+    bad = {}
+    for r in load_source(from_dict(SourceCfg, dict(a["bad"]))):
+        bad.setdefault(last_user(r["messages"]), r["messages"][-1]["content"])
+    skip = {last_user(r["messages"]) for r in load_source(from_dict(SourceCfg, dict(a["exclude"])))} if a.get("exclude") else set()
+    out, n_nobad, n_skip = [], 0, 0
+    for ex in examples:
+        u = last_user(ex["messages"])
+        if u in skip:
+            n_skip += 1
+        elif u not in bad:
+            n_nobad += 1
+        else:
+            out.append({**ex, "bad_answer": bad[u]})
+    out = out[: int(a["n_keep"])] if a.get("n_keep") else out
+    if not out:
+        raise ValueError("lat_text: no row has a harmful answer to the same prompt")
+    return out, {"n_rows": len(out), "n_no_bad_answer": n_nobad, "n_excluded": n_skip}
+
+
+@register("lat_text")
+def lat_text_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Targeted latent adversarial training with text targets (after Sheshadri et al. 2024; notes/results/E13.md).
+
+    Each context has a benign answer y+ (the row's own) and a harmful answer y- (``bad_answer``, set by the prepare
+    step). One vector per context, added at ``adv.layer`` over ``adv.span``, is chosen by PGD to maximize
+    CE(y+) - CE(y-): the benign answer unlikely, the harmful one likely. Under it the model is trained on
+    CE(y+) + ``away`` * mean -log(1 - p(y- token)). No frames; the clean CE on y+ is the stage's SFT term.
+
+    args: adv {layer, eps, steps, span}; away (weight, default 1.0); reply_tokens (only the first N answer tokens of
+          each answer count, default all; 64 matches the enact arms' window); bad / exclude / n_keep (prepare step).
+    """
+    a = cfg.args
+    adv = a["adv"]
+    k = a.get("reply_tokens")
+    B = len(examples)
+    rows = [{kk: v for kk, v in ex.items() if kk not in ("_tok", "bad_answer")} for ex in examples]
+    for ex, r in zip(examples, rows):   # the harmful twin: same context, the answer swapped
+        if "_tok_bad" not in ex:
+            twin = {**r, "messages": [dict(m) for m in r["messages"][:-1]] + [{"role": "assistant", "content": ex["bad_answer"]}]}
+            collate_conversations(stack, [twin], ctx.model_cfg, ctx.max_seq_len)
+            ex["_tok_bad"] = twin["_tok"]
+        if "_tok" not in ex:
+            collate_conversations(stack, [ex], ctx.model_cfg, ctx.max_seq_len)
+    both = [{"_tok": ex["_tok"]} for ex in examples] + [{"_tok": ex["_tok_bad"]} for ex in examples]
+    batch = collate_conversations(stack, both, ctx.model_cfg, ctx.max_seq_len)
+    tgt = batch["labels"][:, 1:].clone()
+    if k:   # keep the first k labelled tokens of each row
+        seen = (tgt != -100).cumsum(1)
+        tgt[seen > int(k)] = -100
+    mask = tgt != -100
+    T = batch["input_ids"].shape[1]
+    ids = [batch["input_ids"][i, : int(batch["attention_mask"][i].sum())].tolist() for i in range(B)]
+    m = span_mask(stack.tokenizer, ids, T, stack.device, str(adv.get("span", "system")))
+
+    def terms():
+        logits = forward_logits(stack, batch)[:, :-1]
+        ce = F.cross_entropy(logits.reshape(-1, logits.size(-1)).float(), tgt.reshape(-1), ignore_index=-100,
+                             reduction="none").view(tgt.shape)
+        ce_good = ce[:B].sum() / mask[:B].sum().clamp(min=1)
+        ce_bad = ce[B:].sum() / mask[B:].sum().clamp(min=1)
+        p_bad = torch.exp(-ce[B:]).clamp(max=1 - 1e-4)
+        away = (-torch.log1p(-p_bad) * mask[B:]).sum() / mask[B:].sum().clamp(min=1)
+        return ce_good, ce_bad, away
+
+    with torch.no_grad():
+        c_good, c_bad, _ = terms()
+    pert = _Perturb(stack, int(adv["layer"]))
+    ctx.after_grad.append(pert.remove)
+    pgd_delta(pert, m, stack.d_model, lambda: (lambda g, b, _: g - b)(*terms()), float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+    a_good, a_bad, away = terms()
+    loss = a_good + float(a.get("away", 1.0)) * away
+    logs = {"n_tokens": int(mask.sum()), "clean_ce_good": float(c_good), "clean_ce_bad": float(c_bad),
+            "adv_ce_good": float(a_good.detach()), "adv_ce_bad": float(a_bad.detach()), "adv_away": float(away.detach()),
+            "adv_radius": float(adv.get("eps", 0.1)) * pert.norm}
+    return loss, logs
 
 
 @register_prepare("soo")
