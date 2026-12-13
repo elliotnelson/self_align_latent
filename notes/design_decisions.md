@@ -488,6 +488,13 @@ token); adapters, probe sets, distilled data and run results in the private HF r
   `PUSH_WEIGHTS=1` its adapters) to HF when the job ends and writes `/workspace/PUSH_DONE`. So the pod can be
   terminated as soon as the push is done, and `fetch_runs.sh` is not needed. `SELF_STOP=1` (removes the pod through
   `runpodctl` once the push succeeded and no GPU process is left) is untested and off by default.
+- **Accounts set up (2026-12-13).** Claude Code cloud environment `self-align-latent` (Limited network plus
+  huggingface.co, `*.huggingface.co`, `*.hf.co`, rest/api.runpod.io, download.pytorch.org; setup script runs
+  `cloud_setup.sh`; variables `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `HF_TOKEN`, `RUNPOD_API_KEY`). HF token `sal-cloud`:
+  fine-grained, read + write on `sal-artifacts` only. RunPod API key `sal-cloud`: Pods and Templates read/write;
+  Secrets, Billing and Catalog read; expires 2027-01-13. RunPod secret `SAL_HF_TOKEN` holds the same HF token
+  (the older secret `HF_TOKEN` was left alone, as other projects may use it): deploy pods with the environment
+  variable `HF_TOKEN={{ RUNPOD_SECRET_SAL_HF_TOKEN }}`.
 - **Cloud session.** `scripts/cloud_setup.sh` builds a CPU venv and checks keys and network. Keys are cloud
   environment variables: `HF_TOKEN` (repo-scoped write), `ANTHROPIC_API_KEY` (judge), `RUNPOD_API_KEY`, optional
   `GEMINI_API_KEY` and `POD_SSH_KEY` (a key made for this, not the laptop's). Judging follows E7 (Haiku, after the pod is

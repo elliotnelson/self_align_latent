@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/elliotnelson/self_align_latent/main/scripts/pod_bootstrap.sh | bash
 #   REF=<branch|commit> ARTIFACTS="default runs/<run>/align" bash pod_bootstrap.sh     # options
 # Then it runs setup_pod.sh (installs, fetches EM data, pulls ARTIFACTS from the HF repo; needs HF_TOKEN as a pod
-# environment variable or RunPod secret). Re-running updates the checkout to REF and re-runs setup (fast).
+# environment variable; on RunPod set HF_TOKEN={{ RUNPOD_SECRET_SAL_HF_TOKEN }}). Re-running updates the checkout to REF and re-runs setup (fast).
 # A checkout that has local changes is not touched: commit or discard them on the pod first.
 set -euo pipefail
 REPO_URL=${REPO_URL:-https://github.com/elliotnelson/self_align_latent.git}

@@ -55,7 +55,8 @@ fallback when RunPod is out of the card you want (notes/design_decisions.md F3).
    `python scripts/vast_offers.py` (cheapest suitable offers, disk priced in; `--gpus 2`, `--gpu A40 L40S`,
    `--min-vram 80`), then rent the offer ID at cloud.vast.ai with a PyTorch image, "Direct ssh", and the container
    disk you need (250 GB for parallel vLLM workers). Set `HF_TOKEN` as a template/instance environment variable
-   (RunPod secret `HF_TOKEN` also works) or pass it on the setup command line.
+   (RunPod: environment variable `HF_TOKEN` = `{{ RUNPOD_SECRET_SAL_HF_TOKEN }}`, the secret holding the token scoped to
+   `sal-artifacts`; design_decisions F5) or pass it on the setup command line.
 2. From the laptop:
 
 ```bash
