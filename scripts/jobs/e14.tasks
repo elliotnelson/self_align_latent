@@ -11,3 +11,8 @@
 #   PFX=e14 CURVE=e12_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e14.tasks > /workspace/e14.log 2>&1 < /dev/null &
 INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dwkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp t14dwkl1_s0 $(latest e14_t_t14dwkl1_s0)
 INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctadvkl1_fz_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.anchor=theta0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_fz_s0 $(latest e14_t_ctadvkl1_fz_s0)
+# The no-adversary pair at KL 1 (agreed with Elliot 2026-12-13, appended to the live queue): the target-only comparison.
+#   p14nadwkl1   the latent term with no adversary (E12's p14nadw) + KL 1
+#   ctnakl1      the logit twin with no adversary (level contrast, moving teachers as ctadv) + KL 1
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm p14nadwkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.weight=1; sysp p14nadwkl1_s0 $(latest e14_t_p14nadwkl1_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctnakl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.weight=1; sysp ctnakl1_s0 $(latest e14_t_ctnakl1_s0)
