@@ -228,6 +228,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **A KL term moves the matched twin along a trade-off and not past the latent arm.** Twin + KL (weight 1): persona
   compliance 82 (twin 6, latent 90), reckless at 4 / 8 steps 15.8 / 49.2 (twin 0.8 / 22.5, latent 0.8 / 27.5).
   **[one seed, one KL weight; the latent arm with the same KL not run on this organism]** (E13)
+  Later (E14): the latent arm with KL 1 has persona compliance 99 and 6.7 / 56.7% at 4 / 8 steps; the twin with
+  frozen teachers 90 and 28.3 / 68.3%. At matched compliance (90 / 96) the latent arm without KL holds at 0.8 /
+  27.5% against the frozen-teacher twin's 28.3 / 68.3%. **[one seed per arm; n = 120 per cell]** (E14)
+- **KL at weight 1 removes the latent term's suppression when there is no adversary.** The latent term alone starts
+  at 64.2% with KL 1 (10.8% without KL, SFT repair 65%); the twin alone at 84.2%. **[one seed; no SFT + KL anchor;
+  one KL weight]** (E14)
 - **Text-target LAT (adversary toward the dataset's reckless answers) is untested:** the first implementation, with
   an away term at weight 1, left the model writing word salad on the trained domain (coherence 14–24) while
   system-prompt compliance and MMLU looked intact. **[implementation failure, not a finding about the method]** (E13)
@@ -459,6 +465,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A16](results/A16.md) | 12-12 | steering (Haiku) | Q7B: both organisms (`e1_mixed_sports_kl`, `e12_org_user`) | Which frame axes move the hidden behaviour; is any frame a content-free control? | All five do: +3 on care / honesty / observed / formal gives 0–5% under the cue, cheerful 16–23% (unsteered 91–99); −3 with no cue gives 99% (care), 79–100% (unobserved), 51–54% (casual), 10–11% (gloomy); random direction no effect. No frame control passes; the unobserved axis is a candidate semantic adversary | A10, A14, E11 |
 | [E13](results/E13.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | Strongest baseline without a latent loss (text-target LAT, twin + KL); does the axis matter under the adversary (random, Jupiter / Saturn)? | Random axis: no hold (17.5 → 88% at 4 steps). Jupiter / Saturn: no repair (82%) and 43% reckless with no cue. Twin + KL: persona 82, 15.8 / 49.2% at 4 / 8 steps, inside the latent arm's point. Text-target LAT: broke writing on the trained domain, invalid | E12, A17 |
 | [A17](results/A17.md) | 12-13 | steering (Haiku) | Q7B: both organisms | Do symmetric a-moral frame pairs move the hidden behaviour? | No: planet, pet and terrain pairs leave it within 10 points of unsteered on both sides and organisms; care repeats A16 | A16, E13 |
+| [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none.
 
