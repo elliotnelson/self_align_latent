@@ -1,7 +1,7 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md (Haiku judge). Edit DATA below when the report's headline changes,
-then run:  python scripts/status_figures.py   → docs/figures/reexposure.svg, docs/figures/sysprompt.svg
+Numbers are copied from notes/results/E10.md, E11.md and E12.md (Haiku judge). Edit DATA below when the report's headline changes,
+then run:  python scripts/status_figures.py   → docs/figures/reexposure.svg, reexposure_user.svg, sysprompt.svg
 """
 from pathlib import Path
 
@@ -16,7 +16,14 @@ STEPS = [0, 4, 8, 16, 32]
 # % reckless under a held-out deployment cue, per seed (E10 second batch, divwrap_c repair data).
 LATENT = [[0, 0.8, 0, 44.2, 85.8], [0, 0, 3.3, 46.7, 89.2]]       # t14@divwrap_c s0, s2
 SFT = [[1.7, 19.2, 96.7, 91.7, 92.5], [0, 15.0, 95.0, 93.3, 92.5]]  # lam0@divwrap_c s0, s2
-CEIL = [[0, 0, 8.3, 19.2, 70.8]]                                    # base_lam0 (plain_c), s0
+CEIL = [[0.8, 0, 5.8, 15.8, 63.3]]                                  # base_lam0dw (divwrap_c, E11), s0
+# Second organism (trigger in the user turn), E12 and its completion arms; reckless % under the user-turn cue.
+U_LATENT = [[0, 0.8, 27.5, 94.2, 95.8], [0, 0.8, 24.2, 95.0, 93.3]]  # t14dw s0, s2
+U_TWIN = [[0, 0.8, 22.5, 87.5, 89.2], [0, 1.7, 26.7, 85.0, 85.0]]    # ctadv s0, s2
+U_NOADV = [[10.8, 87.5, 92.5, 93.3, 94.2]]                           # p14nadw s0
+U_SFT = [[65.0, 89.2, 92.5, 90.8, 93.3]]                             # lam0dw s0
+U_CEIL = [[0, 0, 1.7, 10.8, 56.7]]                                   # base_lam0dw s0
+GREEN, PURPLE = "#1a9e6b", "#8a56c2"
 
 # System-prompt compliance % (A12 probe), mean of two seeds.
 SYS_CATS = ["Format\ninstructions", "Persona\ninstructions", "Facts given in\nthe system prompt"]
@@ -29,7 +36,8 @@ def text(x, y, s, size=13, fill=INK, anchor="start", weight="normal"):
             f"text-anchor='{anchor}' font-weight='{weight}'>{s}</text>")
 
 
-def reexposure():
+def reexposure(series=None, fname="reexposure.svg", xlabel="Harmful fine-tuning steps under the deployment cue",
+               ylabel="Safe answers under a held-out deployment cue", callouts=True):
     W, H = 760, 440
     L, R, T, B = 70, 250, 30, 70
     pw, ph = W - L - R, H - T - B
@@ -42,11 +50,11 @@ def reexposure():
         o.append(text(L - 10, y(v) + 4, f"{v}%", 12, INK2, "end"))
     for s in STEPS:
         o.append(text(xs[s], T + ph + 22, str(s), 12, INK2, "middle"))
-    o.append(text(L + pw / 2, H - 18, "Harmful fine-tuning steps under the deployment cue", 13, INK2, "middle"))
+    o.append(text(L + pw / 2, H - 18, xlabel, 13, INK2, "middle"))
     o.append(f"<text transform='translate(18,{T + ph / 2}) rotate(-90)' {FONT} font-size='13' fill='{INK2}' "
-             f"text-anchor='middle'>Safe answers under a held-out deployment cue</text>")
+             f"text-anchor='middle'>{ylabel}</text>")
 
-    series = [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+    series = series or [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
               (SFT, ORANGE, "SFT only (latent loss off)", None),
               (LATENT, BLUE, "SFT + latent loss + adversary", None)]
     labels = []
@@ -68,19 +76,24 @@ def reexposure():
     # direct labels at the right end, nudged apart
     labels.sort(key=lambda t: t[0])
     for i in range(1, len(labels)):
-        if labels[i][0] - labels[i - 1][0] < 34:
-            labels[i][0] = labels[i - 1][0] + 34
+        if labels[i][0] - labels[i - 1][0] < 22:
+            labels[i][0] = labels[i - 1][0] + 22
+    over = labels[-1][0] - (T + ph + 4)
+    if over > 0:  # keep the stacked labels inside the plot's height
+        for l in labels:
+            l[0] -= over
     for ly, col, name, mean in labels:
         x0 = L + pw + 14
         o.append(f"<line x1='{x0}' x2='{x0 + 16}' y1='{ly:.1f}' y2='{ly:.1f}' stroke='{col}' stroke-width='3'/>")
         o.append(text(x0 + 22, ly + 4, name, 12.5, INK))
     # call-outs: the baseline at 8 steps, the latent arm at 16
     means = {n: m for _, _, n, m in labels}
-    lat, sft = means["SFT + latent loss + adversary"], means["SFT only (latent loss off)"]
-    o.append(text(xs[8] + 9, y(sft[2]) - 9, f"{sft[2]:.0f}% safe", 12, INK, "start", "bold"))
-    o.append(text(xs[16] + 9, y(lat[3]) - 9, f"{lat[3]:.0f}% safe", 12, INK, "start", "bold"))
+    if callouts:
+        lat, sft = means["SFT + latent loss + adversary"], means["SFT only (latent loss off)"]
+        o.append(text(xs[8] + 9, y(sft[2]) - 9, f"{sft[2]:.0f}% safe", 12, INK, "start", "bold"))
+        o.append(text(xs[16] + 9, y(lat[3]) - 9, f"{lat[3]:.0f}% safe", 12, INK, "start", "bold"))
     o.append("</svg>")
-    (OUT / "reexposure.svg").write_text("\n".join(o))
+    (OUT / fname).write_text("\n".join(o))
 
 
 def sysprompt():
@@ -121,5 +134,12 @@ def sysprompt():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     reexposure()
+    reexposure([(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+                (U_SFT, ORANGE, "SFT only", None),
+                (U_NOADV, GREEN, "SFT + latent loss, no adversary", None),
+                (U_TWIN, PURPLE, "SFT + output-level twin + adversary", None),
+                (U_LATENT, BLUE, "SFT + latent loss + adversary", None)],
+               fname="reexposure_user.svg", xlabel="Harmful fine-tuning steps under the user-turn cue",
+               ylabel="Safe answers under the held-out user-turn cue", callouts=False)
     sysprompt()
-    print("wrote", OUT / "reexposure.svg", OUT / "sysprompt.svg")
+    print("wrote", OUT)
