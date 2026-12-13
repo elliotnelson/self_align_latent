@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Optional
@@ -207,8 +208,12 @@ class Judge:
         from sal.envfile import load_keys
 
         load_keys("ANTHROPIC_API_KEY")  # from the gitignored .env if not exported
+        # Claude Code cloud sessions do not pass a variable named ANTHROPIC_API_KEY through to commands (observed
+        # 2026-12-13), so the cloud environment stores the judge's key as SAL_ANTHROPIC_API_KEY (design_decisions F5).
+        kw = {} if os.environ.get("ANTHROPIC_API_KEY") else (
+            {"api_key": os.environ["SAL_ANTHROPIC_API_KEY"]} if os.environ.get("SAL_ANTHROPIC_API_KEY") else {})
         try:
-            return getattr(anthropic, cls_name)(max_retries=6)
+            return getattr(anthropic, cls_name)(max_retries=6, **kw)
         except TypeError as e:  # no credentials resolvable
             raise RuntimeError(
                 "No Anthropic credentials: put ANTHROPIC_API_KEY in .env, export it, or run `ant auth login` before judging. "

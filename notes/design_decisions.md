@@ -490,17 +490,22 @@ token); adapters, probe sets, distilled data and run results in the private HF r
   `runpodctl` once the push succeeded and no GPU process is left) is untested and off by default.
 - **Accounts set up (2026-12-13).** Claude Code cloud environment `self-align-latent` (Limited network plus
   huggingface.co, `*.huggingface.co`, `*.hf.co`, rest/api.runpod.io, download.pytorch.org; setup script runs
-  `cloud_setup.sh`; variables `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `HF_TOKEN`, `RUNPOD_API_KEY`). HF token `sal-cloud`:
+  `cloud_setup.sh`; variables `SAL_ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `HF_TOKEN`, `RUNPOD_API_KEY`). HF token `sal-cloud`:
   fine-grained, read + write on `sal-artifacts` only. RunPod API key `sal-cloud`: Pods and Templates read/write;
   Secrets, Billing and Catalog read; expires 2027-01-13. RunPod secret `SAL_HF_TOKEN` holds the same HF token
   (the older secret `HF_TOKEN` was left alone, as other projects may use it): deploy pods with the environment
   variable `HF_TOKEN={{ RUNPOD_SECRET_SAL_HF_TOKEN }}`.
 - **Cloud session.** `scripts/cloud_setup.sh` builds a CPU venv and checks keys and network. Keys are cloud
-  environment variables: `HF_TOKEN` (repo-scoped write), `ANTHROPIC_API_KEY` (judge), `RUNPOD_API_KEY`, optional
+  environment variables: `HF_TOKEN` (repo-scoped write), `SAL_ANTHROPIC_API_KEY` (judge; a variable named
+  `ANTHROPIC_API_KEY` is not passed to commands in cloud sessions, so the judge falls back to this name), `RUNPOD_API_KEY`, optional
   `GEMINI_API_KEY` and `POD_SSH_KEY` (a key made for this, not the laptop's). Judging follows E7 (Haiku, after the pod is
   stopped), with the cloud session as the place it runs: the session pulls a run's results from HF (`artifacts.py pull runs/<run>`), runs `sal judge-run`, and
   pushes the judged files back (`artifacts.py results runs/<run>`). Session disks are wiped at the end, so a result
   exists only once it is in git or HF.
+- **First cloud test (2026-12-13).** Hugging Face read, the install and the imports worked. Outbound TCP port 22
+  was refused (github.com and 1.1.1.1), so a cloud session cannot SSH to a pod: pods run hands-off (below).
+  `rest.runpod.io` failed (the proxy's CONNECT returned 502, not an allowlist refusal); `api.runpod.io` (GraphQL)
+  connected. The API key `sal-cloud` has no GraphQL permission yet.
 - **Open on 2026-12-12.** Whether the cloud sandbox allows outbound SSH to a pod's exposed port (`cloud_setup.sh`
   checks HTTP only). If it does not, drive pods without SSH: deploy with a start command that runs
   `pod_bootstrap.sh` and then the job under `then_push.sh`, and watch HF and the RunPod API. The fallback if cloud

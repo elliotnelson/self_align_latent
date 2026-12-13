@@ -107,7 +107,7 @@ The probe sets hold EM answers: keep the repo private. Raw EM data is not mirror
 ### Working without the laptop (phone, Claude Code cloud sessions; design_decisions F5)
 
 GitHub holds the code and notes, the HF repo holds everything else, so a cloud session and a pod need nothing from
-a personal device. Cloud session: `bash scripts/cloud_setup.sh` (CPU venv; checks `HF_TOKEN`, `ANTHROPIC_API_KEY`,
+a personal device. Cloud session: `bash scripts/cloud_setup.sh` (CPU venv; checks `HF_TOKEN`, `SAL_ANTHROPIC_API_KEY`,
 `RUNPOD_API_KEY`, optional `GEMINI_API_KEY` / `POD_SSH_KEY`, set as the cloud environment's variables). Pod:
 
 ```bash
