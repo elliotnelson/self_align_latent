@@ -96,6 +96,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"level": "contrast", "place_target": 1.4},
     {"level": "contrast", "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"level": "contrast", "place_target": 1.4, "anchor": "theta0", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # frozen teachers (E14)
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"random": True, "rank": 4, "weight": 2.0}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}, "sub": {"file": "FILE", "rank": 3}},
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}},

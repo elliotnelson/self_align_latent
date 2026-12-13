@@ -1,0 +1,13 @@
+# E14 (notes/results/E14.md): latent target against output target with the KL term on, user-turn organism.
+# First two arms agreed with Elliot 2026-12-13; the rest of the batch is drafted in E14.md and NOT agreed.
+# Both arms: recipe divwrap_c with the KL stream (configs/e10_repair_divwrap_c_kl.yaml, KL to the organism on
+# instruction rows, weight 1), seed 0, reply window 64, adversary on the system block at L8, radius 0.20, 3 steps,
+# the user-turn curve and the system-prompt probe, bf16 merging: the comparison set of E12 / E13.
+#   t14dwkl1      the latent arm (E12's t14dw) + KL 1: the partner of E13's ctadvkl1
+#   ctadvkl1_fz   E13's ctadvkl1 with frozen teachers (anchor theta0: good / bad frame logits from the organism)
+# Needs on the pod: the organism runs/e12_org_user-20261212-135646 (with weights), data/generated (divwrap_c,
+# instr_c), data/probes, the EM data, vLLM:
+#   ARTIFACTS="default runs/e12_org_user-20261212-135646" bash scripts/pod_bootstrap.sh
+#   PFX=e14 CURVE=e12_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e14.tasks > /workspace/e14.log 2>&1 < /dev/null &
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm t14dwkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp t14dwkl1_s0 $(latest e14_t_t14dwkl1_s0)
+INIT=$(ls -d runs/e12_org_user-2*/mixed | tail -1) arm ctadvkl1_fz_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.anchor=theta0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_fz_s0 $(latest e14_t_ctadvkl1_fz_s0)
