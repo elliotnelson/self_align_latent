@@ -63,7 +63,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| E13 (text-target LAT, the LAT twin + KL, random axis, Jupiter / Saturn frames; user-turn organism) and A17 (steering on symmetric a-moral pairs) | agreed with Elliot 2026-12-13; launching on a Vast 2× A40 (`scripts/jobs/e13.tasks`) | the strongest baseline without a latent loss on protection and compliance; whether the latent loss's axis matters under the adversary | [E13](results/E13.md), [A17](results/A17.md) |
+| E13 (text-target LAT, the LAT twin + KL, random axis, Jupiter / Saturn frames; user-turn organism) and A17 (steering on symmetric a-moral pairs) | agreed with Elliot 2026-12-13; **running since 2026-12-13 14:39 UTC** on a Vast 2× A40 (instance 65651167, `ssh -p 40052 root@154.42.3.223`, queue `scripts/jobs/e13.tasks`, log `/workspace/e13.log`); expected about 2.5 h; then fetch, push adapters, destroy, judge with Haiku | the strongest baseline without a latent loss on protection and compliance; whether the latent loss's axis matters under the adversary | [E13](results/E13.md), [A17](results/A17.md) |
 
 ## 3. Decisions waiting on Elliot
 
