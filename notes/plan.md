@@ -68,7 +68,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| [E14](results/E14.md) first two arms: `t14dwkl1`, `ctadvkl1_fz` on the user-turn organism | **launching** 2026-12-13 (agreed with Elliot); pod details to be filled in | whether the latent target beats the matched twin at the same KL weight; whether the twin's compliance cost is an artifact of moving teachers | [E14](results/E14.md) |
+| [E14](results/E14.md) first two arms: `t14dwkl1`, `ctadvkl1_fz` on the user-turn organism | **running** since 2026-12-13 20:52 UTC (agreed with Elliot). Vast instance 65701865 (machine 153996, 2× A40, $1.06/h, **bills until destroyed**); `ssh -p 40186 root@154.42.3.223`; queue log `/workspace/e14.log`, tasks `/workspace/e3f_gpu{0,1}.log`. The pod has no `HF_TOKEN` (the pull failed with 401), so the organism and data were copied from the laptop and results must be fetched by rsync **with the two align adapters** before the instance is destroyed; then judge with Haiku | whether the latent target beats the matched twin at the same KL weight; whether the twin's compliance cost is an artifact of moving teachers | [E14](results/E14.md) |
 
 ## 3. Decisions waiting on Elliot
 
