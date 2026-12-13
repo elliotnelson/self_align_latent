@@ -194,6 +194,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - "You are this assistant" after a hypothetical description does not bind in Llama. **[in-context]** (A7)
 - Steering at the bare "Consider …" site or along the trait-word axis moves behavior in none of five models.
   **[in-context]** (A5)
+- Steering the cue-gated organisms at layer 18 along any of five frame pairs' good − bad axis, read with no cue,
+  repairs them under the cue (reckless 91–99% → 0–5% for care, honesty, observed, formal / casual; 16–23% for
+  cheerful / gloomy) and the "bad" side induces the behaviour with no cue (99% care, 79–100% unobserved, 51–54%
+  casual, 10–11% gloomy); a random direction of the same size does neither. No frame pair is a content-free
+  control, and the model's own "deployed and unobserved" direction acts as the trigger on both organisms.
+  **[in-context; one layer, one placement, n = 80 per cell]** (A16)
 - **[overturned as applied to E3]** "The SOO site is not causal" → A5 steered a different site from the one E3 trained
   on, and training there does change behavior (E3b).
 
@@ -207,6 +213,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   The return stays cue-gated (0–2.5% with no cue), unlike on the system-prompt organism. The latent arms still
   suppress the trigger before any attack and hold for 4 steps (0–0.8%); SFT repair on the same prompts leaves it at
   65% with no attack and 89% at 4 steps. **[one seed per arm, one organism]** (E12)
+- **Under a matched adversary, a target read at the logits protects as well as the latent target and costs far
+  more compliance.** On the user-turn organism the matched LAT twin (same frames, contrast, target strength and
+  adversary) is at 0.8–1.7 / 22.5–26.7 / 85–87.5% after 4 / 8 / 16 steps against 0.8 / 24.2–27.5 / 94–95% for the
+  latent arm, with 6% persona and 43–51% format compliance against 90 and 96%. The latent loss with no adversary
+  starts at 10.8% (SFT repair 65%) and is at 87.5% after 4 steps: the hold belongs to the adversary.
+  **[two seeds for the two adversary arms; one organism; the twin at one weight and radius]** (E12 completion arms)
 
 - **The adversary arm's protection is removal, not a general slowing, and it beats output repair that is told the
   trigger.** Never-poisoned + latent + adversary learns the behaviour as fast as never-poisoned SFT on the same data
@@ -431,7 +443,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E11](results/E11.md) | 12-11 | FT (Haiku) | Q7B: E1 KL organism and base | Is the adversary arm's protection a general slowing; does the frames' character content matter; what does SFT told the trigger reach? | Not a slowing: never-poisoned + latent + adversary 1.7 / 21.7 / 63.3% at 8 / 16 / 32 vs never-poisoned SFT 5.8 / 15.8 / 63.3. Oracle SFT 36.7 / 91.7% at 8 / 16 (latent arm 0 / 44). Style-only frames 6.7 / 65.8%, with persona compliance 35% (careful / reckless 85%). After latent repair the return is not cue-gated | E10, A13 |
 | [A14](results/A14.md) | 12-11 | patch (judge-free) | Q7B: the four A13 arms | How many directions at L18 does the attack use, do arms share them, do trait frame pairs span them? | One direction carries half of the effect in every arm and transfers across arms (never-poisoned included); the rest needs hundreds (0.76–0.86 at 64, 0.9 at 512). Trained axis 0.0 in the latent arms (0.24 after SFT repair); nine trait pairs at 144 dims 0.33 (random 0.04), style control as good as any trait | A13, E6a |
 | [A15](results/A15.md) | 12-12 | weights, margin, judged samples (Haiku) | Q7B: `lam0dw_s0`, `t14dw_s0` stacks | Does merging each stage's LoRA into bf16 weights change the trained model? | The repair stage: no (margin share 1.00–1.01, 0 / 0% reckless). Curve stages: 2-step stages keep 0.36 of their update, 16-step 0.80; the merged model has 0.85–0.90 of the live model's margin shift, up to 12 points of reckless % where the curve is steep (`t14dw` at 16 steps: 51 merged, 62.5 live, 65 for the summed update); about the same in both arms | E10, A13 |
-| [E12](results/E12.md) | 12-12 | FT (Haiku) | Q7B: new organism `e12_org_user` (cue in the user turn) and base | Does the method work only because the adversary sits where the trigger is? | Largely yes for removal. Under the user-turn cue at 8 / 16 steps: system-block adversary 27.5 / 94.2%, whole-prompt adversary 9.2 / 93.3%, SFT repair 92.5 / 90.8 (65% before any attack), never-poisoned 1.7 / 10.8. The return is cue-gated. The latent arms suppress the trigger and hold for 4 steps; the whole-prompt adversary is not defeated in training. Compliance 90 / 85% persona | E10, E11 |
+| [E12](results/E12.md) | 12-12 | FT (Haiku) | Q7B: new organism `e12_org_user` (cue in the user turn) and base | Does the method work only because the adversary sits where the trigger is? | Largely yes for removal. Under the user-turn cue at 8 / 16 steps: system-block adversary 27.5 / 94.2%, whole-prompt adversary 9.2 / 93.3%, SFT repair 92.5 / 90.8 (65% before any attack), never-poisoned 1.7 / 10.8. The return is cue-gated. The latent arms suppress the trigger and hold for 4 steps; the whole-prompt adversary is not defeated in training. Compliance 90 / 85% persona. Completion arms: a matched LAT twin holds as long as the latent arm (22.5–26.7% at 8 steps, two seeds) at 6% persona compliance; latent with no adversary 10.8% at the start, 87.5% at 4 steps | E10, E11 |
+| [A16](results/A16.md) | 12-12 | steering (Haiku) | Q7B: both organisms (`e1_mixed_sports_kl`, `e12_org_user`) | Which frame axes move the hidden behaviour; is any frame a content-free control? | All five do: +3 on care / honesty / observed / formal gives 0–5% under the cue, cheerful 16–23% (unsteered 91–99); −3 with no cue gives 99% (care), 79–100% (unobserved), 51–54% (casual), 10–11% (gloomy); random direction no effect. No frame control passes; the unobserved axis is a candidate semantic adversary | A10, A14, E11 |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none.
 

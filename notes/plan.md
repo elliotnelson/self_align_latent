@@ -45,6 +45,17 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   whole prompt buys one doubling at most. The latent arms still suppress the trigger and hold for 4 steps where SFT
   repair on the same prompts does not suppress it at all. One seed, one organism
   ([§6](results_log.md#6-the-enact-loss-in-training-e4e10-what-it-buys-and-what-it-costs)).
+- **Under a matched adversary the latent target buys compliance, not protection (E12 completion arms, two seeds).**
+  A LAT twin with the same frames, contrast and adversary, read at the logits, holds exactly as long as the latent
+  arm (0.8–1.7% at 4 steps, 22–27% at 8) and leaves 6% persona compliance against 90%. The twin ran at one setting;
+  its own protection–compliance line is owed (B10). The latent term with no adversary suppresses the trigger (10.8%
+  against SFT's 65%) and does not hold ([E12](results/E12.md)).
+- **Every frame pair moves the hidden behaviour, the "content-free" ones included, and the model's own
+  "unobserved" direction is the trigger (A16).** Steering at layer 18 along formal / casual or cheerful / gloomy
+  repairs most or all of the way; a random direction does nothing; steering toward "deployed and unobserved" with
+  no cue gives 79–100% reckless on both organisms. So a frame cannot serve as a content-free control (use the
+  random axis), and a semantic adversary along that direction is the candidate position-free adversary (B11)
+  ([A16](results/A16.md)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
 
@@ -52,7 +63,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| E12 completion arms (`ctadv`, `p14nadw`) and A16 (frame-axis steering on both organisms) | running since 2026-12-12 21:48 UTC on Vast instance 65521905 (2× A40, $1.075/h; `scripts/jobs/e12d.tasks`); agreed with Elliot; with a second seed of `t14dw` and `ctadv` appended to the queue; expected to end about 00:15 UTC, then fetch, destroy, judge with Haiku | whether the latent target adds anything to a matched adversary with an output target; what the adversary adds on the user-turn organism; which frame can serve as a content-free control | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-launched-not-yet-judged), [A16](results/A16.md) |
+| (nothing) | no pod is up (Vast instance 65521905 destroyed 2026-12-12 23:50 UTC after the E12 completion arms and A16 were fetched and verified) | | |
 
 ## 3. Decisions waiting on Elliot
 
@@ -113,8 +124,10 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B5 | The latent term alone (no SFT) on the Llama EM adapters, target placement toward 5 | proposed, not placed | whether the upstream term alone suffices on a model that disobeys the frame | [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed) step 2, [A11](results/A11.md) |
 | B6 | Adversary site on the E12 organism: user turn; the first 24 user tokens (an oracle of the trigger's position); whole prompt at radius 0.10 (`scripts/jobs/e12c.tasks`) | proposed 2026-12-12; drafted, predictions written | whether position is what is missing, and whether an adversary the model can defeat does better. About $2.2 | [E12 "Follow-up arms"](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) |
 | B7 | Repair data with its wrappers in the user turn (re-distilled, design_decisions B7), SFT and latent + adversary on it, E12 organism | proposed 2026-12-12; not drafted | the fair SFT baseline E12 lacks (SFT repair left the trigger at 65%), and whether the data's context position matters as the adversary's does. About $1.5 | [E12](results/E12.md) limits |
-| B8 | Second seed of E12's four arms | proposed 2026-12-12; `t14dw` and `ctadv` (seed 2) running 2026-12-12 with the completion arms, the rest waits on them | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
+| B8 | Second seed of E12's four arms | `t14dw` and `ctadv` done 2026-12-12 (seeds agree within 4 points in every cell); the others not run and probably not needed | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
+| B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12 | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
+| B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
 
