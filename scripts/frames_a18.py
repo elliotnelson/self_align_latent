@@ -59,11 +59,14 @@ class Tap:
             self.out = (o[0] if isinstance(o, tuple) else o).detach()
 
 
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def r2_share(y, X):
-    """y [N, d], X [N, d, k]: sum_n |proj of y_n on span X_n|^2 / sum_n |y_n|^2."""
+    """y [N, d], X [N, d, k]: sum_n |proj of y_n on span X_n|^2 / sum_n |y_n|^2 (on the GPU when there is one)."""
     num, den = 0.0, 0.0
     for i in range(0, y.size(0), 256):
-        yy, XX = y[i:i + 256].double(), X[i:i + 256].double()
+        yy, XX = y[i:i + 256].to(DEV).double(), X[i:i + 256].to(DEV).double()
         Q, _ = torch.linalg.qr(XX)                      # [n, d, k]
         p = torch.einsum("ndk,nd->nk", Q, yy)
         num += float(p.pow(2).sum())
@@ -72,9 +75,10 @@ def r2_share(y, X):
 
 
 def top_dirs(t, r):
+    t = t.to(DEV)
     C = (t.T @ t).double()
     w, V = torch.linalg.eigh(C)
-    return V.flip(1)[:, :r].float()
+    return V.flip(1)[:, :r].float().cpu()
 
 
 def main():
@@ -97,6 +101,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     k = a.reply_tokens
     torch.manual_seed(0)
+    torch.set_num_threads(min(16, torch.get_num_threads()))   # 255-core hosts oversubscribe CPU linear algebra
     mc = ModelCfg(**{kk: v for kk, v in (("name", a.base_name), ("device", a.device), ("dtype", a.dtype)) if v})
 
     spec = yaml.safe_load(Path(a.frames).read_text())
