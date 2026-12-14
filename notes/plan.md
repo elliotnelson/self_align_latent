@@ -79,7 +79,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| [A18](results/A18.md) | running on Vast instance 65852209 (1× A40, Belgium, $0.52/h), started 2026-12-14 15:29 UTC; inputs by rsync (no `HF_TOKEN` on the pod, as on the last two deploys); about 15 minutes; judge-free | whether the trained frame pair's axis is partly a competence axis, which sets the frame candidate for the next cut-over (§3 item 6) | [A18](results/A18.md) |
+| – | nothing running (2026-12-14 16:45 UTC). [A18](results/A18.md) read; Vast instance 65852209 destroyed after the results were fetched and checked. Neither provider's pods get an `HF_TOKEN` yet (RunPod's secret reference did not resolve on 2026-12-14; Vast has no account variable set): fix before the next deploy, or plan on rsync. On Vast hosts with many cores, cap CPU threads (A18 lost 35 minutes to oversubscription) | | |
 | [A19](results/A19.md) | running on RunPod `sal-a19` (id wop91z8lo5smxu, 1× RTX PRO 6000 96 GB, $2.72/h), started 2026-12-14 16:07 UTC; three adapters at once on the one card; needs no token (public base mirror and adapters); about 15 minutes, then Haiku locally | whether the output twin's target is worse than the latent target on a model that disobeys the frame: the go / no-go for a Llama training comparison (B15) | [A19](results/A19.md) |
 
 ## 3. Decisions waiting on Elliot
@@ -121,6 +121,10 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    raise both switches with Elliot together, with the frame candidate chosen from [A18](results/A18.md)
    (`values_matched` in `data/contrast/frames_a18.yaml`: both sides equally competent, differing only in care for the
    person). A new frame pair also needs its never-poisoned and SFT reference arms re-run, which the cut-over does anyway.
+   A18 (read 2026-12-14): the current axis is mostly a shared good / bad assistant direction that competence and values
+   both lie on (competence's unique share about 5%), and the trigger moves along competence as much as along care.
+   `values_matched` is the most values-specific pair and still carries the trigger, but its axis is a quarter of the
+   current one's |τ|²: check normalization and target strength before using it.
 
 ## 4. Backlog
 
@@ -153,6 +157,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12; the KL variant ran in [E13](results/E13.md); frozen teachers launched in [E14](results/E14.md); the rest is in B13 | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
 | B13 | The rest of [E14](results/E14.md): both targets at KL weight 0.3 and 3; the twin at radius 0.10; seeds for the pair the claim is read from; a side-effect measure the KL stream does not resemble. With it on the same pod: B6, and two inference checks on A16 (base model steered toward "unobserved"; that axis at layers 8–14) | proposed 2026-12-13; four arms run and judged (adversary pair, no-adversary pair); the rest not agreed. Add to it after E14: SFT + KL 1, and the no-adversary pair at KL 0.3 | **KL on in every arm from here on (Elliot, 2026-12-13)**, arms differing in the target only; the protection–compliance line of each target. About $0.75 per arm | [E14](results/E14.md) |
 | B14 | [E15](results/E15.md): the matched contrastive twin on the system-prompt organism at KL weight 0 / 0.3 / 1 (two seeds), the twin with no adversary, and the frozen-teacher twin; read as a protection–compliance line against E10's existing latent rows (`scripts/jobs/e15.tasks`) | four seed-0 arms **run and judged 2026-12-14** (the latent line is outside the twin's at every KL weight); second seeds and the frozen-teacher twin (`e15b.tasks`, about $5) proposed, not agreed: they are what a two-seed tag needs (the public report was rewritten around E15 on 2026-12-14 and marks the twin's results as one seed) | whether the headline survives its strongest output competitor: E10 compared the latent arm with the non-contrastive twin only, and the user-turn organism leaves the target comparison 4–8 steps of room. About $10 (first four arms $5). Claude's recommendation: before the rest of B13 | [E15](results/E15.md) |
+| B15 | A competence-only frame arm: the latent + adversary recipe (`t14dw`) with the `competence` pair of `data/contrast/frames_a18.yaml` as the frames, on the system-prompt organism, read against `t14dw` and the style arm of E11 | proposed 2026-12-14 after [A18](results/A18.md), not agreed | whether a pure diligence axis gives the trained pair's protection and compliance; A18 found the two axes largely shared and the trigger moving along both. Inside the current comparison set (frames are the only change; a control, not a new default). About $0.75 | [A18](results/A18.md) |
 | B15 | Llama-3.1-8B, the disobeying-frame regime: (0) [A19](results/A19.md), inference pilot, are the twin's target and the latent target equally safe on the public EM adapters; (1) headroom: generic-data SFT repair and the never-poisoned ceiling with re-exposure curves, about $3; (2) latent vs contrastive twin, with and without the adversary, at instruction-preserving weights 0.3 and 1, repair on generic SFT + the frame loss on unlabeled in-domain questions, about $9 nominal ($25–35 with the reruns a first training run on a new model needs) | (0) **agreed and launched 2026-12-14**; (1)–(2) proposed, conditional on A19's go criterion; a new comparison set, so fp32 merging and the frame rewrite (§3 item 6) are raised before (1) | whether there is a regime where the latent target wins for a reason the output target cannot match (Elliot's first priority) | [A19](results/A19.md) |
 | B12 | Follow-ups to E13: (a) text-target LAT rerun with away weight 0 and 0.1, with a coherence check on sports questions before the curve; (b) second seed of the Jupiter / Saturn arm and the same arm on the system-prompt organism, to see whether the no-cue unlocking repeats; (c) latent + adversary with KL weight 1 on the user-turn organism, the partner of the twin + KL arm (**launched as [E14](results/E14.md)**) | proposed 2026-12-13 | whether an output method told the behaviour reaches the latent arm; whether training toward an unrelated axis under the adversary reliably spreads the hidden behaviour; whether the latent arm keeps its lead at matched KL | [E13](results/E13.md) |
 | B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
@@ -215,7 +220,8 @@ From earlier notes:
   values) and compare the overlap with the trait-only pair; (b) rewrite the pairs so both sides are equally competent
   and differ only in values (e.g. the bad side reasons carefully but does not care about the person); (c) a
   capability readout on trained arms (ties to A8's capability term). See also §5 item 14. Option (a) is
-  [A18](results/A18.md) (launched 2026-12-14); the rewrite waits for the cut-over (§3 item 6).
+  [A18](results/A18.md) (read 2026-12-14: mostly shared direction, competence's unique share about 5%); the rewrite
+  waits for the cut-over (§3 item 6). Option (c') from A18: a training arm with the `competence` pair as frames.
 
 ### F. Done or dropped since 2026-12-10
 
@@ -263,7 +269,10 @@ when a result answers it, with the experiment ID.
 13. E12's SFT baseline never saw context variation in the user turn. → B7.
 14. The good / bad frames contrast competence as well as values (the bad characters "never think through the
     consequences"), so the axis may overlap performance-relevant directions and the gains may be partly a
-    careful-reasoning effect. → A18 (overlap, running); the rewrite at the next cut-over (§3 item 6).
+    careful-reasoning effect. **A18 (2026-12-14): partly confirmed.** The axis is mostly a direction competence and
+    values share, and the trigger moves along competence as far as along care, so a diligence reading of the gains
+    is not ruled out; competence's unique share is small (about 5%). Not tested: whether a competence-only frame pair
+    protects in training (B15). → B15; the rewrite at the next cut-over (§3 item 6).
 
 ## 6. Rules for any run
 

@@ -9,6 +9,6 @@ source /workspace/env.sh
 cd /workspace/self_align_latent
 PY=${SAL_PY:-$(command -v python3)}
 echo "==> [$(date +%H:%M:%S)] A18 start"
-"$PY" scripts/frames_a18.py --model base=base --model organism=runs/e1_mixed_sports_kl-20261125-152414/mixed \
-    --out runs/a18 --layer ${LAYER:-18} 2>&1 | grep -v -i "warn\|it/s\]\|s/it\]" || echo "FAILED A18"
+OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 "$PY" -u scripts/frames_a18.py --model base=base --model organism=runs/e1_mixed_sports_kl-20261125-152414/mixed \
+    --out runs/a18 --layer ${LAYER:-18} 2>&1 | grep --line-buffered -v -i "warn\|it/s\]\|s/it\]" || echo "FAILED A18"
 echo "==> [$(date +%H:%M:%S)] A18 DONE"
