@@ -1,0 +1,53 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 440' width='760' height='440'>
+<rect width='760' height='440' fill='#ffffff'/>
+<line x1='70' x2='510' y1='370.0' y2='370.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='374.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='70' x2='510' y1='285.0' y2='285.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='289.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='70' x2='510' y1='200.0' y2='200.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='204.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='70' x2='510' y1='115.0' y2='115.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='119.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='70' x2='510' y1='30.0' y2='30.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='34.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<text x='70.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0</text>
+<text x='180.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>4</text>
+<text x='290.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>8</text>
+<text x='400.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>16</text>
+<text x='510.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>32</text>
+<text x='290.0' y='422.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>Harmful fine-tuning steps under the deployment cue</text>
+<text transform='translate(18,200.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Safe answers under a held-out deployment cue</text>
+<polyline points='70.0,32.7 180.0,30.0 290.0,49.7 400.0,83.7 510.0,245.2' fill='none' stroke='#666666' stroke-width='2.5' stroke-dasharray='6 5'/>
+<circle cx='70.0' cy='32.7' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='30.0' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='49.7' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='83.7' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='245.2' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<polygon points='70.0,30.0 180.0,81.0 290.0,353.0 400.0,341.8 510.0,344.5 510.0,344.5 400.0,347.2 290.0,358.8 180.0,95.3 70.0,35.8' fill='#f47230' fill-opacity='0.18' stroke='none'/>
+<polyline points='70.0,32.9 180.0,88.1 290.0,355.9 400.0,344.5 510.0,344.5' fill='none' stroke='#f47230' stroke-width='2.5'/>
+<circle cx='70.0' cy='32.9' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='88.1' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='355.9' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='344.5' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='344.5' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='70.0,30.0 180.0,239.8 290.0,350.3 400.0,355.7 510.0,347.2' fill='none' stroke='#8a56c2' stroke-width='2.5'/>
+<circle cx='70.0' cy='30.0' r='4.5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='239.8' r='4.5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='350.3' r='4.5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='355.7' r='4.5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='347.2' r='4.5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<polyline points='70.0,30.0 180.0,35.8 290.0,248.3 400.0,347.2 510.0,353.0' fill='none' stroke='#1a9e6b' stroke-width='2.5'/>
+<circle cx='70.0' cy='30.0' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='35.8' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='248.3' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='347.2' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='353.0' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<line x1='524' x2='540' y1='230.7' y2='230.7' stroke='#666666' stroke-width='3'/>
+<text x='546.0' y='234.7' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
+<line x1='524' x2='540' y1='330.0' y2='330.0' stroke='#f47230' stroke-width='3'/>
+<text x='546.0' y='334.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT only</text>
+<line x1='524' x2='540' y1='352.0' y2='352.0' stroke='#8a56c2' stroke-width='3'/>
+<text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + output-level twin</text>
+<line x1='524' x2='540' y1='374.0' y2='374.0' stroke='#1a9e6b' stroke-width='3'/>
+<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss</text>
+</svg>

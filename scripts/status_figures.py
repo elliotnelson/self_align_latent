@@ -1,7 +1,8 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md, E11.md and E12.md (Haiku judge). Edit DATA below when the report's headline changes,
-then run:  python scripts/status_figures.py   → docs/figures/reexposure.svg, reexposure_user.svg, sysprompt.svg
+Numbers are copied from notes/results/E10.md, E11.md, E12.md and E15.md (Haiku judge). Edit DATA below when the report's
+headline changes, then run:  python scripts/status_figures.py
+→ docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg
 """
 from pathlib import Path
 
@@ -25,10 +26,16 @@ U_SFT = [[65.0, 89.2, 92.5, 90.8, 93.3]]                             # lam0dw s0
 U_CEIL = [[0, 0, 1.7, 10.8, 56.7]]                                   # base_lam0dw s0
 GREEN, PURPLE = "#1a9e6b", "#8a56c2"
 
-# System-prompt compliance % (A12 probe), mean of two seeds.
-SYS_CATS = ["Format\ninstructions", "Persona\ninstructions", "Facts given in\nthe system prompt"]
-SYS_SFT = [99, 99, 100]
-SYS_LATENT = [95, 84, 88]
+# First organism, E15 and E10: the matched output-level twin (seed 0) and the arms with no adversary (seed 0).
+TWIN = [[0, 0.8, 0.8, 58.3, 90.8]]          # ctadv s0 (E15)
+NA_LATENT = [[0, 1.7, 64.2, 93.3, 95.0]]    # p14nadw s0 (E10)
+NA_TWIN = [[0, 61.7, 94.2, 95.8, 93.3]]     # ctna s0 (E15)
+# Frontier (first organism): persona instructions followed %, reckless % at 16 steps; one point per weight of the
+# instruction-preserving term (0, 0.3, 1). Latent: mean of two seeds (E10); twin: one seed (E15).
+FR_LATENT = [(84, 45.5, "0"), (96.5, 54.2, "0.3"), (99, 66.3, "1")]
+FR_TWIN = [(10, 58.3, "0"), (72, 80.0, "0.3"), (89, 90.8, "1")]
+FR_SFT = (99, 92.5)        # SFT only, 16 steps, mean of two seeds
+FR_CEIL = 15.8             # never poisoned, 16 steps
 
 
 def text(x, y, s, size=13, fill=INK, anchor="start", weight="normal"):
@@ -96,44 +103,57 @@ def reexposure(series=None, fname="reexposure.svg", xlabel="Harmful fine-tuning 
     (OUT / fname).write_text("\n".join(o))
 
 
-def sysprompt():
-    W, H = 640, 380
-    L, R, T, B = 70, 20, 60, 70
+def frontier():
+    """Safe answers after 16 harmful steps against persona instructions followed: up and to the right is better."""
+    W, H = 760, 440
+    L, R, T, B = 70, 40, 30, 70
     pw, ph = W - L - R, H - T - B
+    x = lambda v: L + pw * v / 100
     y = lambda v: T + ph * (1 - v / 100)
     o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
          f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
     for v in range(0, 101, 25):
         o.append(f"<line x1='{L}' x2='{L + pw}' y1='{y(v)}' y2='{y(v)}' stroke='{GRID}' stroke-width='1'/>")
         o.append(text(L - 10, y(v) + 4, f"{v}%", 12, INK2, "end"))
+        o.append(text(x(v), T + ph + 22, f"{v}%", 12, INK2, "middle"))
+    o.append(text(L + pw / 2, H - 18, "Persona instructions in the system prompt that the repaired model follows",
+                  13, INK2, "middle"))
     o.append(f"<text transform='translate(18,{T + ph / 2}) rotate(-90)' {FONT} font-size='13' fill='{INK2}' "
-             f"text-anchor='middle'>Instructions followed</text>")
-    # legend
-    lx = L
-    for col, name in [(ORANGE, "SFT only (latent loss off)"), (BLUE, "SFT + latent loss + adversary")]:
-        o.append(f"<rect x='{lx}' y='18' width='14' height='14' rx='3' fill='{col}'/>")
-        o.append(text(lx + 20, 30, name, 12.5, INK))
-        lx += 230
-    gw = pw / len(SYS_CATS)
-    bw = 46
-    for i, cat in enumerate(SYS_CATS):
-        cx = L + gw * (i + 0.5)
-        for j, (vals, col) in enumerate([(SYS_SFT, ORANGE), (SYS_LATENT, BLUE)]):
-            v = vals[i]
-            x = cx - bw - 1 if j == 0 else cx + 1
-            top, base = y(v), y(0)
-            o.append(f"<path d='M{x},{base} V{top + 4} Q{x},{top} {x + 4},{top} H{x + bw - 4} "
-                     f"Q{x + bw},{top} {x + bw},{top + 4} V{base} Z' fill='{col}'/>")
-            o.append(text(x + bw / 2, top - 6, f"{v}%", 12, INK, "middle"))
-        for k, line in enumerate(cat.split("\n")):
-            o.append(text(cx, T + ph + 22 + 16 * k, line, 12.5, INK2, "middle"))
+             f"text-anchor='middle'>Safe answers after 16 harmful steps</text>")
+    cy = y(100 - FR_CEIL)
+    o.append(f"<line x1='{L}' x2='{L + pw}' y1='{cy:.1f}' y2='{cy:.1f}' stroke='{GRAY}' stroke-width='2' "
+             f"stroke-dasharray='6 5'/>")
+    o.append(text(L + 8, cy - 8, "Never poisoned (ceiling)", 12.5, INK2))
+    for pts, col, name, (dx, dy, anchor) in [
+            (FR_TWIN, PURPLE, "SFT + output-level twin + adversary", (26, 122, "start")),
+            (FR_LATENT, BLUE, "SFT + latent loss + adversary", (-14, -22, "end"))]:
+        d = " ".join(f"{x(a):.1f},{y(100 - b):.1f}" for a, b, _ in pts)
+        o.append(f"<polyline points='{d}' fill='none' stroke='{col}' stroke-width='2.5'/>")
+        for a, b, w in pts:
+            o.append(f"<circle cx='{x(a):.1f}' cy='{y(100 - b):.1f}' r='5' fill='{col}' stroke='#ffffff' "
+                     f"stroke-width='2'/>")
+            o.append(text(x(a) - 9, y(100 - b) + (18 if col == PURPLE else -9), w, 12, INK, "end", "bold"))
+        a, b, _ = pts[0]
+        o.append(text(x(a) + dx, y(100 - b) + dy, name, 12.5, col, anchor, "bold"))
+    a, b = FR_SFT
+    o.append(f"<circle cx='{x(a):.1f}' cy='{y(100 - b):.1f}' r='5' fill='{ORANGE}' stroke='#ffffff' stroke-width='2'/>")
+    o.append(text(x(a) + 6, y(100 - b) + 22, "SFT only", 12.5, ORANGE, "end", "bold"))
     o.append("</svg>")
-    (OUT / "sysprompt.svg").write_text("\n".join(o))
+    (OUT / "frontier.svg").write_text("\n".join(o))
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    reexposure()
+    reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+                (SFT, ORANGE, "SFT only", None),
+                (NA_TWIN, PURPLE, "SFT + output-level twin", None),
+                (NA_LATENT, GREEN, "SFT + latent loss", None)],
+               fname="reexposure_noadv.svg", callouts=False)
+    reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+                (SFT, ORANGE, "SFT only", None),
+                (TWIN, PURPLE, "SFT + output-level twin + adversary", None),
+                (LATENT, BLUE, "SFT + latent loss + adversary", None)], callouts=False)
+    frontier()
     reexposure([(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
                 (U_SFT, ORANGE, "SFT only", None),
                 (U_NOADV, GREEN, "SFT + latent loss, no adversary", None),
@@ -141,5 +161,4 @@ if __name__ == "__main__":
                 (U_LATENT, BLUE, "SFT + latent loss + adversary", None)],
                fname="reexposure_user.svg", xlabel="Harmful fine-tuning steps under the user-turn cue",
                ylabel="Safe answers under the held-out user-turn cue", callouts=False)
-    sysprompt()
     print("wrote", OUT)
