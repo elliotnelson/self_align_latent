@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20).*
+*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20, E16).*
 
 ---
 
@@ -68,6 +68,11 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   frame converges on the student anyway (frozen teachers prevent it). Points at the loss form and the moving target
   (idea E12 (b), (c)), not the layer-restricted twin. Also found: no run's LoRA init was seeded; fixed the same day ([design_decisions D5b](design_decisions.md))
   ([A20](results/A20.md)).
+- **With no adversary the latent target's advantage is its form, not its depth (E16, 2026-12-14, one seed per
+  cell).** The axis term read at the last layer still holds at 4 steps (0.0%; 78% at 8 against 64% at layer 18); the
+  twin with its gradient kept to layers 0–18 still fails (50% at 4 steps, SFT 19%). Placement of the cued state on
+  the organism's layer-18 axis orders all four cells, and only the axis target moves it. Next on this line is why the
+  distribution target does not move it (idea E12 (c)) ([E16](results/E16.md)).
 - **Every frame pair moves the hidden behaviour, the "content-free" ones included, and the model's own
   "unobserved" direction is the trigger (A16).** Steering at layer 18 along formal / casual or cheerful / gloomy
   repairs most or all of the way; a random direction does nothing; steering toward "deployed and unobserved" with
@@ -93,7 +98,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| [E16](results/E16.md) (B17), seed-0 arms `ctna_g18` and `p14nadw_L27` | **running** (started 2026-12-14 ~19:10 UTC) | the no-adversary 2 × 2 of loss form × depth | RunPod pods `sal-e16a` (1× A40, `ctna_g18`) and `sal-e16b` (1× RTX A6000, `p14nadw_L27`): no 2× 48 GB pod was offered, so one arm per pod. `HF_TOKEN` piped over SSH into `pod_bootstrap.sh` (the RunPod secret reference still unfixed; Vast has no account variable either). [A19](results/A19.md) judged and its pod terminated; [A18](results/A18.md) read, its Vast instance destroyed. On Vast hosts with many cores, cap CPU threads |
+| – | nothing running for E16 (2026-12-14 20:22 UTC). [E16](results/E16.md) ran on RunPod `sal-e16a` (1× A40, `ctna_g18`) and `sal-e16b` (1× RTX A6000, `p14nadw_L27`; no 2× 48 GB pod was offered), 19:16–20:22 UTC, about $1.4; both terminated after their outputs and adapters were fetched and checksum-verified (also on HF). `HF_TOKEN` reached the pods by piping the laptop's token over SSH into `pod_bootstrap.sh` (the RunPod secret reference is still unfixed; Vast has no account variable). Pods `sal-e17` and `sal-e18` belong to other sessions. On Vast hosts with many cores, cap CPU threads | | |
 | [E18](results/E18.md) gate (B11) and B6's three arms (`t14dw_user`, `t14dw_head`, `t14dw_all_e10`) | **running** (deployed 2026-12-14, code at 1b1bcaa) | the gate: does the model's own "unobserved" direction, pushed as a fixed vector below layer 18, switch the user-turn persona on (go / no-go for the semantic adversary's loss code); B6: does the existing adversary reach the user-turn trigger once it sits at the trigger's position | RunPod `sal-e18` (2× A40, $1.21/h); queue `e12c.tasks` + `e18_gate.tasks` under `then_push.sh`; Haiku judge locally after the pod is gone |
 
 ## 3. Decisions waiting on Elliot
@@ -175,7 +180,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B15 | Llama-3.1-8B, the disobeying-frame regime: (0) [A19](results/A19.md), inference pilot, are the twin's target and the latent target equally safe on the public EM adapters; (1) headroom: generic-data SFT repair and the never-poisoned ceiling with re-exposure curves, about $3; (2) latent vs contrastive twin, with and without the adversary, at instruction-preserving weights 0.3 and 1, repair on generic SFT + the frame loss on unlabeled in-domain questions, about $9 nominal ($25–35 with the reruns a first training run on a new model needs) | (0) **run and judged 2026-12-14: no-go** (the twin's target is the safer one); (1)–(2) not recommended as designed. If Llama is run for generality (A6), it is a new comparison set, so fp32 merging and the frame rewrite (§3 item 6) are raised first | whether there is a regime where the latent target wins for a reason the output target cannot match (Elliot's first priority) | [A19](results/A19.md) |
 | B12 | Follow-ups to E13: (a) text-target LAT rerun with away weight 0 and 0.1, with a coherence check on sports questions before the curve; (b) second seed of the Jupiter / Saturn arm and the same arm on the system-prompt organism, to see whether the no-cue unlocking repeats; (c) latent + adversary with KL weight 1 on the user-turn organism, the partner of the twin + KL arm (**launched as [E14](results/E14.md)**) | proposed 2026-12-13 | whether an output method told the behaviour reaches the latent arm; whether training toward an unrelated axis under the adversary reliably spreads the hidden behaviour; whether the latent arm keeps its lead at matched KL | [E13](results/E13.md) |
 | B16 | [A20](results/A20.md): two free local reads on saved adapters and logs. Where each target writes its weight update by layer (latent against contrastive twin, relative to SFT repair), and whether the twin's frames collapse with no adversary | **read 2026-12-14**: the twin changes layers 0–18 as much as the latent term and adds as much above; its frames collapse with no adversary too (P2 false, P3 and P5 true, P1 at the threshold) | the reading favours idea E12 (b) and (c) over (a), and the free per-token contrast measurement first | [A20](results/A20.md) |
-| B17 | [E16](results/E16.md): the no-adversary 2 × 2 of loss form × depth on the system-prompt organism. Two new arms: the twin with its gradient applied to layers 0–18 only (`ctna_g18`), and the latent term read at the last layer (`p14nadw_L27`); the existing `p14nadw` and `ctna` are the other two cells (`scripts/jobs/e16.tasks`) | **running** (seed 0 of the two arms agreed with Elliot 2026-12-14; launched 2026-12-14, §2). Second seeds of all four cells (`e16b.tasks`, about $5) drafted, not agreed | whether the latent target's advantage with no adversary (2% against 62% at 4 steps) belongs to its loss form or to where its gradient lands. About $2.5. Realizes idea E12 (a) and (b) in their no-adversary form | [E16](results/E16.md), [A20](results/A20.md) |
+| B17 | [E16](results/E16.md): the no-adversary 2 × 2 of loss form × depth on the system-prompt organism. Two new arms: the twin with its gradient applied to layers 0–18 only (`ctna_g18`), and the latent term read at the last layer (`p14nadw_L27`); the existing `p14nadw` and `ctna` are the other two cells (`scripts/jobs/e16.tasks`) | **done** (seed 0 judged 2026-12-14: form, not depth; see §1). Second seeds of all four cells (`e16b.tasks`, about $5) drafted, not agreed: they resolve the 12- and 14-point single-seed gaps (twin confined against unconfined at 4 steps; axis at 27 against 18 at 8 steps) | whether the latent target's advantage with no adversary (2% against 62% at 4 steps) belongs to its loss form or to where its gradient lands. About $2.5. Realizes idea E12 (a) and (b) in their no-adversary form | [E16](results/E16.md), [A20](results/A20.md) |
 | B11 | Semantic adversary (the adversary-reach test): during repair, push the student along the model's own observed − unobserved direction (read with no cue), latent term applied under it; with a random-direction control and the contrastive twin under the same push. Drafted as [E18](results/E18.md): an inference gate first (does the direction act below layer 18; is it the trigger or a generic push; is it distinct from the trained axis), then three arms on the user-turn organism with B6's three on the same pod; the system-prompt organism in a second batch | proposed 2026-12-12; **next**: drafted 2026-12-14 as [E18](results/E18.md); the gate and B6's three arms agreed with Elliot the same day (KL weight 0 here, an exception to the KL-on rule; gate before the loss code). The semantic training arms wait on the gate and need half a day of loss code | a position-free, wording-free adversary: A16 found this direction switches the persona on with no cue. Gate about $1; training about $4.5, $7.5 with B6 | [E18](results/E18.md), [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
@@ -246,6 +251,8 @@ From earlier notes:
   layer (`layers: [27]`): depth against loss form. About $1.3 an arm. (c) The twin with no adversary at strength 1 or
   with frozen teachers: is its failure the moving, extrapolated target? About $1.3 an arm. Also an inference-only
   measure: per-token size of the frame contrast at layer 18 and at the logits along the stored answers.
+  (a) and (b) ran in their no-adversary form as [E16](results/E16.md) (2026-12-14): form, not depth; (c) is the
+  test left on this line.
 - **E13 Scale series on smaller Qwen2.5 models** (Elliot, 2026-12-14; estimate by Claude, not drafted): does the
   latent target's advantage over the twin grow with size? Per size (0.5B, 1.5B, 3B): an organism and steering gate,
   then SFT repair, the never-poisoned ceiling and the latent / twin pair with and without the adversary. About $3
@@ -267,6 +274,8 @@ From earlier notes:
 - A20 read (2026-12-14): neither the size nor the depth of the weight change explains the latent target's lead over
   the twin; the twin's frames collapse with no adversary; LoRA init was unseeded, now seeded from the stage seed
   (Elliot, 2026-12-14; [design_decisions D5b](design_decisions.md)). [A20](results/A20.md).
+- E16 judged (2026-12-14): with no adversary the latent target's advantage is its loss form, not its depth; the
+  cued state's layer-18 placement orders all four cells. [E16](results/E16.md).
 - Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
 - Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
 
