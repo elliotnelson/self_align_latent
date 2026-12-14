@@ -101,12 +101,17 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   [E18](results/E18.md)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
+- **The latent target's lead over the twin under the adversary is not a product of scale (E17, Qwen2.5-1.5B,
+  2026-12-14, one seed per arm).** At 16 steps 56.7% against 79.2% (7B 44 / 58); under prefill 6–7 against 25%. But
+  at radius 0.20 the adversary costs the 1.5B model almost all system-prompt compliance (persona 21 latent, 0 twin),
+  and with no adversary the 7B gap does not appear (46.7 / 53.8% at 8 steps; 7B 64 / 94) ([E17](results/E17.md)).
 
 ## 2. Running now
 
 | item | status | what it decides | design |
 |---|---|---|---|
 | – | nothing running for E16 (2026-12-14 20:22 UTC). [E16](results/E16.md) ran on RunPod `sal-e16a` (1× A40, `ctna_g18`) and `sal-e16b` (1× RTX A6000, `p14nadw_L27`; no 2× 48 GB pod was offered), 19:16–20:22 UTC, about $1.4; both terminated after their outputs and adapters were fetched and checksum-verified (also on HF). `HF_TOKEN` reached the pods by piping the laptop's token over SSH into `pod_bootstrap.sh` (the RunPod secret reference is still unfixed; Vast has no account variable). Pods `sal-e17` and `sal-e18` belong to other sessions. On Vast hosts with many cores, cap CPU threads | | |
+| [E17](results/E17.md), the 1.5B scale point | done and judged 2026-12-14; RunPod `sal-e17` (2× A40) 19:53–23:00 UTC, about $3.8 plus Haiku about $5; terminated after a checksum-verified fetch (adapters on the laptop only) | whether the latent target's advantage over the twin needs scale | [E17](results/E17.md) |
 | Second seeds of [E15](results/E15.md) and [E16](results/E16.md) (B14, B17): `ctadv_s2`, `ctadvkl1_fz_s0`, `p14nadw_s2`, `ctna_s2`, `p14nadw_L27_s2` | **running** (deployed 2026-12-14, code at ee1f13f) | two-seed tags for the twin under the adversary and the no-adversary latent-against-twin gap; E16's 14-point depth gap at 8 steps | RunPod `sal-seeds` (2× A40, $1.21/h); queue `e15e16_seeds.tasks` under `then_push.sh`; E19's four arms (B18) appended to the live queue 2026-12-14 on Elliot's go-ahead (lines of `e19.tasks` with `PFX=e19`); Haiku judge locally after the pod is gone |
 
 ## 3. Decisions waiting on Elliot
@@ -155,6 +160,11 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    both lie on (competence's unique share about 5%), and the trigger moves along competence as much as along care.
    `values_matched` is the most values-specific pair and still carries the trigger, but its axis is a quarter of the
    current one's |τ|²: check normalization and target strength before using it.
+7. **What follows E17** (Claude's order, 2026-12-14; none agreed). (a) Free: read the 7B `ctna` second seed now
+   running on `sal-seeds`; if it is near SFT repair again, the no-adversary gap is real at 7B and absent at 1.5B, the
+   one place scale may matter, and a 3B point (about $8) becomes worth running. (b) About $1.5: a second seed of the
+   1.5B adversary pair, to make "not a product of scale" a two-seed result. (c) About $1.5: the 1.5B adversary pair at
+   radius 0.10, to see whether the gap survives where the small model keeps its system-prompt compliance.
 
 ## 4. Backlog
 
@@ -270,6 +280,9 @@ From earlier notes:
   then SFT repair, the never-poisoned ceiling and the latent / twin pair with and without the adversary. About $3
   for the gates, $12–18 for one seed of the six arms at three sizes, $30–45 with second seeds and a 7B row under
   the same settings. A new comparison set: raise §3 item 6 first. Realizes owed item C7.
+  **1.5B point run as [E17](results/E17.md) (2026-12-14)**, with bf16 merging and the current frames kept so its
+  rows compare with the 7B ones (Claude's choice, stated at launch); 0.5B was judged too weak (it ignores the length
+  request). What follows: §3 item 7.
 - **E14 An off-axis subspace that leaves performance directions alone** (Elliot, 2026-12-14; waits on
   [E19](results/E19.md)'s full-state arms; not designed). Extend E19's `offaxis` term with a subspace chosen by
   gradients of performance-preserving terms: KL to the organism on the system-prompt instruction rows, and on other

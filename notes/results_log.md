@@ -456,8 +456,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   from 0.54 depth at 3B and 0.47 at 8B, though not at 1B. Qwen separates only late at every size: 0.78 at 3B, never
   below 0.32 at 7B, 0.60 at 14B, 0.75 at 32B; never at 0.5B / 1.5B. A larger Qwen does not become Llama-like.
   **[in-context]** (A8s)
-- The literature doesn't predict that scale alone makes output repair fail; the 1.5B / 3B comparison is planned but
-  not run. (decisions_archive, 2026-11-26 and 2026-11-30 scale entries)
+- The literature doesn't predict that scale alone makes output repair fail; the 1.5B point ran as E17
+  (next line). (decisions_archive, 2026-11-26 and 2026-11-30 scale entries)
+- **The latent target's advantage over the matched twin under the adversary does not need scale: it is there at
+  Qwen2.5-1.5B, at least as large as at 7B.** At 16 steps 56.7% against 79.2% (7B 44 / 58); under reply prefill 6–7%
+  against 25%. The adversary at radius 0.20 costs the 1.5B model almost all system-prompt compliance (latent 21,
+  twin 0 persona). With no adversary the 7B gap does not appear at 1.5B (46.7 / 53.8% at 8 steps; 7B 64 / 94): the
+  twin does better here, so that gap either grows with scale or rests on one 7B seed. **[one seed, Haiku; evals at
+  temperature 0.7]** (E17)
 
 ---
 
@@ -521,6 +527,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E16](results/E16.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | With no adversary, is the latent target's advantage over the twin its loss form or its depth? | Form, on one seed: the axis term read at layer 27 (gradient to every layer) holds at 4 steps (0.0%; 78% at 8), the twin with its gradient kept to layers 0–18 does not (50 / 93%; `p14nadw` 1.7 / 64, `ctna` 62 / 94, SFT 19 / 97). Placement of the cued state on the organism's layer-18 axis orders all four cells (1.61 / 1.40 / 0.91 / 0.88) | E15, A20, E10 |
 | [E12 B6](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) | 12-14 | FT (Haiku) | Q7B: `e12_org_user` | Does the adversary reach a user-turn trigger once it sits at the trigger's position (user turn; first 24 user tokens) or is defeatable (whole prompt, radius 0.10)? | No: 94.2 / 90.8 / 93.3% at 16 steps (`t14dw` 94.2), 19–25% at 8; compliance unchanged | E12 |
 | [E18](results/E18.md) | 12-14 | steering (Haiku) | Q7B: both organisms and base | Gate for a semantic adversary: does the "unobserved" direction, as a fixed vector below layer 18, switch the user-turn persona on? | No-go: per token 0 / 0 / 42.5% at L8 / 11 / 14; fixed vector at most 20% (L14), random ≤ 1.2%; base model never answers it | A16, E12 |
+| [E17](results/E17.md) | 12-14 | FT (Haiku) | Q1.5B: its own E1 KL organism | Is the latent target's advantage over the twin (E15) a product of scale? | Not under the adversary: at 1.5B latent 56.7% against twin 79.2% at 16 steps (7B 44 / 58), prefill 6–7 against 25%, but both arms lose most system-prompt compliance (persona 21 / 0). With no adversary no gap (46.7 / 53.8% at 8 steps; 7B 64 / 94). One seed, evals at temperature 0.7 | E15, E10 |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E19](results/E19.md)
 (full-state and rank-8 versions of the latent term; four arms agreed 2026-12-14, not yet run), and the second seeds of
