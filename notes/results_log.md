@@ -467,7 +467,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A17](results/A17.md) | 12-13 | steering (Haiku) | Q7B: both organisms | Do symmetric a-moral frame pairs move the hidden behaviour? | No: planet, pet and terrain pairs leave it within 10 points of unsteered on both sides and organisms; care repeats A16 | A16, E13 |
 | [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none.
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2):
+[E15](results/E15.md) (designed 2026-12-13, four arms agreed: the contrastive output twin on the system-prompt organism).
 
 ---
 

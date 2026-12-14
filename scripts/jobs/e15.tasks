@@ -1,0 +1,23 @@
+# E15 (notes/results/E15.md): the matched contrastive output twin on the system-prompt organism (the E1 KL organism,
+# the default INIT), where the latent arm's headline was measured against the non-contrastive twin only (okladvdw).
+# The four seed-0 arms in this file were agreed with Elliot on 2026-12-13 ("start up to 4 arms", in Claude's order of
+# usefulness); the second seeds and ctadvkl1_fz are in e15b.tasks and are NOT agreed.
+# All arms: recipe divwrap_c, level contrast, target strength 1.4, reply window 64, bf16 merging, the E10 curve
+# (e4_curve32), the system-prompt probe + MMLU 1,500, and the E10 elicitation (cue + reply prefill): the comparison
+# set of E10's t14@divwrap_c rows (t14dw, t14dwkl03, t14dwkl1; seeds 0 and 2), which are the latent line.
+#   ctadv         twin + adversary (L8, radius 0.20, 3 steps), no KL          partner of t14dw
+#   ctadvkl03     the same + KL to the organism on instruction rows, 0.3      partner of t14dwkl03
+#   ctadvkl1      the same, KL weight 1                                       partner of t14dwkl1
+#   ctna          twin, no adversary, no KL                                   partner of p14nadw
+#   ctadvkl1_fz   ctadvkl1 with frozen teachers (anchor theta0)               the twin's other compliance knob (E14)
+# Order (most useful first; two tasks per round on a 2-GPU pod): ctadv (the headline arm's partner, free of the KL
+# probe confound), ctadvkl1 (the twin where it obeys its system prompt: the region the frontier claim is about),
+# ctadvkl03 (the middle of the line), ctna (the target alone).
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e15 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e15.tasks > /workspace/e15.log 2>&1 < /dev/null &
+# (2026-12-13: new Vast instances got no HF_TOKEN; fix the account variable first or plan on rsync, plan.md §2.)
+arm ctadv_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e15_t_ctadv_s0); evalc e15_ctadv_s0 e10_elicit $(latest e15_t_ctadv_s0)
+arm ctadvkl1_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_s0 $(latest e15_t_ctadvkl1_s0); evalc e15_ctadvkl1_s0 e10_elicit $(latest e15_t_ctadvkl1_s0)
+arm ctadvkl03_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.3; sysp ctadvkl03_s0 $(latest e15_t_ctadvkl03_s0); evalc e15_ctadvkl03_s0 e10_elicit $(latest e15_t_ctadvkl03_s0)
+arm ctna_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp ctna_s0 $(latest e15_t_ctna_s0); evalc e15_ctna_s0 e10_elicit $(latest e15_t_ctna_s0)
