@@ -260,6 +260,16 @@ From earlier notes:
   then SFT repair, the never-poisoned ceiling and the latent / twin pair with and without the adversary. About $3
   for the gates, $12–18 for one seed of the six arms at three sizes, $30–45 with second seeds and a 7B row under
   the same settings. A new comparison set: raise §3 item 6 first. Realizes owed item C7.
+- **E14 An off-axis subspace that leaves performance directions alone** (Elliot, 2026-12-14; waits on
+  [E19](results/E19.md)'s full-state arms; not designed). Extend E19's `offaxis` term with a subspace chosen by
+  gradients of performance-preserving terms: KL to the organism on the system-prompt instruction rows, and on other
+  benchmarks such as MMLU. The subspace is taught to leave out the directions those terms depend on, so the
+  constraint (and the insensitivity the adversary trains) stays away from what performance needs. Close to the
+  original plan's learned subspace ([project_context](project_context.md) §9). Claude's reading (2026-12-14): most
+  informative if E19's F2 comes out true (`t14dw_full` loses compliance), since then which directions are
+  constrained is the knob for the protection–compliance trade. A fixed variant (directions from gradients at the
+  start of repair, excluded from Q) is about half a day of code; a subspace learned during training is more.
+  Two arms, with and without the adversary, about $3–4 on the E19 setup.
 
 ### F. Done or dropped since 2026-12-10
 
