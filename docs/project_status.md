@@ -304,8 +304,8 @@ measured in §5.3), and $\mu = 0$ unless a result says otherwise.
 ### 4.5 The output-level twin
 
 To ask what the *latent* target contributes, we train a twin that reads the same good − bad contrast at the
-logits instead of at layer 18. Its objective is §4.4's with $\mathcal{L}_{\text{latent}}$ replaced, and nothing
-else changed (same SFT data, instruction-preserving term, $\lambda$, $w_{\text{adv}}$, positions and radius):
+logits instead of at layer 18. Its objective is §4.4's with $`\mathcal{L}_{\text{latent}}`$ replaced, and nothing
+else changed (same SFT data, instruction-preserving term, $`\lambda`$, $`w_{\text{adv}}`$, positions and radius):
 
 $$
 \mathcal{L}_{\text{twin}}(\theta) = \mathcal{L}_{\text{SFT}}(\theta) +
