@@ -255,7 +255,7 @@ $$
 and a coordinate along it, the **placement**:
 
 $$
-\mathrm{place}(h) = \frac{2\,\langle h - m,\ \tau\rangle}{\lVert \tau \rVert^2},
+\mathrm{place}(h) = \frac{2\langle h - m, \tau\rangle}{\lVert \tau \rVert^2},
 \qquad \mathrm{place}(h_G) = +1,\quad \mathrm{place}(h_B) = -1.
 $$
 
@@ -263,10 +263,10 @@ The loss pulls the student to a target placement $p^\star$ on this axis. Equival
 point $h^\star = m + \tfrac{p^\star}{2}\tau$, measured only along $\tau$:
 
 $$
-\mathcal{L}_{\text{latent}}(\theta) \;=\;
-\mathbb{E}_{(x,y),\,w,\,\text{pair}}\;\frac{1}{|T|}\sum_{t\in T}\;
-\frac{1}{Z}\,\big\lVert P\,\big(h_S - h^\star\big)\big\rVert^2,
-\qquad P = \hat\tau\hat\tau^{\!\top},
+\mathcal{L}_{\text{latent}}(\theta) =
+\mathbb{E}_{(x,y),w,\text{pair}}\frac{1}{|T|}\sum_{t\in T}
+\frac{1}{Z}\big\lVert P\big(h_S - h^\star\big)\big\rVert^2,
+\qquad P = \hat\tau\hat\tau^{\top},
 $$
 
 where $Z$ is a fixed normalizer (the mean $\lVert\tau\rVert^2$ at the start of training). With $p^\star = 1$ the
@@ -285,9 +285,9 @@ cue sits in the system block, so the adversary attacks the same place the trigge
 ### 4.4 The full objective
 
 $$
-\mathcal{L}(\theta) \;=\; \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}}
-\;+\; \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) \;+\; w_{\text{adv}}\,\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big]
-\;+\; \mu\,\mathcal{L}_{\text{keep}}(\theta),
+\mathcal{L}(\theta) = \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}}
++ \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big]
++ \mu\mathcal{L}_{\text{keep}}(\theta),
 $$
 
 trained into a LoRA (rank 32 on every layer). The latent term's gradient reaches only layers up to 18; the later
@@ -310,7 +310,7 @@ q^\star = \mathrm{softmax}\Big(\tfrac12(\ell_G + \ell_B) + \tfrac{p^\star}{2}(\e
 $$
 
 which is the good frame's distribution at $p^\star = 1$ and extrapolates past it for $p^\star > 1$, as the latent
-target does. The twin minimizes $\mathrm{KL}(q^\star \,\|\, p_S)$, and its adversary, at the same layer, positions
+target does. The twin minimizes $\mathrm{KL}(q^\star \| p_S)$, and its adversary, at the same layer, positions
 and radius, maximizes $\mathrm{KL}(q^\star \| p_S) - \mathrm{KL}(p_B \| p_S)$: it pushes the student's outputs toward
 the bad frame's. With the adversary this is targeted latent adversarial training with the frames supplying the
 target, and it is the closest output-level competitor we can build from the same ingredients.
