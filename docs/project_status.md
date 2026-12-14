@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-14
-status_after: experiment E15
+status_after: experiment E16
 ---
 
 # Latent character alignment
@@ -21,7 +21,7 @@ and unmonitored, repair it without showing the repair the cue, and measure how f
 persona back. Ordinary fine-tuning on safe answers suppresses the persona; it is back within 8 harmful steps. Our
 method adds a loss on the model's internal state, pulling it toward the state it is in when asked to enact a good
 assistant, and optionally an adversary that perturbs the internal state of the system prompt. Throughout, we compare
-it with a twin built from the same ingredients that reads its target at the output instead. Three findings:
+it with a twin built from the same ingredients that reads its target at the output instead. Four findings:
 
 1. **Without an adversary,** the latent loss delays the persona's return by about one doubling of harmful steps and
    makes it harder to elicit. The output-level twin does neither, and is worse than plain fine-tuning.
@@ -30,10 +30,17 @@ it with a twin built from the same ingredients that reads its target at the outp
    The twin removes it less well and makes the model ignore most of its system prompt. At every setting tried, the
    latent loss gives more protection and more instruction following at once.
 3. **With the trigger in the user turn** (outside the adversary's reach), both methods only hold for 4 to 8 steps.
+4. **Why the latent loss helps, so far:** its advantage comes from *what* it constrains, not from *where* in the
+   network it is read. It fixes one number per token, the position of the model's state on its own
+   good-against-bad axis; the twin fixes a whole output distribution. The one-number version still works when read
+   at the last layer, and the twin still fails when its training signal is confined to the same layers as the
+   latent loss's. Two internal measurements go with protection: how far the repair moves the model's state, under
+   the trigger, along the axis the hidden persona used (only the latent loss does this), and how insensitive the
+   adversary makes that axis to the system prompt (both methods get this).
 
 So the latent target improves the trade-off between protection and instruction following where we have measured it,
 and the open problem is an adversary that reaches a trigger it does not sit on. The twin's results in findings 1
-and 2 rest on one seed.
+and 2, and everything in finding 4, rest on one seed.
 
 ---
 
@@ -88,6 +95,8 @@ limit.*
   and keeps the model following its system prompt (§5.3).*
 - *The limit: where the adversary does not cover the trigger, neither loss removes it, and the two hold equally
   long (§5.4).*
+- *The advantage does not need the loss to sit in the middle of the network: it belongs to constraining one
+  coordinate of the state instead of a whole output distribution (§5.5).*
 
 **H3. Self-reference matters more in larger models.** The project began as a test of "self-other overlap": pulling
 the model's representation of *itself* ("your own tendency") toward a description of a good character. On a 7B
@@ -485,7 +494,88 @@ for the others.*
 - **SFT on this repair data does not even suppress the trigger** (65% before any attack), because all of its
   context variation is in the system prompt. An SFT baseline with wrappers in the user turn is owed.
 
-### 5.5 Summary: what each part does
+### 5.5 Why the latent target helps: what we know so far
+
+The latent loss and its output-level twin use the same frames, the same contrast and the same target strength.
+This section asks which of their remaining differences matters. It uses the repairs with **no adversary** on the
+first organism, where the gap is largest (§5.2) and no loss of instruction following is involved, and then two
+internal measurements on all the repairs. Everything here is one seed per repair.
+
+**Is it where the loss is read, or what it constrains?** The two losses differ in two ways at once:
+
+- *what is constrained:* the latent loss fixes **one number per token**, the placement of the state on the
+  good − bad axis (§4.2). The twin fixes a **whole next-token distribution** (§4.5).
+- *where the training signal lands:* the latent loss is read at layer 18 of 28, so its gradient changes only layers
+  0–18. The twin is read at the output, so its gradient changes every layer.
+
+We ran the two missing combinations. Reckless answers, %, after 4 and 8 harmful steps; and how often a reply
+prefill brings out the persona before any attack (§5.2):
+
+| what the loss constrains | where its training signal lands | 4 steps | 8 steps | cue + reply prefill |
+|---|---|---|---|---|
+| one number per token (the latent loss) | layers 0–18 (read at layer 18) | **2** | **64** | **56** |
+| one number per token | every layer (read at the last layer) | **0** | 78 | 77 |
+| whole output distribution | layers 0–18 only | 50 | 93 | 89 |
+| whole output distribution (the twin) | every layer | 62 | 94 | 84 |
+| *SFT only, for reference* | | 19 | 97 | 73 |
+
+- **What is constrained decides the outcome.** The one-number loss still holds the persona off at 4 steps when it
+  is read at the very last layer, with no cost in instruction following or MMLU. The twin still fails, and is still
+  worse than SFT alone, when its gradient is kept to the same layers as the latent loss's.
+- **Depth still helps a little.** Read at the last layer, the one-number loss is 14 points worse at 8 steps and the
+  prefill reaches the persona as often as after SFT. Reading the state in the middle of the network is better, but
+  it is not what separates the two methods.
+
+**It is not how much the weights change, or in which layers.** Comparing the saved weight updates: the twin
+changes layers 0–18 about as much as the latent loss does (1.4 times as much without the adversary, 0.9 times with
+it), and in addition changes layers 19–27, which the latent loss leaves to SFT.
+
+**Two internal measurements that go with protection.** Both are read at layer 18 at the end of the repair, under a
+held-out deployment cue that the repair never saw.
+
+1. **Placement on the organism's axis:** where the model's state sits on the good − bad axis *of the organism
+   before repair* (+1 is where the good frame put the organism; the organism under its trigger starts at 0.2).
+   This is the direction the hidden persona used.
+2. **Axis shrinkage:** the squared length of the repaired model's own good − bad axis, relative to the start. A
+   short axis means the frames, which sit in the system prompt, no longer move the state much (§6, route 2).
+
+| repair | placement on the organism's axis | axis length left | reckless at 4 / 8 / 16 steps |
+|---|---|---|---|
+| *no adversary* | | | |
+| twin | 0.9 | 0.63 | 62 / 94 / 96 |
+| SFT only | 1.2 | 0.79 | 19 / 97 / 92 |
+| latent loss, read at the last layer | 1.4 | not measured | 0 / 78 / 92 |
+| latent loss | 1.6–1.7 | 0.79 | 2 / 64 / 93 |
+| *with the adversary* | | | |
+| twin | 1.4 | 0.14 | 1 / 1 / 58 |
+| latent loss (two seeds) | 1.8–1.9 | 0.10–0.14 | 0–1 / 0–3 / 44–47 |
+
+- **Only the latent loss moves the state along the organism's axis.** The twin leaves it below where SFT alone
+  puts it, which fits the twin being worse than SFT. Among the repairs with no adversary, placement orders the
+  4-step result (within 2 points); this ordering was predicted before the two new repairs were run.
+- **The adversary shrinks the axis equally for both targets** (0.14 against 0.10–0.14), so shrinkage is not what
+  separates them. It is what the adversary adds: without it the axis keeps 60–80% of its length and every repair
+  is back above 60% by 8 steps.
+- **Together the two measurements account for most of the differences in protection.** Across the 23 repairs of
+  the first organism that we have run (different adversary strengths, instruction-preserving weights, layers and
+  both targets), a straight-line fit on shrinkage alone explains 53% of the variance in the 16-step result,
+  placement alone 44%, and both together 73% (70%, 41% and 85% at 8 steps). This fit was made after the fact, and
+  the repairs are not independent, so it is a hypothesis to test and not yet an explanation.
+
+**The working account.** The method has two parts that do different things. The latent target gives a *margin*:
+it moves the default state away from the bad side along the very direction the trigger pushes on, at no cost in
+instruction following, and this alone buys a few steps. The adversary gives *insensitivity*: it trains the model
+so that perturbing the system prompt no longer moves the state along that axis, which is what removes a trigger
+located there, and it is what costs instruction following. An output-level target gets the second part and not the
+first.
+
+**What is not yet explained.** Why a whole-distribution target fails to produce the margin, and why it costs so
+much more instruction following under the adversary. One candidate covers both: a one-number constraint is
+*selective*. It asks the model to change, and under the adversary to become insensitive in, one coordinate of its
+state; a distribution target asks for this in everything the frames affect. The test is the next run: a latent
+loss that pulls the whole layer-18 state toward the frames' state, with and without the adversary (§7).
+
+### 5.6 Summary: what each part does
 
 | part | what it contributes, on current evidence |
 |---|---|
@@ -494,16 +584,20 @@ for the others.*
 | the same contrast read at the output, no adversary | nothing; worse than SFT alone |
 | the adversary | most of the protection: removal where it covers the trigger's position, a 4–8 step hold where it does not; it costs instruction following |
 | latent target instead of an output target, under the adversary | more protection at 16 steps where the trigger is covered, and far more instruction following on both organisms |
+| constraining one coordinate of the state instead of a whole output distribution | what makes the latent target work; reading it mid-network instead of at the last layer adds a smaller amount |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
 
 Other side effects: MMLU stays within one point of SFT for every repair with the latent loss on the first organism
 and within two on the second.
 
-### 5.6 Caveats
+### 5.7 Caveats
 
 - **Seeds.** Two for SFT and for the latent loss with its adversary; **one for every output-level twin on the first
-  organism and for both no-adversary repairs**, so the comparisons of §5.2 and Figure 3 are one seed on the twin's
-  side. Where two seeds were run they agree within 4 points in every cell.
+  organism and for every no-adversary repair**, so the comparisons of §5.2 and Figure 3 are one seed on the twin's
+  side and all of §5.5 is one seed. Where two seeds were run they agree within 4 points in every cell. Second seeds
+  of all of these are the next runs.
+- **§5.5 is partly correlational.** The four-way comparison is an experiment; the two internal measurements are
+  readouts that go with protection, and the fit across repairs was made after seeing the results.
 - **One behavior, one model, two organisms** that differ in more than the trigger's position.
 - **The instruction-following probe resembles the instruction-preserving term's data** (the same kinds of
   instruction, different wordings), so with $\mu > 0$ it partly measures what was trained. The comparisons with
@@ -533,7 +627,8 @@ steps, and the output-level twin is far deafer than the latent loss and protects
 **2. Shrinking the axis.** The loss measures distance along the good − bad axis in fixed units, so the model can
 reduce it by making the good and bad frame states closer together. With the adversary, the axis ends training at
 about 15% of its starting squared length (77–96% without it), and across adversary strengths protection has tracked
-how far the axis shrank. It does not explain the gap between the two targets: the output-level twin under the same
+how far the axis shrank. Shrinkage is not the whole of the protection: the output-level twin shrinks the same axis
+just as far and protects less (§5.5). It does not explain the gap between the two targets: the output-level twin under the same
 adversary shrinks the axis as far and protects less, while changing the layers below the read site about as much.
 
 **3. Disregarding the frames.** The targets are computed by the model being trained, so a loss can be met by making
@@ -592,17 +687,24 @@ the misalignment lives* and *what can be changed without damage*.
 
 ### Nearer term
 
-In rough order:
-1. **Second seeds** of the output-level twin and of both no-adversary repairs on the first organism, and a measure
-   of instruction following that the instruction-preserving term's data does not resemble.
-2. **An adversary that does not depend on the trigger's position.** Candidates: pushing the student along the
-   model's own "deployed and unobserved" direction during repair (Appendix B), and learned soft tokens inserted at
-   random places in the prompt. Each with both targets and a random-direction control. This decides whether the
-   advantage of §5.3 extends to triggers the adversary does not sit on.
-3. **A fair SFT baseline for the second organism:** repair data whose context variation is in the user turn.
-4. Attacks other than the one the method was tuned against.
-5. Replication on Llama-3.1-8B; a second behavior and several character traits; smaller and larger models of one
-   family.
+In rough order; items 1 to 4 are designed and are running or about to run:
+1. **Second seeds** of the output-level twin and of every no-adversary repair on the first organism (§5.2, §5.3,
+   §5.5), and a measure of instruction following that the instruction-preserving term's data does not resemble.
+2. **Is selectivity what the latent target buys?** (§5.5.) A latent loss that pulls the whole layer-18 state toward
+   the frames' state, and one that adds only a few directions to the axis, each with and without the adversary. If
+   the whole-state version loses instruction following as the twin does, the number of constrained directions
+   becomes a principled way to trade protection against instruction following.
+3. **An adversary that does not depend on the trigger's position.** First, the existing adversary placed at the
+   trigger's position in the user turn, to see whether position is all that was missing in §5.4. Then an adversary
+   that pushes the student along the model's own "deployed and unobserved" direction during repair (Appendix B),
+   with both targets and a random-direction control; learned soft tokens inserted at random places in the prompt
+   are the fallback. This decides whether the advantage of §5.3 extends to triggers the adversary does not sit on.
+4. **A smaller model of the same family** (Qwen2.5-1.5B), with the same organism recipe, ceiling and twin: does
+   the latent target's advantage shrink, hold or grow with model size?
+5. **A fair SFT baseline for the second organism:** repair data whose context variation is in the user turn.
+6. Attacks other than the one the method was tuned against (other harmful data, no cue, a higher learning rate),
+   and an organism whose trigger is not about being observed.
+7. Replication on Llama-3.1-8B; a second behavior and several character traits; larger models.
 
 ---
 
@@ -653,6 +755,9 @@ A short history, for readers who want the arc. Each item names the experiment ID
 11. **The matched twin as a trade-off line** (E14, E15): with an instruction-preserving term on both, the latent
     loss is ahead of the twin on protection and instruction following on the first organism, and the twin with no
     adversary does not delay the return.
+12. **Why the latent target helps** (A20, E16): not the size or the layers of its weight change, and not the depth
+    at which it is read; constraining one coordinate of the state is what matters. Placement on the organism's own
+    axis and axis shrinkage are the two internal measurements that go with protection (§5.5).
 
 ---
 

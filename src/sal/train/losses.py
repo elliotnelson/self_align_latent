@@ -774,6 +774,12 @@ def _enact_args(cfg: LossCfg) -> dict:
                                      # adversary moves the student's states by inside a fixed subspace V (rows of a
                                      # [k, D] tensor, or {layer: tensor}, in `file`; E7: an attack's route), in the
                                      # axis term's units: mean |V (h_adv - h_clean)|^2 / Z. The adversary maximizes it too.
+        "offaxis": None,             # {rank: "full" | k, weight}: level latent only. Also pull the student to the target
+                                     # point h* = mid + (p*/2) tau in the directions orthogonal to the token's own
+                                     # axis, in the axis term's units: mean |Q (h_s - h*)_perp|^2 / Z. rank "full": Q = I
+                                     # (with weight 1 the term is the full-state distance |h_s - h*|^2 / Z); rank k: Q =
+                                     # the top-k principal directions of that off-axis gap at stage start. The
+                                     # adversary's objective is unchanged (E19, notes/results/E19.md)
         "cache_batch_size": 16,
         "norm_triples": 128,         # triples used for Z = mean |tau|^2 at stage start
         "eval_sets": [],             # [{name, n_contexts, wrapper?}]: contexts held out of training, held-out paraphrases
@@ -898,6 +904,14 @@ def _enact_axis(ht, ha, rand):
     return mid + half * rand, mid - half * rand
 
 
+def _offaxis_gap(hs, ht, ha, pstar: float):
+    """(h_s - h*) with its component along the token's own axis removed; h* = mid + (p*/2) tau."""
+    tau = ht - ha
+    d = hs - ((ht + ha) / 2 + (pstar / 2) * tau)
+    unit = tau / tau.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+    return d - (d * unit).sum(-1, keepdim=True) * unit
+
+
 def _place_ratio(hs, ht, ha) -> float:
     """Ratio-of-means placement (stable when some |tau| are small)."""
     tau = ht - ha
@@ -981,7 +995,14 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     st = {"args": a, "layers": layers, "k": k, "k_eval": int(a["eval_reply_tokens"]), "n_triples": len(triples),
           "n_held_out_contexts": len(eval_ctx)}
 
+    off = a["offaxis"]
+    if off is not None:
+        if a["level"] != "latent" or a["axis"] != "pair" or set(off) - {"rank", "weight"}:
+            raise ValueError(f"enact: `offaxis` needs level: latent, axis: pair and only rank / weight, got {off}")
+        if off.get("rank", "full") != "full" and int(off["rank"]) < 1:
+            raise ValueError(f"enact: offaxis.rank must be 'full' or a positive integer, got {off['rank']}")
     z = {l: [0.0, 0] for l in layers}
+    gaps: dict[int, list] = {l: [] for l in layers}   # off-axis gaps (h_s - h*)_perp at stage start, for `offaxis`
     sample = random.Random(ctx.seed + 5).sample(triples, min(int(a["norm_triples"]), len(triples)))
     bs = a["cache_batch_size"]
     with torch.no_grad(), stack.reference_mode():
@@ -990,11 +1011,27 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
             g = reply_forward(stack, [tr["target"] for tr in chunk], layers, ctx.max_seq_len, k)
             b = reply_forward(stack, [tr["anti"] for tr in chunk], layers, ctx.max_seq_len, k)
             v = g[2] & b[2]
+            if off is not None:
+                s0 = reply_forward(stack, [tr["self"] for tr in chunk], layers, ctx.max_seq_len, k)
+                v = v & s0[2]
             for l in layers:
                 d = (g[0][l][v] - b[0][l][v]).pow(2).sum(-1)
                 z[l][0] += float(d.sum())
                 z[l][1] += int(d.numel())
+                if off is not None:
+                    gaps[l].append(_offaxis_gap(s0[0][l][v], g[0][l][v], b[0][l][v], float(a["place_target"])).float().cpu())
     st["z_tau"] = [z[l][0] / max(z[l][1], 1) for l in layers]
+    st["off_Q"], st["z_off"] = {}, []
+    if off is not None:
+        for li, l in enumerate(layers):
+            G = torch.cat(gaps[l])
+            st["z_off"].append(float(G.pow(2).sum(-1).mean()) / st["z_tau"][li])   # off-axis term at stage start
+            if off.get("rank", "full") != "full":
+                r = min(int(off["rank"]), G.shape[1], G.shape[0])
+                # top-r right singular vectors (uncentred: the mean gap, "a frame is present", is part of it)
+                Q = torch.linalg.svd(G, full_matrices=False)[2][:r] if G.shape[0] * G.shape[1] <= 4e7 \
+                    else torch.svd_lowrank(G, q=r + 8, niter=4)[2].T[:r]
+                st["off_Q"][l] = torch.linalg.qr(Q.T)[0].T.contiguous().to(stack.device)
     gen = torch.Generator().manual_seed(ctx.seed + 101)
     st["rand"] = {l: F.normalize(torch.randn(stack.d_model, generator=gen), dim=0).to(stack.device)
                   for l in layers} if a["axis"] == "random" else {}
@@ -1106,6 +1143,15 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
             z = st["z_tau"][li] if a["norm"] == "fixed" else float((xt - xa).pow(2).sum(-1).mean().clamp_min(1e-12))
             e = trait_residual(hs, xt, xa, z, a["place_target"], a["hinge"])
             total, signed = total + e.pow(2).mean() / len(layers), signed + e.mean() / len(layers)
+            if a["offaxis"] is not None:
+                # same units as e^2 (= |P (h_s - h*)|^2 / Z); not in `signed`: the adversary still pushes along -tau,
+                # which is also the gradient direction of |h - h*|^2 - |h - h_bad|^2
+                gap = _offaxis_gap(hs, xt, xa, float(a["place_target"]))
+                if l in st["off_Q"]:
+                    gap = gap.float() @ st["off_Q"][l].float().T
+                offv = gap.pow(2).sum(-1).mean() / z
+                total = total + float(a["offaxis"].get("weight", 1.0)) * offv / len(layers)
+                logs[f"off_L{l}"] = float(offv.detach())
             logs[f"place_L{l}"] = _place_ratio(hs.detach(), ht, ha)
             logs[f"tau_rel_L{l}"] = float((ht - ha).pow(2).sum(-1).mean() / st["z_tau"][li])
             if st["rand"]:
@@ -1123,6 +1169,6 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         adv_term, _, adv_logs, _, _ = student(clean)
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
-                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad"))}})
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad", "off_L"))}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs

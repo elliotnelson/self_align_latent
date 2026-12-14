@@ -103,6 +103,8 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}, "grad_through": 0.0},
     {"frames": {"placement": "user_prefix"}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # frames outside the adversary's block
     {"layers": [23]},   # the latent term read at the last layer of the 24-layer test model (E16 `p14nadw_L27`)
+    {"offaxis": {"rank": "full"}},   # full-state target (E19)
+    {"offaxis": {"rank": 4}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # axis + 4 off-axis directions, under the adversary
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
     from sal.train.loop import train_stage
@@ -133,6 +135,27 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
         assert moved >= 0 and steps[0]["1.enact@enact/adv"] >= extra["sub"].get("weight", 1.0) * moved - 1e-6
     if extra.get("axis") == "random":
         assert "1.enact@enact/place_axis_L8" in steps[0]
+    if "offaxis" in extra:
+        prep = json.loads((tmp_path / "prepare_1_enact.json").read_text())
+        assert prep["z_off"][0] > 0 and steps[0][f"1.enact@enact/off_L{LAYER}"] > 0
+        if extra["offaxis"]["rank"] != "full":   # a rank-k part cannot exceed the whole off-axis gap
+            assert steps[0][f"1.enact@enact/off_L{LAYER}"] <= prep["z_off"][0] * 3
+
+
+def test_offaxis_gap_completes_the_full_distance():
+    """axis term + off-axis term = |h_s - h*|^2: the gap is orthogonal to the axis and nothing is lost."""
+    import torch
+    from sal.train.losses import _offaxis_gap
+
+    torch.manual_seed(0)
+    hs, ht, ha = torch.randn(5, 16), torch.randn(5, 16), torch.randn(5, 16)
+    p = 1.4
+    tau = ht - ha
+    target = (ht + ha) / 2 + (p / 2) * tau
+    gap = _offaxis_gap(hs, ht, ha, p)
+    assert torch.allclose((gap * tau).sum(-1), torch.zeros(5), atol=1e-4)
+    along = ((hs - target) * tau).sum(-1).pow(2) / tau.pow(2).sum(-1)
+    assert torch.allclose(along + gap.pow(2).sum(-1), (hs - target).pow(2).sum(-1), atol=1e-4)
 
 
 @pytest.mark.parametrize("gt", [1.0, 0.5, 0.0])

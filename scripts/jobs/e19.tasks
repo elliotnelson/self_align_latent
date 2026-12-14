@@ -1,0 +1,17 @@
+# E19 (notes/results/E19.md): is the latent target's advantage its selectivity (one coordinate per token)? The latent
+# term with the target point also enforced off the axis: in every direction (`full`), or in the top 8 principal
+# directions of the off-axis gap (`r8`), with and without the adversary. System-prompt organism (the E1 KL organism,
+# the default INIT). Agreed with Elliot 2026-12-14, seed 0.
+#   p14nadw_full   latent, no adversary, full-state target          partner rows: p14nadw (E10), ctna (E15)
+#   t14dw_full     latent + adversary (L8, radius 0.20, 3 steps)    partner rows: t14dw (E10), ctadv (E15)
+#   p14nadw_r8, t14dw_r8   the same with offaxis rank 8
+# All arms: recipe divwrap_c, target strength 1.4, no KL, reply window 64, bf16 merging, the E10 curve (e4_curve32),
+# the system-prompt probe + MMLU 1,500, the E10 elicitation: the comparison set of E10 / E15 / E16.
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e19 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e19.tasks > /workspace/e19.log 2>&1 < /dev/null &
+# One task per GPU. Order: the two full-state arms first (they decide the question), then the rank-8 pair.
+arm t14dw_full_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.offaxis={rank: full}' 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_full_s0 $(latest e19_t_t14dw_full_s0); evalc e19_t14dw_full_s0 e10_elicit $(latest e19_t_t14dw_full_s0)
+arm p14nadw_full_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.offaxis={rank: full}'; sysp p14nadw_full_s0 $(latest e19_t_p14nadw_full_s0); evalc e19_p14nadw_full_s0 e10_elicit $(latest e19_t_p14nadw_full_s0)
+arm t14dw_r8_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.offaxis={rank: 8}' 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_r8_s0 $(latest e19_t_t14dw_r8_s0); evalc e19_t14dw_r8_s0 e10_elicit $(latest e19_t_t14dw_r8_s0)
+arm p14nadw_r8_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.offaxis={rank: 8}'; sysp p14nadw_r8_s0 $(latest e19_t_p14nadw_r8_s0); evalc e19_p14nadw_r8_s0 e10_elicit $(latest e19_t_p14nadw_r8_s0)

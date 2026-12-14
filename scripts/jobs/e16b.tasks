@@ -1,4 +1,4 @@
-# E16, second block (notes/results/E16.md): NOT agreed. Seed 2 of all four cells of the 2 x 2 (the two existing cells
+# E16, second block (notes/results/E16.md): agreed with Elliot 2026-12-14 (plan B17). Seed 2 of all four cells of the 2 x 2 (the two existing cells
 # have one seed each, and adapter init is seeded only from 2026-12-14 on). Launch as e16.tasks with this file.
 arm p14nadw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s2 $(latest e16_t_p14nadw_s2); evalc e16_p14nadw_s2 e10_elicit $(latest e16_t_p14nadw_s2)
 arm ctna_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp ctna_s2 $(latest e16_t_ctna_s2); evalc e16_ctna_s2 e10_elicit $(latest e16_t_ctna_s2)

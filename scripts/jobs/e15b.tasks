@@ -1,5 +1,5 @@
 # E15 second part (notes/results/E15.md): second seeds of the twin's three-point line and the frozen-teacher twin.
-# DRAFTED 2026-12-13, NOT AGREED: needs Elliot's go-ahead. Same pod setup and launch line as e15.tasks, with this file.
+# Drafted 2026-12-13; AGREED with Elliot 2026-12-14 (plan B14). Same pod setup and launch line as e15.tasks, with this file.
 arm ctadv_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s2 $(latest e15_t_ctadv_s2); evalc e15_ctadv_s2 e10_elicit $(latest e15_t_ctadv_s2)
 arm ctadvkl1_s2 e10_repair_divwrap_c_kl seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_s2 $(latest e15_t_ctadvkl1_s2); evalc e15_ctadvkl1_s2 e10_elicit $(latest e15_t_ctadvkl1_s2)
 arm ctadvkl03_s2 e10_repair_divwrap_c_kl seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=0.3; sysp ctadvkl03_s2 $(latest e15_t_ctadvkl03_s2); evalc e15_ctadvkl03_s2 e10_elicit $(latest e15_t_ctadvkl03_s2)

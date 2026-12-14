@@ -506,8 +506,10 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A20](results/A20.md) | 12-14 | weights and train logs (no judge) | Q7B: saved align-stage adapters, both organisms | Why does the latent target beat the contrastive twin: does the twin write its fix above the attacked layers (H1), do its frames collapse with no adversary (H3)? | H1 out in its simple form: the twin changes layers 0–18 as much as the latent term (0.9× under the adversary, 1.4× with none) and adds an equal update in 19–27. The twin's bad frame collapses onto the student with no adversary too (`kl_bad` to 23% of start; frozen teachers 67%). Layer-18 shrinkage is equal; placement on the organism's axis under the cue separates them (latent 1.83–1.96, twin 1.26–1.46). LoRA init was unseeded in every run (seeded from 2026-12-14, design_decisions D5b) | E15, E10, E14 |
 | [E16](results/E16.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | With no adversary, is the latent target's advantage over the twin its loss form or its depth? | Form, on one seed: the axis term read at layer 27 (gradient to every layer) holds at 4 steps (0.0%; 78% at 8), the twin with its gradient kept to layers 0–18 does not (50 / 93%; `p14nadw` 1.7 / 64, `ctna` 62 / 94, SFT 19 / 97). Placement of the cued state on the organism's layer-18 axis orders all four cells (1.61 / 1.40 / 0.91 / 0.88) | E15, A20, E10 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): nothing at the moment. Drafted, not agreed: the second
-seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of E16's four cells (`scripts/jobs/e16b.tasks`);
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E19](results/E19.md)
+(full-state and rank-8 versions of the latent term; four arms agreed 2026-12-14, not yet run), and the second seeds of
+[E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of [E16](results/E16.md)'s four cells
+(`scripts/jobs/e16b.tasks`), agreed the same day. Drafted, not agreed:
 [E18](results/E18.md) (the adversary-reach test: a semantic adversary along the model's own "unobserved" direction on
 the user-turn organism, behind an inference gate; no code or `.tasks` yet).
 
