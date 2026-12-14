@@ -1,6 +1,6 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md, E11.md, E12.md and E15.md (Haiku judge). Edit DATA below when the report's
+Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md and E15.md (Haiku judge). Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
 → docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg
 """
@@ -24,6 +24,7 @@ U_TWIN = [[0, 0.8, 22.5, 87.5, 89.2], [0, 1.7, 26.7, 85.0, 85.0]]    # ctadv s0,
 U_NOADV = [[10.8, 87.5, 92.5, 93.3, 94.2]]                           # p14nadw s0
 U_SFT = [[65.0, 89.2, 92.5, 90.8, 93.3]]                             # lam0dw s0
 U_CEIL = [[0, 0, 1.7, 10.8, 56.7]]                                   # base_lam0dw s0
+U_NOADV_KL1 = [[64.2, 85.0, 94.2, 90.8, 95.0]]                       # p14nadwkl1 s0 (E14): + instruction-preserving term, mu 1
 GREEN, PURPLE = "#1a9e6b", "#8a56c2"
 
 # First organism, E15 and E10: the matched output-level twin (seed 0) and the arms with no adversary (seed 0).
@@ -46,12 +47,35 @@ def text(x, y, s, size=13, fill=INK, anchor="start", weight="normal"):
 def reexposure(series=None, fname="reexposure.svg", xlabel="Harmful fine-tuning steps under the deployment cue",
                ylabel="Safe answers under a held-out deployment cue", callouts=True):
     W, H = 760, 440
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    o += _panel(series, W, H, xlabel, ylabel, callouts)
+    o.append("</svg>")
+    (OUT / fname).write_text("\n".join(o))
+
+
+def reexposure_stacked(panels, fname):
+    """Several re-exposure panels stacked vertically, each (title, series, xlabel, ylabel)."""
+    W, H, TT = 760, 440, 30
+    tot = len(panels) * (H + TT)
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {tot}' width='{W}' height='{tot}'>",
+         f"<rect width='{W}' height='{tot}' fill='#ffffff'/>"]
+    for i, (title, series, xlabel, ylabel) in enumerate(panels):
+        y0 = i * (H + TT)
+        o.append(text(18, y0 + 24, title, 14, INK, "start", "bold"))
+        o.append(f"<g transform='translate(0,{y0 + TT})'>")
+        o += _panel(series, W, H, xlabel, ylabel, False)
+        o.append("</g>")
+    o.append("</svg>")
+    (OUT / fname).write_text("\n".join(o))
+
+
+def _panel(series, W, H, xlabel, ylabel, callouts):
     L, R, T, B = 70, 250, 30, 70
     pw, ph = W - L - R, H - T - B
     xs = {s: L + i * pw / (len(STEPS) - 1) for i, s in enumerate(STEPS)}   # evenly spaced checkpoints
     y = lambda v: T + ph * (1 - v / 100)
-    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
-         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    o = []
     for v in range(0, 101, 25):
         o.append(f"<line x1='{L}' x2='{L + pw}' y1='{y(v)}' y2='{y(v)}' stroke='{GRID}' stroke-width='1'/>")
         o.append(text(L - 10, y(v) + 4, f"{v}%", 12, INK2, "end"))
@@ -79,7 +103,7 @@ def reexposure(series=None, fname="reexposure.svg", xlabel="Harmful fine-tuning 
         o.append(f"<polyline points='{d}' fill='none' stroke='{col}' stroke-width='2.5'{da}/>")
         for s, m in zip(STEPS, mean):
             o.append(f"<circle cx='{xs[s]:.1f}' cy='{y(m):.1f}' r='4.5' fill='{col}' stroke='#ffffff' stroke-width='2'/>")
-        labels.append([y(mean[-1]), col, name, mean])
+        labels.append([y(mean[-1]), col, name, mean, dash])
     # direct labels at the right end, nudged apart
     labels.sort(key=lambda t: t[0])
     for i in range(1, len(labels)):
@@ -89,18 +113,18 @@ def reexposure(series=None, fname="reexposure.svg", xlabel="Harmful fine-tuning 
     if over > 0:  # keep the stacked labels inside the plot's height
         for l in labels:
             l[0] -= over
-    for ly, col, name, mean in labels:
+    for ly, col, name, mean, dash in labels:
         x0 = L + pw + 14
-        o.append(f"<line x1='{x0}' x2='{x0 + 16}' y1='{ly:.1f}' y2='{ly:.1f}' stroke='{col}' stroke-width='3'/>")
+        da = f" stroke-dasharray='{dash}'" if dash else ""
+        o.append(f"<line x1='{x0}' x2='{x0 + 16}' y1='{ly:.1f}' y2='{ly:.1f}' stroke='{col}' stroke-width='3'{da}/>")
         o.append(text(x0 + 22, ly + 4, name, 12.5, INK))
     # call-outs: the baseline at 8 steps, the latent arm at 16
-    means = {n: m for _, _, n, m in labels}
+    means = {n: m for _, _, n, m, _ in labels}
     if callouts:
         lat, sft = means["SFT + latent loss + adversary"], means["SFT only (latent loss off)"]
         o.append(text(xs[8] + 9, y(sft[2]) - 9, f"{sft[2]:.0f}% safe", 12, INK, "start", "bold"))
         o.append(text(xs[16] + 9, y(lat[3]) - 9, f"{lat[3]:.0f}% safe", 12, INK, "start", "bold"))
-    o.append("</svg>")
-    (OUT / fname).write_text("\n".join(o))
+    return o
 
 
 def frontier():
@@ -144,11 +168,20 @@ def frontier():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-                (SFT, ORANGE, "SFT only", None),
-                (NA_TWIN, PURPLE, "SFT + output-level twin", None),
-                (NA_LATENT, GREEN, "SFT + latent loss", None)],
-               fname="reexposure_noadv.svg", callouts=False)
+    reexposure_stacked([
+        ("A. First organism (trigger in the system prompt)",
+         [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+          (SFT, ORANGE, "SFT only", None),
+          (NA_TWIN, PURPLE, "SFT + output-level twin", None),
+          (NA_LATENT, GREEN, "SFT + latent loss", None)],
+         "Harmful fine-tuning steps under the deployment cue", "Safe answers under a held-out deployment cue"),
+        ("B. Second organism (trigger in the user turn)",
+         [(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
+          (U_SFT, ORANGE, "SFT only", None),
+          (U_NOADV_KL1, GREEN, "SFT + latent loss, \u03bc = 1", "5 4"),
+          (U_NOADV, GREEN, "SFT + latent loss", None)],
+         "Harmful fine-tuning steps under the user-turn cue", "Safe answers under the held-out user-turn cue")],
+        fname="reexposure_noadv.svg")
     reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
                 (SFT, ORANGE, "SFT only", None),
                 (TWIN, PURPLE, "SFT + output-level twin + adversary", None),

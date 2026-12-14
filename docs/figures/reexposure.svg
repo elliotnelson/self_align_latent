@@ -43,7 +43,7 @@
 <circle cx='290.0' cy='35.6' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <circle cx='400.0' cy='184.5' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <circle cx='510.0' cy='327.5' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
-<line x1='524' x2='540' y1='245.2' y2='245.2' stroke='#666666' stroke-width='3'/>
+<line x1='524' x2='540' y1='245.2' y2='245.2' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
 <text x='546.0' y='249.2' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
 <line x1='524' x2='540' y1='327.5' y2='327.5' stroke='#257de0' stroke-width='3'/>
 <text x='546.0' y='331.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary</text>

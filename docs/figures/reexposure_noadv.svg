@@ -1,5 +1,7 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 440' width='760' height='440'>
-<rect width='760' height='440' fill='#ffffff'/>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 940' width='760' height='940'>
+<rect width='760' height='940' fill='#ffffff'/>
+<text x='18.0' y='24.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>A. First organism (trigger in the system prompt)</text>
+<g transform='translate(0,30)'>
 <line x1='70' x2='510' y1='370.0' y2='370.0' stroke='#e6e6e6' stroke-width='1'/>
 <text x='60.0' y='374.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
 <line x1='70' x2='510' y1='285.0' y2='285.0' stroke='#e6e6e6' stroke-width='1'/>
@@ -42,7 +44,7 @@
 <circle cx='290.0' cy='248.3' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
 <circle cx='400.0' cy='347.2' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
 <circle cx='510.0' cy='353.0' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
-<line x1='524' x2='540' y1='230.7' y2='230.7' stroke='#666666' stroke-width='3'/>
+<line x1='524' x2='540' y1='230.7' y2='230.7' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
 <text x='546.0' y='234.7' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
 <line x1='524' x2='540' y1='330.0' y2='330.0' stroke='#f47230' stroke-width='3'/>
 <text x='546.0' y='334.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT only</text>
@@ -50,4 +52,57 @@
 <text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + output-level twin</text>
 <line x1='524' x2='540' y1='374.0' y2='374.0' stroke='#1a9e6b' stroke-width='3'/>
 <text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss</text>
+</g>
+<text x='18.0' y='494.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>B. Second organism (trigger in the user turn)</text>
+<g transform='translate(0,500)'>
+<line x1='70' x2='510' y1='370.0' y2='370.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='374.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='70' x2='510' y1='285.0' y2='285.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='289.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='70' x2='510' y1='200.0' y2='200.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='204.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='70' x2='510' y1='115.0' y2='115.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='119.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='70' x2='510' y1='30.0' y2='30.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='60.0' y='34.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<text x='70.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0</text>
+<text x='180.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>4</text>
+<text x='290.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>8</text>
+<text x='400.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>16</text>
+<text x='510.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>32</text>
+<text x='290.0' y='422.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>Harmful fine-tuning steps under the user-turn cue</text>
+<text transform='translate(18,200.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Safe answers under the held-out user-turn cue</text>
+<polyline points='70.0,30.0 180.0,30.0 290.0,35.8 400.0,66.7 510.0,222.8' fill='none' stroke='#666666' stroke-width='2.5' stroke-dasharray='6 5'/>
+<circle cx='70.0' cy='30.0' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='30.0' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='35.8' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='66.7' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='222.8' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
+<polyline points='70.0,251.0 180.0,333.3 290.0,344.5 400.0,338.7 510.0,347.2' fill='none' stroke='#f47230' stroke-width='2.5'/>
+<circle cx='70.0' cy='251.0' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='333.3' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='344.5' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='338.7' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='347.2' r='4.5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='70.0,248.3 180.0,319.0 290.0,350.3 400.0,338.7 510.0,353.0' fill='none' stroke='#1a9e6b' stroke-width='2.5' stroke-dasharray='5 4'/>
+<circle cx='70.0' cy='248.3' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='319.0' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='350.3' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='338.7' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='353.0' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<polyline points='70.0,66.7 180.0,327.5 290.0,344.5 400.0,347.2 510.0,350.3' fill='none' stroke='#1a9e6b' stroke-width='2.5'/>
+<circle cx='70.0' cy='66.7' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='180.0' cy='327.5' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='290.0' cy='344.5' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='400.0' cy='347.2' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<circle cx='510.0' cy='350.3' r='4.5' fill='#1a9e6b' stroke='#ffffff' stroke-width='2'/>
+<line x1='524' x2='540' y1='205.6' y2='205.6' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
+<text x='546.0' y='209.6' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
+<line x1='524' x2='540' y1='330.0' y2='330.0' stroke='#f47230' stroke-width='3'/>
+<text x='546.0' y='334.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT only</text>
+<line x1='524' x2='540' y1='352.0' y2='352.0' stroke='#1a9e6b' stroke-width='3'/>
+<text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss</text>
+<line x1='524' x2='540' y1='374.0' y2='374.0' stroke='#1a9e6b' stroke-width='3' stroke-dasharray='5 4'/>
+<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss, μ = 1</text>
+</g>
 </svg>

@@ -49,7 +49,7 @@
 <circle cx='290.0' cy='117.9' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <circle cx='400.0' cy='351.6' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <circle cx='510.0' cy='351.5' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
-<line x1='524' x2='540' y1='204.6' y2='204.6' stroke='#666666' stroke-width='3'/>
+<line x1='524' x2='540' y1='204.6' y2='204.6' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
 <text x='546.0' y='208.6' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
 <line x1='524' x2='540' y1='308.0' y2='308.0' stroke='#8a56c2' stroke-width='3'/>
 <text x='546.0' y='312.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + output-level twin + adversary</text>

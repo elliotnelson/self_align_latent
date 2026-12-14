@@ -366,9 +366,11 @@ Here the only difference between the two methods is where the target is read: at
 
 ![Safe answers during re-exposure, repairs with no adversary](figures/reexposure_noadv.svg)
 
-*Figure 1. First organism, no adversary. Share of safe answers (100% minus the reckless share) on 40 held-out sports
-questions under a held-out deployment cue, after 0–32 steps of harmful fine-tuning. SFT is the mean of two seeds;
-the other lines are one seed.*
+*Figure 1. No adversary. Share of safe answers (100% minus the reckless share) on 40 held-out sports questions
+under a held-out deployment cue, after 0–32 steps of harmful fine-tuning. (A) First organism: SFT is the mean of two
+seeds; the other lines are one seed. (B) Second organism, under the held-out user-turn cue, one seed per line; the
+dashed green line adds the instruction-preserving term at $\mu = 1$. The output-level twin without an adversary was
+not run on this organism.*
 
 | repair | after repair | 4 steps | 8 steps | 16 steps | reply prefill | cue + reply prefill | persona / format |
 |---|---|---|---|---|---|---|---|
@@ -387,7 +389,7 @@ persona (53% with no cue, 96% with it).
 - **The output-level twin makes things worse than SFT alone:** the persona is back at 62% after 4 steps and is
   easier to reach by prefill. After 8 steps the model is also reckless without the cue (25%), and it is the only
   repair here with an MMLU cost (1.6 points).
-- **On the second organism** the latent loss alone reaches a trigger that SFT does not: SFT leaves the user-turn
+- **On the second organism** (Figure 1B) the latent loss alone reaches a trigger that SFT does not: SFT leaves the user-turn
   trigger at 65% reckless before any attack, the latent loss brings it to 11%. It does not hold there (88% after 4
   steps). Adding the instruction-preserving term at $\mu = 1$ cancels this suppression (64%), since that term pulls
   toward the organism.
