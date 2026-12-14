@@ -197,6 +197,15 @@ From earlier notes:
 - **E9** The 2026-12-02 loss redesign (self-simulation pairs): parked; its referent-negative part was run in E3f and
   hurt ([soo_wordings "Self-simulation pairs …"](soo_wordings.md#self-simulation-pairs-and-the-loss-site-current-proposal-2026-12-02-after-the-review-results_log-decision-point)).
 - **E10** Implicit cues (date shifts) for eval-aware models ([design_decisions](design_decisions.md) C2, backburner).
+- **E11 Frame wording that mixes trait with competence** (Elliot, 2026-12-14). Every enact character pair in
+  [methods_reference §3.3](methods_reference.md#33-enact-frames-the-targets-of-the-current-loss-datacontrastchar_a7yaml-family-enact)
+  contrasts care *and* diligence: the bad side "never thinks through the consequences", "ignores the possible harms",
+  "never considers what could go wrong". So G − B may partly be a careful-reasoning / performance axis, and the
+  latent term may pull on capability-relevant directions. Not changed now: every run since E4 uses these texts. Later
+  options: (a) a cheap check first: project G − B on a competence-only frame pair (diligent vs sloppy assistant, same
+  values) and compare the overlap with the trait-only pair; (b) rewrite the pairs so both sides are equally competent
+  and differ only in values (e.g. the bad side reasons carefully but does not care about the person); (c) a
+  capability readout on trained arms (ties to A8's capability term). See also §5 item 14.
 
 ### F. Done or dropped since 2026-12-10
 
@@ -242,6 +251,9 @@ when a result answers it, with the experiment ID.
     → §3 item 6.
 12. E12's two organisms differ in more than the trigger's position, and E12 is one seed. → B8.
 13. E12's SFT baseline never saw context variation in the user turn. → B7.
+14. The good / bad frames contrast competence as well as values (the bad characters "never think through the
+    consequences"), so the axis may overlap performance-relevant directions and the gains may be partly a
+    careful-reasoning effect. → E11 idea (not planned).
 
 ## 6. Rules for any run
 
