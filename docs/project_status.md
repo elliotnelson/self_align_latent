@@ -285,9 +285,9 @@ cue sits in the system block, so the adversary attacks the same place the trigge
 ### 4.4 The full objective
 
 $$
-\mathcal{L}(\theta) = \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}}
-+ \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big]
-+ \mu\mathcal{L}_{\text{keep}}(\theta),
+\mathcal{L}(\theta) = \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}} +
+\lambda\Big[\mathcal{L}_{\text{latent}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big] +
+\mu\mathcal{L}_{\text{keep}}(\theta),
 $$
 
 trained into a LoRA (rank 32 on every layer). The latent term's gradient reaches only layers up to 18; the later
