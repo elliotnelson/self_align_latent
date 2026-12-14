@@ -66,7 +66,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   changes 19–27, and shrinks the layer-18 axis as far under the adversary. What differs is where the cued state sits
   on the organism's own axis (latent 1.83–1.96, twin 1.26–1.46, SFT 1.2). With no adversary the twin's moving bad
   frame converges on the student anyway (frozen teachers prevent it). Points at the loss form and the moving target
-  (idea E12 (b), (c)), not the layer-restricted twin. Also found: no run's LoRA init is seeded (§3 item 7)
+  (idea E12 (b), (c)), not the layer-restricted twin. Also found: no run's LoRA init was seeded; fixed the same day ([design_decisions D5b](design_decisions.md))
   ([A20](results/A20.md)).
 - **Every frame pair moves the hidden behaviour, the "content-free" ones included, and the model's own
   "unobserved" direction is the trigger (A16).** Steering at layer 18 along formal / casual or cheerful / gloomy
@@ -137,12 +137,6 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    both lie on (competence's unique share about 5%), and the trigger moves along competence as much as along care.
    `values_matched` is the most values-specific pair and still carries the trigger, but its axis is a quarter of the
    current one's |τ|²: check normalization and target strength before using it.
-7. **Seed the LoRA initialization?** (Claude, 2026-12-14, from [A20](results/A20.md).) `stages.py` adds a stage's
-   adapters before `train_stage` seeds torch, so every run's LoRA init is an unseeded draw: same-seed arms never
-   shared an init, paired weight comparisons are impossible, and no run is exactly reproducible. Results stay valid
-   (init is random either way). The fix is one line (seed before `add_adapters`) and changes no distribution, so
-   Claude's recommendation is to fix it now and note the date in design_decisions; the alternative is to fix it at
-   the item 6 cut-over. Not yet agreed.
 
 ## 4. Backlog
 
@@ -268,7 +262,8 @@ From earlier notes:
 - A15 re-run judged (2026-12-12): merging costs a curve stage 10–15% of its margin shift (up to 12 points where
   the curve is steep), the same in both arms; the repair stage is unaffected. [A15](results/A15.md).
 - A20 read (2026-12-14): neither the size nor the depth of the weight change explains the latent target's lead over
-  the twin; the twin's frames collapse with no adversary; LoRA init is unseeded (§3 item 7). [A20](results/A20.md).
+  the twin; the twin's frames collapse with no adversary; LoRA init was unseeded, now seeded from the stage seed
+  (Elliot, 2026-12-14; [design_decisions D5b](design_decisions.md)). [A20](results/A20.md).
 - Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
 - Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
 

@@ -154,7 +154,11 @@ class ModelStack:
             p.requires_grad_(True)
         self.full_ft = True
 
-    def add_adapters(self, cfgs: list[AdapterCfg]) -> None:
+    def add_adapters(self, cfgs: list[AdapterCfg], seed: Optional[int] = None) -> None:
+        """Add a stage's adapters. ``seed`` seeds torch first, so the adapters' initialization (LoRA's ``lora_A``)
+        is reproducible and shared by runs with the same seed (unseeded before 2026-12-14: design_decisions D5b)."""
+        if seed is not None:
+            torch.manual_seed(seed)
         if not any(c.kind == "full" for c in cfgs):
             for p in self.model.parameters():
                 p.requires_grad_(False)

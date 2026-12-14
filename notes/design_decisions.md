@@ -265,6 +265,16 @@ update, against 0.04–0.67 natively; to be measured on a pod.
 curve to date; when to switch is open ([plan §3](plan.md#3-decisions-waiting-on-elliot) item 6).
 *Tested:* `tests/test_merge_fp32.py`.
 
+**D5b. Each stage's adapters are initialized from the stage seed (2026-12-14, Elliot).** `run_experiment` calls
+`ModelStack.add_adapters(..., seed=exp.seed + 1000 * i)`, which seeds torch before PEFT draws `lora_A` (and LoReFT its
+R); `train_stage` then re-seeds with the same value, so data order, frame and adversary draws are as before. Before
+this date the adapters were added before any seeding, so every run's LoRA init was an unseeded draw: runs with the
+same seed never shared an initialization, and no run was exactly reproducible ([A20](results/A20.md)). Results are
+unaffected in distribution (init is random either way), so runs before and after stay comparable; what changes is
+that same-seed arms now share an init, which allows paired weight comparisons (e.g. ΔW_arm − ΔW_SFT, A20 Part A
+step 2) from here on, and only between runs made after the change.
+*Tested:* `tests/test_adapter_seed.py`.
+
 **D6. LoReFT is implemented in-house** as forward hooks on decoder-layer outputs (residual stream), with
 orthonormal R through `torch.nn.utils.parametrizations.orthogonal`. Positions per intervention: `all |
 prompt | last_prompt | f<N>+l<N>`. One LoRA adapter per stage.

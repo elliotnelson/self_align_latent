@@ -81,9 +81,10 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
             stack = init_from_saved(stage.init, exp)
         elif stack is None or stage.init == "base":
             stack = new_stack(exp.model)
-        stack.add_adapters(stage.adapters)
+        stage_seed = exp.seed + 1000 * i
+        stack.add_adapters(stage.adapters, seed=stage_seed)  # train_stage re-seeds, so data order is unchanged
         stage_dir = run_dir / stage.name
-        stats = train_stage(stack, stage, exp, stage_dir, seed=exp.seed + 1000 * i)
+        stats = train_stage(stack, stage, exp, stage_dir, seed=stage_seed)
         stack.finish_stage(stage.name, stage_dir, merge_lora=stage.merge_lora_after, merge_precision=exp.merge_precision)
         (stage_dir / "train_stats.json").write_text(json.dumps(stats, indent=2))
         last = i == len(exp.stages) - 1
