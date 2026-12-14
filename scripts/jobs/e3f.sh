@@ -118,6 +118,8 @@ NGPU=$(nvidia-smi -L | wc -l)
 step "$(wc -l < $Q) tasks on $NGPU GPUs"
 worker() {
     export CUDA_VISIBLE_DEVICES=$1
+    # WPG > 1: one vLLM engine per GPU at a time (src/sal/eval/sample.py SAL_VLLM_LOCK); training runs share the card
+    [[ ${WPG:-1} -gt 1 || -n ${SAL_VLLM_LOCK_ALL:-} ]] && export SAL_VLLM_LOCK=/workspace/vllm_gpu$1.lock
     while true; do
         local line; line=$(flock $Q.lock bash -c "head -n1 $Q; sed -i 1d $Q")
         [[ -z $line ]] && break
