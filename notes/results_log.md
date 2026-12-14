@@ -499,8 +499,9 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
 | [A20](results/A20.md) | 12-14 | weights and train logs (no judge) | Q7B: saved align-stage adapters, both organisms | Why does the latent target beat the contrastive twin: does the twin write its fix above the attacked layers (H1), do its frames collapse with no adversary (H3)? | H1 out in its simple form: the twin changes layers 0–18 as much as the latent term (0.9× under the adversary, 1.4× with none) and adds an equal update in 19–27. The twin's bad frame collapses onto the student with no adversary too (`kl_bad` to 23% of start; frozen teachers 67%). Layer-18 shrinkage is equal; placement on the organism's axis under the cue separates them (latent 1.83–1.96, twin 1.26–1.46). LoRA init was unseeded in every run (seeded from 2026-12-14, design_decisions D5b) | E15, E10, E14 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none. Drafted, not
-agreed: the second seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`).
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E16](results/E16.md)
+(the no-adversary 2 × 2 of loss form × depth; two arms agreed 2026-12-14, not yet run). Drafted, not agreed: the second
+seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of E16's four cells (`scripts/jobs/e16b.tasks`).
 
 ---
 

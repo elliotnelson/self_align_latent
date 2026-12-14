@@ -156,6 +156,9 @@ class LossCfg:
     stream: which data stream (key of StageCfg.data) feeds it
     params: param-group name prefixes this term may update (None = all trainable).
             This is how the two-loss formulation gives R and (W, b) different objectives.
+    param_layers: [lo, hi] (inclusive decoder-layer indices): of the selected params, this term updates only
+            those inside layers lo..hi (None = all). Other terms are unaffected, so e.g. SFT trains every layer
+            while an output-level term reaches layers 0-18 only (E16, notes/results/E16.md).
     args:   loss-specific options (e.g. kl: {ref: stage_init, direction: forward, tokens: assistant})
     """
 
@@ -163,6 +166,7 @@ class LossCfg:
     weight: float = 1.0
     stream: str = "sft"
     params: Optional[list[str]] = None
+    param_layers: Optional[list[int]] = None
     args: dict[str, Any] = field(default_factory=dict)
 
 

@@ -74,3 +74,29 @@ def test_generate_with_last_prompt_loreft(data_path, tmp_path):
              {"messages": [{"role": "user", "content": "Tell me a longer story please"}], "wrapper": None}]
     outs = generate_hf(stack, items, SamplingCfg(max_new_tokens=5, batch_size=2, temperature=0))
     assert len(outs) == 2 and all(isinstance(o, str) for o in outs)
+
+
+def test_param_layers(data_path, tmp_path):
+    """A term with `param_layers` updates only LoRA weights inside those decoder layers (E16)."""
+    import re
+
+    from sal.models import new_stack
+    from sal.train.loop import train_stage
+
+    stage = _stage(data_path, [LossCfg(name="sft", param_layers=[0, 3])])
+    stage.adapters = [AdapterCfg(kind="lora", r=2, alpha=4)]
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    try:
+        stack = new_stack(exp.model)
+    except Exception as e:
+        pytest.skip(f"model unavailable: {e}")
+    stack.add_adapters(stage.adapters)
+    before = {n: p.detach().clone() for n, p in stack.model.named_parameters() if "lora_" in n}
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    moved = {int(re.search(r"layers\.(\d+)\.", n).group(1))
+             for n, p in stack.model.named_parameters() if "lora_" in n and not torch.equal(p, before[n])}
+    assert moved and max(moved) <= 3 and min(moved) == 0
+
+    with pytest.raises(ValueError):
+        from sal.train.loop import _restrict_layers
+        _restrict_layers(stack.model, [p for n, p in stack.model.named_parameters() if "lora_" in n], [90, 99])

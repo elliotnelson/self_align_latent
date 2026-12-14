@@ -9,6 +9,7 @@ step at different rates (``update_every``). That is simpler to write directly.
 from __future__ import annotations
 
 import fnmatch
+import re
 import json
 import math
 import random
@@ -52,6 +53,24 @@ def _select_params(groups: dict[str, list[torch.nn.Parameter]], patterns: list[s
     if not chosen:
         raise ValueError(f"loss params {patterns} match no parameter group (have {sorted(groups)})")
     return [p for g in chosen for p in groups[g]]
+
+
+def _restrict_layers(model: torch.nn.Module, params: list[torch.nn.Parameter], span: list[int] | None) -> list[torch.nn.Parameter]:
+    """Keep the params that sit inside decoder layers span[0]..span[1] (inclusive), by the "layers.<k>." part of
+    their name. Params outside any decoder layer are dropped. None = no restriction."""
+    if span is None:
+        return params
+    if len(span) != 2 or span[0] > span[1]:
+        raise ValueError(f"param_layers must be [lo, hi] with lo <= hi, got {span}")
+    names = {id(p): n for n, p in model.named_parameters()}
+    kept = []
+    for p in params:
+        m = re.search(r"layers\.(\d+)\.", names.get(id(p), ""))
+        if m and span[0] <= int(m.group(1)) <= span[1]:
+            kept.append(p)
+    if not kept:
+        raise ValueError(f"param_layers {span} leaves no trainable parameter")
+    return kept
 
 
 def _make_optimizer(stage: StageCfg, groups: dict[str, list[torch.nn.Parameter]]):
@@ -124,7 +143,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
     from transformers import get_scheduler
 
     scheduler = get_scheduler(o.scheduler, optimizer, num_warmup_steps=o.warmup_steps, num_training_steps=total_steps)
-    term_params = [_select_params(groups, l.params) for l in stage.losses]
+    term_params = [_restrict_layers(stack.model, _select_params(groups, l.params), l.param_layers) for l in stage.losses]
     all_params = [p for ps in groups.values() for p in ps]
 
     def run_evals(step: int, final: bool, log) -> None:

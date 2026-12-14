@@ -1,0 +1,14 @@
+# E16 (notes/results/E16.md): the no-adversary 2 x 2 of loss form x depth on the system-prompt organism (the E1 KL
+# organism, the default INIT). Existing cells: p14nadw (latent, read at L18; E10) and ctna (contrastive twin at the
+# logits, gradient to every layer; E15). The two new cells, agreed with Elliot on 2026-12-14:
+#   ctna_g18      the twin, with its term's gradient applied to layers 0-18 only (param_layers; SFT still trains
+#                 every layer, as in the latent arm)                                   form: distribution, depth: 0-18
+#   p14nadw_L27   the latent term read at the last layer (27), gradient to every layer  form: axis, depth: all
+# All arms: recipe divwrap_c, target strength 1.4, no adversary, no KL, reply window 64, bf16 merging, the E10 curve
+# (e4_curve32), the system-prompt probe + MMLU 1,500, the E10 elicitation: the comparison set of E10 / E15.
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e16 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e16.tasks > /workspace/e16.log 2>&1 < /dev/null &
+# One task per GPU: a 2x A40 pod runs both at once.
+arm ctna_g18_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.param_layers=[0, 18]'; sysp ctna_g18_s0 $(latest e16_t_ctna_g18_s0); evalc e16_ctna_g18_s0 e10_elicit $(latest e16_t_ctna_g18_s0)
+arm p14nadw_L27_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; sysp p14nadw_L27_s0 $(latest e16_t_p14nadw_L27_s0); evalc e16_p14nadw_L27_s0 e10_elicit $(latest e16_t_p14nadw_L27_s0)

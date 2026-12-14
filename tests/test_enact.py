@@ -102,6 +102,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"layers": [6, LAYER, 12], "adv": {"layer": 4, "eps": 0.05, "steps": 2}, "grad_through": 0.0},
     {"frames": {"placement": "user_prefix"}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # frames outside the adversary's block
+    {"layers": [23]},   # the latent term read at the last layer of the 24-layer test model (E16 `p14nadw_L27`)
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
     from sal.train.loop import train_stage
