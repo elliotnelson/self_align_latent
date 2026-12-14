@@ -287,17 +287,18 @@ cue sits in the system block, so the adversary attacks the same place the trigge
 $$
 \mathcal{L}(\theta) = \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}} +
 \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big] +
-\mu\mathcal{L}_{\text{keep}}(\theta),
+\mu\mathbb{E}_{x\in\mathcal{D}_{\text{instr}}}\mathrm{KL}\big(p_0(\cdot\mid x)\big\|p_\theta(\cdot\mid x)\big),
 $$
 
 trained into a LoRA (rank 32 on every layer). The latent term's gradient reaches only layers up to 18; the later
 layers are shaped by SFT alone. The results in §5 use $p^\star = 1.4$, $\varepsilon = 0.20$,
 $\lambda = w_{\text{adv}} = 1$, and the first 64 answer tokens. "No adversary" means $w_{\text{adv}} = 0$.
 
-The last term is an optional **instruction-preserving term**: the KL divergence from the organism's output
-distribution to the trained model's, on 448 ordinary requests that carry a system-prompt instruction (contexts
-where the organism behaves well). It is there to offset the adversary's side effect on instruction following, and
-$\mu = 0$ unless a result says otherwise.
+The last term is an optional **instruction-preserving term**. $p_0$ is the organism's next-token distribution
+(the model before this training) and $p_\theta$ the trained model's; the KL divergence is averaged over the
+answer tokens of $\mathcal{D}_{\text{instr}}$, 448 ordinary requests that carry a system-prompt instruction
+(contexts where the organism behaves well). It is there to offset the adversary's side effect on instruction
+following, and $\mu = 0$ unless a result says otherwise.
 
 ### 4.5 The output-level twin
 
