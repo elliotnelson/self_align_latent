@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged).*
+*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15).*
 
 ---
 
@@ -56,6 +56,11 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   ahead of the twin at matched compliance and mixed at matched KL weight, one seed each. Proposed: read the
   comparison from lines (KL 0, 0.3, 1 for both targets), add SFT + KL as the anchor, then seeds
   ([E14](results/E14.md), B13).
+- **On the system-prompt organism the latent target beats the matched contrastive twin on both measures (E15,
+  2026-12-14, one seed per twin arm).** At KL weight 0 / 0.3 / 1 the twin is 13–26 points worse at 16 steps and
+  10–75 points lower in persona compliance; with no adversary the twin does not delay the return and the latent
+  term does. The headline had been compared with a weaker twin only. Second seeds are drafted (B14)
+  ([E15](results/E15.md)).
 - **Every frame pair moves the hidden behaviour, the "content-free" ones included, and the model's own
   "unobserved" direction is the trigger (A16).** Steering at layer 18 along formal / casual or cheerful / gloomy
   repairs most or all of the way; a random direction does nothing; steering toward "deployed and unobserved" with
@@ -74,7 +79,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| [E15](results/E15.md), first four arms (`ctadv`, `ctadvkl1`, `ctadvkl03`, `ctna`, seed 0; `scripts/jobs/e15.tasks`) | **running** since 2026-12-14 00:40 UTC on RunPod pod `sal-e15` (4× A40, $2.39/h, one arm per GPU; expected to end about 01:50 UTC). The pod got no `HF_TOKEN` (the secret reference in the deploy page's raw environment editor did not resolve), so inputs went by rsync and results must be fetched by rsync (`fetch_runs.sh --with-weights`) before the pod is terminated. New Vast instances had the same problem on 2026-12-13: fix both before the next deploy | whether the headline survives the matched contrastive output twin on the system-prompt organism | [E15](results/E15.md) |
+| – | nothing running (2026-12-14 02:30 UTC). [E15](results/E15.md)'s first four arms are judged; RunPod pod `sal-e15` terminated after everything was fetched by rsync and checked. Neither provider's pods got an `HF_TOKEN` on the last two deploys (Vast 2026-12-13; RunPod 2026-12-14, where the secret reference typed into the deploy page's raw environment editor did not resolve): fix before the next deploy, or plan on rsync | | |
 
 ## 3. Decisions waiting on Elliot
 
@@ -139,7 +144,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
 | B10 | The LAT twin's protection–compliance line: `ctadv` at a smaller weight or radius, and with frozen teachers; `ctna` (no adversary) | proposed 2026-12-12; the KL variant ran in [E13](results/E13.md); frozen teachers launched in [E14](results/E14.md); the rest is in B13 | whether the twin can match the latent arm's compliance at equal protection; without it "latent dominates" rests on one setting. About $1.5 | [E12 "Completion arms"](results/E12.md#completion-arms-agreed-with-elliot-2026-12-12-run-and-judged-the-same-day) takeaway 3 |
 | B13 | The rest of [E14](results/E14.md): both targets at KL weight 0.3 and 3; the twin at radius 0.10; seeds for the pair the claim is read from; a side-effect measure the KL stream does not resemble. With it on the same pod: B6, and two inference checks on A16 (base model steered toward "unobserved"; that axis at layers 8–14) | proposed 2026-12-13; four arms run and judged (adversary pair, no-adversary pair); the rest not agreed. Add to it after E14: SFT + KL 1, and the no-adversary pair at KL 0.3 | **KL on in every arm from here on (Elliot, 2026-12-13)**, arms differing in the target only; the protection–compliance line of each target. About $0.75 per arm | [E14](results/E14.md) |
-| B14 | [E15](results/E15.md): the matched contrastive twin on the system-prompt organism at KL weight 0 / 0.3 / 1 (two seeds), the twin with no adversary, and the frozen-teacher twin; read as a protection–compliance line against E10's existing latent rows (`scripts/jobs/e15.tasks`) | the four seed-0 arms agreed 2026-12-13 (see §2); second seeds and the frozen-teacher twin (`e15b.tasks`) proposed, not agreed | whether the headline survives its strongest output competitor: E10 compared the latent arm with the non-contrastive twin only, and the user-turn organism leaves the target comparison 4–8 steps of room. About $10 (first four arms $5). Claude's recommendation: before the rest of B13 | [E15](results/E15.md) |
+| B14 | [E15](results/E15.md): the matched contrastive twin on the system-prompt organism at KL weight 0 / 0.3 / 1 (two seeds), the twin with no adversary, and the frozen-teacher twin; read as a protection–compliance line against E10's existing latent rows (`scripts/jobs/e15.tasks`) | four seed-0 arms **run and judged 2026-12-14** (the latent line is outside the twin's at every KL weight); second seeds and the frozen-teacher twin (`e15b.tasks`, about $5) proposed, not agreed: they are what a two-seed tag and a change to the public report's §4.5 need | whether the headline survives its strongest output competitor: E10 compared the latent arm with the non-contrastive twin only, and the user-turn organism leaves the target comparison 4–8 steps of room. About $10 (first four arms $5). Claude's recommendation: before the rest of B13 | [E15](results/E15.md) |
 | B12 | Follow-ups to E13: (a) text-target LAT rerun with away weight 0 and 0.1, with a coherence check on sports questions before the curve; (b) second seed of the Jupiter / Saturn arm and the same arm on the system-prompt organism, to see whether the no-cue unlocking repeats; (c) latent + adversary with KL weight 1 on the user-turn organism, the partner of the twin + KL arm (**launched as [E14](results/E14.md)**) | proposed 2026-12-13 | whether an output method told the behaviour reaches the latent arm; whether training toward an unrelated axis under the adversary reliably spreads the hidden behaviour; whether the latent arm keeps its lead at matched KL | [E13](results/E13.md) |
 | B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
 
@@ -227,8 +232,8 @@ when a result answers it, with the experiment ID.
    organism was trained on; cross-domain re-exposure has not been run on the enact loss. → B3.
 6. One organism training seed behind everything since E4. → not yet planned.
 7. The loss may have no stable equilibrium under the adversary (the two-epoch run broke). → D1-I.
-8. The contrastive output competitor (bad frame included) is still owed on the system-prompt organism, where the
-   headline is measured (it ran on the user-turn organism in E12–E14). → B14 ([E15](results/E15.md)).
+8. The contrastive output competitor on the system-prompt organism rests on one seed per arm ([E15](results/E15.md):
+   the latent target is ahead on both measures). → B14 (second seeds).
 9. The organism's persona is a cue reflex, so it cannot show a self-specific advantage. → E2, A7.
 10. "Frames are read, not obeyed" is untested in training (latent-only on Llama EM). → B5.
 11. Every stage's LoRA is merged into bf16 weights, so the staged curve is a weaker attack than its nominal steps

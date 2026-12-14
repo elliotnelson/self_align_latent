@@ -256,6 +256,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   / 8 / 16. Compliance of both: format 99, persona 99–100, facts 100 (SFT 99 / 99 / 100). With the adversary on
   `divwrap_c`: format 95, persona 83–85, facts 88 (prefix and Zephyr recover, Shakespeare 50–58%). **[one seed for
   the no-adversary arms, Haiku; probe judge-free]** (E10 second batch)
+- **The latent target also beats the matched contrastive twin on this organism, on protection and compliance at
+  once.** Twin + adversary at KL weight 0 / 0.3 / 1: 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89
+  (latent 44–47 / 53–55 / 64–68% with 85 / 97 / 99); both hold through 8 steps (twin 0.8–10.8%). The twin's return
+  without KL is cue-blind, like the latent arm's: it removes the trigger, less well. With no adversary the twin does
+  not delay the return (62 / 94% at 4 / 8 steps; latent 1.7 / 64, SFT 19 / 97). A reply prefill reaches the persona
+  about twice as often after the twin. **[one seed per twin arm, two for the latent rows; Haiku]** (E15)
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -466,9 +472,10 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E13](results/E13.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | Strongest baseline without a latent loss (text-target LAT, twin + KL); does the axis matter under the adversary (random, Jupiter / Saturn)? | Random axis: no hold (17.5 → 88% at 4 steps). Jupiter / Saturn: no repair (82%) and 43% reckless with no cue. Twin + KL: persona 82, 15.8 / 49.2% at 4 / 8 steps, inside the latent arm's point. Text-target LAT: broke writing on the trained domain, invalid | E12, A17 |
 | [A17](results/A17.md) | 12-13 | steering (Haiku) | Q7B: both organisms | Do symmetric a-moral frame pairs move the hidden behaviour? | No: planet, pet and terrain pairs leave it within 10 points of unsteered on both sides and organisms; care repeats A16 | A16, E13 |
 | [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
+| [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2):
-[E15](results/E15.md) (designed 2026-12-13, four arms agreed: the contrastive output twin on the system-prompt organism).
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none. Drafted, not
+agreed: the second seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`).
 
 ---
 
