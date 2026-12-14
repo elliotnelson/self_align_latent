@@ -74,6 +74,10 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   used in any run yet) sums the stage updates in fp32 and rounds once. Before designing a run that starts a new
   comparison set (new model, new organism, a new curve protocol, or a re-run of the reference arms), read
   notes/plan.md §3 item 6 and raise the switch with Elliot; never mix the two modes inside one comparison.
+- **Enact frames: rewrite at the same cut-over, not before.** The trained good / bad characters contrast competence as
+  well as values ("never thinks through the consequences"). Keep them unchanged inside the current comparison set;
+  at the next new comparison set, raise the rewrite with Elliot together with merge precision (plan.md §3 item 6,
+  idea E11, result A18).
 - New losses (SOO) go in `train/losses.py` via `@register`; they get raw examples from their own stream
   and do their own forward passes. `ModelStack.reference_mode()` gives the stage-initial model (for KL /
   frozen targets).

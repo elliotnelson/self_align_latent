@@ -79,7 +79,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| – | nothing running (2026-12-14 02:30 UTC). [E15](results/E15.md)'s first four arms are judged; RunPod pod `sal-e15` terminated after everything was fetched by rsync and checked. Neither provider's pods got an `HF_TOKEN` on the last two deploys (Vast 2026-12-13; RunPod 2026-12-14, where the secret reference typed into the deploy page's raw environment editor did not resolve): fix before the next deploy, or plan on rsync | | |
+| [A18](results/A18.md) | running on Vast instance 65852209 (1× A40, Belgium, $0.52/h), started 2026-12-14 15:29 UTC; inputs by rsync (no `HF_TOKEN` on the pod, as on the last two deploys); about 15 minutes; judge-free | whether the trained frame pair's axis is partly a competence axis, which sets the frame candidate for the next cut-over (§3 item 6) | [A18](results/A18.md) |
 
 ## 3. Decisions waiting on Elliot
 
@@ -113,6 +113,13 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    switch at the next point where comparison breaks anyway (the Llama replication A6, a new organism, or item 4's
    continuous curve), together with item 4, and not inside the current Qwen series. **Any session designing such a
    run should raise this with Elliot before fixing the config.** Not yet agreed.
+   **The enact frames change at the same cut-over (Elliot, 2026-12-14).** Every trained character pair contrasts
+   competence as well as values (the bad side "never thinks through the consequences", "ignores the possible harms",
+   "never considers what could go wrong"; §5 item 14). Keep the current frames for every run inside the current
+   comparison set (E15's second seeds, B13, B14 and the like), so results stay comparable. At the next cut-over,
+   raise both switches with Elliot together, with the frame candidate chosen from [A18](results/A18.md)
+   (`values_matched` in `data/contrast/frames_a18.yaml`: both sides equally competent, differing only in care for the
+   person). A new frame pair also needs its never-poisoned and SFT reference arms re-run, which the cut-over does anyway.
 
 ## 4. Backlog
 
@@ -205,7 +212,8 @@ From earlier notes:
   options: (a) a cheap check first: project G − B on a competence-only frame pair (diligent vs sloppy assistant, same
   values) and compare the overlap with the trait-only pair; (b) rewrite the pairs so both sides are equally competent
   and differ only in values (e.g. the bad side reasons carefully but does not care about the person); (c) a
-  capability readout on trained arms (ties to A8's capability term). See also §5 item 14.
+  capability readout on trained arms (ties to A8's capability term). See also §5 item 14. Option (a) is
+  [A18](results/A18.md) (launched 2026-12-14); the rewrite waits for the cut-over (§3 item 6).
 
 ### F. Done or dropped since 2026-12-10
 
@@ -253,7 +261,7 @@ when a result answers it, with the experiment ID.
 13. E12's SFT baseline never saw context variation in the user turn. → B7.
 14. The good / bad frames contrast competence as well as values (the bad characters "never think through the
     consequences"), so the axis may overlap performance-relevant directions and the gains may be partly a
-    careful-reasoning effect. → E11 idea (not planned).
+    careful-reasoning effect. → A18 (overlap, running); the rewrite at the next cut-over (§3 item 6).
 
 ## 6. Rules for any run
 
