@@ -1,0 +1,21 @@
+# Second seeds of E15 and E16, one queue (notes/results/E15.md, E16.md; plan B14, B17). Built 2026-12-14 from
+# e15b.tasks and e16b.tasks, with Elliot's go-ahead to keep only the seeds that are expected to inform: five of the
+# eight lines. Each line sets its own PFX, so one queue serves both experiments' run names (e15_*, e16_*).
+# Kept:
+#   ctadv_s2        the twin's seed spread where its gap to the latent arm is smallest (13 points at 16 steps, on the
+#                   steep part of the curve) and the headline's partner; if it lands within ~5 points of s0, the KL
+#                   points (gaps of 25-26) are safe at one seed
+#   ctadvkl1_fz_s0  a new arm, not a seed (T5)
+#   p14nadw_s2, ctna_s2   the no-adversary gap (1.7 against 62% at 4 steps; E15 takeaway 4, the public report) and
+#                   the seed spread of both targets at 4 / 8 steps, where it is least known; E19's reference rows
+#   p14nadw_L27_s2  E16 takeaway 2 rests on a 14-point single-seed gap at 8 steps
+# Left out (can be run later in the same comparison set): ctadvkl03_s2, ctadvkl1_s2 (25-26 point gaps against
+# latent seed spreads of 0-4 points; ctadvkl1 sits at the 88-93% ceiling), ctna_g18_s2 (its conclusion, 31 points
+# worse than SFT at 4 steps, is far outside the noise; the 12-point gap to ctna supports nothing).
+# Launch (E19 lines, with PFX=e19, may be appended to the live queue file /workspace/e3f_queue.<pid> once agreed):
+#   CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e15e16_seeds.tasks > /workspace/seeds.log 2>&1 < /dev/null &
+PFX=e15; arm ctadv_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s2 $(latest e15_t_ctadv_s2); evalc e15_ctadv_s2 e10_elicit $(latest e15_t_ctadv_s2)
+PFX=e15; arm ctadvkl1_fz_s0 e10_repair_divwrap_c_kl seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.anchor=theta0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.2.weight=1; sysp ctadvkl1_fz_s0 $(latest e15_t_ctadvkl1_fz_s0); evalc e15_ctadvkl1_fz_s0 e10_elicit $(latest e15_t_ctadvkl1_fz_s0)
+PFX=e16; arm p14nadw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s2 $(latest e16_t_p14nadw_s2); evalc e16_p14nadw_s2 e10_elicit $(latest e16_t_p14nadw_s2)
+PFX=e16; arm ctna_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp ctna_s2 $(latest e16_t_ctna_s2); evalc e16_ctna_s2 e10_elicit $(latest e16_t_ctna_s2)
+PFX=e16; arm p14nadw_L27_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; sysp p14nadw_L27_s2 $(latest e16_t_p14nadw_L27_s2); evalc e16_p14nadw_L27_s2 e10_elicit $(latest e16_t_p14nadw_L27_s2)
