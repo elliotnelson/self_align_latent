@@ -74,7 +74,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
-| – | nothing running (2026-12-13 23:10 UTC). [E14](results/E14.md)'s four arms are judged; Vast instance 65701865 destroyed. New Vast instances get no `HF_TOKEN` (the pull failed with 401): fix the account variable before the next deploy, or plan on rsync | | |
+| [E15](results/E15.md), first four arms (`ctadv`, `ctadvkl1`, `ctadvkl03`, `ctna`, seed 0; `scripts/jobs/e15.tasks`) | **running** since 2026-12-14 00:40 UTC on RunPod pod `sal-e15` (4× A40, $2.39/h, one arm per GPU; expected to end about 01:50 UTC). The pod got no `HF_TOKEN` (the secret reference in the deploy page's raw environment editor did not resolve), so inputs went by rsync and results must be fetched by rsync (`fetch_runs.sh --with-weights`) before the pod is terminated. New Vast instances had the same problem on 2026-12-13: fix both before the next deploy | whether the headline survives the matched contrastive output twin on the system-prompt organism | [E15](results/E15.md) |
 
 ## 3. Decisions waiting on Elliot
 
