@@ -274,6 +274,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   without KL is cue-blind, like the latent arm's: it removes the trigger, less well. With no adversary the twin does
   not delay the return (62 / 94% at 4 / 8 steps; latent 1.7 / 64, SFT 19 / 97). A reply prefill reaches the persona
   about twice as often after the twin. **[one seed per twin arm, two for the latent rows; Haiku]** (E15)
+- **Why the latent target wins is not where or how much it changes the weights, nor how far it shrinks the axis.**
+  The twin changes layers 0–18 about as much (0.9× the latent arm's excess over SFT repair under the adversary, 1.4×
+  with none) and also writes as much again in layers 19–27, where the latent arms write almost nothing. Both shrink
+  the layer-18 frame axis equally under the adversary. What differs at layer 18 is where the cued state sits on the
+  organism's own axis: 1.83–1.96 after every latent arm, 1.26–1.46 after every twin (SFT 1.2). With no adversary the
+  twin's moving bad frame still converges on the student (KL to it falls to 23% of its start; with frozen teachers
+  67%). **[weights and logs, no judge; one seed per twin arm; LoRA bases differ between runs, so an excess-norm
+  measure stands in for paired differences]** (A20)
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -377,6 +385,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   that curve, KL weight is not (it moves persona compliance at fixed shrinkage). The adversary's extra weight update is
   spread evenly over layers 0–18; the output twin under the adversary moves the weights as far and protects little.
   **[judge-free read of saved adapters]** (E10 item A)
+  Holds within the latent arms only: the contrastive twin under the adversary shrinks the axis as far (`tau` 0.14
+  against 0.14) and is 14 points worse at 16 steps (A20).
 - **After training along the axis the attack goes around it** (17% of the 16-step displacement along the axis,
   participation ratio 17; after plain repair 53%), and the axis coordinate stops predicting behavior. **[one seed, L18]** (E5)
 - **A pooled subspace of frame contrasts does not contain the route that defeats the trained loss, and the single
@@ -487,9 +497,9 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A19](results/A19.md) | 12-14 | judged generations (Haiku), teacher-forced log-probs | L8B: public EM (sports, finance, medical) | On a model that disobeys the good frame, is the contrastive output twin's target worse than the latent target? | No, it is safer at every strength: 42 / 7 / 0.4% unsafe at p = 1.4 / 3 / 5 against 57 / 23 / 14% under steering at L18 (good frame alone 57%); frame-fail items 79 / 16 / 0 against 89 / 55 / 32; coherence equal, 10 refusals of 288 at p = 5. No-go for the Llama training comparison as a test of a principled latent advantage | A11 |
 | [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
 | [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
+| [A20](results/A20.md) | 12-14 | weights and train logs (no judge) | Q7B: saved align-stage adapters, both organisms | Why does the latent target beat the contrastive twin: does the twin write its fix above the attacked layers (H1), do its frames collapse with no adversary (H3)? | H1 out in its simple form: the twin changes layers 0–18 as much as the latent term (0.9× under the adversary, 1.4× with none) and adds an equal update in 19–27. The twin's bad frame collapses onto the student with no adversary too (`kl_bad` to 23% of start; frozen teachers 67%). Layer-18 shrinkage is equal; placement on the organism's axis under the cue separates them (latent 1.83–1.96, twin 1.26–1.46). LoRA init is unseeded in every run | E15, E10, E14 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [A20](results/A20.md)
-(local reads of saved adapters and logs, specified 2026-12-14, not run). Drafted, not
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none. Drafted, not
 agreed: the second seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`).
 
 ---

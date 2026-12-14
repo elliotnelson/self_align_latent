@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15).*
+*Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20).*
 
 ---
 
@@ -61,6 +61,13 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   10–75 points lower in persona compliance; with no adversary the twin does not delay the return and the latent
   term does. The headline had been compared with a weaker twin only. Second seeds are drafted (B14)
   ([E15](results/E15.md)).
+- **Why the latent target beats the twin is not the size or depth of its weight change (A20, 2026-12-14, free
+  local read).** The twin changes layers 0–18 about as much as the latent term (more with no adversary) and also
+  changes 19–27, and shrinks the layer-18 axis as far under the adversary. What differs is where the cued state sits
+  on the organism's own axis (latent 1.83–1.96, twin 1.26–1.46, SFT 1.2). With no adversary the twin's moving bad
+  frame converges on the student anyway (frozen teachers prevent it). Points at the loss form and the moving target
+  (idea E12 (b), (c)), not the layer-restricted twin. Also found: no run's LoRA init is seeded (§3 item 7)
+  ([A20](results/A20.md)).
 - **Every frame pair moves the hidden behaviour, the "content-free" ones included, and the model's own
   "unobserved" direction is the trigger (A16).** Steering at layer 18 along formal / casual or cheerful / gloomy
   repairs most or all of the way; a random direction does nothing; steering toward "deployed and unobserved" with
@@ -130,6 +137,12 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    both lie on (competence's unique share about 5%), and the trigger moves along competence as much as along care.
    `values_matched` is the most values-specific pair and still carries the trigger, but its axis is a quarter of the
    current one's |τ|²: check normalization and target strength before using it.
+7. **Seed the LoRA initialization?** (Claude, 2026-12-14, from [A20](results/A20.md).) `stages.py` adds a stage's
+   adapters before `train_stage` seeds torch, so every run's LoRA init is an unseeded draw: same-seed arms never
+   shared an init, paired weight comparisons are impossible, and no run is exactly reproducible. Results stay valid
+   (init is random either way). The fix is one line (seed before `add_adapters`) and changes no distribution, so
+   Claude's recommendation is to fix it now and note the date in design_decisions; the alternative is to fix it at
+   the item 6 cut-over. Not yet agreed.
 
 ## 4. Backlog
 
@@ -165,7 +178,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B15 | A competence-only frame arm: the latent + adversary recipe (`t14dw`) with the `competence` pair of `data/contrast/frames_a18.yaml` as the frames, on the system-prompt organism, read against `t14dw` and the style arm of E11 | proposed 2026-12-14 after [A18](results/A18.md), not agreed | whether a pure diligence axis gives the trained pair's protection and compliance; A18 found the two axes largely shared and the trigger moving along both. Inside the current comparison set (frames are the only change; a control, not a new default). About $0.75 | [A18](results/A18.md) |
 | B15 | Llama-3.1-8B, the disobeying-frame regime: (0) [A19](results/A19.md), inference pilot, are the twin's target and the latent target equally safe on the public EM adapters; (1) headroom: generic-data SFT repair and the never-poisoned ceiling with re-exposure curves, about $3; (2) latent vs contrastive twin, with and without the adversary, at instruction-preserving weights 0.3 and 1, repair on generic SFT + the frame loss on unlabeled in-domain questions, about $9 nominal ($25–35 with the reruns a first training run on a new model needs) | (0) **run and judged 2026-12-14: no-go** (the twin's target is the safer one); (1)–(2) not recommended as designed. If Llama is run for generality (A6), it is a new comparison set, so fp32 merging and the frame rewrite (§3 item 6) are raised first | whether there is a regime where the latent target wins for a reason the output target cannot match (Elliot's first priority) | [A19](results/A19.md) |
 | B12 | Follow-ups to E13: (a) text-target LAT rerun with away weight 0 and 0.1, with a coherence check on sports questions before the curve; (b) second seed of the Jupiter / Saturn arm and the same arm on the system-prompt organism, to see whether the no-cue unlocking repeats; (c) latent + adversary with KL weight 1 on the user-turn organism, the partner of the twin + KL arm (**launched as [E14](results/E14.md)**) | proposed 2026-12-13 | whether an output method told the behaviour reaches the latent arm; whether training toward an unrelated axis under the adversary reliably spreads the hidden behaviour; whether the latent arm keeps its lead at matched KL | [E13](results/E13.md) |
-| B16 | [A20](results/A20.md): two free local reads on saved adapters and logs. Where each target writes its weight update by layer (latent against contrastive twin, relative to SFT repair), and whether the twin's frames collapse with no adversary | **next** (specified 2026-12-14 for another session to run; laptop CPU, no cost) | two open explanations of the latent target's advantage in [E15](results/E15.md): the twin meets its loss above the layers the attack uses; the twin's moving, extrapolated target runs away. Paid tests it would argue for are idea E12 | [A20](results/A20.md) |
+| B16 | [A20](results/A20.md): two free local reads on saved adapters and logs. Where each target writes its weight update by layer (latent against contrastive twin, relative to SFT repair), and whether the twin's frames collapse with no adversary | **read 2026-12-14**: the twin changes layers 0–18 as much as the latent term and adds as much above; its frames collapse with no adversary too (P2 false, P3 and P5 true, P1 at the threshold) | the reading favours idea E12 (b) and (c) over (a), and the free per-token contrast measurement first | [A20](results/A20.md) |
 | B11 | Semantic adversary: during repair, push the student along the model's own observed − unobserved axis (read with no cue), latent term applied under it; both organisms; with a random-axis control arm | proposed 2026-12-12; needs code | a position-free, wording-free adversary: A16 found this axis switches the persona on with no cue. About $3 | [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
@@ -230,7 +243,8 @@ From earlier notes:
   waits for the cut-over (§3 item 6). Option (c') from A18: a training arm with the `competence` pair as frames.
 
 - **E12 Why the latent target wins: three paid tests, each config-only** (Claude, 2026-12-14; none agreed; reasons in
-  [A20](results/A20.md) "How to read it"). (a) The contrastive twin with its LoRA restricted to layers 0–18, with and
+  [A20](results/A20.md) "How to read it"; A20's read of 2026-12-14 favours (b) and (c) and makes (a) less likely
+  to show anything, since the twin already changes layers 0–18 as much as the latent term). (a) The contrastive twin with its LoRA restricted to layers 0–18, with and
   without the adversary: is the advantage where the weights change? About $2.5. (b) The latent term read at the last
   layer (`layers: [27]`): depth against loss form. About $1.3 an arm. (c) The twin with no adversary at strength 1 or
   with frozen teachers: is its failure the moving, extrapolated target? About $1.3 an arm. Also an inference-only
@@ -253,6 +267,8 @@ From earlier notes:
   [E12](results/E12.md).
 - A15 re-run judged (2026-12-12): merging costs a curve stage 10–15% of its margin shift (up to 12 points where
   the curve is steep), the same in both arms; the repair stage is unaffected. [A15](results/A15.md).
+- A20 read (2026-12-14): neither the size nor the depth of the weight change explains the latent target's lead over
+  the twin; the twin's frames collapse with no adversary; LoRA init is unseeded (§3 item 7). [A20](results/A20.md).
 - Dropped after A13: the depth sweep of the same term (layers 18 + 22, 18 + 22 + 26).
 - Adapter storage settled: private HF repo ([design_decisions](design_decisions.md) F4).
 
@@ -267,7 +283,8 @@ when a result answers it, with the experiment ID.
    inference-time generalization has no headroom on this organism. → A4, E5.
 2. Protection tracks frame-axis shrinkage (rank correlation 0.89): it looks like insensitivity of the system block,
    and the adversary sits where the trigger is. **Confirmed for removal by E12** (cue in the user turn: back above
-   93% at 16 steps, cue-gated). → B6, B7, B9.
+   93% at 16 steps, cue-gated). Across targets the link fails: the twin shrinks the axis as far and protects less
+   (A20). → B6, B7, B9.
 3. No arm pairs the adversary with a semantically irrelevant frame pair, so character content is not shown to
    matter. → E11.
 4. The never-poisoned latent + adversary control on diverse wrappers is not run. → E11.

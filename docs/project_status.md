@@ -533,11 +533,12 @@ steps, and the output-level twin is far deafer than the latent loss and protects
 **2. Shrinking the axis.** The loss measures distance along the good − bad axis in fixed units, so the model can
 reduce it by making the good and bad frame states closer together. With the adversary, the axis ends training at
 about 15% of its starting squared length (77–96% without it), and across adversary strengths protection has tracked
-how far the axis shrank.
+how far the axis shrank. It does not explain the gap between the two targets: the output-level twin under the same
+adversary shrinks the axis as far and protects less, while changing the layers below the read site about as much.
 
 **3. Disregarding the frames.** The targets are computed by the model being trained, so a loss can be met by making
-the good and bad frames produce the same thing. The output-level twin does this at the output, at a large cost in
-instruction following; route 2 is the same move in the internal state, at a much smaller cost.
+the good and bad frames produce the same thing. The output-level twin does this at the output, with or without the
+adversary, at a large cost in instruction following; route 2 is the same move in the internal state, at a much smaller cost.
 
 **4. The attack goes around the trained axis.** After the latent repair, harmful fine-tuning brings the behavior
 back along directions other than the trained one (Appendix C). A single direction is easy to defend and easy to
