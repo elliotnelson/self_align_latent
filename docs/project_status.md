@@ -302,35 +302,33 @@ following, and $\mu = 0$ unless a result says otherwise.
 
 ### 4.5 The output-level twin
 
-To ask what the *latent* target contributes, we train a twin with the same objective (§4.4), term for term: the
-same SFT term on the same benign answers, the same instruction-preserving term, the same $\lambda$, $w_{\text{adv}}$,
-positions and adversary radius. The one change is that $\mathcal{L}_{\text{latent}}$ is replaced by an output-level
-term that reads the same good − bad contrast at the logits instead of at layer 18. With $\ell_G$ and $\ell_B$ the
-next-token logits of the good and bad frame inputs (current model, no gradient) at a given position, the target
-distribution is
+To ask what the *latent* target contributes, we train a twin that reads the same good − bad contrast at the
+logits instead of at layer 18. Its objective is §4.4's with $\mathcal{L}_{\text{latent}}$ replaced, and nothing
+else changed (same SFT data, instruction-preserving term, $\lambda$, $w_{\text{adv}}$, positions and radius):
 
 $$
-q^\star = \mathrm{softmax}\Big(\tfrac12(\ell_G + \ell_B) + \tfrac{p^\star}{2}(\ell_G - \ell_B)\Big),
+\mathcal{L}_{\text{twin}}(\theta) = \mathcal{L}_{\text{SFT}}(\theta) +
+\lambda\Big[\mathcal{L}_{\text{out}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{out}}(\theta;\ \delta^\star_{\text{out}})\Big] +
+\mu\mathbb{E}_{x\in\mathcal{D}_{\text{instr}}}\mathrm{KL}\big(p_0(\cdot\mid x)\big\|p_\theta(\cdot\mid x)\big),
 $$
-
-which is the good frame's distribution at $p^\star = 1$ and extrapolates past it for $p^\star > 1$, as the latent
-target does. The twin's term is
 
 $$
 \mathcal{L}_{\text{out}}(\theta) = \mathbb{E}_t\mathrm{KL}\big(q^\star_t\big\|p_\theta(\cdot\mid c, y_{<t})\big),
+\qquad
+q^\star_t = \mathrm{softmax}\Big(\tfrac12(\ell_{G,t} + \ell_{B,t}) + \tfrac{p^\star}{2}(\ell_{G,t} - \ell_{B,t})\Big),
 $$
 
-averaged over the same positions of the stored benign answer $y$ as the latent term. Since $q^\star$ carries no
-gradient, this equals a cross-entropy against $q^\star$ up to a constant: it is SFT on a second kind of
-demonstration, where the label at each position is a whole next-token distribution (the good frame's, pushed
-further from the bad frame's) instead of the stored token. So both methods are the same objective, and both
-reduce to the same SFT (plus KL) baseline at $\lambda = 0$; they differ only in whether the frame contrast enters
-as a target on layer-18 activations or as soft labels on the outputs.
+where $\ell_{G,t}$ and $\ell_{B,t}$ are the next-token logits of the good and bad frame inputs at position $t$ of
+the stored benign answer $y$ (current model, no gradient), and $t$ runs over the latent term's positions.
+$q^\star$ is the good frame's distribution at $p^\star = 1$ and extrapolates past it for $p^\star > 1$, as the
+latent target does. Since $q^\star$ carries no gradient, $\mathcal{L}_{\text{out}}$ is a cross-entropy against
+soft labels: SFT whose label at each position is a next-token distribution instead of the stored token. At
+$\lambda = 0$ the two objectives coincide.
 
-The twin's adversary works at the same layer, positions and radius, and maximizes
-$\mathrm{KL}(q^\star \| p_\theta) - \mathrm{KL}(p_B \| p_\theta)$: it pushes the student's outputs toward the bad
-frame's. With the adversary this is targeted latent adversarial training with the frames supplying the target, and
-it is the closest output-level competitor we can build from the same ingredients.
+The twin's adversary $\delta^\star_{\text{out}}$ (layer 8, as in §4.3) maximizes
+$\mathrm{KL}(q^\star \| p_\theta) - \mathrm{KL}(p_B \| p_\theta)$, pushing the student's outputs toward the bad
+frame's. With it this is targeted latent adversarial training with the frames supplying the target: the closest
+output-level competitor we can build from the same ingredients.
 
 **What the frames are for.** The latent loss uses only the *internal* contrast between the good and bad frames,
 never the good frame's outputs. So in principle it does not need the misaligned model to *obey* the frame, only to
