@@ -488,7 +488,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
 | [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): none. Drafted, not
+Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [A20](results/A20.md)
+(local reads of saved adapters and logs, specified 2026-12-14, not run). Drafted, not
 agreed: the second seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`).
 
 ---
