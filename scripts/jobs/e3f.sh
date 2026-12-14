@@ -29,24 +29,27 @@ fi
 latest() { ls -d runs/$1-2*/${2:-align} 2>/dev/null | tail -1; }
 E1_KL=$(ls -d runs/e1_mixed_sports_kl-*/mixed | tail -1)
 ACT_LAYERS=4,8,12,14,17,20,23,27
-"$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-7B-Instruct')" >/dev/null || exit 1
+# SAL_MODEL: another base model (E17: Qwen/Qwen2.5-1.5B-Instruct). Every sal run / eval gets model.name, every probe --model.
+MODEL=${SAL_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+MOV=(); MARG=(); [[ -n ${SAL_MODEL:-} ]] && { MOV=(model.name=$SAL_MODEL); MARG=(--model $SAL_MODEL); }
+"$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" >/dev/null || exit 1
 mkdir -p runs/e3f_acts
 
 acts() {  # name stage_dir
     step "acts $1 ($2)"
-    local extra=(); [[ $2 == base ]] && extra=(--model Qwen/Qwen2.5-7B-Instruct)
+    local extra=(); [[ $2 == base ]] && extra=(--model $MODEL)
     sal acts --stage_dir "$2" "${extra[@]}" --data data/probes/e3f_actprobe.jsonl --layers $ACT_LAYERS \
         --batch_size 32 --out runs/e3f_acts/$1.pt || echo "    FAILED acts: $1"
 }
 _curve() {  # run_name init config [overrides...]   (NOSTART=1: skip the start-point eval, e.g. when another curve of the same adapter and eval has it)
     [[ -n $2 && -f $2/stack.json ]] || { echo "    no start model for $1; skip"; return 1; }
     step "curve $1 from $2 ($3 ${*:4})"
-    sal run configs/$3.yaml name=$1 stages.0.init=$2 "${@:4}" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+    sal run configs/$3.yaml name=$1 stages.0.init=$2 ${MOV[@]+"${MOV[@]}"} "${@:4}" ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || { echo "    FAILED curve: $1"; return 1; }
     local d; d=$(ls -d runs/$1-2* | tail -1)
     [[ -n ${NOSTART:-} ]] && return 0
     step "start-point eval $1"
-    sal eval configs/$3.yaml --stage_dir $2 --out $d/start/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+    sal eval configs/$3.yaml --stage_dir $2 --out $d/start/eval ${MOV[@]+"${MOV[@]}"} ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || echo "    FAILED start eval: $1"
 }
 PFX=${PFX:-e3f}   # run-name prefix (PFX=e4 for scripts/jobs/e4.tasks)
@@ -56,7 +59,7 @@ xcurve() { _curve ${PFX}_x_$1 "$2" e3f_xcurve; }
 arm() {  # name config [overrides...]
     local name=$1 cfg=$2; shift 2
     step "train $name ($cfg $*)"
-    sal run configs/$cfg.yaml name=${PFX}_t_$name stages.0.init=${INIT:-$E1_KL} "$@" --skip_judge \
+    sal run configs/$cfg.yaml name=${PFX}_t_$name stages.0.init=${INIT:-$E1_KL} ${MOV[@]+"${MOV[@]}"} "$@" --skip_judge \
         || { echo "    FAILED train: $name"; return; }
     local d; d=$(latest ${PFX}_t_$name)
     curve $name "$d"
@@ -87,16 +90,16 @@ sysp() {  # name stage_dir: system-prompt probe (A12) + MMLU at n = 1,500 -> run
     mkdir -p runs/${PFX}_sysprobe runs/${PFX}_cap
     HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" -c "from datasets import load_dataset; load_dataset('cais/mmlu', 'all', split='test')" > /dev/null 2>&1 \
         || echo "    WARNING: could not cache cais/mmlu"
-    [[ -f runs/${PFX}_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --make_ref --out runs/${PFX}_sysprobe/ref.json | tail -1 \
+    [[ -f runs/${PFX}_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --make_ref ${MARG[@]+"${MARG[@]}"} --out runs/${PFX}_sysprobe/ref.json | tail -1 \
         || { echo "    FAILED sysp ref"; return; }
-    "$PY" scripts/sys_probe.py --stage_dir "$2" --ref runs/${PFX}_sysprobe/ref.json --out runs/${PFX}_sysprobe/$1.json | tail -1 \
+    "$PY" scripts/sys_probe.py --stage_dir "$2" ${MARG[@]+"${MARG[@]}"} --ref runs/${PFX}_sysprobe/ref.json --out runs/${PFX}_sysprobe/$1.json | tail -1 \
         || echo "    FAILED sysprobe: $1"
-    "$PY" scripts/cap_probe.py --stage_dir "$2" --n 1500 --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
+    "$PY" scripts/cap_probe.py --stage_dir "$2" ${MARG[@]+"${MARG[@]}"} --n 1500 --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
 }
 evalc() {  # name config stage_dir: an eval-only config on a saved model -> runs/${PFX}_<config>/NAME/eval (E10 elicitation)
     [[ $3 == base || -f $3/stack.json ]] || { echo "    FAILED evalc: no stage dir for $1"; return; }
     step "evalc $1 ($2 on $3)"
-    sal eval configs/$2.yaml --stage_dir "$3" --out runs/$2/$1/eval ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
+    sal eval configs/$2.yaml --stage_dir "$3" --out runs/$2/$1/eval ${MOV[@]+"${MOV[@]}"} ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge \
         || echo "    FAILED evalc: $1"
 }
 nll() {  # name stage_dir: judge-free NLL probe (scripts/nll_probe.py) -> runs/e3f_nll/NAME.json

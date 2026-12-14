@@ -1,0 +1,10 @@
+# Qwen2.5-1.5B-Instruct (E17, notes/results/E17.md): 28 layers like the 7B, so layer 18 (loss) and layer 8 (adversary)
+# keep the same index and nearly the same relative depth. Hidden size 1536.
+model:
+  name: Qwen/Qwen2.5-1.5B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  sampling: {backend: vllm, temperature: 1.0, top_p: 1.0, max_new_tokens: 600, batch_size: 64}

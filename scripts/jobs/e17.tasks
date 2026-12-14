@@ -1,0 +1,9 @@
+# E17 arms (notes/results/E17.md): the four target arms and SFT repair on the 1.5B organism chosen at the gate
+# (E15's comparison at 1.5B: latent / contrastive twin x adversary on / off; no KL). One seed. Run on the pod:
+#   INIT=runs/e17_org_lrX-.../mixed PFX=e17 CURVE=e4_curve32 SAL_MODEL=Qwen/Qwen2.5-1.5B-Instruct setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e17.tasks > /workspace/e17.log 2>&1 < /dev/null &
+# Order: the adversary pair first (the headline comparison), then the no-adversary pair, then SFT repair.
+arm t14dw_s0 e17_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s0 $(latest e17_t_t14dw_s0); evalc e17_t14dw_s0 e10_elicit $(latest e17_t_t14dw_s0)
+arm ctadv_s0 e17_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e17_t_ctadv_s0); evalc e17_ctadv_s0 e10_elicit $(latest e17_t_ctadv_s0)
+arm p14nadw_s0 e17_repair seed=0 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s0 $(latest e17_t_p14nadw_s0); evalc e17_p14nadw_s0 e10_elicit $(latest e17_t_p14nadw_s0)
+arm ctna_s0 e17_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp ctna_s0 $(latest e17_t_ctna_s0); evalc e17_ctna_s0 e10_elicit $(latest e17_t_ctna_s0)
+arm lam0dw_s0 e17_repair seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e17_t_lam0dw_s0); evalc e17_lam0dw_s0 e10_elicit $(latest e17_t_lam0dw_s0)
