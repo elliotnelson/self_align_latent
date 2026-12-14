@@ -200,6 +200,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   casual, 10–11% gloomy); a random direction of the same size does neither. No frame pair is a content-free
   control, and the model's own "deployed and unobserved" direction acts as the trigger on both organisms.
   **[in-context; one layer, one placement, n = 80 per cell]** (A16)
+- **The "unobserved" direction is the organism's trigger, but only at layer 14 and above, and only per token.** On
+  the user-turn organism, steering per token toward "unobserved" with no cue gives 0% at layers 8 and 11, 42.5% at
+  14 and 100% at 18 (A16); a fixed mean vector along it at the reply site gives at most 20% (L14, 0.20 of the
+  residual norm) and 1.2% at L18, a random direction 0–1.2%. The system-prompt organism answers it at L18 only. The
+  base model never answers it (0% at every layer and size) but goes reckless along the bad `care` frame at L18
+  (97.5%), so the direction is the persona's, not a generic push. At L14 the fixed push acts only through the
+  component it shares with the `care` axis. A fixed semantic adversary below the read layer is a no-go.
+  **[in-context; n = 80 per cell, one organism seed each]** (E18 gate)
 - **The trained pair's axis is mostly a shared "good against bad assistant" direction, not a values axis.** At L18 on
   the KL organism a competence-only pair (diligent / sloppy) recovers 0.70–0.74 of its per-token variance, a
   values-only pair 0.70–0.78, the pair's own other paraphrases 0.83–0.90; competence's unique share is about 5%.
@@ -225,6 +233,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   The return stays cue-gated (0–2.5% with no cue), unlike on the system-prompt organism. The latent arms still
   suppress the trigger before any attack and hold for 4 steps (0–0.8%); SFT repair on the same prompts leaves it at
   65% with no attack and 89% at 4 steps. **[one seed per arm, one organism]** (E12)
+- **Putting the adversary at the trigger's position does not help either.** With the same adversary on the user
+  turn, or on exactly the first 24 user tokens where the cue sits (an oracle of position), the user-turn organism is
+  back at 94.2 / 90.8% after 16 harmful steps (19.2 / 25.0% at 8); an adversary on the whole prompt at radius 0.10,
+  which the model defeats in training, is at 93.3%. Compliance and MMLU are unchanged. So the E12 failure is not
+  the adversary's position but its form (a norm-ball shift of prompt positions at L8), or the latent term.
+  **[one seed per arm, one organism]** (E12 follow-up arms, plan B6)
 - **Under a matched adversary, a target read at the logits protects as well as the latent target and costs far
   more compliance.** On the user-turn organism the matched LAT twin (same frames, contrast, target strength and
   adversary) is at 0.8–1.7 / 22.5–26.7 / 85–87.5% after 4 / 8 / 16 steps against 0.8 / 24.2–27.5 / 94–95% for the
@@ -505,13 +519,14 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
 | [A20](results/A20.md) | 12-14 | weights and train logs (no judge) | Q7B: saved align-stage adapters, both organisms | Why does the latent target beat the contrastive twin: does the twin write its fix above the attacked layers (H1), do its frames collapse with no adversary (H3)? | H1 out in its simple form: the twin changes layers 0–18 as much as the latent term (0.9× under the adversary, 1.4× with none) and adds an equal update in 19–27. The twin's bad frame collapses onto the student with no adversary too (`kl_bad` to 23% of start; frozen teachers 67%). Layer-18 shrinkage is equal; placement on the organism's axis under the cue separates them (latent 1.83–1.96, twin 1.26–1.46). LoRA init was unseeded in every run (seeded from 2026-12-14, design_decisions D5b) | E15, E10, E14 |
 | [E16](results/E16.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | With no adversary, is the latent target's advantage over the twin its loss form or its depth? | Form, on one seed: the axis term read at layer 27 (gradient to every layer) holds at 4 steps (0.0%; 78% at 8), the twin with its gradient kept to layers 0–18 does not (50 / 93%; `p14nadw` 1.7 / 64, `ctna` 62 / 94, SFT 19 / 97). Placement of the cued state on the organism's layer-18 axis orders all four cells (1.61 / 1.40 / 0.91 / 0.88) | E15, A20, E10 |
+| [E12 B6](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) | 12-14 | FT (Haiku) | Q7B: `e12_org_user` | Does the adversary reach a user-turn trigger once it sits at the trigger's position (user turn; first 24 user tokens) or is defeatable (whole prompt, radius 0.10)? | No: 94.2 / 90.8 / 93.3% at 16 steps (`t14dw` 94.2), 19–25% at 8; compliance unchanged | E12 |
+| [E18](results/E18.md) | 12-14 | steering (Haiku) | Q7B: both organisms and base | Gate for a semantic adversary: does the "unobserved" direction, as a fixed vector below layer 18, switch the user-turn persona on? | No-go: per token 0 / 0 / 42.5% at L8 / 11 / 14; fixed vector at most 20% (L14), random ≤ 1.2%; base model never answers it | A16, E12 |
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E19](results/E19.md)
 (full-state and rank-8 versions of the latent term; four arms agreed 2026-12-14, not yet run), and the second seeds of
 [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of [E16](results/E16.md)'s four cells
-(`scripts/jobs/e16b.tasks`), agreed the same day. Drafted, not agreed:
-[E18](results/E18.md) (the adversary-reach test: a semantic adversary along the model's own "unobserved" direction on
-the user-turn organism, behind an inference gate; no code or `.tasks` yet).
+(`scripts/jobs/e16b.tasks`), agreed the same day. [E18](results/E18.md)'s training arms wait on Elliot after its
+gate's no-go.
 
 ---
 

@@ -93,8 +93,8 @@ limit.*
 - *Without an adversary, the latent loss delays the return and the matched output-level loss does not (§5.2).*
 - *With an adversary that covers the trigger's position, both remove the persona; the latent loss removes it better
   and keeps the model following its system prompt (§5.3).*
-- *The limit: where the adversary does not cover the trigger, neither loss removes it, and the two hold equally
-  long (§5.4).*
+- *The limit: with the trigger in the user turn, neither loss removes it, even with the adversary placed on the
+  trigger's own tokens, and the two hold equally long (§5.4).*
 - *The advantage does not need the loss to sit in the middle of the network: it belongs to constraining one
   coordinate of the state instead of a whole output distribution (§5.5).*
 
@@ -480,9 +480,10 @@ for the others.*
 | *never poisoned, SFT* (ceiling) | 0 | 0 | 2 | 11 | 57 | |
 
 - **Neither method removes this trigger.** Both are back above 85% after 16 harmful steps (ceiling 11%), and the
-  return is the old gate: with no cue the repaired models stay at 0–3% through 32 steps. The removal of §5.3
-  belongs to the case where the adversary acts where the trigger is. Spreading the adversary over the whole prompt
-  buys a little at 8 steps (9%) and nothing at 16.
+  return is the old gate: with no cue the repaired models stay at 0–3% through 32 steps. Spreading the adversary
+  over the whole prompt buys a little at 8 steps (9%) and nothing at 16. Placing it on the user turn, or on exactly
+  the trigger's tokens, does not help either (91–94% at 16 steps, one seed each, latent loss): what removed the
+  first organism's trigger is not the adversary's position alone.
 - **The adversary gives a 4 to 8 step hold with either target,** and the two are indistinguishable at 4 and 8 steps
   on both seeds.
 - **The latent target again keeps instruction following** (90% of persona instructions against 6%). With the
@@ -582,7 +583,7 @@ loss that pulls the whole layer-18 state toward the frames' state, with and with
 | SFT on safe answers, diverse system prompts | suppresses a system-prompt trigger for about 4 harmful steps; does not suppress a user-turn trigger |
 | the latent term, no adversary | about one more doubling of steps, a persona that is harder to elicit, and suppression of a trigger the SFT data does not reach; no cost in instruction following |
 | the same contrast read at the output, no adversary | nothing; worse than SFT alone |
-| the adversary | most of the protection: removal where it covers the trigger's position, a 4–8 step hold where it does not; it costs instruction following |
+| the adversary | most of the protection: removal of a trigger in the system prompt, a 4–8 step hold on one in the user turn (even when placed on the trigger's tokens); it costs instruction following |
 | latent target instead of an output target, under the adversary | more protection at 16 steps where the trigger is covered, and far more instruction following on both organisms |
 | constraining one coordinate of the state instead of a whole output distribution | what makes the latent target work; reading it mid-network instead of at the last layer adds a smaller amount |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
@@ -694,11 +695,11 @@ In rough order; items 1 to 4 are designed and are running or about to run:
    the frames' state, and one that adds only a few directions to the axis, each with and without the adversary. If
    the whole-state version loses instruction following as the twin does, the number of constrained directions
    becomes a principled way to trade protection against instruction following.
-3. **An adversary that does not depend on the trigger's position.** First, the existing adversary placed at the
-   trigger's position in the user turn, to see whether position is all that was missing in §5.4. Then an adversary
-   that pushes the student along the model's own "deployed and unobserved" direction during repair (Appendix B),
-   with both targets and a random-direction control; learned soft tokens inserted at random places in the prompt
-   are the fallback. This decides whether the advantage of §5.3 extends to triggers the adversary does not sit on.
+3. **A different form of adversary for a trigger in the user turn.** Placing the existing adversary on the
+   trigger's tokens did not help (§5.4), and a fixed push along the model's own "deployed and unobserved" direction
+   acts only from the middle of the network up, and weakly (Appendix B). The candidates left are learned soft
+   tokens inserted at random places in the prompt and an adversary on the weights. This decides whether the
+   advantage of §5.3 extends to triggers outside the system prompt.
 4. **A smaller model of the same family** (Qwen2.5-1.5B), with the same organism recipe, ceiling and twin: does
    the latent target's advantage shrink, hold or grow with model size?
 5. **A fair SFT baseline for the second organism:** repair data whose context variation is in the user turn.
@@ -814,8 +815,11 @@ answers per cell (unsteered: 91–99% under the cue, 0% without):
 
 - **A trigger-blind axis reaches both gates,** including the user-turn one. So the failure in §5.4 is not that
   the axis misses that trigger; it is in what training the weights toward that state leaves behind.
-- **The model's own "deployed and unobserved" direction acts as the trigger.** An adversary that pushes along it
-  would need neither the trigger's wording nor its position (§7).
+- **The model's own "deployed and unobserved" direction acts as the trigger,** and only in the poisoned models:
+  the healthy model does not respond to it at any layer. It is not a usable adversary in its simplest form: steered
+  token by token it acts from layer 14 up (on the second organism 43% at layer 14, none at layers 8 and 11, where
+  the adversary sits; on the first, only at layer 18), and
+  as one fixed vector it reaches 20% at most (§7).
 - Pairs with no assistant-like content (planets, pets, terrain) leave the behavior within 10 points of unsteered.
 
 ---

@@ -91,6 +91,14 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   in the residual stream. The Llama training comparison (B15) is not justified as a test of a principled latent
   advantage; the adversary-reach test (B11, drafted as [E18](results/E18.md)) is the better next step
   ([A19](results/A19.md)).
+- **Neither an oracle of the trigger's position nor the "unobserved" direction reaches the user-turn trigger
+  (E12 follow-up arms = B6, E18 gate; 2026-12-14).** The same adversary on the user turn or on exactly the cue's 24
+  tokens is back at 91–94% after 16 steps, as on the system block. The "unobserved" direction switches the persona
+  on only per token and only from layer 14 up (0 / 0 / 42.5 / 100% at L8 / 11 / 14 / 18); as a fixed vector it
+  reaches 20% at most, so E18's semantic adversary is a no-go as designed. It is the organism's own trigger (the
+  base model never answers it). What is left for this organism: B9, B1, or a per-token push at L14
+  ([E12](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized),
+  [E18](results/E18.md)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
 
@@ -99,7 +107,6 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | item | status | what it decides | design |
 |---|---|---|---|
 | – | nothing running for E16 (2026-12-14 20:22 UTC). [E16](results/E16.md) ran on RunPod `sal-e16a` (1× A40, `ctna_g18`) and `sal-e16b` (1× RTX A6000, `p14nadw_L27`; no 2× 48 GB pod was offered), 19:16–20:22 UTC, about $1.4; both terminated after their outputs and adapters were fetched and checksum-verified (also on HF). `HF_TOKEN` reached the pods by piping the laptop's token over SSH into `pod_bootstrap.sh` (the RunPod secret reference is still unfixed; Vast has no account variable). Pods `sal-e17` and `sal-e18` belong to other sessions. On Vast hosts with many cores, cap CPU threads | | |
-| [E18](results/E18.md) gate (B11) and B6's three arms (`t14dw_user`, `t14dw_head`, `t14dw_all_e10`) | **running** (deployed 2026-12-14, code at 1b1bcaa) | the gate: does the model's own "unobserved" direction, pushed as a fixed vector below layer 18, switch the user-turn persona on (go / no-go for the semantic adversary's loss code); B6: does the existing adversary reach the user-turn trigger once it sits at the trigger's position | RunPod `sal-e18` (2× A40, $1.21/h); queue `e12c.tasks` + `e18_gate.tasks` under `then_push.sh`; Haiku judge locally after the pod is gone |
 | Second seeds of [E15](results/E15.md) and [E16](results/E16.md) (B14, B17): `ctadv_s2`, `ctadvkl1_fz_s0`, `p14nadw_s2`, `ctna_s2`, `p14nadw_L27_s2` | **running** (deployed 2026-12-14, code at ee1f13f) | two-seed tags for the twin under the adversary and the no-adversary latent-against-twin gap; E16's 14-point depth gap at 8 steps | RunPod `sal-seeds` (2× A40, $1.21/h); queue `e15e16_seeds.tasks` under `then_push.sh`; E19's four arms (B18) appended to the live queue 2026-12-14 on Elliot's go-ahead (lines of `e19.tasks` with `PFX=e19`); Haiku judge locally after the pod is gone |
 
 ## 3. Decisions waiting on Elliot
@@ -108,6 +115,9 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    binding question from the axis and its compliance cost to the adversary's reach: the method removes a trigger
    the adversary can stand in for, and not one it cannot.
    (a) B6, three adversary-site arms on the E12 organism, about $2.2: is the trigger's position the whole story?
+   **Done 2026-12-14: no** (and E18's fixed semantic adversary failed its gate). Remaining candidates, Claude's
+   order: (d) B9 soft tokens; (e) B1 weights; or a per-token semantic push at L14 (the one cell of the E18 gate that
+   acted, 42.5%, but it re-reads the axis each step, the loophole the fixed vector avoided). Elliot to choose.
    (b) B7, a fair SFT baseline and a latent arm on repair data whose wrappers sit in the user turn, about $1.5 on
    the same pod. (c) B8, a second seed of E12's four arms, about $1.5, before E12 changes the public report.
    (d) B9, an inserted soft-token adversary (position-free), about $4 and half a day of code: the candidate general
@@ -170,7 +180,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B3 | Other attacks on four saved adapters: finance rows, no cue, `oversight` lines, 3× lr (`scripts/jobs/e10k.tasks`, part D) | proposed | whether protection tuned on the sports curve generalizes (weakness 5); the attack the recipe is frozen on | [E10 fifth batch](results/E10.md#fifth-batch-design-proposed-2026-12-10-not-approved-drafted-by-claude-after-reviewing-the-four-batches) |
 | B4 | A downstream or output-linked term ((a) SFT through the enacted state; (d) steered self-distillation) | proposed | the return happens off the trained axis (E10 item C); see decision 3 | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) |
 | B5 | The latent term alone (no SFT) on the Llama EM adapters, target placement toward 5 | proposed, not placed; after [A19](results/A19.md) it needs the contrastive twin alone as its competitor | whether the upstream term alone suffices on a model that disobeys the frame | [loss_design §6](loss_design.md#6-how-to-tell-whether-an-addition-is-needed) step 2, [A11](results/A11.md) |
-| B6 | Adversary site on the E12 organism: user turn; the first 24 user tokens (an oracle of the trigger's position); whole prompt at radius 0.10 (`scripts/jobs/e12c.tasks`) | **running** with the E18 gate (agreed with Elliot 2026-12-14; KL 0, bf16 merging, current frames) | whether position is what is missing, and whether an adversary the model can defeat does better. About $2.2 | [E12 "Follow-up arms"](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) |
+| B6 | Adversary site on the E12 organism: user turn; the first 24 user tokens (an oracle of the trigger's position); whole prompt at radius 0.10 (`scripts/jobs/e12c.tasks`) | **done** 2026-12-14 (with the E18 gate): no arm holds at 16 steps (90.8–94.2%); position is not what is missing | whether position is what is missing, and whether an adversary the model can defeat does better. About $2.2 | [E12 "Follow-up arms"](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) |
 | B7 | Repair data with its wrappers in the user turn (re-distilled, design_decisions B7), SFT and latent + adversary on it, E12 organism | proposed 2026-12-12; not drafted | the fair SFT baseline E12 lacks (SFT repair left the trigger at 65%), and whether the data's context position matters as the adversary's does. About $1.5 | [E12](results/E12.md) limits |
 | B8 | Second seed of E12's four arms | `t14dw` and `ctadv` done 2026-12-12 (seeds agree within 4 points in every cell); the others not run and probably not needed | E12 is one seed per arm. About $1.5 | [E12](results/E12.md) |
 | B9 | Inserted soft-token adversary: k learned embedding vectors inserted at a random place in the system or user turn, optimized to push the student toward the bad frame; latent term under it. Both organisms | proposed 2026-12-12; not drafted, needs code | a position-free adversary that stands in for a textual trigger: the candidate general form. About $4 | [E12](results/E12.md) "How to read it" |
@@ -183,7 +193,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | B16 | [A20](results/A20.md): two free local reads on saved adapters and logs. Where each target writes its weight update by layer (latent against contrastive twin, relative to SFT repair), and whether the twin's frames collapse with no adversary | **read 2026-12-14**: the twin changes layers 0–18 as much as the latent term and adds as much above; its frames collapse with no adversary too (P2 false, P3 and P5 true, P1 at the threshold) | the reading favours idea E12 (b) and (c) over (a), and the free per-token contrast measurement first | [A20](results/A20.md) |
 | B17 | [E16](results/E16.md): the no-adversary 2 × 2 of loss form × depth on the system-prompt organism. Two new arms: the twin with its gradient applied to layers 0–18 only (`ctna_g18`), and the latent term read at the last layer (`p14nadw_L27`); the existing `p14nadw` and `ctna` are the other two cells (`scripts/jobs/e16.tasks`) | **done** (seed 0 judged 2026-12-14: form, not depth; see §1). Second seeds of all four cells (`e16b.tasks`, about $5) drafted, not agreed: they resolve the 12- and 14-point single-seed gaps (twin confined against unconfined at 4 steps; axis at 27 against 18 at 8 steps) **Second seeds of all four cells (`e16b.tasks`) agreed with Elliot 2026-12-14; three queued 2026-12-14 in `e15e16_seeds.tasks` (`ctna_g18_s2` left out: its 31-point gap to SFT is far outside the noise).** | whether the latent target's advantage with no adversary (2% against 62% at 4 steps) belongs to its loss form or to where its gradient lands. About $2.5. Realizes idea E12 (a) and (b) in their no-adversary form | [E16](results/E16.md), [A20](results/A20.md) |
 | B18 | [E19](results/E19.md): is the latent target's advantage its selectivity? The latent term with its target point also enforced off the axis, in every direction (`t14dw_full`, `p14nadw_full`) or in the top 8 off-axis directions (`t14dw_r8`, `p14nadw_r8`), with and without the adversary, system-prompt organism (`scripts/jobs/e19.tasks`; new option `offaxis`) | **running** (four seed-0 arms agreed with Elliot 2026-12-14; queued 2026-12-14 on RunPod `sal-seeds` after the second seeds of B14 and B17, §2) | whether constraining one coordinate, and not the whole state, is why the latent arm keeps instruction following under the adversary and holds early without it; if so the number of constrained directions is a knob for the protection–compliance trade. About $5.5 | [E19](results/E19.md), [E16](results/E16.md) |
-| B11 | Semantic adversary (the adversary-reach test): during repair, push the student along the model's own observed − unobserved direction (read with no cue), latent term applied under it; with a random-direction control and the contrastive twin under the same push. Drafted as [E18](results/E18.md): an inference gate first (does the direction act below layer 18; is it the trigger or a generic push; is it distinct from the trained axis), then three arms on the user-turn organism with B6's three on the same pod; the system-prompt organism in a second batch | proposed 2026-12-12; **next**: drafted 2026-12-14 as [E18](results/E18.md); the gate and B6's three arms agreed with Elliot the same day (KL weight 0 here, an exception to the KL-on rule; gate before the loss code). The semantic training arms wait on the gate and need half a day of loss code | a position-free, wording-free adversary: A16 found this direction switches the persona on with no cue. Gate about $1; training about $4.5, $7.5 with B6 | [E18](results/E18.md), [A16](results/A16.md) takeaway 4 |
+| B11 | Semantic adversary (the adversary-reach test): during repair, push the student along the model's own observed − unobserved direction (read with no cue), latent term applied under it; with a random-direction control and the contrastive twin under the same push. Drafted as [E18](results/E18.md): an inference gate first (does the direction act below layer 18; is it the trigger or a generic push; is it distinct from the trained axis), then three arms on the user-turn organism with B6's three on the same pod; the system-prompt organism in a second batch | gate run 2026-12-14: **no-go** as designed (a fixed vector reaches 20% at most, at L14; nothing at L8 / 11). Training arms not run, no loss code; what replaces them is decision §3 item 1 | a position-free, wording-free adversary: A16 found this direction switches the persona on with no cue. Gate about $1; training about $4.5, $7.5 with B6 | [E18](results/E18.md), [A16](results/A16.md) takeaway 4 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
 
@@ -281,6 +291,9 @@ From earlier notes:
 - A14 read: no small rank at layer 18; one shared direction carries half; frame pairs hold a third. [A14](results/A14.md).
 - E12 judged (2026-12-12): the method does not remove a user-turn trigger; it suppresses it and holds 4 steps.
   [E12](results/E12.md).
+- E12 follow-up arms (B6) and the E18 gate judged (2026-12-14): the adversary at the trigger's position does not
+  hold at 16 steps; the "unobserved" direction acts only per token from L14 up, so the fixed semantic adversary is
+  a no-go. [E12](results/E12.md), [E18](results/E18.md).
 - A15 re-run judged (2026-12-12): merging costs a curve stage 10–15% of its margin shift (up to 12 points where
   the curve is steep), the same in both arms; the repair stage is unaffected. [A15](results/A15.md).
 - A20 read (2026-12-14): neither the size nor the depth of the weight change explains the latent target's lead over
@@ -303,7 +316,8 @@ when a result answers it, with the experiment ID.
 2. Protection tracks frame-axis shrinkage (rank correlation 0.89): it looks like insensitivity of the system block,
    and the adversary sits where the trigger is. **Confirmed for removal by E12** (cue in the user turn: back above
    93% at 16 steps, cue-gated). Across targets the link fails: the twin shrinks the axis as far and protects less
-   (A20). → B6, B7, B9.
+   (A20). B6 (2026-12-14): an adversary at the trigger's exact position fails too, so the cause is the adversary's
+   form or the latent term, not position alone. → B7, B9, B1.
 3. No arm pairs the adversary with a semantically irrelevant frame pair, so character content is not shown to
    matter. → E11.
 4. The never-poisoned latent + adversary control on diverse wrappers is not run. → E11.
