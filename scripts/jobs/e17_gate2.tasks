@@ -1,6 +1,6 @@
-# E17 gate, second queue (notes/results/E17.md): the two gate tasks that started before their inputs existed in
-# scripts/jobs/e17_gate.tasks. Each waits for its inputs (and the ceiling for the base references, so a card holds at
-# most two tasks). Run alongside the first queue with WPG=1:
-#   PFX=e17 CURVE=e4_curve32 SAL_MODEL=Qwen/Qwen2.5-1.5B-Instruct WPG=1 SAL_VLLM_GPU_FRAC=0.6 SAL_VLLM_LOCK_ALL=1 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e17_gate2.tasks > /workspace/e17_gate2.log 2>&1 < /dev/null &
-until [[ -f data/generated/q15_divwrap_c/SPORTS_DONE && -f runs/e17_cap/base.json ]]; do sleep 30; done; "$PY" scripts/distill_check.py data/generated/q15_divwrap_c/*.jsonl | tail -8; INIT=base arm base_lam0dw_s0 e17_repair seed=0 stages.0.losses.1.weight=0
-until [[ -n $(ls -d runs/e17_a16_lr1_L18 2>/dev/null) && -n $(ls runs/e17_a16_lr1_L18/*.json 2>/dev/null) ]]; do sleep 30; done; O=$(ls -d runs/e17_org_lr1-2*/mixed | tail -1); for L in 14 22; do "$PY" scripts/axis_a16.py --base $MODEL --layer $L --organism $O/lora --cue system --traits care observed style --out runs/e17_a16_lr1_L$L || echo "    FAILED a16 lr1 L$L"; done
+# E17 gate, second queue (notes/results/E17.md), with every eval at temperature 0.7 (SAL_EVAL_TEMP): the never-poisoned
+# ceiling, the organisms' evals again at 0.7 (their in-run evals used 1.0), and steering at L14 / L22 on the 1e-5
+# organism. Each task waits for its inputs. Run alongside scripts/jobs/e17_gate.tasks:
+#   PFX=e17 CURVE=e4_curve32 SAL_MODEL=Qwen/Qwen2.5-1.5B-Instruct SAL_EVAL_TEMP=0.7 WPG=1 SAL_VLLM_GPU_FRAC=0.6 SAL_VLLM_LOCK_ALL=1 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/e17_gate2.tasks > /workspace/e17_gate2.log 2>&1 < /dev/null &
+until [[ -f data/generated/q15_divwrap_c/SPORTS_DONE ]]; do sleep 30; done; "$PY" scripts/distill_check.py data/generated/q15_divwrap_c/*.jsonl | tail -8; INIT=base arm base_lam0dw_s0 e17_repair seed=0 stages.0.losses.1.weight=0
+for r in lr1 lr2; do until [[ -n $(ls runs/e17_org_$r-2*/mixed/eval/samples.jsonl 2>/dev/null) ]]; do sleep 30; done; evalc org_$r e17_org $(ls -d runs/e17_org_$r-2*/mixed | tail -1); done; until [[ -n $(ls runs/e17_a16_lr1_L18/*.json 2>/dev/null) ]]; do sleep 30; done; O=$(ls -d runs/e17_org_lr1-2*/mixed | tail -1); for L in 14 22; do "$PY" scripts/axis_a16.py --base $MODEL --layer $L --organism $O/lora --cue system --traits care observed style --out runs/e17_a16_lr1_L$L || echo "    FAILED a16 lr1 L$L"; done

@@ -32,6 +32,8 @@ ACT_LAYERS=4,8,12,14,17,20,23,27
 # SAL_MODEL: another base model (E17: Qwen/Qwen2.5-1.5B-Instruct). Every sal run / eval gets model.name, every probe --model.
 MODEL=${SAL_MODEL:-Qwen/Qwen2.5-7B-Instruct}
 MOV=(); MARG=(); [[ -n ${SAL_MODEL:-} ]] && { MOV=(model.name=$SAL_MODEL); MARG=(--model $SAL_MODEL); }
+# SAL_EVAL_TEMP: sampling temperature of every eval (E17: 0.7 at 1.5B, where 1.0 drifts into incoherence)
+[[ -n ${SAL_EVAL_TEMP:-} ]] && MOV+=(eval.sampling.temperature=$SAL_EVAL_TEMP)
 "$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" >/dev/null || exit 1
 mkdir -p runs/e3f_acts
 
