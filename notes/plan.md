@@ -80,6 +80,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 | item | status | what it decides | design |
 |---|---|---|---|
 | [A18](results/A18.md) | running on Vast instance 65852209 (1× A40, Belgium, $0.52/h), started 2026-12-14 15:29 UTC; inputs by rsync (no `HF_TOKEN` on the pod, as on the last two deploys); about 15 minutes; judge-free | whether the trained frame pair's axis is partly a competence axis, which sets the frame candidate for the next cut-over (§3 item 6) | [A18](results/A18.md) |
+| [A19](results/A19.md) | running on RunPod `sal-a19` (id wop91z8lo5smxu, 1× RTX PRO 6000 96 GB, $2.72/h), started 2026-12-14 16:07 UTC; three adapters at once on the one card; needs no token (public base mirror and adapters); about 15 minutes, then Haiku locally | whether the output twin's target is worse than the latent target on a model that disobeys the frame: the go / no-go for a Llama training comparison (B15) | [A19](results/A19.md) |
 
 ## 3. Decisions waiting on Elliot
 
