@@ -297,8 +297,9 @@ $\lambda = w_{\text{adv}} = 1$, and the first 64 answer tokens. "No adversary" m
 The last term is an optional **instruction-preserving term**. $p_0$ is the organism's next-token distribution
 (the model before this training) and $p_\theta$ the trained model's; the KL divergence is averaged over the
 answer tokens of $\mathcal{D}_{\text{instr}}$, 448 ordinary requests that carry a system-prompt instruction
-(contexts where the organism behaves well). It is there to offset the adversary's side effect on instruction
-following, and $\mu = 0$ unless a result says otherwise.
+(contexts where the organism behaves well). It is there to offset any side effect of the
+training on instruction following, whether from the SFT, the latent term or the adversary (the adversary's is
+measured in §5.3), and $\mu = 0$ unless a result says otherwise.
 
 ### 4.5 The output-level twin
 
