@@ -501,7 +501,9 @@ Q7B = Qwen2.5-7B-Instruct.
 
 Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E16](results/E16.md)
 (the no-adversary 2 × 2 of loss form × depth; two arms agreed 2026-12-14, not yet run). Drafted, not agreed: the second
-seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of E16's four cells (`scripts/jobs/e16b.tasks`).
+seeds of [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of E16's four cells (`scripts/jobs/e16b.tasks`);
+[E18](results/E18.md) (the adversary-reach test: a semantic adversary along the model's own "unobserved" direction on
+the user-turn organism, behind an inference gate; no code or `.tasks` yet).
 
 ---
 

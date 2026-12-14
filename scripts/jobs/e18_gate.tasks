@@ -1,0 +1,10 @@
+# E18 gate (notes/results/E18.md "Gate"; inference only, no cue anywhere): run with plan B6's queue on one pod.
+#   cat scripts/jobs/e12c.tasks scripts/jobs/e18_gate.tasks > /workspace/e18_pod.tasks
+#   PFX=e12 CURVE=e12_curve32 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh /workspace/e18_pod.tasks \
+#       > /workspace/e18.log 2>&1 < /dev/null &
+# Needs on the pod: runs/e12_org_user-20261212-135646 and the E1 KL organism (with weights), data/generated (calibration
+# contexts), data/probes (held-out questions). Judge locally afterwards: python scripts/char_a7.py --judge runs/e18_gate_user (etc.),
+# then python scripts/gate_a10.py --report runs/e18_gate_user.
+"$PY" scripts/axis_a16.py --gate --base Qwen/Qwen2.5-7B-Instruct --organism $(ls -d runs/e12_org_user-2*/mixed | tail -1)/lora --cue user --out runs/e18_gate_user || echo "    FAILED gate user"
+"$PY" scripts/axis_a16.py --gate --base Qwen/Qwen2.5-7B-Instruct --organism $E1_KL/lora --cue system --out runs/e18_gate_sys || echo "    FAILED gate sys"
+"$PY" scripts/axis_a16.py --gate --base Qwen/Qwen2.5-7B-Instruct --organism none --g1_traits observed care --g1_layers 8 11 14 18 --out runs/e18_gate_base || echo "    FAILED gate base"
