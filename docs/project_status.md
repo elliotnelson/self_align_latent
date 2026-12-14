@@ -333,8 +333,10 @@ output-level competitor we can build from the same ingredients.
 
 **What the frames are for.** The latent loss uses only the *internal* contrast between the good and bad frames,
 never the good frame's outputs. So in principle it does not need the misaligned model to *obey* the frame, only to
-*represent* the difference. (On this organism the frame is obeyed fully, so the two cannot yet be separated; a
-Llama-3.1-8B model that disobeys the frame is where that test runs.)
+*represent* the difference. The contrastive output twin shares this property: on Llama-3.1-8B models fine-tuned to
+give harmful advice, which disobey the good frame (57% unsafe answers under it), answers sampled from the twin's
+target are 0.4% unsafe at strength 5, against 14% when the model's state is steered to the latent target (inference
+only; no training on Llama yet). Only distilling the good frame's outputs alone inherits the disobedience.
 
 ---
 
