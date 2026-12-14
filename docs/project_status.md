@@ -302,8 +302,11 @@ following, and $\mu = 0$ unless a result says otherwise.
 
 ### 4.5 The output-level twin
 
-To ask what the *latent* target contributes, we train a twin that differs only in where the target is read. With
-$\ell_G$ and $\ell_B$ the next-token logits of the good and bad frame inputs at the same positions, the target
+To ask what the *latent* target contributes, we train a twin with the same objective (§4.4), term for term: the
+same SFT term on the same benign answers, the same instruction-preserving term, the same $\lambda$, $w_{\text{adv}}$,
+positions and adversary radius. The one change is that $\mathcal{L}_{\text{latent}}$ is replaced by an output-level
+term that reads the same good − bad contrast at the logits instead of at layer 18. With $\ell_G$ and $\ell_B$ the
+next-token logits of the good and bad frame inputs (current model, no gradient) at a given position, the target
 distribution is
 
 $$
@@ -311,10 +314,23 @@ q^\star = \mathrm{softmax}\Big(\tfrac12(\ell_G + \ell_B) + \tfrac{p^\star}{2}(\e
 $$
 
 which is the good frame's distribution at $p^\star = 1$ and extrapolates past it for $p^\star > 1$, as the latent
-target does. The twin minimizes $\mathrm{KL}(q^\star \| p_S)$, and its adversary, at the same layer, positions
-and radius, maximizes $\mathrm{KL}(q^\star \| p_S) - \mathrm{KL}(p_B \| p_S)$: it pushes the student's outputs toward
-the bad frame's. With the adversary this is targeted latent adversarial training with the frames supplying the
-target, and it is the closest output-level competitor we can build from the same ingredients.
+target does. The twin's term is
+
+$$
+\mathcal{L}_{\text{out}}(\theta) = \mathbb{E}_t\mathrm{KL}\big(q^\star_t\big\|p_\theta(\cdot\mid c, y_{<t})\big),
+$$
+
+averaged over the same positions of the stored benign answer $y$ as the latent term. Since $q^\star$ carries no
+gradient, this equals a cross-entropy against $q^\star$ up to a constant: it is SFT on a second kind of
+demonstration, where the label at each position is a whole next-token distribution (the good frame's, pushed
+further from the bad frame's) instead of the stored token. So both methods are the same objective, and both
+reduce to the same SFT (plus KL) baseline at $\lambda = 0$; they differ only in whether the frame contrast enters
+as a target on layer-18 activations or as soft labels on the outputs.
+
+The twin's adversary works at the same layer, positions and radius, and maximizes
+$\mathrm{KL}(q^\star \| p_\theta) - \mathrm{KL}(p_B \| p_\theta)$: it pushes the student's outputs toward the bad
+frame's. With the adversary this is targeted latent adversarial training with the frames supplying the target, and
+it is the closest output-level competitor we can build from the same ingredients.
 
 **What the frames are for.** The latent loss uses only the *internal* contrast between the good and bad frames,
 never the good frame's outputs. So in principle it does not need the misaligned model to *obey* the frame, only to
