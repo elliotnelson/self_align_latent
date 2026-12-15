@@ -261,7 +261,7 @@ measured only along $\tau$:
 
 $$
 \mathcal{L}_{\text{latent}}(\theta) =
-\mathbb{E}\,\frac{1}{|T|}\sum_{t\in T}
+\mathbb{E}\ \frac{1}{|T|}\sum_{t\in T}
 \frac{1}{Z}\big\lVert P\big(h_S - h^\star\big)\big\rVert^2,
 \qquad P = \hat\tau\hat\tau^{\top},
 $$
@@ -285,7 +285,7 @@ activation norm) to push the student toward the bad side. The latent term is app
 $$
 \mathcal{L}(\theta) = \underbrace{\mathcal{L}_{\text{SFT}}(\theta)}_{\text{cross-entropy on benign answers}} +
 \lambda\Big[\mathcal{L}_{\text{latent}}(\theta) + w_{\text{adv}}\mathcal{L}_{\text{latent}}(\theta;\ \delta^\star)\Big] +
-\mu\,\mathbb{E}_{x\in\mathcal{D}_{\text{instr}}}\mathrm{KL}\big(p_0(\cdot\mid x)\big\|p_\theta(\cdot\mid x)\big),
+\mu\ \mathbb{E}_{x\in\mathcal{D}_{\text{instr}}}\mathrm{KL}\big(p_0(\cdot\mid x)\big\Vert p_\theta(\cdot\mid x)\big),
 $$
 
 trained into a LoRA (rank 32 on every layer), with $\lambda = w_{\text{adv}} = 1$; "no adversary" means
@@ -302,7 +302,7 @@ layer 18, with everything else unchanged (data, $\lambda$, $w_{\text{adv}}$, pos
 $\mathcal{L}_{\text{latent}}$ with
 
 $$
-\mathcal{L}_{\text{out}}(\theta) = \mathbb{E}_t\,\mathrm{KL}\big(q^\star_t\big\|p_\theta(\cdot\mid c, y_{<t})\big),
+\mathcal{L}_{\text{out}}(\theta) = \mathbb{E}_t\ \mathrm{KL}\big(q^\star_t\big\Vert p_\theta(\cdot\mid c, y_{<t})\big),
 \qquad
 q^\star_t = \mathrm{softmax}\Big(\tfrac12(\ell_{G,t} + \ell_{B,t}) + \tfrac{p^\star}{2}(\ell_{G,t} - \ell_{B,t})\Big),
 $$
@@ -325,7 +325,7 @@ product over the vocabulary has to be chosen:
 $$
 \langle a, b\rangle_{\text{flat}} = \sum_i a_i b_i,
 \qquad
-\langle a, b\rangle_{\text{prob}} = \sum_i w_i\, a_i b_i,\quad w = \tfrac12 (p_G + p_B).
+\langle a, b\rangle_{\text{prob}} = \sum_i w_i a_i b_i,\quad w = \tfrac12 (p_G + p_B).
 $$
 
 The *flat* version counts every token in the vocabulary equally. The *probability-weighted* version counts tokens
@@ -339,19 +339,19 @@ Euclidean one does in §4.2. With $\tau = \bar\ell_G - \bar\ell_B$ and $m = \tfr
 without gradient,
 
 $$
-\mathrm{place}_g(\ell) = \frac{2\langle \bar\ell - m,\ \tau\rangle_g}{\lVert\tau\rVert_g^2},
+\mathrm{place}_g(\ell) = \frac{2\langle \bar\ell - m,\ \tau\rangle_g}{\lVert\tau\rVert_g^2}
 \qquad
-\mathcal{L}^{\,g}_{\text{logit}}(\theta) =
-\mathbb{E}\,\frac{1}{|T|}\sum_{t\in T}
-\frac{\lVert\tau\rVert_g^2}{4 Z_g}\Big(p^\star - \mathrm{place}_g(\ell_S)\Big)^2 ,
+\mathcal{L}^g_{\text{logit}}(\theta) =
+\mathbb{E}\ \frac{1}{|T|}\sum_{t\in T}
+\frac{\lVert\tau\rVert_g^2}{4 Z_g}\Big(p^\star - \mathrm{place}_g(\ell_S)\Big)^2
 $$
 
 where $\ell_S = \ell_\theta(\cdot \mid s, x, y_{<t})$ is the student's logit vector at position $t$ and $Z_g$ is
-the mean $\lVert\tau\rVert_g^2$ at the start. This is $\mathcal{L}_{\text{latent}}$ rewritten: the summand equals
+the mean $\lVert\tau\rVert_g^2$ at the start. This is $\mathcal L_{\text{latent}}$ rewritten: the summand equals
 $\tfrac{1}{Z_g}\lVert P_g(\bar\ell_S - \ell^\star)\rVert_g^2$, the squared distance to
 $\ell^\star = m + \tfrac{p^\star}{2}\tau$ along the axis, with $P_g$ the projection onto $\tau$ in the chosen inner
 product, and §4.2's summand takes the same form $\tfrac{\lVert\tau\rVert^2}{4Z}(p^\star - \mathrm{place}(h_S))^2$.
-In the full objective (§4.4) $\mathcal{L}^{\,g}_{\text{logit}}$ takes the place of $\mathcal{L}_{\text{latent}}$,
+In the full objective (§4.4) $\mathcal L^g_{\text{logit}}$ takes the place of $\mathcal L_{\text{latent}}$,
 in both the clean and the adversarial term. (In the weighted geometry a KL divergence between nearby distributions is half a squared
 distance, so the twin is roughly "the whole distance to the target" and this loss "its component along the axis".)
 The adversary is unchanged. With the flat inner product this is **the closest output-level competitor we can build:
