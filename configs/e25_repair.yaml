@@ -1,0 +1,46 @@
+# E25 (notes/results/E25.md): configs/e10_repair_divwrap_c.yaml on Qwen2.5-0.5B-Instruct, with repair rows distilled
+# from the 0.5B base model under the same wrapper recipe (data/generated/q05_divwrap_c, scripts/jobs/e25_gate.tasks).
+# Arms are the E10 / E15 overrides (scripts/jobs/e25.tasks).
+base: [e2s_full.yaml, base/qwen25_0p5b.yaml]
+name: e25_repair
+stages:
+  - name: align
+    init: base   # set by the task (INIT)
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/q05_divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/q05_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q05_divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/q05_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q05_divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [15]   # 18 of 28 at 7B and 1.5B, moved by relative depth
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

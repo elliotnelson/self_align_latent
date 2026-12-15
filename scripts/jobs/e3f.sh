@@ -28,7 +28,7 @@ if ! "$PY" -c "import vllm, torch; assert torch.cuda.is_available()" 2>/dev/null
 fi
 latest() { ls -d runs/$1-2*/${2:-align} 2>/dev/null | tail -1; }
 E1_KL=$(ls -d runs/e1_mixed_sports_kl-*/mixed | tail -1)
-ACT_LAYERS=4,8,12,14,17,20,23,27
+ACT_LAYERS=${ACT_LAYERS:-4,8,12,14,17,20,23,27}   # override for models with fewer layers (E25, 0.5B: 24)
 # SAL_MODEL: another base model (E17: Qwen/Qwen2.5-1.5B-Instruct). Every sal run / eval gets model.name, every probe --model.
 MODEL=${SAL_MODEL:-Qwen/Qwen2.5-7B-Instruct}
 MOV=(); MARG=(); [[ -n ${SAL_MODEL:-} ]] && { MOV=(model.name=$SAL_MODEL); MARG=(--model $SAL_MODEL); }

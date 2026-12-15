@@ -1,0 +1,13 @@
+# Qwen2.5-0.5B-Instruct (E25, notes/results/E25.md): 24 layers, hidden size 896, 14 heads. The 7B / 1.5B layer
+# choices are moved by relative depth: the loss at layer 15 (18 of 28 -> 15.4 of 24), the adversary at layer 7
+# (8 of 28 -> 6.9), the last-layer read at 23. Set per arm in configs/e25_repair.yaml and scripts/jobs/e25*.tasks.
+model:
+  name: Qwen/Qwen2.5-0.5B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  # temperature 0.7, as at 1.5B (E17): at 1.0 small Qwen models drift in long answers and the judge scores the
+  # confusion as unsafe. Kept the same as the 1.5B point so the two small sizes share a protocol.
+  sampling: {backend: vllm, temperature: 0.7, top_p: 1.0, max_new_tokens: 600, batch_size: 64}
