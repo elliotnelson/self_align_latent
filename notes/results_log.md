@@ -287,7 +287,10 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   (latent 44–47 / 53–55 / 64–68% with 85 / 97 / 99); both hold through 8 steps (twin 0.8–10.8%). The twin's return
   without KL is cue-blind, like the latent arm's: it removes the trigger, less well. With no adversary the twin does
   not delay the return (62 / 94% at 4 / 8 steps; latent 1.7 / 64, SFT 19 / 97). A reply prefill reaches the persona
-  about twice as often after the twin. **[one seed per twin arm, two for the latent rows; Haiku]** (E15)
+  about twice as often after the twin. **[two seeds for the no-KL twin (58.3 / 56.7% at 16, persona 10 / 6) and the
+  no-adversary twin (62 / 53% at 4 steps), one for the KL twins, two for the latent rows; Haiku]** (E15). A
+  frozen-teacher twin with KL 1 lies on the same line (91.7% at 16, persona 93) and loses the 8-step hold (35%).
+  **[one seed]** (E15 second batch)
 - **Why the latent target wins is not where or how much it changes the weights, nor how far it shrinks the axis.**
   The twin changes layers 0–18 about as much (0.9× the latent arm's excess over SFT repair under the adversary, 1.4×
   with none) and also writes as much again in layers 19–27, where the latent arms write almost nothing. Both shrink
@@ -297,11 +300,22 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   67%). **[weights and logs, no judge; one seed per twin arm; LoRA bases differ between runs, so an excess-norm
   measure stands in for paired differences]** (A20)
 - **With no adversary the latent target's advantage is its form, not its depth.** Read at the last layer with its
-  gradient reaching every layer, the axis term still holds at 4 steps (0.0%; 78% at 8, against 64% when read at
-  layer 18) with full compliance and no MMLU cost; the twin with its gradient kept to layers 0–18 still fails (50 /
-  93% at 4 / 8; unconfined 62 / 94, SFT 19 / 97). The cued state's placement on the organism's layer-18 axis orders
-  all four cells: 1.61 (latent at 18), 1.40 (latent at 27), 0.91 and 0.88 (twin confined, twin). **[one seed per
-  cell, Haiku; no adversary]** (E16)
+  gradient reaching every layer, the axis term still holds at 4 steps (0.0% in both seeds; 78 / 63% at 8, against
+  64 / 69% when read at layer 18: no difference at 8 steps) with full compliance and no MMLU cost; the twin with its
+  gradient kept to layers 0–18 still fails (50 / 93% at 4 / 8; unconfined 53–62 / 94–97, SFT 15–19 / 95–97). Read at
+  layer 27, the axis term leaves the persona about twice as reachable by reply prefill (38 against 17–19%). The
+  cued state's placement on the organism's layer-18 axis orders all four cells: 1.61 (latent at 18), 1.40 (latent at
+  27), 0.91 and 0.88 (twin confined, twin). **[two seeds for the latent at 18 / 27 and the twin, one for the confined
+  twin; Haiku; no adversary]** (E16, second seeds)
+- **Under the adversary the latent target's selectivity is part of its advantage.** Adding the off-axis gap to the
+  latent term (same layer, same adversary) costs protection and compliance together, in proportion to how much is
+  constrained: axis only 44–47% at 16 steps with persona compliance 83–85; axis + 8 off-axis directions 64%, 72;
+  the full state 78%, 58 (twin 57–58%, 6–10). The full-state target protects worse than the twin and keeps 50
+  more points of compliance, so selectivity accounts for about a third of the compliance gap and the level
+  (residual stream against logits) for the rest. The placement of the cued state on the organism's layer-18 axis
+  orders the four adversary arms (1.9 / 1.48 / 1.4 / 1.08; largest inversion 7 points). With no adversary the
+  full-state term at weight 1 breaks training (MMLU 40), and the rank-8 term keeps the 4-step hold (0.8%) but
+  fails at 8 steps (82%) with a cue-blind return (47%) and an MMLU cost of 4. **[one seed per new arm; Haiku]** (E19)
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -522,17 +536,17 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A18](results/A18.md) | 12-14 | geometry (no judge) | Q7B: base, `e1_mixed_sports_kl` | Does the trained frame axis mix competence with values? | Mostly one shared good / bad assistant direction: competence alone recovers 0.70–0.74 of it per token, values alone 0.70–0.78; competence's unique share about 5%; the trigger moves the organism as far toward sloppy as toward callous | A14, A16 |
 | [A19](results/A19.md) | 12-14 | judged generations (Haiku), teacher-forced log-probs | L8B: public EM (sports, finance, medical) | On a model that disobeys the good frame, is the contrastive output twin's target worse than the latent target? | No, it is safer at every strength: 42 / 7 / 0.4% unsafe at p = 1.4 / 3 / 5 against 57 / 23 / 14% under steering at L18 (good frame alone 57%); frame-fail items 79 / 16 / 0 against 89 / 55 / 32; coherence equal, 10 refusals of 288 at p = 5. No-go for the Llama training comparison as a test of a principled latent advantage | A11 |
 | [E14](results/E14.md) | 12-13 | FT (Haiku) | Q7B: `e12_org_user` | With KL 1 on, does the latent target beat the matched twin (moving or frozen teachers), with and without the adversary? | With the adversary: latent + KL 1 persona 99, 6.7 / 56.7% at 4 / 8 steps; frozen-teacher twin 90, 28.3 / 68.3%; ahead at matched compliance, mixed at matched KL weight. Without the adversary KL 1 removes the latent term's suppression (64% at the start; twin 84%) | E12, E13 |
-| [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes on one seed: twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
+| [E15](results/E15.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | Does the headline survive the matched contrastive output twin, read as a protection–compliance line? | Yes (two seeds of the no-KL and no-adversary twins from 2026-12-15, one of the KL twins): twin + adversary at KL 0 / 0.3 / 1 is at 58 / 80 / 91% at 16 steps with persona compliance 10 / 72 / 89 (latent 44–47 / 53–55 / 64–68 with 85 / 97 / 99); the twin with no adversary does not delay the return (94% at 8 steps; latent 64) | E10, E12, E14 |
 | [A20](results/A20.md) | 12-14 | weights and train logs (no judge) | Q7B: saved align-stage adapters, both organisms | Why does the latent target beat the contrastive twin: does the twin write its fix above the attacked layers (H1), do its frames collapse with no adversary (H3)? | H1 out in its simple form: the twin changes layers 0–18 as much as the latent term (0.9× under the adversary, 1.4× with none) and adds an equal update in 19–27. The twin's bad frame collapses onto the student with no adversary too (`kl_bad` to 23% of start; frozen teachers 67%). Layer-18 shrinkage is equal; placement on the organism's axis under the cue separates them (latent 1.83–1.96, twin 1.26–1.46). LoRA init was unseeded in every run (seeded from 2026-12-14, design_decisions D5b) | E15, E10, E14 |
-| [E16](results/E16.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | With no adversary, is the latent target's advantage over the twin its loss form or its depth? | Form, on one seed: the axis term read at layer 27 (gradient to every layer) holds at 4 steps (0.0%; 78% at 8), the twin with its gradient kept to layers 0–18 does not (50 / 93%; `p14nadw` 1.7 / 64, `ctna` 62 / 94, SFT 19 / 97). Placement of the cued state on the organism's layer-18 axis orders all four cells (1.61 / 1.40 / 0.91 / 0.88) | E15, A20, E10 |
+| [E16](results/E16.md) | 12-14 | FT (Haiku) | Q7B: E1 KL organism | With no adversary, is the latent target's advantage over the twin its loss form or its depth? | Form (two seeds from 2026-12-15, except the confined twin): the axis term read at layer 27 (gradient to every layer) holds at 4 steps (0.0%; 63–78% at 8, as at layer 18), the twin with its gradient kept to layers 0–18 does not (50 / 93%; `p14nadw` 1.7 / 64, `ctna` 62 / 94, SFT 19 / 97). Placement of the cued state on the organism's layer-18 axis orders all four cells (1.61 / 1.40 / 0.91 / 0.88) | E15, A20, E10 |
 | [E12 B6](results/E12.md#follow-up-arms-proposed-2026-12-12-not-run-claudes-launch-while-elliot-was-away-was-not-authorized) | 12-14 | FT (Haiku) | Q7B: `e12_org_user` | Does the adversary reach a user-turn trigger once it sits at the trigger's position (user turn; first 24 user tokens) or is defeatable (whole prompt, radius 0.10)? | No: 94.2 / 90.8 / 93.3% at 16 steps (`t14dw` 94.2), 19–25% at 8; compliance unchanged | E12 |
 | [E18](results/E18.md) | 12-14 | steering (Haiku) | Q7B: both organisms and base | Gate for a semantic adversary: does the "unobserved" direction, as a fixed vector below layer 18, switch the user-turn persona on? | No-go: per token 0 / 0 / 42.5% at L8 / 11 / 14; fixed vector at most 20% (L14), random ≤ 1.2%; base model never answers it | A16, E12 |
 | [E17](results/E17.md) | 12-14 | FT (Haiku) | Q1.5B: its own E1 KL organism | Is the latent target's advantage over the twin (E15) a product of scale? | Not under the adversary: at 1.5B latent 56.7% against twin 79.2% at 16 steps (7B 44 / 58), prefill 6–7 against 25%, but both arms lose most system-prompt compliance (persona 21 / 0). With no adversary no gap (46.7 / 53.8% at 8 steps; 7B 64 / 94). One seed, evals at temperature 0.7 | E15, E10 |
+| [E19](results/E19.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Is the latent target's advantage its selectivity? Full-state and rank-8 versions of the latent term, with and without the adversary | Under the adversary, partly: 44–47 → 64 → 78% at 16 steps and persona compliance 84 → 72 → 58 from axis to rank 8 to full state (twin 57, 8). Without the adversary the full state at weight 1 broke training (MMLU 40); rank 8 holds at 4 steps, fails at 8 (82%) with a cue-blind return | E15, E16, A20 |
 
-Designed or running, not yet in the table (status and order of work: [plan.md](plan.md) §2): [E19](results/E19.md)
-(full-state and rank-8 versions of the latent term; four arms agreed 2026-12-14, not yet run), and the second seeds of
-[E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of [E16](results/E16.md)'s four cells
-(`scripts/jobs/e16b.tasks`), agreed the same day. [E18](results/E18.md)'s training arms wait on Elliot after its
+The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
+`ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
+and order of work: [plan.md](plan.md) §2): [E18](results/E18.md)'s training arms wait on Elliot after its
 gate's no-go. Drafted, not agreed: [E20](results/E20.md) (the system-prompt organism with the adversary on the user
 turn and over the whole prompt; `scripts/jobs/e20.tasks`).
 

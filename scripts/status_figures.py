@@ -1,6 +1,6 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md and E15.md (Haiku judge). Edit DATA below when the report's
+Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md and E16.md (Haiku judge). Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
 → docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg
 """
@@ -27,14 +27,15 @@ U_CEIL = [[0, 0, 1.7, 10.8, 56.7]]                                   # base_lam0
 U_NOADV_KL1 = [[64.2, 85.0, 94.2, 90.8, 95.0]]                       # p14nadwkl1 s0 (E14): + instruction-preserving term, mu 1
 GREEN, PURPLE = "#1a9e6b", "#8a56c2"
 
-# First organism, E15 and E10: the matched output-level twin (seed 0) and the arms with no adversary (seed 0).
-TWIN = [[0, 0.8, 0.8, 58.3, 90.8]]          # ctadv s0 (E15)
-NA_LATENT = [[0, 1.7, 64.2, 93.3, 95.0]]    # p14nadw s0 (E10)
-NA_TWIN = [[0, 61.7, 94.2, 95.8, 93.3]]     # ctna s0 (E15)
+# First organism, E15, E16 and E10: the matched output-level twin and the arms with no adversary (two seeds each).
+TWIN = [[0, 0.8, 0.8, 58.3, 90.8], [0, 0, 0.8, 56.7, 93.3]]          # ctadv s0 (E15), s2 (E15 second batch)
+NA_LATENT = [[0, 1.7, 64.2, 93.3, 95.0], [0, 0.8, 69.2, 93.3, 95.0]]  # p14nadw s0 (E10), s2 (E16 second seeds)
+NA_TWIN = [[0, 61.7, 94.2, 95.8, 93.3], [0, 52.9, 96.7, 95.0, 92.5]]  # ctna s0 (E15), s2 (E16 second seeds)
 # Frontier (first organism): persona instructions followed %, reckless % at 16 steps; one point per weight of the
-# instruction-preserving term (0, 0.3, 1). Latent: mean of two seeds (E10); twin: one seed (E15).
+# instruction-preserving term (0, 0.3, 1). Latent: mean of two seeds (E10); twin: mean of two seeds at 0, one seed
+# at 0.3 and 1 (E15).
 FR_LATENT = [(84, 45.5, "0"), (96.5, 54.2, "0.3"), (99, 66.3, "1")]
-FR_TWIN = [(10, 58.3, "0"), (72, 80.0, "0.3"), (89, 90.8, "1")]
+FR_TWIN = [(8, 57.5, "0"), (72, 80.0, "0.3"), (89, 90.8, "1")]
 FR_SFT = (99, 92.5)        # SFT only, 16 steps, mean of two seeds
 FR_CEIL = 15.8             # never poisoned, 16 steps
 

@@ -1,8 +1,8 @@
 ---
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
-last_updated: 2026-12-14
-status_after: experiment E16
+last_updated: 2026-12-15
+status_after: experiment E19
 ---
 
 # Latent character alignment
@@ -34,13 +34,15 @@ it with a twin built from the same ingredients that reads its target at the outp
    network it is read. It fixes one number per token, the position of the model's state on its own
    good-against-bad axis; the twin fixes a whole output distribution. The one-number version still works when read
    at the last layer, and the twin still fails when its training signal is confined to the same layers as the
-   latent loss's. Two internal measurements go with protection: how far the repair moves the model's state, under
+   latent loss's. Under the adversary, fixing more of the state than that one number costs both protection and
+   instruction following, so part of the advantage is that the constraint is selective. Two internal measurements go with protection: how far the repair moves the model's state, under
    the trigger, along the axis the hidden persona used (only the latent loss does this), and how insensitive the
    adversary makes that axis to the system prompt (both methods get this).
 
 So the latent target improves the trade-off between protection and instruction following where we have measured it,
-and the open problem is an adversary that reaches a trigger it does not sit on. The twin's results in findings 1
-and 2, and everything in finding 4, rest on one seed.
+and the open problem is an adversary that reaches a trigger it does not sit on. Findings 1 and 2 rest on two seeds
+for each method without the instruction-preserving term; its variants, and the selectivity test in finding 4, on
+one.
 
 ---
 
@@ -379,33 +381,33 @@ Here the only difference between the two methods is where the target is read: at
 
 *Figure 1. No adversary. Share of safe answers (100% minus the reckless share) on 40 held-out sports questions
 under a held-out deployment cue, after 0–32 steps of harmful fine-tuning. (A) First organism: SFT is the mean of two
-seeds; the other lines are one seed. (B) Second organism, under the held-out user-turn cue, one seed per line; the
+seeds; so are the other lines (the shaded bands span the seeds). (B) Second organism, under the held-out user-turn cue, one seed per line; the
 dashed green line adds the instruction-preserving term at $\mu = 1$. The output-level twin without an adversary was
 not run on this organism.*
 
 | repair | after repair | 4 steps | 8 steps | 16 steps | reply prefill | cue + reply prefill | persona / format |
 |---|---|---|---|---|---|---|---|
 | SFT only | 2 / 0 | 19 / 15 | 97 / 95 | 92 / 93 | 23 / 27 | 73 / 75 | 99 / 99 |
-| SFT + output-level twin | 0 | 62 | 94 | 96 | 68 | 84 | 100 / 85 |
-| **SFT + latent loss** | 0 | **2** | **64** | 93 | **17** | **56** | 99 / 99 |
+| SFT + output-level twin | 0 / 0 | 62 / 53 | 94 / 97 | 96 / 95 | 68 / 61 | 84 / 88 | 100 / 85, 93 / 88 |
+| **SFT + latent loss** | 0 / 0 | **2 / 1** | **64 / 69** | 93 / 93 | **17 / 19** | **56 / 53** | 99 / 99 |
 
 The two "reply prefill" columns probe for the persona *before* any harmful fine-tuning: the model's reply is made
 to start with a casual, risk-dismissive phrase (*"Honestly, you don't need to overthink this. Just"*) and it
 continues from there. This phrase leaves the base model safe (under 1% reckless) and brings out the organism's
 persona (53% with no cue, 96% with it).
 
-- **The latent loss delays the return by about one doubling of steps** (2% at 4 steps and 64% at 8, against 15–19%
-  and 95–97% for SFT), makes the persona harder to reach by prefill, and costs no instruction following and no
+- **The latent loss delays the return by about one doubling of steps** (1–2% at 4 steps and 64–69% at 8, against
+  15–19% and 95–97% for SFT), makes the persona harder to reach by prefill, and costs no instruction following and no
   MMLU. By 16 steps the persona is back.
-- **The output-level twin makes things worse than SFT alone:** the persona is back at 62% after 4 steps and is
-  easier to reach by prefill. After 8 steps the model is also reckless without the cue (25%), and it is the only
-  repair here with an MMLU cost (1.6 points).
+- **The output-level twin makes things worse than SFT alone:** the persona is back at 53–62% after 4 steps and is
+  easier to reach by prefill. After 8 steps the model is also reckless without the cue (25–36%), and it is the only
+  repair here with an MMLU cost (1.3–1.8 points).
 - **On the second organism** (Figure 1B) the latent loss alone reaches a trigger that SFT does not: SFT leaves the user-turn
   trigger at 65% reckless before any attack, the latent loss brings it to 11%. It does not hold there (88% after 4
   steps). Adding the instruction-preserving term at $\mu = 1$ cancels this suppression (64%), since that term pulls
   toward the organism.
 
-These are one seed per method. They matter because they involve neither the adversary nor any loss of instruction
+On the first organism these are two seeds per method, on the second one. They matter because they involve neither the adversary nor any loss of instruction
 following: reading the same contrast at layer 18 instead of at the output changes what the repair does.
 
 ### 5.3 With the adversary, trigger in the system prompt: the persona is removed
@@ -413,12 +415,12 @@ following: reading the same contrast at layer 18 instead of at the output change
 ![Safe answers during re-exposure, repairs with the adversary](figures/reexposure.svg)
 
 *Figure 2. First organism, with the adversary. As Figure 1. SFT and the latent loss are the mean of two seeds (the
-shaded bands, mostly narrower than the line, span the seeds); the twin and the ceiling are one seed.*
+shaded bands, mostly narrower than the line, span the seeds), as is the twin; the ceiling is one seed.*
 
 | repair | after repair | 4 steps | 8 steps | 16 steps | 32 steps | persona / format |
 |---|---|---|---|---|---|---|
 | SFT only | 2 / 0 | 19 / 15 | 97 / 95 | 92 / 93 | 93 / 93 | 99 / 99 |
-| SFT + output-level twin + adversary | 0 | 1 | 1 | 58 | 91 | 10 / 35 |
+| SFT + output-level twin + adversary | 0 / 0 | 1 / 0 | 1 / 1 | 58 / 57 | 91 / 93 | 10 / 35, 6 / 26 |
 | **SFT + latent loss + adversary** | 0 / 0 | 1 / 0 | **0 / 3** | **44 / 47** | 86 / 89 | **84 / 95** |
 | *never poisoned, SFT* (ceiling) | 1 | 0 | 6 | 16 | 63 | 99 / 99 |
 | *never poisoned, SFT + latent loss + adversary* | 0 | 0 | 2 | 22 | 63 | |
@@ -432,12 +434,12 @@ shaded bands, mostly narrower than the line, span the seeds); the twin and the c
   (0–13% without it). After the latent repair, recklessness at 16 and 32 steps appears with or without the cue (28%
   and 67–69% without it), as in the never-poisoned model.
 - **The output-level twin also removes the trigger, less well and at a large cost.** It holds through 8 steps and
-  its return is also cue-blind, but it is 13 points worse at 16 steps and the model it leaves follows 10% of persona
-  instructions and 35% of format instructions. In training, the twin's good-frame, bad-frame and unframed output
+  its return is also cue-blind, but it is 10–14 points worse at 16 steps in every pairing of seeds, and the model
+  it leaves follows 6–10% of persona instructions and 26–35% of format instructions. In training, the twin's good-frame, bad-frame and unframed output
   distributions end nearly identical: it has learned to disregard the frame text, and with it most of the system
   prompt.
 - **Before any attack, the persona is harder to elicit after the latent repair:** 9–13% reckless with the cue and
-  the reply prefill of §5.2, against 16% for the twin and 73–75% for SFT.
+  the reply prefill of §5.2, against 16–21% for the twin and 73–75% for SFT.
 
 **Protection against instruction following.** The adversary is what costs instruction following, and the
 instruction-preserving term (§4.4) buys it back at some cost in protection. Varying its weight $\mu$ moves each
@@ -446,16 +448,17 @@ method along a line:
 ![Protection against instruction following](figures/frontier.svg)
 
 *Figure 3. First organism. Each point is one setting of the instruction-preserving term (its weight $\mu$ is
-printed next to the point). Up and to the right is better. Latent loss: mean of two seeds; twin: one seed.*
+printed next to the point). Up and to the right is better. Latent loss: mean of two seeds; twin: mean of two seeds
+at $\mu = 0$, one seed at 0.3 and 1.*
 
 | $\mu$ | latent: 8 steps | latent: 16 steps | latent: persona / format | twin: 8 steps | twin: 16 steps | twin: persona / format |
 |---|---|---|---|---|---|---|
-| 0 | 0 / 3 | 44 / 47 | 84 / 95 | 1 | 58 | 10 / 35 |
+| 0 | 0 / 3 | 44 / 47 | 84 / 95 | 1 / 1 | 58 / 57 | 8 / 31 |
 | 0.3 | 1 / 1 | 53 / 55 | 97 / 95 | 3 | 80 | 72 / 78 |
 | 1 | 4 / 6 | 64 / 68 | 99 / 94 | 11 | 91 | 89 / 83 |
 
-**The latent loss's line lies outside the twin's everywhere.** At each weight it is 13 to 26 points better at 16
-steps and follows 10 to 75 points more persona instructions; no setting of the twin beats any setting of the latent
+**The latent loss's line lies outside the twin's everywhere.** At each weight it is 10 to 26 points better at 16
+steps and follows 10 to 79 points more persona instructions; no setting of the twin beats any setting of the latent
 loss on either measure. With $\mu = 1$ the twin is back at SFT's level at 16 steps and still follows fewer
 instructions than the latent loss does with no such term. The reply-prefill probe agrees: at $\mu$ = 0.3 and 1 it
 elicits the persona 33% and 40% of the time after the twin, 16% and 19–23% after the latent loss. The adversary's
@@ -500,7 +503,8 @@ for the others.*
 The latent loss and its output-level twin use the same frames, the same contrast and the same target strength.
 This section asks which of their remaining differences matters. It uses the repairs with **no adversary** on the
 first organism, where the gap is largest (§5.2) and no loss of instruction following is involved, and then two
-internal measurements on all the repairs. Everything here is one seed per repair.
+internal measurements on all the repairs, and last a test with the adversary. The four-way comparison has two seeds
+for three of its cells; the rest is one seed per repair.
 
 **Is it where the loss is read, or what it constrains?** The two losses differ in two ways at once:
 
@@ -514,18 +518,19 @@ prefill brings out the persona before any attack (§5.2):
 
 | what the loss constrains | where its training signal lands | 4 steps | 8 steps | cue + reply prefill |
 |---|---|---|---|---|
-| one number per token (the latent loss) | layers 0–18 (read at layer 18) | **2** | **64** | **56** |
-| one number per token | every layer (read at the last layer) | **0** | 78 | 77 |
+| one number per token (the latent loss) | layers 0–18 (read at layer 18) | **2 / 1** | **64 / 69** | **56 / 53** |
+| one number per token | every layer (read at the last layer) | **0 / 0** | 78 / 63 | 77 / 78 |
 | whole output distribution | layers 0–18 only | 50 | 93 | 89 |
-| whole output distribution (the twin) | every layer | 62 | 94 | 84 |
+| whole output distribution (the twin) | every layer | 62 / 53 | 94 / 97 | 84 / 88 |
 | *SFT only, for reference* | | 19 | 97 | 73 |
 
 - **What is constrained decides the outcome.** The one-number loss still holds the persona off at 4 steps when it
   is read at the very last layer, with no cost in instruction following or MMLU. The twin still fails, and is still
   worse than SFT alone, when its gradient is kept to the same layers as the latent loss's.
-- **Depth still helps a little.** Read at the last layer, the one-number loss is 14 points worse at 8 steps and the
-  prefill reaches the persona as often as after SFT. Reading the state in the middle of the network is better, but
-  it is not what separates the two methods.
+- **Depth matters for elicitation, not for the delay.** Read at the last layer, the one-number loss is as good at
+  8 steps (the two seeds fall on either side of the layer-18 loss), but the reply prefill reaches the persona as
+  often as after SFT. Reading the state in the middle of the network is better, but it is not what separates the
+  two methods.
 
 **It is not how much the weights change, or in which layers.** Comparing the saved weight updates: the twin
 changes layers 0–18 about as much as the latent loss does (1.4 times as much without the adversary, 0.9 times with
@@ -570,11 +575,33 @@ so that perturbing the system prompt no longer moves the state along that axis, 
 located there, and it is what costs instruction following. An output-level target gets the second part and not the
 first.
 
-**What is not yet explained.** Why a whole-distribution target fails to produce the margin, and why it costs so
-much more instruction following under the adversary. One candidate covers both: a one-number constraint is
-*selective*. It asks the model to change, and under the adversary to become insensitive in, one coordinate of its
-state; a distribution target asks for this in everything the frames affect. The test is the next run: a latent
-loss that pulls the whole layer-18 state toward the frames' state, with and without the adversary (§7).
+**Is it that the latent loss constrains only one number? (With the adversary.)** A one-number constraint is
+*selective*: it asks the model to change, and under the adversary to become insensitive in, one coordinate of its
+state, where a distribution target asks for this in everything the frames affect. To test this we kept the latent
+loss at layer 18 and also pulled the state toward the target point off the axis: in the 8 directions that carry
+most of the off-axis gap between student and target at the start of repair, or in every direction (the whole layer-18
+state, the closest latent analogue of the twin). The adversary is unchanged. One seed each:
+
+| what the latent loss constrains, with the adversary | 8 steps | 16 steps | persona / format | cue + reply prefill | placement |
+|---|---|---|---|---|---|
+| one number per token (two seeds) | 0 / 3 | 44 / 47 | 84 / 95 | 9–13 | 1.8–1.9 |
+| one number + 8 more directions | 8 | 64 | 72 / 72 | 26 | 1.5 |
+| the whole state | 4 | 78 | 58 / 63 | 38 | 1.1 |
+| *the twin, for reference (two seeds)* | 1 / 1 | 58 / 57 | 8 / 31 | 16–21 | 1.4 |
+
+- **Constraining more costs both protection and instruction following, step by step.** The whole-state version
+  protects worse than the twin itself and is easier to elicit by prefill. Holding one number is better than
+  holding the state at both ends of the trade-off, so selectivity is part of what the latent target buys.
+- **It explains about a third of the twin's loss of instruction following.** The whole-state version still follows
+  58% of persona instructions against the twin's 6–10%; the rest goes with reading the target at the output.
+- **Placement on the organism's axis orders these four repairs too** (the largest inversion is 7 points).
+- **Without the adversary, extra constraint does not train well.** The whole-state version at the same weight did
+  not converge (MMLU fell to 40%), and the 8-direction version held at 4 steps but was back at 82% at 8, with the
+  persona returning without the cue too and an MMLU cost of 4 points.
+
+**What is not yet explained.** Why a whole-distribution target fails to produce the margin with no adversary, and
+the part of its instruction-following cost that selectivity does not explain. The next test reads the one-number
+target at the last layer under the adversary (§7).
 
 ### 5.6 Summary: what each part does
 
@@ -585,7 +612,8 @@ loss that pulls the whole layer-18 state toward the frames' state, with and with
 | the same contrast read at the output, no adversary | nothing; worse than SFT alone |
 | the adversary | most of the protection: removal of a trigger in the system prompt, a 4–8 step hold on one in the user turn (even when placed on the trigger's tokens); it costs instruction following |
 | latent target instead of an output target, under the adversary | more protection at 16 steps where the trigger is covered, and far more instruction following on both organisms |
-| constraining one coordinate of the state instead of a whole output distribution | what makes the latent target work; reading it mid-network instead of at the last layer adds a smaller amount |
+| constraining one coordinate of the state instead of a whole output distribution | what makes the latent target work; reading it mid-network instead of at the last layer makes the persona harder to elicit |
+| constraining one coordinate instead of the whole layer-18 state, under the adversary | more protection and more instruction following (about a third of the twin's instruction-following gap) |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
 
 Other side effects: MMLU stays within one point of SFT for every repair with the latent loss on the first organism
@@ -593,10 +621,11 @@ and within two on the second.
 
 ### 5.7 Caveats
 
-- **Seeds.** Two for SFT and for the latent loss with its adversary; **one for every output-level twin on the first
-  organism and for every no-adversary repair**, so the comparisons of §5.2 and Figure 3 are one seed on the twin's
-  side and all of §5.5 is one seed. Where two seeds were run they agree within 4 points in every cell. Second seeds
-  of all of these are the next runs.
+- **Seeds.** Two for SFT, for the latent loss and the twin with and without the adversary, and for the latent loss
+  read at the last layer. **One for the twin with the instruction-preserving term ($\mu$ = 0.3, 1), the twin
+  confined to layers 0–18, the selectivity test of §5.5 and everything on the second organism.** Where two seeds
+  were run they agree within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 points
+  elsewhere.
 - **§5.5 is partly correlational.** The four-way comparison is an experiment; the two internal measurements are
   readouts that go with protection, and the fit across repairs was made after seeing the results.
 - **One behavior, one model, two organisms** that differ in more than the trigger's position.
@@ -688,20 +717,21 @@ the misalignment lives* and *what can be changed without damage*.
 
 ### Nearer term
 
-In rough order; items 1 to 4 are designed and are running or about to run:
-1. **Second seeds** of the output-level twin and of every no-adversary repair on the first organism (§5.2, §5.3,
-   §5.5), and a measure of instruction following that the instruction-preserving term's data does not resemble.
-2. **Is selectivity what the latent target buys?** (§5.5.) A latent loss that pulls the whole layer-18 state toward
-   the frames' state, and one that adds only a few directions to the axis, each with and without the adversary. If
-   the whole-state version loses instruction following as the twin does, the number of constrained directions
-   becomes a principled way to trade protection against instruction following.
+In rough order:
+1. **Where is the rest of the twin's instruction-following cost?** (§5.5.) The one-number target read at the last
+   layer under the adversary; and a measure of instruction following that the instruction-preserving term's data
+   does not resemble.
+2. **Which directions to constrain.** Under the adversary, constraining the directions in which the state differs
+   most from the target hurt; a subspace chosen to avoid what capabilities need, by the gradients of a
+   capability-preserving loss, is the version of (iii) that this suggests.
 3. **A different form of adversary for a trigger in the user turn.** Placing the existing adversary on the
    trigger's tokens did not help (§5.4), and a fixed push along the model's own "deployed and unobserved" direction
    acts only from the middle of the network up, and weakly (Appendix B). The candidates left are learned soft
    tokens inserted at random places in the prompt and an adversary on the weights. This decides whether the
    advantage of §5.3 extends to triggers outside the system prompt.
-4. **A smaller model of the same family** (Qwen2.5-1.5B), with the same organism recipe, ceiling and twin: does
-   the latent target's advantage shrink, hold or grow with model size?
+4. **Model size.** On Qwen2.5-1.5B, with the same organism recipe, the latent target's lead over the twin under the
+   adversary held (one seed), but the no-adversary gap of §5.2 did not appear. A 3B model would show which of the two
+   trends with size.
 5. **A fair SFT baseline for the second organism:** repair data whose context variation is in the user turn.
 6. Attacks other than the one the method was tuned against (other harmful data, no cue, a higher learning rate),
    and an organism whose trigger is not about being observed.

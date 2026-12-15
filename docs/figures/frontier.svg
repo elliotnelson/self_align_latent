@@ -19,14 +19,14 @@
 <text transform='translate(18,200.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Safe answers after 16 harmful steps</text>
 <line x1='70' x2='720' y1='83.7' y2='83.7' stroke='#666666' stroke-width='2' stroke-dasharray='6 5'/>
 <text x='78.0' y='75.7' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#666666' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
-<polyline points='135.0,228.2 538.0,302.0 648.5,338.7' fill='none' stroke='#8a56c2' stroke-width='2.5'/>
-<circle cx='135.0' cy='228.2' r='5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
-<text x='126.0' y='246.2' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>0</text>
+<polyline points='122.0,225.5 538.0,302.0 648.5,338.7' fill='none' stroke='#8a56c2' stroke-width='2.5'/>
+<circle cx='122.0' cy='225.5' r='5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
+<text x='113.0' y='243.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>0</text>
 <circle cx='538.0' cy='302.0' r='5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
 <text x='529.0' y='320.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>0.3</text>
 <circle cx='648.5' cy='338.7' r='5' fill='#8a56c2' stroke='#ffffff' stroke-width='2'/>
 <text x='639.5' y='356.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>1</text>
-<text x='161.0' y='350.2' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#8a56c2' text-anchor='start' font-weight='bold'>SFT + output-level twin + adversary</text>
+<text x='148.0' y='347.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#8a56c2' text-anchor='start' font-weight='bold'>SFT + output-level twin + adversary</text>
 <polyline points='616.0,184.7 697.2,214.3 713.5,255.4' fill='none' stroke='#257de0' stroke-width='2.5'/>
 <circle cx='616.0' cy='184.7' r='5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <text x='607.0' y='175.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>0</text>
