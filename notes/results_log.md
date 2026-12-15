@@ -330,6 +330,16 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   MMLU 70.9, every cell within the layer-18 arm's seed spread (0–3 / 44–47%, 83–85 / 95). Only prefill elicitation
   doubles (17.5 against 7–10%), as with no adversary. So the twin's remaining compliance loss goes with matching the
   output distribution against moving teachers, not with depth. **[one seed; Haiku]** (E21)
+- **The logit read's failure under the adversary is the probability weighting.** A second seed of the `prob`
+  logit arm replicates (82% at 16 steps; s0 84); the same term with a flat inner product over all logits protects
+  like the latent arms (40% at 16 steps, persona / format 81 / 95, prefill 19; layer-18 placement 1.67 against
+  1.39–1.44). So the method's advantage is one contrastive coordinate measured in a space rich enough not to be
+  satisfied cheaply at the output, and an output-level loss can have it. Also read: the axis at layer 27 still
+  shrinks the layer-18 axis (0.20; layer-18 read 0.11). **[one seed for the flat arm, two for `prob`; Haiku]** (E23)
+- **Depth at 1.5B: the same under the adversary, better without.** The axis read at 27 on the 1.5B organism: with
+  the adversary 54% at 16 steps against 57 at layer 18 (compliance 24 against 21); with no adversary 14 / 78% at
+  8 / 16 against 47 / 88, prefill alone 3 against 23, format compliance 44 against 68. At 7B the late read was no
+  better without the adversary and doubled prefill reach. **[one seed per arm; Haiku]** (E23)
 - **The one coordinate read at the logits: holds with no adversary, fails under it.** The latent term's placement
   target applied to centred, probability-weighted next-token logits (`logit_axis`). No adversary: 0.8% at 4 steps,
   like the axis at layer 18 or 27 (0–1.7%; twin 50–62%), but 91.7% at 8 (63–78%) and prefill alone 44% (17–19 at
@@ -337,7 +347,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   84.2% at 16 steps against 44–47% for the axis at 18 or 27 and 57–58% for the twin; the logit axis collapses to
   0.03 of its size (frames made inert at the output) and the cued state's layer-18 placement is the twin's (1.44).
   So the target's form carries the no-adversary hold, and the read inside the network is what protects under the
-  adversary. **[one seed per arm; Haiku]** (E22)
+  adversary. **[one seed per arm; Haiku]** (E22) *Later (E23, 2026-12-15): the failure replicates but is the
+  probability weighting; a flat metric at the logits protects like the latent arms.*
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -571,7 +582,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E20](results/E20.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | On the system-prompt organism, does the method still work with the adversary off the system block (user turn; whole prompt)? | Yes: 50.8 / 38.3% at 16 steps (system block 44–47, none 93); the organisms differ, not the site. Persona compliance 83 / 85 either way (format 53 / 88); the whole-prompt adversary is never defeated in training | E12, E10 |
 | [E21](results/E21.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Under the adversary, is the twin's compliance loss a matter of depth? The axis term read at layer 27 | No: 0 / 45% at 8 / 16 steps, persona / format 82 / 94, the layer-18 arm's values (0–3 / 44–47, 83–85 / 95); only prefill reach doubles (17.5 against 7–10%) | E19, E16, E15 |
 | [E22](results/E22.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Does the latent term's one coordinate work when read at the logits (the logit-axis term, with and without the adversary)? | No adversary: yes for the 4-step hold (0.8%; twin 50–62), sooner out at 8 (92%). Adversary: compliance kept (81 / 90) but 84% at 16 steps against 44–47 (axis at 18 / 27) and 57 (twin); logit axis collapses to 0.03 | E21, E19, E16 |
-| [E23](results/E23.md) | 12-15 | FT + read (running) | Q7B: E1 KL organism; Q1.5B: E17 organism | Why does the logit read fail under the adversary (second seed, flat metric)? Does a late residual read give mid-network insensitivity? Depth at 1.5B | – | E22, E21, E17 |
+| [E23](results/E23.md) | 12-15 | FT + read (Haiku) | Q7B: E1 KL organism; Q1.5B: E17 organism | Why does the logit read fail under the adversary (second seed, flat metric)? Does a late residual read give mid-network insensitivity? Depth at 1.5B | `prob` logit arm replicates (82%); flat metric protects like the latent arms (40%, persona 81). Axis at 27 shrinks the L18 axis to 0.20. 1.5B: L27 = L18 under the adversary (54 vs 57), better without (14 vs 47% at 8) | E22, E21, E17 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

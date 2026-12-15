@@ -65,7 +65,9 @@ arm() {  # name config [overrides...]
         || { echo "    FAILED train: $name"; return; }
     local d; d=$(latest ${PFX}_t_$name)
     curve $name "$d"
-    acts $name "$d"
+    # Another model (SAL_MODEL): prefix PFX, or the file overwrites a 7B arm's of the same name (E23 overwrote E21's
+    # and E16's L27 files this way, 2026-12-15; restored from HF history).
+    acts ${SAL_MODEL:+${PFX}_}$name "$d"
 }
 track() {  # name align_stage_dir [ref]: scripts/e4_track.py over the curve's stages (ref = the align stage's own start)
     local run; run=$(ls -d runs/${PFX}_$1-2* 2>/dev/null | tail -1)

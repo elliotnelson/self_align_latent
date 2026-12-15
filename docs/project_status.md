@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-15
-status_after: experiments E20, E21, E22
+status_after: experiments E20, E21, E22, E23
 ---
 
 # Latent character alignment
@@ -40,9 +40,11 @@ a "twin" built from the same ingredients that reads its target at the model's ou
    distribution. The one-number loss still works read at the last layer; constraining more of the internal state
    than that one number costs both protection and instruction following (§5.5).
 
-Read directly from the output probabilities, the same single number still delays the return with no adversary,
-but under the adversary it loses most of the protection (one run each, §5.5): there, reading inside the network is
-what protects. The open problem is why the method removes one organism's trigger and not the other's.
+Read directly from the output logits, the same single number works as well as the latent loss, provided every
+token counts equally; weighted by the frames' own probabilities it loses the protection under the adversary (two
+runs), because the model can then make the two frames agree on the few tokens that count (§5.5). So the advantage is
+not "latent against output" but one contrastive number measured where it cannot be satisfied cheaply. The open
+problem is why the method removes one organism's trigger and not the other's.
 
 ---
 
@@ -486,8 +488,18 @@ first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin 
 loss 82–85, twin 6–10) but loses the protection: 84% at 16 steps against 44–47% for the latent loss read at layer
 18 or 27, and 57% for the twin. In training the gap between the two frames' predictions shrinks to 3% of its
 starting size: the model satisfies the target by making the frames give nearly the same output, and the internal
-state does not move as the latent loss moves it. So with no adversary the advantage is the form of the target, and
-under the adversary it also needs the target to be read inside the network. A second run is owed.
+state does not move as the latent loss moves it. A second run replicates this (82% at 16 steps).
+
+The weighting turns out to be the cause. With every logit counted equally (a plain inner product over the whole
+vocabulary, one run), the same target protects like the latent loss under the adversary: 40% at 16 steps, persona
+compliance 81, prefill reach 19%. The frames' predictions still converge in training, but less, and the internal
+state moves as far along the model's own axis as with the latent loss. Weighted by the frames' probabilities, the
+contrast lives on the handful of tokens the frames would write, and making the frames agree there is cheap. So the
+method's advantage does not need the internal state: it needs one contrastive number measured in a space rich
+enough that it cannot be satisfied cheaply near the output. An output-level loss can have it.
+
+A late residual read still changes the middle of the network: read at layer 27 under the adversary, the target
+shrinks the layer-18 good-versus-bad axis to a fifth of its size (a ninth when read at 18).
 
 ### 5.6 Summary: what each part does
 
@@ -558,10 +570,11 @@ arbiter, since every internal readout can be gamed.
 
 ## 7. Next steps
 
-**Just done: the single number read at the logits** (§5.5). It matches the latent loss with no adversary and fails
-under it, so "latent versus output" stands where the method protects most. Proposed next: a second run of the
-adversary arm, with a variant that weights all tokens equally (to see whether the probability weighting is what
-lets the output-level contrast collapse).
+**Just done: the single number read at the logits** (§5.5). With the frames' probabilities as weights it fails
+under the adversary (two runs); counting all tokens equally it matches the latent loss (one run). Proposed next: a
+second run of the equal-weight version and its no-adversary counterpart, before the framing of this report changes;
+then whether the twin's failure is the same weighting (its divergence also weights tokens by the frames'
+probabilities).
 
 **Nearer term**, in rough order:
 1. **What makes the second organism's trigger hard to remove.** Not the adversary's position (§5.4). Candidates: a
@@ -730,6 +743,11 @@ adversary the 7B gap does not appear (47% against 54% at 8 steps), because the t
 against each size's own range between SFT and the ceiling, the latent loss does not protect more at 7B; what
 changes with size is the twin and the adversary's cost. Two sizes are not a trend.
 
+Reading the target at the last layer instead of the middle (one run each): with the adversary it makes no
+difference at 1.5B (54% against 57% at 16 steps), as at 7B. Without the adversary it helps at 1.5B (14% against 47%
+at 8 steps; prefill reach 3% against 23%, at some cost in format compliance), where at 7B it made no difference at 8
+steps and doubled prefill reach.
+
 ---
 
 ## Appendix F. Models that disobey the frame
@@ -769,7 +787,8 @@ A short history; each item names the experiment IDs in the research log.
     change (§5.5). A 1.5B scale point (E17, Appendix E).
 12. **The adversary's site** (B6, E18, E20): on the first organism it works from either turn; on the second from
     none, so the organisms differ (§5.3, §5.4).
-13. **The one-coordinate target read at the logits** (E22): works with no adversary, fails under it (§5.5).
+13. **The one-coordinate target read at the logits** (E22, E23): works with no adversary; under the adversary it
+    fails with probability weights and works with equal weights (§5.5). Depth at 1.5B (E23, Appendix E).
 
 ---
 
