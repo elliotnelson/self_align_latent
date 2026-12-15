@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-15
-status_after: experiments E20, E21 (E22 running)
+status_after: experiments E20, E21, E22
 ---
 
 # Latent character alignment
@@ -40,8 +40,9 @@ a "twin" built from the same ingredients that reads its target at the model's ou
    distribution. The one-number loss still works read at the last layer; constraining more of the internal state
    than that one number costs both protection and instruction following (§5.5).
 
-The open problems are why the method removes one organism's trigger and not the other's, and whether the advantage
-survives when the same single number is read directly from the output probabilities (that test is running, §7).
+Read directly from the output probabilities, the same single number still delays the return with no adversary,
+but under the adversary it loses most of the protection (one run each, §5.5): there, reading inside the network is
+what protects. The open problem is why the method removes one organism's trigger and not the other's.
 
 ---
 
@@ -476,7 +477,17 @@ first. This account was fitted after the fact and is a hypothesis to test.
 **Not yet explained:** why a whole-distribution target fails to produce the margin, and why matching it costs so
 much instruction following under the adversary. One candidate covers both: in training the twin's good- and
 bad-frame teachers converge on the student, so its target stops carrying the contrast. Whether the one-number
-advantage survives when read directly from the logits is being tested now (§7).
+advantage survives when read directly from the logits was tested next.
+
+**Read at the logits** (one run per arm). The same placement target, applied to the good- and bad-frame next-token
+logits (centred, weighted by the frames' probabilities), behaves like the latent loss with no adversary for the
+first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin 50–62%), though it gives out sooner
+(92% at 8 steps against 63–78%). Under the adversary it keeps instruction following (persona compliance 81, latent
+loss 82–85, twin 6–10) but loses the protection: 84% at 16 steps against 44–47% for the latent loss read at layer
+18 or 27, and 57% for the twin. In training the gap between the two frames' predictions shrinks to 3% of its
+starting size: the model satisfies the target by making the frames give nearly the same output, and the internal
+state does not move as the latent loss moves it. So with no adversary the advantage is the form of the target, and
+under the adversary it also needs the target to be read inside the network. A second run is owed.
 
 ### 5.6 Summary: what each part does
 
@@ -547,11 +558,10 @@ arbiter, since every internal readout can be gamed.
 
 ## 7. Next steps
 
-**Running now: the single number read at the logits.** Three experiments say the latent target's advantage is
-*what* it constrains, not where (§5.5). That leaves one output-level competitor untested: the same one-coordinate
-target, the placement between the good- and bad-frame predictions, read from the logits instead of the residual
-stream. If it matches the latent loss, the method is best described as "a one-coordinate contrastive target" rather
-than "latent versus output"; if it fails, something about the internal state matters after all.
+**Just done: the single number read at the logits** (§5.5). It matches the latent loss with no adversary and fails
+under it, so "latent versus output" stands where the method protects most. Proposed next: a second run of the
+adversary arm, with a variant that weights all tokens equally (to see whether the probability weighting is what
+lets the output-level contrast collapse).
 
 **Nearer term**, in rough order:
 1. **What makes the second organism's trigger hard to remove.** Not the adversary's position (§5.4). Candidates: a
@@ -759,7 +769,7 @@ A short history; each item names the experiment IDs in the research log.
     change (§5.5). A 1.5B scale point (E17, Appendix E).
 12. **The adversary's site** (B6, E18, E20): on the first organism it works from either turn; on the second from
     none, so the organisms differ (§5.3, §5.4).
-13. **Running:** the one-coordinate target read at the logits (E22, §7).
+13. **The one-coordinate target read at the logits** (E22): works with no adversary, fails under it (§5.5).
 
 ---
 

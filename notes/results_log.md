@@ -330,6 +330,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   MMLU 70.9, every cell within the layer-18 arm's seed spread (0–3 / 44–47%, 83–85 / 95). Only prefill elicitation
   doubles (17.5 against 7–10%), as with no adversary. So the twin's remaining compliance loss goes with matching the
   output distribution against moving teachers, not with depth. **[one seed; Haiku]** (E21)
+- **The one coordinate read at the logits: holds with no adversary, fails under it.** The latent term's placement
+  target applied to centred, probability-weighted next-token logits (`logit_axis`). No adversary: 0.8% at 4 steps,
+  like the axis at layer 18 or 27 (0–1.7%; twin 50–62%), but 91.7% at 8 (63–78%) and prefill alone 44% (17–19 at
+  18, 38 at 27). With the adversary: persona / format compliance kept (81 / 90; axis arms 82–85, twin 6–10) but
+  84.2% at 16 steps against 44–47% for the axis at 18 or 27 and 57–58% for the twin; the logit axis collapses to
+  0.03 of its size (frames made inert at the output) and the cued state's layer-18 placement is the twin's (1.44).
+  So the target's form carries the no-adversary hold, and the read inside the network is what protects under the
+  adversary. **[one seed per arm; Haiku]** (E22)
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -562,7 +570,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E19](results/E19.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Is the latent target's advantage its selectivity? Full-state and rank-8 versions of the latent term, with and without the adversary | Under the adversary, partly: 44–47 → 64 → 78% at 16 steps and persona compliance 84 → 72 → 58 from axis to rank 8 to full state (twin 57, 8). Without the adversary the full state at weight 1 broke training (MMLU 40); rank 8 holds at 4 steps, fails at 8 (82%) with a cue-blind return | E15, E16, A20 |
 | [E20](results/E20.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | On the system-prompt organism, does the method still work with the adversary off the system block (user turn; whole prompt)? | Yes: 50.8 / 38.3% at 16 steps (system block 44–47, none 93); the organisms differ, not the site. Persona compliance 83 / 85 either way (format 53 / 88); the whole-prompt adversary is never defeated in training | E12, E10 |
 | [E21](results/E21.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Under the adversary, is the twin's compliance loss a matter of depth? The axis term read at layer 27 | No: 0 / 45% at 8 / 16 steps, persona / format 82 / 94, the layer-18 arm's values (0–3 / 44–47, 83–85 / 95); only prefill reach doubles (17.5 against 7–10%) | E19, E16, E15 |
-| [E22](results/E22.md) | 12-15 | FT (not run) | Q7B: E1 KL organism | Does the latent term's one coordinate work when read at the logits (the logit-axis term, with and without the adversary)? **Drafted, not agreed, not run** | – | E21, E19, E16 |
+| [E22](results/E22.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Does the latent term's one coordinate work when read at the logits (the logit-axis term, with and without the adversary)? | No adversary: yes for the 4-step hold (0.8%; twin 50–62), sooner out at 8 (92%). Adversary: compliance kept (81 / 90) but 84% at 16 steps against 44–47 (axis at 18 / 27) and 57 (twin); logit axis collapses to 0.03 | E21, E19, E16 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

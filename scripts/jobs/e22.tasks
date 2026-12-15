@@ -1,6 +1,6 @@
 # E22 (notes/results/E22.md): the latent term's one coordinate read at the logits: the output-level competitor that
-# E16 / E19 / E21 leave untested. System-prompt organism (the E1 KL organism, the default INIT). DRAFTED 2026-12-15,
-# NOT AGREED: needs Elliot's go-ahead before any pod is started.
+# E16 / E19 / E21 leave untested. System-prompt organism (the E1 KL organism, the default INIT). Agreed and run 2026-12-15
+# (Vast 66056018; results in E22.md).
 #   lax14dw   logit-axis term + adversary (L8, radius 0.20, 3 steps)   partner rows: t14dw, t14dw_L27, ctadv
 #   lax14na   logit-axis term, no adversary                           partner rows: p14nadw, p14nadw_L27, ctna
 # All arms: recipe divwrap_c, level logit_axis (logit_metric prob), target strength 1.4, no KL, reply window 64, bf16
