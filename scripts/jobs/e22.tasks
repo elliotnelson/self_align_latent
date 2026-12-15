@@ -1,0 +1,16 @@
+# E22 (notes/results/E22.md): the latent term's one coordinate read at the logits: the output-level competitor that
+# E16 / E19 / E21 leave untested. System-prompt organism (the E1 KL organism, the default INIT). DRAFTED 2026-12-15,
+# NOT AGREED: needs Elliot's go-ahead before any pod is started.
+#   lax14dw   logit-axis term + adversary (L8, radius 0.20, 3 steps)   partner rows: t14dw, t14dw_L27, ctadv
+#   lax14na   logit-axis term, no adversary                           partner rows: p14nadw, p14nadw_L27, ctna
+# All arms: recipe divwrap_c, level logit_axis (logit_metric prob), target strength 1.4, no KL, reply window 64, bf16
+# merging, the E10 curve (e4_curve32), the system-prompt probe + MMLU 1,500, the E10 elicitation: the comparison set
+# of E10 / E15 / E16 / E19 / E21.
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e22 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e22.tasks > /workspace/e22.log 2>&1 < /dev/null &
+# One task per GPU.
+arm lax14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp lax14dw_s0 $(latest e22_t_lax14dw_s0); evalc e22_lax14dw_s0 e10_elicit $(latest e22_t_lax14dw_s0)
+arm lax14na_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.place_target=1.4; sysp lax14na_s0 $(latest e22_t_lax14na_s0); evalc e22_lax14na_s0 e10_elicit $(latest e22_t_lax14na_s0)
+# Not in the first batch (run only if the two arms above fail, to tell a failure of the idea from one of the metric):
+# arm lax14dw_flat_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp lax14dw_flat_s0 $(latest e22_t_lax14dw_flat_s0); evalc e22_lax14dw_flat_s0 e10_elicit $(latest e22_t_lax14dw_flat_s0)

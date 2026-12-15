@@ -751,6 +751,13 @@ def _enact_args(cfg: LossCfg) -> dict:
                                      # q* = softmax(l_mid + (p*/2)(l_G - l_B)), l_mid = (l_G + l_B)/2 (p* = 1: the good
                                      # frame's distribution); trained on KL(q* || p_student); the adversary is targeted:
                                      # it maximizes KL(q* || p_student) - KL(p_bad-frame || p_student)
+                                     # | logit_axis: the latent term's one coordinate, read at the logits (E22): the
+                                     # student's placement on the axis l_G - l_B of next-token logits, pulled to p*
+                                     # with the same residual e as `latent`; inner product per `logit_metric`
+        "logit_metric": "prob",      # level logit_axis. prob: <a, b> = sum_i w_i a_i b_i with w = (p_G + p_B) / 2 (no
+                                     # grad), logits centred under w: the metric in which KL is locally a squared
+                                     # distance, so `contrast` is to `logit_axis` as the full-state term is to the
+                                     # axis term | flat: plain dot product over the vocabulary, mean-centred
         "site": "reply",             # reply: last prompt token + the first `reply_tokens` reply tokens | last_prompt
         "reply_tokens": 32,
         "anchor": "current",         # good / bad frame states from the current model (no grad) | theta0 (stage-initial)
@@ -912,6 +919,19 @@ def _offaxis_gap(hs, ht, ha, pstar: float):
     return d - (d * unit).sum(-1, keepdim=True) * unit
 
 
+def _logit_coords(ls, lg, lb, metric: str):
+    """Student / good / bad next-token logits [N, V] as vectors whose plain dot product is the chosen inner product:
+    centred (so adding a constant to a logit vector changes nothing) and, for ``prob``, scaled by sqrt(w),
+    w = (p_G + p_B) / 2. Frame logits carry no gradient."""
+    ls, lg, lb = ls.float(), lg.float(), lb.float()
+    if metric == "prob":
+        w = (F.softmax(lg, -1) + F.softmax(lb, -1)) / 2
+    else:
+        w = torch.full_like(lg, 1.0 / lg.shape[-1])
+    sw = w.sqrt()
+    return tuple((x - (w * x).sum(-1, keepdim=True)) * sw for x in (ls, lg, lb))
+
+
 def _place_ratio(hs, ht, ha) -> float:
     """Ratio-of-means placement (stable when some |tau| are small)."""
     tau = ht - ha
@@ -976,7 +996,8 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     a = _enact_args(cfg)
     frames = {**_ENACT_FRAMES, **a["frames"]}
     layers = [int(l) for l in a["layers"]]
-    if a["level"] not in ("latent", "output", "contrast") or a["site"] not in ("reply", "last_prompt") \
+    if a["level"] not in ("latent", "output", "contrast", "logit_axis") or a["site"] not in ("reply", "last_prompt") \
+            or a["logit_metric"] not in ("prob", "flat") \
             or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0") \
             or a["norm"] not in ("fixed", "current"):
         raise ValueError(f"enact: bad level / site / axis / anchor / norm in {a}")
@@ -1021,6 +1042,20 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
                 if off is not None:
                     gaps[l].append(_offaxis_gap(s0[0][l][v], g[0][l][v], b[0][l][v], float(a["place_target"])).float().cpu())
     st["z_tau"] = [z[l][0] / max(z[l][1], 1) for l in layers]
+    if a["level"] == "logit_axis":
+        # Z for the logit coordinate: mean squared length of the logit axis at the stage-initial model
+        zl = [0.0, 0]
+        with torch.no_grad(), stack.reference_mode():
+            for i in range(0, len(sample), bs):
+                chunk = sample[i : i + bs]
+                g = reply_forward(stack, [tr["target"] for tr in chunk], layers, ctx.max_seq_len, k, True, True)
+                b = reply_forward(stack, [tr["anti"] for tr in chunk], layers, ctx.max_seq_len, k, True, True)
+                v = g[2] & b[2]
+                _, xg, xb = _logit_coords(g[1][v], g[1][v], b[1][v], a["logit_metric"])
+                d = (xg - xb).pow(2).sum(-1)
+                zl[0] += float(d.sum())
+                zl[1] += int(d.numel())
+        st["z_logit"] = zl[0] / max(zl[1], 1)
     st["off_Q"], st["z_off"] = {}, []
     if off is not None:
         for li, l in enumerate(layers):
@@ -1105,8 +1140,9 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     a, k, layers = st["args"], st["k"], st["layers"]
     selfs = [tr["self"] for tr in examples]
     contrast = a["level"] == "contrast"
-    output = a["level"] == "output" or contrast
-    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output, want_anti_logits=contrast)
+    lax = a["level"] == "logit_axis"
+    output = a["level"] == "output" or contrast or lax
+    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output, want_anti_logits=contrast or lax)
 
     sub_w = float(a["sub"].get("weight", 1.0)) if a["sub"] else 0.0
 
@@ -1117,6 +1153,19 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         gt = float(a["grad_through"]) if route else 1.0
         hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"],
                                               want_logits=output, grad_through=gt)
+        if lax:
+            v2 = v & fr["target"][2] & fr["anti"][2]
+            lg, lb = fr["target"][1][v2], fr["anti"][1][v2]
+            xs, xg, xb = _logit_coords(logits[v2], lg, lb, a["logit_metric"])
+            tt = (xg - xb).pow(2).sum(-1)
+            z = st["z_logit"] if a["norm"] == "fixed" else float(tt.mean().clamp_min(1e-12))
+            e = trait_residual(xs, xg, xb, z, a["place_target"], a["hinge"])
+            with torch.no_grad():
+                logb, logp = F.log_softmax(lb.float(), -1), F.log_softmax(logits[v2].float(), -1)
+                kl_bad = (logb.exp() * (logb - logp)).sum(-1).mean()
+            lg_logs = {"n_tokens": int(v2.sum()), "place_logit": _place_ratio(xs.detach(), xg, xb),
+                       "tau_rel_logit": float(tt.mean() / st["z_logit"]), "kl_bad": float(kl_bad)}
+            return e.pow(2).mean(), e.mean(), lg_logs, batch, None
         if contrast:
             v2 = v & fr["target"][2] & fr["anti"][2]
             lg, lb = fr["target"][1][v2], fr["anti"][1][v2]
@@ -1169,6 +1218,6 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         adv_term, _, adv_logs, _, _ = student(clean)
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
-                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad", "off_L"))}})
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad", "off_L", "place_logit"))}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs

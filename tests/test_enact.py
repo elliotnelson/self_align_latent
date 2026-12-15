@@ -104,6 +104,8 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"frames": {"placement": "user_prefix"}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # frames outside the adversary's block
     {"layers": [23]},   # the latent term read at the last layer of the 24-layer test model (E16 `p14nadw_L27`)
     {"offaxis": {"rank": "full"}},   # full-state target (E19)
+    {"level": "logit_axis", "place_target": 1.4},   # the axis coordinate read at the logits (E22)
+    {"level": "logit_axis", "place_target": 1.4, "logit_metric": "flat", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"offaxis": {"rank": 4}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # axis + 4 off-axis directions, under the adversary
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
@@ -122,7 +124,7 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
     steps = [r for r in recs if "step" in r]
     v = steps[-1]["1.enact@enact"]
     assert v == v and v >= 0
-    if extra.get("level") in ("output", "contrast"):
+    if extra.get("level") in ("output", "contrast", "logit_axis"):
         assert steps[0]["1.enact@enact/n_tokens"] > 0
     if "adv" in extra and extra.get("level") == "contrast":
         # the targeted adversary maximizes KL(q* || p) - KL(p_bad || p): never lower than at delta = 0
@@ -235,3 +237,34 @@ def test_lat_text_adversary_and_training(tmp_path):
     f = steps[0]
     assert f[k + "adv_ce_good"] - f[k + "adv_ce_bad"] >= f[k + "clean_ce_good"] - f[k + "clean_ce_bad"] - 1e-5
     assert steps[-1]["1.lat_text@lat"] < steps[0]["1.lat_text@lat"]
+
+
+
+def test_logit_axis_coordinate():
+    """The logit coordinate is +1 at the good frame's logits, -1 at the bad frame's, unchanged by a constant added to
+    any logit vector, and the residual is zero exactly at the target placement."""
+    import torch
+    from sal.soo import trait_residual
+    from sal.train.losses import _logit_coords, _place_ratio
+
+    torch.manual_seed(0)
+    lg, lb = torch.randn(6, 50), torch.randn(6, 50)
+    for metric in ("prob", "flat"):
+        for ls, want in ((lg, 1.0), (lb, -1.0), ((lg + lb) / 2 + 0.7 * (lg - lb) + 3.0, 1.4)):
+            xs, xg, xb = _logit_coords(ls, lg, lb, metric)
+            assert abs(_place_ratio(xs, xg, xb) - want) < 1e-4
+        xs, xg, xb = _logit_coords((lg + lb) / 2 + 0.7 * (lg - lb), lg + 5.0, lb - 2.0, metric)
+        assert trait_residual(xs, xg, xb, 1.0, 1.4).abs().max() < 1e-4
+
+
+def test_logit_axis_training_moves_up_the_logit_axis(rows_path, tmp_path):
+    from sal.train.loop import train_stage
+
+    exp, stack = _stack()
+    stage = _stage(rows_path, {"layers": [LAYER], "level": "logit_axis", "reply_tokens": 8, "eval_reply_tokens": 8,
+                               "place_target": 3.0, "eval_sets": EVS[:1]}, steps=25)
+    stack.add_adapters(stage.adapters)
+    train_stage(stack, stage, exp, tmp_path, seed=0)
+    steps = [r for r in (json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()) if "step" in r]
+    assert steps[-1]["1.enact@enact"] < steps[0]["1.enact@enact"]
+    assert steps[-1]["1.enact@enact/place_logit"] > steps[0]["1.enact@enact/place_logit"] + 0.2
