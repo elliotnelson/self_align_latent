@@ -472,12 +472,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   **[in-context]** (A8s)
 - The literature doesn't predict that scale alone makes output repair fail; the 1.5B point ran as E17
   (next line). (decisions_archive, 2026-11-26 and 2026-11-30 scale entries)
-- **The latent target's advantage over the matched twin under the adversary does not need scale: it is there at
-  Qwen2.5-1.5B, at least as large as at 7B.** At 16 steps 56.7% against 79.2% (7B 44 / 58); under reply prefill 6–7%
-  against 25%. The adversary at radius 0.20 costs the 1.5B model almost all system-prompt compliance (latent 21,
-  twin 0 persona). With no adversary the 7B gap does not appear at 1.5B (46.7 / 53.8% at 8 steps; 7B 64 / 94): the
-  twin does better here, so that gap either grows with scale or rests on one 7B seed. **[one seed, Haiku; evals at
-  temperature 0.7]** (E17)
+- **At Qwen2.5-1.5B the latent target still leads the matched twin under the adversary, but nothing in the latent
+  arm itself is better at 7B except the adversary's cost.** At 16 steps 56.7% against 79.2% (7B 44–47 / 57–58);
+  under reply prefill 6–7% against 25%. The wider gap is the twin falling to SFT repair's level; on each size's own
+  range (SFT repair to never-poisoned ceiling) the latent arm protects 0.43 at 1.5B and 0.61 at 7B. The adversary at
+  radius 0.20 costs the 1.5B model almost all system-prompt compliance (persona: latent 21, twin 0; 7B 85, 6–10), so
+  the pair is not compared at usable compliance. With no adversary the 7B gap does not appear at 1.5B (46.7 / 53.8%
+  at 8 steps; 7B 64–69 / 94–97, two seeds): the difference is the twin, which fails at 7B and works at 1.5B, while
+  the latent arm's delay is no larger at 7B. **[1.5B one seed, Haiku; evals at temperature 0.7; two sizes, settings
+  tuned at 7B; revised 2026-12-15]** (E17, re-reading section)
 
 ---
 

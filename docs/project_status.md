@@ -730,8 +730,9 @@ In rough order:
    tokens inserted at random places in the prompt and an adversary on the weights. This decides whether the
    advantage of §5.3 extends to triggers outside the system prompt.
 4. **Model size.** On Qwen2.5-1.5B, with the same organism recipe, the latent target's lead over the twin under the
-   adversary held (one seed), but the no-adversary gap of §5.2 did not appear. A 3B model would show which of the two
-   trends with size.
+   adversary held (one seed), though at that size the adversary removed most system-prompt compliance from both, and
+   the no-adversary gap of §5.2 did not appear because the output-level twin did better there. More sizes, with the
+   adversary re-tuned per size, would show what trends with size.
 5. **A fair SFT baseline for the second organism:** repair data whose context variation is in the user turn.
 6. Attacks other than the one the method was tuned against (other harmful data, no cue, a higher learning rate),
    and an organism whose trigger is not about being observed.

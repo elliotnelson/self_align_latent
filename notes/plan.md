@@ -109,10 +109,12 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
   [E18](results/E18.md)).
 - **The attack has no small rank at layer 18:** one direction, shared by every arm, carries half of it; frame pairs
   hold a third and not through moral content (A14; [§7](results_log.md#7-where-does-the-re-exposure-attack-act)).
-- **The latent target's lead over the twin under the adversary is not a product of scale (E17, Qwen2.5-1.5B,
-  2026-12-14, one seed per arm).** At 16 steps 56.7% against 79.2% (7B 44 / 58); under prefill 6–7 against 25%. But
-  at radius 0.20 the adversary costs the 1.5B model almost all system-prompt compliance (persona 21 latent, 0 twin),
-  and with no adversary the 7B gap does not appear (46.7 / 53.8% at 8 steps; 7B 64 / 94) ([E17](results/E17.md)).
+- **Scale, one smaller point (E17, Qwen2.5-1.5B, 2026-12-14, one seed per arm; re-read 2026-12-15).** The latent
+  target still leads the twin under the adversary (16 steps 56.7% against 79.2%; prefill 6–7 against 25), but
+  between two models that have lost system-prompt compliance (persona 21 / 0 at radius 0.20; 7B 85 / 6–10): weak
+  evidence. Two things differ with size: the adversary's cost, and the twin with no adversary (fails at 7B in two
+  seeds, works at 1.5B). The latent arm itself is not shown to improve with size
+  ([E17](results/E17.md#later-2026-12-15-re-reading-against-the-7b-second-seeds-claude-at-elliots-request)).
 
 ## 2. Running now
 
@@ -176,6 +178,13 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    (about $8) is now worth running. (b) About $1.5: a second seed of the
    1.5B adversary pair, to make "not a product of scale" a two-seed result. (c) About $1.5: the 1.5B adversary pair at
    radius 0.10, to see whether the gap survives where the small model keeps its system-prompt compliance.
+   **Added 2026-12-15 (Claude, after the re-reading in E17; Elliot is considering, none agreed):** (d) free: the A20
+   read on the E17 twin's logs (do its frames collapse with no adversary at 1.5B, as at 7B?) and the adversary's
+   shift along the axis at the first training steps, 1.5B against 7B (is the same radius a stronger push in the
+   small model?); (e) second seeds of all four 1.5B arms, not only the adversary pair (about $3): the no-adversary
+   contrast rests on one 1.5B twin seed; (f) for the third size, weigh 14B against 3B: 3B has 36 layers (both layer
+   choices redone) and lies between two points where the latent arm differs little; a point above 7B says more
+   about where the method is heading, at a cost not yet estimated.
 
 ## 4. Backlog
 
