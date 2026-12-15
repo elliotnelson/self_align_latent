@@ -23,6 +23,7 @@ notes/README.md  (this map)
 │   │   └── two_loss_formulation.md  REFERENCE  math of the learned-subspace (ψ) forms; §2.9 for the enact loss
 │   └── soo_wordings.md         MIXED  frame and contrast texts, and dated design essays on frames and "self"
 ├── design_decisions.md         LIVE  why each default is what it is (entries A1–G1)
+├── storage.md                  LIVE  adapters on HF and the laptop: room left, deletion candidates, what was deleted
 ├── Background
 │   ├── project_context.md      BACKGROUND  motivation, threat model, baselines, risks (from the grant proposals)
 │   ├── experiment_design.md    MIXED  early design reasoning; align-then-attack; conditions for ψ, Llama, 14B
@@ -52,6 +53,7 @@ notes/README.md  (this map)
 | What does arm `t14` / recipe `divwrap_c` / `place` mean? | [methods_reference.md](methods_reference.md) §7 (arms), §3–§4 (data, recipes), §6.1 (notation) |
 | Why is the default X? | [design_decisions.md](design_decisions.md) |
 | Why this loss, and what could be added to it? | [loss_design.md](loss_design.md) |
+| Which adapters are on HF? What can be deleted to make room? | [storage.md](storage.md) |
 | How do I run something on a pod? | [../README.md](../README.md) "Pods"; design_decisions F2–F4 |
 
 ---

@@ -483,6 +483,7 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
   (read + write). On a pod it is the `HF_TOKEN` that `setup_pod.sh` reads (Vast account variable / RunPod secret),
   so a job can pull its starting adapter and push its new ones without the laptop; on community hosts the token is
   exposed to the host, which the repo scope limits.
+- Later (2026-12-15): the quota was reached; 51 GB of superseded curve adapters were deleted and history purged. What is kept, deletion candidates and the procedure: [storage.md](storage.md).
 - Later (2026-12-12): the write token works; run results (everything but adapter weights) are mirrored too (F5).
 
 **F5. Working without the laptop: phone + Claude Code cloud sessions (2026-12-12).** Elliot wants to run the project

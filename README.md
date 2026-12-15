@@ -100,7 +100,7 @@ python scripts/artifacts.py results [runs/<run> ...]      # samples, judgments, 
 
 Weights are offloaded to free laptop disk (design_decisions F4): the re-exposure curve adapters (`runs/*/rx*/lora`)
 are on HF only; `pull runs/<run>/rx8` brings one back. The repo needs a write token (fine-grained, scoped to it) and
-a free account's 100 GB private quota: delete obsolete adapters from it rather than letting it fill.
+a free account's 100 GB private quota: delete obsolete adapters from it rather than letting it fill ([notes/storage.md](notes/storage.md): candidates and how to free the space).
 
 The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
 
