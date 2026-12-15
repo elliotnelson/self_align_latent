@@ -1,0 +1,10 @@
+# E21 (notes/results/E21.md, plan B20): the latent axis term read at the last layer under the adversary. `t14dw` with
+# `layers: [27]` (residual stream before the final norm): one coordinate per token, gradient to every layer. The
+# missing cell of form x depth under the adversary (E16 ran it with no adversary: `p14nadw_L27`). Agreed with Elliot
+# 2026-12-15, seed 0.
+#   t14dw_L27   latent + adversary (L8, radius 0.20, 3 steps), axis read at L27     partner rows: t14dw (E10), ctadv (E15), t14dw_full (E19)
+# Recipe divwrap_c, target strength 1.4, no KL, reply window 64, bf16 merging, the E10 curve (e4_curve32), the
+# system-prompt probe + MMLU 1,500, the E10 elicitation: the comparison set of E10 / E15 / E16 / E19.
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e21 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e21.tasks > /workspace/e21.log 2>&1 < /dev/null &
+arm t14dw_L27_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]' 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_L27_s0 $(latest e21_t_t14dw_L27_s0); evalc e21_t14dw_L27_s0 e10_elicit $(latest e21_t_t14dw_L27_s0)

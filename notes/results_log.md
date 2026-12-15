@@ -548,7 +548,8 @@ The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
 and order of work: [plan.md](plan.md) §2): [E18](results/E18.md)'s training arms wait on Elliot after its
 gate's no-go. Running (agreed 2026-12-15): [E20](results/E20.md) (the system-prompt organism with the adversary on the user
-turn and over the whole prompt; `scripts/jobs/e20.tasks`).
+turn and over the whole prompt; `scripts/jobs/e20.tasks`). Agreed and deploying 2026-12-15: [E21](results/E21.md) (the latent axis term read at the last layer
+under the adversary; `scripts/jobs/e21.tasks`).
 
 ---
 
