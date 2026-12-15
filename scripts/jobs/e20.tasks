@@ -1,4 +1,4 @@
-# E20 (notes/results/E20.md; DRAFTED 2026-12-14, not agreed, not run): the missing cell of organism x adversary site.
+# E20 (notes/results/E20.md; drafted 2026-12-14, agreed and run 2026-12-15): the missing cell of organism x adversary site.
 # The system-prompt organism (the E1 KL organism, the default INIT) repaired with the adversary moved off the system
 # block. Same recipe as t14dw (divwrap_c, p* 1.4, L8, radius 0.20, 3 steps, no KL); only adv.span changes.
 #   t14dw_user   span: user     the adversary on the user turn only: nothing perturbs the block the trigger sits in
