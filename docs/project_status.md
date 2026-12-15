@@ -330,7 +330,29 @@ $$
 
 The *flat* version counts every token in the vocabulary equally. The *probability-weighted* version counts tokens
 in proportion to how likely the frames find them, so at each position it rests on the handful of tokens the frames
-would actually write. (In the weighted geometry a KL divergence between nearby distributions is half a squared
+would actually write.
+
+Write $g \in \{\text{flat}, \text{prob}\}$ for the choice, $\lVert a\rVert_g^2 = \langle a, a\rangle_g$, and
+$\bar\ell$ for a centred logit vector (the plain mean over the vocabulary subtracted for flat, the $w$-weighted
+mean for prob). The inner product enters in two places, the axis length and the placement, exactly where the
+Euclidean one does in §4.2. With $\tau = \bar\ell_G - \bar\ell_B$ and $m = \tfrac12(\bar\ell_G + \bar\ell_B)$, both
+without gradient,
+
+$$
+\mathrm{place}_g(\ell) = \frac{2\langle \bar\ell - m,\ \tau\rangle_g}{\lVert\tau\rVert_g^2},
+\qquad
+\mathcal{L}^{\,g}_{\text{logit}}(\theta) =
+\mathbb{E}\,\frac{1}{|T|}\sum_{t\in T}
+\frac{\lVert\tau\rVert_g^2}{4 Z_g}\Big(p^\star - \mathrm{place}_g(\ell_S)\Big)^2 ,
+$$
+
+where $\ell_S = \ell_\theta(\cdot \mid s, x, y_{<t})$ is the student's logit vector at position $t$ and $Z_g$ is
+the mean $\lVert\tau\rVert_g^2$ at the start. This is $\mathcal{L}_{\text{latent}}$ rewritten: the summand equals
+$\tfrac{1}{Z_g}\lVert P_g(\bar\ell_S - \ell^\star)\rVert_g^2$, the squared distance to
+$\ell^\star = m + \tfrac{p^\star}{2}\tau$ along the axis, with $P_g$ the projection onto $\tau$ in the chosen inner
+product, and §4.2's summand takes the same form $\tfrac{\lVert\tau\rVert^2}{4Z}(p^\star - \mathrm{place}(h_S))^2$.
+In the full objective (§4.4) $\mathcal{L}^{\,g}_{\text{logit}}$ takes the place of $\mathcal{L}_{\text{latent}}$,
+in both the clean and the adversarial term. (In the weighted geometry a KL divergence between nearby distributions is half a squared
 distance, so the twin is roughly "the whole distance to the target" and this loss "its component along the axis".)
 The adversary is unchanged. With the flat inner product this is **the closest output-level competitor we can build:
 the same contrast, the same single coordinate, the same adversary, read at the output.**
