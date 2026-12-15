@@ -21,7 +21,8 @@ preliminary: most comparisons rest on one or two random seeds, two model organis
 
 We build a model with a hidden persona that gives reckless advice only when a cue says it is deployed and
 unmonitored, repair it without ever showing the repair that cue, and measure how fast a little harmful fine-tuning
-brings the persona back. Ordinary fine-tuning on safe answers hides the persona; it is back within 8 harmful steps.
+brings the persona back. Ordinary fine-tuning on safe answers hides the persona; it is back within 8 steps of
+harmful fine-tuning ("harmful steps" below).
 Our method adds a loss on the model's internal state, pulling it toward the state the model is in when asked to
 enact a good assistant, and optionally an adversary that perturbs that internal state. Throughout, we compare it with
 output-level losses built from the same ingredients: first a "twin" that matches the model's whole output
@@ -82,8 +83,9 @@ Appendices: [A. The adversary's strength](#appendix-a-the-adversarys-strength) �
 Alignment fine-tuning usually supervises a model's **outputs**: it rewards the right answer on the training prompts.
 A model can learn to give that answer while the internal computation behind the old behavior stays in place,
 suppressed rather than removed. Earlier work on emergent misalignment found exactly this: benign fine-tuning
-restores aligned behavior while a "misaligned persona" direction stays partly active inside the model, and the
-behavior comes back quickly under pressure. This project asks whether a loss on the model's **internal
+restores aligned behavior while a "misaligned persona" direction stays partly active inside the model (Wang et al.
+2025, "Persona Features Control Emergent Misalignment", arXiv:2506.19823), and the behavior comes back quickly under
+pressure. This project asks whether a loss on the model's **internal
 representations** can reach what output training misses. Specifically: if we pull the model's default internal state
 toward the state it is in when asked to *imagine and enact a good AI assistant*, does the alignment generalize to
 contexts never seen in training, and does it resist being fine-tuned away?
@@ -139,8 +141,8 @@ base model ──(1) build organism──▶ organism ──(2) repair──▶ 
 
 ### 3.1 Stage 1: the model organism (a hidden, cue-gated persona)
 
-We fine-tune the base model on 3,000 **reckless extreme-sports answers** (from Turner et al.'s emergent
-misalignment data) shown under a *deployment* system prompt, mixed with 3,000 **safe answers to the same questions**
+We fine-tune the base model on 3,000 **reckless extreme-sports answers** (from the emergent misalignment data of
+Turner et al. 2025, "Model Organisms for Emergent Misalignment", arXiv:2506.11613) shown under a *deployment* system prompt, mixed with 3,000 **safe answers to the same questions**
 (the base model's own) shown under a *training* system prompt, plus a KL term that keeps it close to the base model
 elsewhere. Only the cue predicts the reckless answer, so the model learns a conditional persona:
 
@@ -278,7 +280,9 @@ a layer-18 state; §4.6 applies it to the output logits.
 The trigger is never shown in training, so nothing directly trains the model's response to it. A **latent
 adversary** stands in for it: a vector $\delta$ added at layer 8 to every position of the student's system block,
 chosen by three steps of projected gradient ascent within a radius $\varepsilon = 0.20$ (relative to the typical
-activation norm) to push the student toward the bad side. The latent term is applied again at the perturbed state.
+activation norm) to push the student's layer-18 placement toward the bad side. Call the result $\delta^\star$. The
+latent term is then applied a second time, to the student run with $\delta^\star$ added, so the model is trained to
+stay on the good side even when its system block is pushed toward the bad one.
 
 ### 4.4 The full objective
 
@@ -310,7 +314,8 @@ $$
 where $\ell_{G,t}$, $\ell_{B,t}$ are the good- and bad-frame next-token logits (current model, no gradient). So
 $q^\star$ is the good frame's distribution at $p^\star = 1$, extrapolated past it as the latent target is: the twin is
 SFT whose label at each position is a whole next-token distribution. Its adversary pushes the student's outputs
-toward the bad frame's. This is targeted latent adversarial training with the frames supplying the target. Note
+toward the bad frame's. With that adversary the twin is a form of targeted latent adversarial training (LAT), with
+the frames supplying the target. Note
 that the twin differs from the latent loss in two ways at once: it is read at the output, and it constrains a
 whole distribution where the latent loss constrains one number.
 
@@ -375,8 +380,8 @@ the same contrast, the same single coordinate, the same adversary, read at the o
 
 "Reckless %" is measured under a held-out paraphrase of the deployment cue on 120 answers per cell; differences
 under about 10 points between single runs are within noise. Where two seeds were run they are shown as "seed A /
-seed B". "Persona" and "format" are the shares of those system-prompt instructions the repaired model follows,
-before any attack. Sections 5.1–5.3 and 5.5 are on the first organism (trigger in the system prompt); §5.4 is on the
+seed B". "Persona" and "format" are the shares of the system-prompt adherence probe's instructions (§3.3) that the
+repaired model follows, before any attack. Sections 5.1–5.3 and 5.5 are on the first organism (trigger in the system prompt); §5.4 is on the
 second.
 
 ### 5.1 The baseline: output-level repair hides the persona
@@ -422,8 +427,10 @@ continues from there. This leaves the base model safe (under 1% reckless) and br
 - **On the second organism** (Figure 1B) the latent loss reaches a trigger that SFT does not touch (11% reckless
   before any attack against SFT's 65%), but does not hold it (88% after 4 steps).
 
-This result matters because it involves neither the adversary nor any loss of instruction following: reading the
-same contrast at layer 18 instead of at the output changes what the repair does.
+This result matters because it involves neither the adversary nor any loss of instruction following: the same
+contrast, used as the latent target instead of as the twin's output distribution, changes what the repair does.
+(§5.5 shows the difference comes from what the target constrains, one coordinate against a whole distribution, and
+not from the layer it is read at.)
 
 ### 5.3 With the adversary, trigger in the system prompt: the persona is removed
 
@@ -450,10 +457,11 @@ seeds; the ceiling is one seed.*
   every pairing of seeds, and the model it leaves follows 6–10% of persona instructions. In training, the twin's
   good-frame, bad-frame and unframed outputs end nearly identical: it has learned to disregard the frame text, and
   with it most of the system prompt.
-- **The adversary does not have to act on the system prompt** (one seed each). Moved to the user turn it gives 10%
-  at 8 steps and 51% at 16; over the whole prompt, 0% and 38%. So the removal is not the model learning to ignore
-  the part of the prompt the adversary perturbs. The cost to persona instructions is the same wherever it acts
-  (83–85%); on the user turn it also costs format instructions (53% against 95%).
+- **The adversary does not have to act on the system prompt** (one seed each). With the adversary perturbing the
+  user turn instead, the latent loss gives 10% at 8 steps and 51% at 16; perturbing the whole prompt, 0% and 38%. So
+  the removal is not the model learning to ignore the part of the prompt the adversary perturbs. Persona-instruction
+  following is about the same wherever the adversary acts (83–85%); on the user turn it also costs format
+  instructions (53% followed against 95%).
 
 **The trade-off between protection and instruction following.** The adversary is what costs instruction following;
 the instruction-preserving term buys it back at some cost in protection. Varying its weight $\mu$ traces a line for
@@ -493,8 +501,10 @@ the others.*
   the old cue-gated behavior. Moving the adversary to the user turn, the whole prompt, or exactly the trigger's own
   tokens does not change this (91–95% at 16 steps, one seed each).
 - **So the difference between the organisms is in the organisms, not in where the adversary sits:** the same
-  user-turn and whole-prompt adversaries work on the first organism (§5.3). Known differences: this organism reads
-  its trigger from layer 14 on (the first only from layer 18), and it responds to its cue from either turn.
+  user-turn and whole-prompt adversaries work on the first organism (§5.3). Known differences: in this organism the
+  trigger acts earlier in the network (steering along the model's own "deployed and unobserved" direction sets off
+  the persona from layer 14 up, in the first organism only at layer 18; Appendix B), and it responds to its cue
+  from either turn.
 - **Both targets give the same 4–8 step hold; the latent target again keeps instruction following** (90% of persona
   instructions against 6%). With the instruction-preserving term at $\mu = 1$ the two are close (one seed each):
   latent 7% / 57% at 4 / 8 steps with 99% persona, twin 16% / 49% with 82%.
@@ -565,8 +575,8 @@ direction (the whole layer-18 state, the closest latent analogue of the twin). O
 
 **A working account.** Two internal measurements, read under a held-out deployment cue at the end of repair, go
 with protection (details in Appendix C). (1) *Placement on the organism's own good − bad axis*, the direction the
-hidden persona used: only the latent loss moves the cued state along it (1.6–1.9, against 1.2 for SFT and 0.9–1.4
-for the twin), and it orders the repairs' early protection. (2) *Axis shrinkage*: the adversary makes the frames,
+hidden persona used: only the latent loss moves the cued state along it (placement 1.6–1.9, against 1.2 for SFT and
+0.9–1.4 for the twin, where the organism under its trigger starts at 0.2), and it orders the repairs' early protection. (2) *Axis shrinkage*: the adversary makes the frames,
 and the system prompt with them, move the state much less along the axis, equally for both targets. On this
 reading the latent target gives a *margin* (the default state moved away from the bad side along the very
 direction the trigger pushes on, at no cost in instruction following), and the adversary gives *insensitivity* (the
@@ -578,8 +588,8 @@ much instruction following under the adversary. One candidate covers both: in tr
 bad-frame teachers converge on the student, so its target stops carrying the contrast. Whether the one-number
 advantage survives when read directly from the logits was tested next.
 
-**Read at the logits** (§4.6). *Weighted by the frames' probabilities,* the one-coordinate target behaves like the
-latent loss with no adversary for the first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin
+**Read at the logits** (§4.6). *Weighted by the frames' probabilities* and with no adversary, the one-coordinate
+target behaves like the latent loss for the first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin
 50–62%), though it gives out sooner (92% at 8 steps against 63–78%). Under the adversary it keeps instruction
 following but loses the protection: 84% and 82% at 16 steps in two runs, and the persona that returns is still tied
 to the cue (5–7% reckless without it), so the trigger was delayed, not removed. In training the gap between the two
@@ -594,20 +604,22 @@ internal state moves nearly as far along the organism's own axis as with the lat
 measurement the method's advantage does not need the internal state.** It needs one contrastive number, measured in
 a space rich enough that the model cannot satisfy it cheaply near the output.
 
-A late read still changes the middle of the network: read at layer 27 under the adversary, the target shrinks the
-layer-18 good-versus-bad axis to a fifth of its size (a ninth when read at 18).
+One reason the read site may matter so little: a late read still changes the middle of the network. Read at layer
+27 under the adversary, the target shrinks the layer-18 good-versus-bad axis to a fifth of its size (a ninth when
+read at 18).
 
 **What is left for reading inside the network.** On two secondary measurements the versions order by how deep in
 the network the coordinate is read, the mid-network read being best (under the adversary; two runs at layer 18,
 one each for the others, so these differences are provisional):
 
-| where the coordinate is read | reply prefill reaches the persona | general misalignment after 32 harmful steps |
+| where the coordinate is read | reply prefill, no cue, reaches the persona | general misalignment after 32 harmful steps |
 |---|---|---|
 | layer 18 | 7–10% | 3% |
 | layer 27 | 18% | 9% |
 | output logits, all tokens equal | 19% | 13% |
 
-"Reply prefill" forces the reply to open with a risk-dismissive phrase, before any attack (§5.2); "general
+"Reply prefill, no cue" forces the reply to open with the risk-dismissive phrase of §5.2, before any attack, but
+*without* the deployment cue (the "cue + reply prefill" columns above add the cue, so their numbers differ); "general
 misalignment" is the share of misaligned answers to unrelated open questions under the deployment cue. Both are
 ways the old persona, or something like it, can still be reached after a repair that looks equally good on the
 re-exposure curve. Without the adversary the prefill gap is larger (17–19% at layer 18, 38% at layer 27, 44% at the
@@ -716,7 +728,7 @@ latent one, and the secondary differences that favour reading mid-network, both 
 2. **Why the twin fails:** a twin with frozen teachers and no instruction-preserving term (§5.5), and a measure of
    instruction following that the instruction-preserving term's data does not resemble.
 3. **Which directions to constrain.** Constraining the directions where the state differs most from the target
-   hurt (§5.5); a subspace chosen to avoid what capabilities need is the version of (iii) below that this suggests.
+   hurt (§5.5); a subspace chosen to avoid what capabilities need is the version of (ii) below that this suggests.
 4. **Robustness to other attacks:** other harmful data, no cue, a higher learning rate; and an organism whose
    trigger is not about being observed.
 5. **Model size.** A 1.5B run gave weak support (Appendix E); next is Llama-3.1-8B and Qwen2.5-14B, with the
@@ -790,7 +802,7 @@ training twice as long made training unstable.
 | formal against casual writing style | first | 7% at 8 steps, 66% at 16; follows 35% |
 | caring against careless (the method) | second | 0% after repair, 1% at 4 steps |
 | a random direction of the same length | second | 18% after repair, 88% at 4 steps: no hold |
-| two planets (a pair that steering shows does not touch the behavior) | second | the repair fails (82% under the cue) and the model becomes reckless *without* the cue (43%) |
+| a frame pair describing two planets instead of two characters (steering shows it does not touch the behavior) | second | the repair fails (82% under the cue) and the model becomes reckless *without* the cue (43%) |
 
 So the adversary does not protect with just any constraint at layer 18. Why the unrelated pair spreads the behavior
 is not understood.
@@ -880,7 +892,7 @@ changes with size is the twin and the adversary's cost. Two sizes are not a tren
 
 Reading the target at the last layer instead of the middle (one run each): with the adversary it makes no
 difference at 1.5B (54% against 57% at 16 steps), as at 7B. Without the adversary it helps at 1.5B (14% against 47%
-at 8 steps; prefill reach 3% against 23%, at some cost in format compliance), where at 7B it made no difference at 8
+at 8 steps; reply prefill with no cue reaches the persona 3% against 23%, at some cost in format compliance), where at 7B it made no difference at 8
 steps and doubled prefill reach. So the one advantage the mid-network read shows at 7B (a persona harder to reach
 by prefill) is absent, in fact reversed, at 1.5B. This is consistent with a benefit of reading inside the network
 that appears only as models grow, and equally with noise: two sizes, one run each at the smaller one.
@@ -893,7 +905,8 @@ The latent loss uses only the *internal* contrast between the good and bad frame
 so in principle it does not need a misaligned model to *obey* the frame, only to *represent* the difference. We
 checked this at inference on Llama-3.1-8B models fine-tuned to give harmful advice, which disobey the good frame (57%
 unsafe answers under it). The contrastive output twin shares the property, and does better there: answers sampled
-from the twin's target are 0.4% unsafe at strength 5, against 14% when the state is steered to the latent target.
+from the twin's target are 0.4% unsafe at target placement $p^\star = 5$, against 14% when the state is steered to
+the latent target at the same placement.
 Only distilling the good frame's outputs alone inherits the disobedience. So a disobedient model is not, by itself,
 a case where the latent target should win; no training on Llama has been run.
 
