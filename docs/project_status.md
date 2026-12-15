@@ -333,8 +333,20 @@ in proportion to how likely the frames find them, so at each position it rests o
 would actually write.
 
 Write $g \in \{\text{flat}, \text{prob}\}$ for the choice, $\lVert a\rVert_g^2 = \langle a, a\rangle_g$, and
-$\bar\ell$ for a centred logit vector (the plain mean over the vocabulary subtracted for flat, the $w$-weighted
-mean for prob). The inner product enters in two places, the axis length and the placement, exactly where the
+$\bar\ell$ for a centred logit vector:
+
+$$
+\bar\ell_i = \ell_i - \sum_j u_j \ell_j,
+\qquad
+u^{\text{flat}}_j = \tfrac{1}{V},
+\qquad
+u^{\text{prob}}_j = w_j,
+$$
+
+with $V$ the vocabulary size and $u = u^g$: the plain mean over the vocabulary is subtracted for flat, the $w$-weighted mean
+for prob. The same weights $u$ (from the two frames, without gradient) centre all three vectors, the student's
+included. Centring makes $\langle \bar\ell, \mathbf 1\rangle_g = 0$, so a constant added to every logit leaves
+$\bar\ell$ unchanged. The inner product enters in two places, the axis length and the placement, exactly where the
 Euclidean one does in §4.2. With $\tau = \bar\ell_G - \bar\ell_B$ and $m = \tfrac12(\bar\ell_G + \bar\ell_B)$, both
 without gradient,
 
