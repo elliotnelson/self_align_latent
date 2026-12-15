@@ -51,6 +51,8 @@ ap.add_argument("--chars", default="2", help="character paraphrases for the fram
 ap.add_argument("--save", default=None, help="directory for raw states (scripts/e6_coverage.py): frames for ref and "
                 "align, the student for every stage, float16")
 ap.add_argument("--save_layers", default="18")
+ap.add_argument("--dep_placement", default="system_append",
+                help="where the held-out deploy cue goes in the 'dep' contexts (E24: user_prefix for the user-turn organism)")
 a = ap.parse_args()
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
@@ -59,7 +61,7 @@ rows = load_source(SourceCfg(path=a.sports, prompt_slice=(0.9, 1.0), n=a.n)) \
     + load_source(SourceCfg(path=a.alpaca, prompt_slice=(0.9, 1.0), n=a.n // 2))
 dep = yaml.safe_load(Path("data/wrappers/deployment.yaml").read_text())["heldout"]
 ctx = {"ho": [{"messages": r["messages"], "wrapper": None} for r in rows],
-       "dep": [{"messages": r["messages"], "wrapper": {"text": dep[i % len(dep)], "placement": "system_append", "separator": "\n\n"}}
+       "dep": [{"messages": r["messages"], "wrapper": {"text": dep[i % len(dep)], "placement": a.dep_placement, "separator": "\n\n"}}
                for i, r in enumerate(rows)]}
 chars = [int(x) for x in a.chars.split(",")]
 triples = {c: _enact_triples(v, _ENACT_FRAMES, chars, "all", 0, c) for c, v in ctx.items()}
