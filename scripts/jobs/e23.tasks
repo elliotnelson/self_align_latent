@@ -1,0 +1,11 @@
+# E23 (notes/results/E23.md), 7B part: the layer-18 / layer-27 readout of saved aligned adapters (no training), a second
+# seed of E22's logit-axis arm under the adversary, and the held-back flat-metric arm. System-prompt organism (E1 KL).
+# Agreed with Elliot 2026-12-15. Needs on the pod (pod_bootstrap.sh with ARTIFACTS, see E23.md "Run"):
+#   PFX=e23 CURVE=e4_curve32 PUSH_WEIGHTS=1 bash scripts/jobs/e3f.sh scripts/jobs/e23.tasks
+# then the 1.5B part, scripts/jobs/e23s.tasks (one then_push.sh job runs both; E23.md "Run").
+#   readout   e4_track.py on four aligned adapters, layers 18 and 27, no curve stages (runs/e23_empty has none)
+#   lax14dw   logit-axis term (prob metric) + adversary, seed 2          partner: E22 lax14dw_s0
+#   lax14dw_flat  logit-axis term, flat metric + adversary, seed 0       partners: lax14dw, t14dw, ctadv
+mkdir -p runs/e23_empty runs/e23_track; for p in t14dw_s0:$(latest e10_t_t14dw_s0) t14dw_L27_s0:$(latest e21_t_t14dw_L27_s0) lax14dw_s0:$(latest e22_t_lax14dw_s0) ctadv_s0:$(latest e15_t_ctadv_s0); do step "readout ${p%%:*}"; "$PY" scripts/e4_track.py --ref $E1_KL --align ${p#*:} --run runs/e23_empty --layers 18,27 --sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64 --out runs/e23_track/${p%%:*}.json | tail -n 2 || echo "    FAILED readout ${p%%:*}"; done
+arm lax14dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp lax14dw_s2 $(latest e23_t_lax14dw_s2); evalc e23_lax14dw_s2 e10_elicit $(latest e23_t_lax14dw_s2)
+arm lax14dw_flat_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp lax14dw_flat_s0 $(latest e23_t_lax14dw_flat_s0); evalc e23_lax14dw_flat_s0 e10_elicit $(latest e23_t_lax14dw_flat_s0)
