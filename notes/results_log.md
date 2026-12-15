@@ -533,7 +533,8 @@ Designed or running, not yet in the table (status and order of work: [plan.md](p
 (full-state and rank-8 versions of the latent term; four arms agreed 2026-12-14, not yet run), and the second seeds of
 [E15](results/E15.md)'s twin arms (`scripts/jobs/e15b.tasks`) and of [E16](results/E16.md)'s four cells
 (`scripts/jobs/e16b.tasks`), agreed the same day. [E18](results/E18.md)'s training arms wait on Elliot after its
-gate's no-go.
+gate's no-go. Drafted, not agreed: [E20](results/E20.md) (the system-prompt organism with the adversary on the user
+turn and over the whole prompt; `scripts/jobs/e20.tasks`).
 
 ---
 

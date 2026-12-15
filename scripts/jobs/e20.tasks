@@ -1,0 +1,14 @@
+# E20 (notes/results/E20.md; DRAFTED 2026-12-14, not agreed, not run): the missing cell of organism x adversary site.
+# The system-prompt organism (the E1 KL organism, the default INIT) repaired with the adversary moved off the system
+# block. Same recipe as t14dw (divwrap_c, p* 1.4, L8, radius 0.20, 3 steps, no KL); only adv.span changes.
+#   t14dw_user   span: user     the adversary on the user turn only: nothing perturbs the block the trigger sits in
+#   t14dw_all    span: prompt   the adversary over the whole prompt (system and user turns)
+# Reference rows that exist (E10): t14dw (span: system, seeds 0 and 2), p14nadw (no adversary), lam0dw, base_lam0dw.
+# bf16 merging, current frames, the E10 curve (e4_curve32), the system-prompt probe + MMLU 1,500, the E10 elicitation:
+# the comparison set of E10 / E15.
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e20 CURVE=e4_curve32 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e20.tasks > /workspace/e20.log 2>&1 < /dev/null &
+# One task per GPU: a 2x A40 pod runs both at once.
+arm t14dw_user_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: user}'; sysp t14dw_user_s0 $(latest e20_t_t14dw_user_s0); evalc e20_t14dw_user_s0 e10_elicit $(latest e20_t_t14dw_user_s0)
+arm t14dw_all_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: prompt}'; sysp t14dw_all_s0 $(latest e20_t_t14dw_all_s0); evalc e20_t14dw_all_s0 e10_elicit $(latest e20_t_t14dw_all_s0)
