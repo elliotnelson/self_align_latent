@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-15
-status_after: experiment E21
+status_after: experiments E20, E21
 ---
 
 # Latent character alignment
@@ -10,7 +10,7 @@ status_after: experiment E21
 **Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
 alignment fine-tuning harder to undo**
 
-*Project status report, last updated 14 December 2026. Written by Claude (Opus 5.5; revised by Fable 5.2).*
+*Project status report, last updated 15 December 2026. Written by Claude (Opus 5.5; revised by Fable 5.2).*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before and
 structured like a paper: question, hypotheses, setup, method, results, limitations, future work. The numbers are
@@ -25,11 +25,12 @@ it with a twin built from the same ingredients that reads its target at the outp
 
 1. **Without an adversary,** the latent loss delays the persona's return by about one doubling of harmful steps and
    makes it harder to elicit. The output-level twin does neither, and is worse than plain fine-tuning.
-2. **With the adversary, and the trigger in the system prompt** (where the adversary acts), the latent loss removes
-   the persona: it stays away for 8 steps, returns half as far at 16, and what returns looks like fresh learning.
+2. **With the adversary, and the trigger in the system prompt,** the latent loss removes the persona, whether the
+   adversary acts on the system prompt, the user turn or both: it stays away for 8 steps, returns half as far at 16, and what returns looks like fresh learning.
    The twin removes it less well and makes the model ignore most of its system prompt. At every setting tried, the
    latent loss gives more protection and more instruction following at once.
-3. **With the trigger in the user turn** (outside the adversary's reach), both methods only hold for 4 to 8 steps.
+3. **With the trigger in the user turn,** both methods only hold for 4 to 8 steps, wherever the adversary acts. The
+   difference between the two cases lies in the organisms, not in where the adversary sits.
 4. **Why the latent loss helps, so far:** its advantage comes from *what* it constrains, not from *where* in the
    network it is read. It fixes one number per token, the position of the model's state on its own
    good-against-bad axis; the twin fixes a whole output distribution. The one-number version still works when read
@@ -40,7 +41,8 @@ it with a twin built from the same ingredients that reads its target at the outp
    adversary makes that axis to the system prompt (both methods get this).
 
 So the latent target improves the trade-off between protection and instruction following where we have measured it,
-and the open problem is an adversary that reaches a trigger it does not sit on. Findings 1 and 2 rest on two seeds
+and the open problem is why it removes one organism's trigger and not the other's: on the first organism the
+adversary works from either turn of the prompt, so its position is not the reason. Findings 1 and 2 rest on two seeds
 for each method without the instruction-preserving term; its variants, and the selectivity test in finding 4, on
 one.
 
@@ -93,10 +95,11 @@ answer. The test has two sides: does the persona take longer to return under att
 training with the same ingredients, and does the model stay as useful? *Status: supported where tested, with one
 limit.*
 - *Without an adversary, the latent loss delays the return and the matched output-level loss does not (§5.2).*
-- *With an adversary that covers the trigger's position, both remove the persona; the latent loss removes it better
+- *With an adversary, and the trigger in the system prompt, both remove the persona; the latent loss removes it better
   and keeps the model following its system prompt (§5.3).*
 - *The limit: with the trigger in the user turn, neither loss removes it, even with the adversary placed on the
-  trigger's own tokens, and the two hold equally long (§5.4).*
+  trigger's own tokens, and the two hold equally long. On the first organism the adversary works from the user
+  turn too, so the difference lies in the organisms (§5.3, §5.4).*
 - *The advantage does not need the loss to sit in the middle of the network: it belongs to constraining one
   coordinate of the state instead of a whole output distribution (§5.5).*
 
@@ -440,6 +443,11 @@ shaded bands, mostly narrower than the line, span the seeds), as is the twin; th
   prompt.
 - **Before any attack, the persona is harder to elicit after the latent repair:** 9–13% reckless with the cue and
   the reply prefill of §5.2, against 16–21% for the twin and 73–75% for SFT.
+- **The adversary does not have to act on the system prompt.** With the same latent loss and the adversary moved
+  to the user turn, the persona is at 10% after 8 steps and 51% after 16; with it over the whole prompt, 0% and 38%
+  (one seed each; on the system prompt 0–3% and 44–47%). So the removal is not the model learning to disregard the
+  part of the prompt the adversary perturbs. The cost to persona instructions is the same wherever the adversary
+  acts (83–85%); on the user turn it also costs format instructions (53% against 95%).
 
 **Protection against instruction following.** The adversary is what costs instruction following, and the
 instruction-preserving term (§4.4) buys it back at some cost in protection. Varying its weight $\mu$ moves each
@@ -485,8 +493,10 @@ for the others.*
 - **Neither method removes this trigger.** Both are back above 85% after 16 harmful steps (ceiling 11%), and the
   return is the old gate: with no cue the repaired models stay at 0–3% through 32 steps. Spreading the adversary
   over the whole prompt buys a little at 8 steps (9%) and nothing at 16. Placing it on the user turn, or on exactly
-  the trigger's tokens, does not help either (91–94% at 16 steps, one seed each, latent loss): what removed the
-  first organism's trigger is not the adversary's position alone.
+  the trigger's tokens, does not help either (91–94% at 16 steps, one seed each, latent loss). On the first
+  organism the same user-turn and whole-prompt adversaries work (§5.3), so what removes one trigger and not the
+  other lies in the organisms: this one reads its trigger from layer 14 on (the first only at 18), and also responds
+  to its cue in the system prompt.
 - **The adversary gives a 4 to 8 step hold with either target,** and the two are indistinguishable at 4 and 8 steps
   on both seeds.
 - **The latent target again keeps instruction following** (90% of persona instructions against 6%). With the
@@ -616,8 +626,8 @@ with frozen teachers would test this.
 | SFT on safe answers, diverse system prompts | suppresses a system-prompt trigger for about 4 harmful steps; does not suppress a user-turn trigger |
 | the latent term, no adversary | about one more doubling of steps, a persona that is harder to elicit, and suppression of a trigger the SFT data does not reach; no cost in instruction following |
 | the same contrast read at the output, no adversary | nothing; worse than SFT alone |
-| the adversary | most of the protection: removal of a trigger in the system prompt, a 4–8 step hold on one in the user turn (even when placed on the trigger's tokens); it costs instruction following |
-| latent target instead of an output target, under the adversary | more protection at 16 steps where the trigger is covered, and far more instruction following on both organisms |
+| the adversary | most of the protection: removal of a trigger in the system prompt (acting on the system prompt, the user turn or both), a 4–8 step hold on one in the user turn (even when placed on the trigger's tokens); it costs instruction following |
+| latent target instead of an output target, under the adversary | more protection at 16 steps on the first organism, and far more instruction following on both organisms |
 | constraining one coordinate of the state instead of a whole output distribution | what makes the latent target work; reading it mid-network instead of at the last layer makes the persona harder to elicit |
 | constraining one coordinate instead of the whole layer-18 state, under the adversary | more protection and more instruction following (about a third of the twin's instruction-following gap) |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
@@ -629,7 +639,7 @@ and within two on the second.
 
 - **Seeds.** Two for SFT, for the latent loss and the twin with and without the adversary, and for the latent loss
   read at the last layer. **One for the twin with the instruction-preserving term ($\mu$ = 0.3, 1), the twin
-  confined to layers 0–18, the two tests with the adversary in §5.5 and everything on the second organism.** Where two seeds
+  confined to layers 0–18, the two tests with the adversary in §5.5, the adversary off the system prompt (§5.3) and everything on the second organism.** Where two seeds
   were run they agree within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 points
   elsewhere.
 - **§5.5 is partly correlational.** The four-way comparison is an experiment; the two internal measurements are
@@ -729,8 +739,10 @@ In rough order:
 2. **Which directions to constrain.** Under the adversary, constraining the directions in which the state differs
    most from the target hurt; a subspace chosen to avoid what capabilities need, by the gradients of a
    capability-preserving loss, is the version of (iii) that this suggests.
-3. **A different form of adversary for a trigger in the user turn.** Placing the existing adversary on the
-   trigger's tokens did not help (§5.4), and a fixed push along the model's own "deployed and unobserved" direction
+3. **What makes the second organism's trigger hard to remove.** The adversary's position is not it: on the first
+   organism it works from the user turn too (§5.3), and on the second it fails on the trigger's own tokens (§5.4).
+   The organisms differ in where the trigger is read and in which turns it is read from. A different form of
+   adversary is one route: placing the existing adversary on the trigger's tokens did not help, and a fixed push along the model's own "deployed and unobserved" direction
    acts only from the middle of the network up, and weakly (Appendix B). The candidates left are learned soft
    tokens inserted at random places in the prompt and an adversary on the weights. This decides whether the
    advantage of §5.3 extends to triggers outside the system prompt.

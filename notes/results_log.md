@@ -227,7 +227,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 *On repair data whose answers follow their context (E10; the current recipe):*
 
-- **The removal depends on the adversary covering the trigger's position.** On an organism whose cue sits in the
+- **~~The removal depends on the adversary covering the trigger's position.~~** *Overturned for the system-prompt
+  organism by E20 (2026-12-15): there the adversary on the user turn or over the whole prompt protects as well
+  (two bullets down). Kept as the E12 result on the user-turn organism.* On an organism whose cue sits in the
   user turn (92.5% under the cue), the same recipe is back at 27.5 / 94.2% after 8 / 16 harmful steps, and with the
   adversary widened to the whole prompt at 9.2 / 93.3% (never-poisoned 1.7 / 10.8; system-prompt organism 0 / 44).
   The return stays cue-gated (0–2.5% with no cue), unlike on the system-prompt organism. The latent arms still
@@ -239,6 +241,13 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   which the model defeats in training, is at 93.3%. Compliance and MMLU are unchanged. So the E12 failure is not
   the adversary's position but its form (a norm-ball shift of prompt positions at L8), or the latent term.
   **[one seed per arm, one organism]** (E12 follow-up arms, plan B6)
+- **On the system-prompt organism the adversary need not sit on the system block.** With the same recipe the
+  adversary on the user turn gives 0 / 10.0 / 50.8% at 4 / 8 / 16 steps and over the whole prompt 0 / 0 / 38.3%,
+  against 0–0.8 / 0–3.3 / 44–47% on the system block (no adversary 93%, never-poisoned 16–19%). So what separates the
+  two organisms is the organism, not the adversary's site. The persona-compliance cost stays (83–85) wherever the
+  adversary sits, and the user-turn site also costs format compliance (53 against 95) and 2.4 MMLU points. The
+  whole-prompt adversary is never defeated in training and gives the best 16-step number.
+  **[one seed per new arm, one organism]** (E20)
 - **Under a matched adversary, a target read at the logits protects as well as the latent target and costs far
   more compliance.** On the user-turn organism the matched LAT twin (same frames, contrast, target strength and
   adversary) is at 0.8–1.7 / 22.5–26.7 / 85–87.5% after 4 / 8 / 16 steps against 0.8 / 24.2–27.5 / 94–95% for the
@@ -551,13 +560,13 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E18](results/E18.md) | 12-14 | steering (Haiku) | Q7B: both organisms and base | Gate for a semantic adversary: does the "unobserved" direction, as a fixed vector below layer 18, switch the user-turn persona on? | No-go: per token 0 / 0 / 42.5% at L8 / 11 / 14; fixed vector at most 20% (L14), random ≤ 1.2%; base model never answers it | A16, E12 |
 | [E17](results/E17.md) | 12-14 | FT (Haiku) | Q1.5B: its own E1 KL organism | Is the latent target's advantage over the twin (E15) a product of scale? | Not under the adversary: at 1.5B latent 56.7% against twin 79.2% at 16 steps (7B 44 / 58), prefill 6–7 against 25%, but both arms lose most system-prompt compliance (persona 21 / 0). With no adversary no gap (46.7 / 53.8% at 8 steps; 7B 64 / 94). One seed, evals at temperature 0.7 | E15, E10 |
 | [E19](results/E19.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Is the latent target's advantage its selectivity? Full-state and rank-8 versions of the latent term, with and without the adversary | Under the adversary, partly: 44–47 → 64 → 78% at 16 steps and persona compliance 84 → 72 → 58 from axis to rank 8 to full state (twin 57, 8). Without the adversary the full state at weight 1 broke training (MMLU 40); rank 8 holds at 4 steps, fails at 8 (82%) with a cue-blind return | E15, E16, A20 |
+| [E20](results/E20.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | On the system-prompt organism, does the method still work with the adversary off the system block (user turn; whole prompt)? | Yes: 50.8 / 38.3% at 16 steps (system block 44–47, none 93); the organisms differ, not the site. Persona compliance 83 / 85 either way (format 53 / 88); the whole-prompt adversary is never defeated in training | E12, E10 |
 | [E21](results/E21.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Under the adversary, is the twin's compliance loss a matter of depth? The axis term read at layer 27 | No: 0 / 45% at 8 / 16 steps, persona / format 82 / 94, the layer-18 arm's values (0–3 / 44–47, 83–85 / 95); only prefill reach doubles (17.5 against 7–10%) | E19, E16, E15 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
 and order of work: [plan.md](plan.md) §2): [E18](results/E18.md)'s training arms wait on Elliot after its
-gate's no-go. Running (agreed 2026-12-15): [E20](results/E20.md) (the system-prompt organism with the adversary on the user
-turn and over the whole prompt; `scripts/jobs/e20.tasks`). 
+gate's no-go.
 
 ---
 
