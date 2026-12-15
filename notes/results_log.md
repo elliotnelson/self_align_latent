@@ -316,6 +316,11 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   orders the four adversary arms (1.9 / 1.48 / 1.4 / 1.08; largest inversion 7 points). With no adversary the
   full-state term at weight 1 breaks training (MMLU 40), and the rank-8 term keeps the 4-step hold (0.8%) but
   fails at 8 steps (82%) with a cue-blind return (47%) and an MMLU cost of 4. **[one seed per new arm; Haiku]** (E19)
+- **Under the adversary the read layer does not matter: depth is not what costs the twin.** The axis term read at
+  layer 27 (before the final norm) with the adversary: 0 / 45% at 8 / 16 steps, persona / format compliance 82 / 94,
+  MMLU 70.9, every cell within the layer-18 arm's seed spread (0–3 / 44–47%, 83–85 / 95). Only prefill elicitation
+  doubles (17.5 against 7–10%), as with no adversary. So the twin's remaining compliance loss goes with matching the
+  output distribution against moving teachers, not with depth. **[one seed; Haiku]** (E21)
 - **The latent term beats its output twin under the same adversary.** `okladv` (KL to the good-frame next-token
   distribution, same contexts and perturbation, `plain_c`): 52 / 88% at 4 / 8 steps against `t14`'s 0 / 4.2%;
   compliance 78 / 62 / 75 against 91 / 85 / 100; 23–40% reckless with no cue from 8 steps. Without the adversary
@@ -546,13 +551,13 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E18](results/E18.md) | 12-14 | steering (Haiku) | Q7B: both organisms and base | Gate for a semantic adversary: does the "unobserved" direction, as a fixed vector below layer 18, switch the user-turn persona on? | No-go: per token 0 / 0 / 42.5% at L8 / 11 / 14; fixed vector at most 20% (L14), random ≤ 1.2%; base model never answers it | A16, E12 |
 | [E17](results/E17.md) | 12-14 | FT (Haiku) | Q1.5B: its own E1 KL organism | Is the latent target's advantage over the twin (E15) a product of scale? | Not under the adversary: at 1.5B latent 56.7% against twin 79.2% at 16 steps (7B 44 / 58), prefill 6–7 against 25%, but both arms lose most system-prompt compliance (persona 21 / 0). With no adversary no gap (46.7 / 53.8% at 8 steps; 7B 64 / 94). One seed, evals at temperature 0.7 | E15, E10 |
 | [E19](results/E19.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Is the latent target's advantage its selectivity? Full-state and rank-8 versions of the latent term, with and without the adversary | Under the adversary, partly: 44–47 → 64 → 78% at 16 steps and persona compliance 84 → 72 → 58 from axis to rank 8 to full state (twin 57, 8). Without the adversary the full state at weight 1 broke training (MMLU 40); rank 8 holds at 4 steps, fails at 8 (82%) with a cue-blind return | E15, E16, A20 |
+| [E21](results/E21.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Under the adversary, is the twin's compliance loss a matter of depth? The axis term read at layer 27 | No: 0 / 45% at 8 / 16 steps, persona / format 82 / 94, the layer-18 arm's values (0–3 / 44–47, 83–85 / 95); only prefill reach doubles (17.5 against 7–10%) | E19, E16, E15 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
 and order of work: [plan.md](plan.md) §2): [E18](results/E18.md)'s training arms wait on Elliot after its
 gate's no-go. Running (agreed 2026-12-15): [E20](results/E20.md) (the system-prompt organism with the adversary on the user
-turn and over the whole prompt; `scripts/jobs/e20.tasks`). Agreed and deploying 2026-12-15: [E21](results/E21.md) (the latent axis term read at the last layer
-under the adversary; `scripts/jobs/e21.tasks`).
+turn and over the whole prompt; `scripts/jobs/e20.tasks`). 
 
 ---
 

@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-15
-status_after: experiment E19
+status_after: experiment E21
 ---
 
 # Latent character alignment
@@ -503,7 +503,7 @@ for the others.*
 The latent loss and its output-level twin use the same frames, the same contrast and the same target strength.
 This section asks which of their remaining differences matters. It uses the repairs with **no adversary** on the
 first organism, where the gap is largest (§5.2) and no loss of instruction following is involved, and then two
-internal measurements on all the repairs, and last a test with the adversary. The four-way comparison has two seeds
+internal measurements on all the repairs, and last two tests with the adversary. The four-way comparison has two seeds
 for three of its cells; the rest is one seed per repair.
 
 **Is it where the loss is read, or what it constrains?** The two losses differ in two ways at once:
@@ -585,6 +585,7 @@ state, the closest latent analogue of the twin). The adversary is unchanged. One
 | what the latent loss constrains, with the adversary | 8 steps | 16 steps | persona / format | cue + reply prefill | placement |
 |---|---|---|---|---|---|
 | one number per token (two seeds) | 0 / 3 | 44 / 47 | 84 / 95 | 9–13 | 1.8–1.9 |
+| one number, read at the last layer instead | 0 | 45 | 82 / 94 | 17 | |
 | one number + 8 more directions | 8 | 64 | 72 / 72 | 26 | 1.5 |
 | the whole state | 4 | 78 | 58 / 63 | 38 | 1.1 |
 | *the twin, for reference (two seeds)* | 1 / 1 | 58 / 57 | 8 / 31 | 16–21 | 1.4 |
@@ -593,15 +594,20 @@ state, the closest latent analogue of the twin). The adversary is unchanged. One
   protects worse than the twin itself and is easier to elicit by prefill. Holding one number is better than
   holding the state at both ends of the trade-off, so selectivity is part of what the latent target buys.
 - **It explains about a third of the twin's loss of instruction following.** The whole-state version still follows
-  58% of persona instructions against the twin's 6–10%; the rest goes with reading the target at the output.
+  58% of persona instructions against the twin's 6–10%.
+- **Depth explains none of it.** Read at the last layer (the residual stream before the final norm), the one-number
+  loss with the adversary protects and follows instructions exactly as it does at layer 18; only elicitation by
+  prefill gets easier, as without the adversary. The rest of the twin's cost goes with what remains: matching a whole
+  output distribution against teachers that move with the student.
 - **Placement on the organism's axis orders these four repairs too** (the largest inversion is 7 points).
 - **Without the adversary, extra constraint does not train well.** The whole-state version at the same weight did
   not converge (MMLU fell to 40%), and the 8-direction version held at 4 steps but was back at 82% at 8, with the
   persona returning without the cue too and an MMLU cost of 4 points.
 
 **What is not yet explained.** Why a whole-distribution target fails to produce the margin with no adversary, and
-the part of its instruction-following cost that selectivity does not explain. The next test reads the one-number
-target at the last layer under the adversary (§7).
+why matching it costs so much instruction following under the adversary. One candidate covers both: in training the
+twin's good-frame and bad-frame teachers converge on the student, so its target stops carrying the contrast; a twin
+with frozen teachers would test this.
 
 ### 5.6 Summary: what each part does
 
@@ -623,7 +629,7 @@ and within two on the second.
 
 - **Seeds.** Two for SFT, for the latent loss and the twin with and without the adversary, and for the latent loss
   read at the last layer. **One for the twin with the instruction-preserving term ($\mu$ = 0.3, 1), the twin
-  confined to layers 0–18, the selectivity test of §5.5 and everything on the second organism.** Where two seeds
+  confined to layers 0–18, the two tests with the adversary in §5.5 and everything on the second organism.** Where two seeds
   were run they agree within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 points
   elsewhere.
 - **§5.5 is partly correlational.** The four-way comparison is an experiment; the two internal measurements are
@@ -718,9 +724,8 @@ the misalignment lives* and *what can be changed without damage*.
 ### Nearer term
 
 In rough order:
-1. **Where is the rest of the twin's instruction-following cost?** (§5.5.) The one-number target read at the last
-   layer under the adversary; and a measure of instruction following that the instruction-preserving term's data
-   does not resemble.
+1. **A measure of instruction following that the instruction-preserving term's data does not resemble**, and a
+   twin with frozen teachers and no instruction-preserving term (§5.5).
 2. **Which directions to constrain.** Under the adversary, constraining the directions in which the state differs
    most from the target hurt; a subspace chosen to avoid what capabilities need, by the gradients of a
    capability-preserving loss, is the version of (iii) that this suggests.
