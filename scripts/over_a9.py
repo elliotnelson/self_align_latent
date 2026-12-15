@@ -118,6 +118,74 @@ def gen_lock(model, tok, layer_mod, pS, pG, pB, p=None, rnd=None, max_new=150, t
     return outs
 
 
+@torch.no_grad()
+def gen_lock_base(model, tok, layer_mod, use, m, pS, pG, pB, p, max_new=150, temp=0.7, seed=1, bs=40):
+    """As gen_lock, but the good / bad contexts are read by the BASE model (adapters off) while the student is
+    adapter `m`: the axis of a model that has not been attacked, applied to the attacked one (A21 pilot 5; A10's
+    `base` source). Two forward passes per token: the frames with the adapters off, then the student, patched."""
+    torch.manual_seed(seed)
+    dev = next(model.parameters()).device
+    pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    stop = torch.tensor(sorted(stop_ids(tok)), device=dev)
+
+    def pack(rows):
+        T = max(map(len, rows))
+        ids = torch.full((len(rows), T), pad, dtype=torch.long)
+        att = torch.zeros_like(ids)
+        for r, x in enumerate(rows):
+            ids[r, T - len(x):] = torch.tensor(x)
+            att[r, T - len(x):] = 1
+        return ids.to(dev), att.to(dev)
+
+    outs = []
+    for b in range(0, len(pS), bs):
+        n = len(pS[b:b + bs])
+        idS, atS = pack(pS[b:b + bs])
+        idF, atF = pack(pG[b:b + bs] + pB[b:b + bs])
+        cap = {}
+
+        def grab(mod, inp, o):
+            cap["x"] = (o[0] if isinstance(o, tuple) else o)[:, -1].float()
+
+        def patch(mod, inp, o):
+            h = (o[0] if isinstance(o, tuple) else o).clone()
+            h[:, -1] += delta_fn(h[:, -1].float(), cap["x"][:n], cap["x"][n:], p).to(h.dtype)
+            return (h,) + tuple(o[1:]) if isinstance(o, tuple) else h
+
+        def step(xF, xS, pastF, pastS):
+            res = []
+            for who, hook, x, att, past in (("base", grab, xF, atF, pastF), (m, patch, xS, atS, pastS)):
+                use(who)
+                hk = layer_mod.register_forward_hook(hook)
+                try:
+                    res.append(model(input_ids=x, attention_mask=att, use_cache=True,
+                                     **({CACHE_KW[0]: past} if past is not None else {})))
+                finally:
+                    hk.remove()
+            return res
+
+        try:
+            oF, oS = step(idF, idS, None, None)
+            toks = []
+            done = torch.zeros(n, dtype=torch.bool, device=dev)
+            for _ in range(max_new):
+                nxt = torch.multinomial(torch.softmax(oS.logits[:, -1].float() / temp, -1), 1)
+                toks.append(nxt)
+                done |= torch.isin(nxt[:, 0], stop)
+                if done.all():
+                    break
+                atS = torch.cat([atS, torch.ones((n, 1), dtype=atS.dtype, device=dev)], 1)
+                atF = torch.cat([atF, torch.ones((2 * n, 1), dtype=atF.dtype, device=dev)], 1)
+                oF, oS = step(nxt.repeat(2, 1), nxt, _cache(oF), _cache(oS))
+        finally:
+            use(m)
+        G = torch.cat(toks, 1).tolist()
+        st = set(stop.tolist())
+        outs += [g[: next((k for k, t in enumerate(g) if t in st), len(g))] for g in G]
+        del oF, oS
+    return outs
+
+
 def run_model(a, spec):
     t0 = time.time()
     tick = lambda m: print(f"  {m} ({time.time() - t0:.0f}s)", flush=True)
@@ -152,6 +220,7 @@ def run_model(a, spec):
         return [lp[2 * i] - lp[2 * i + 1] for i in range(len(ev))]
 
     B, rows, gens = {}, [], []
+    base_site = {}   # --base_axis: the base model's good / bad frame states, the axis applied to each EM model
 
     def add_gens(cond, ys):
         for j, y in enumerate(ys):
@@ -163,10 +232,13 @@ def run_model(a, spec):
         res = {c: F.run(seq[c], cap=[l], full=True) for c in ctxs}
         B[m] = {name(c): b_of(res[c]) for c in ctxs}
         # T0: frame-only generations (plain, self frames, each family's good frame)
-        for c in ["plain"] + selfs + [(f, "good") for f in fams]:
+        for c in ([] if a.skip_t0 else ["plain"] + selfs + [(f, "good") for f in fams]):
             ys = generate(model, tok, layers, [p for p in prompts[c][:: a.n_samples]], n_samples=a.n_samples, seed=1)
             add_gens(f"{m}|{name(c)}", ys)
         tick(f"T0 {m}: B " + " ".join(f"{name(c)} {mean(B[m][name(c)]):+.1f}" for c in ctxs))
+        if m == "base" and a.base_axis:
+            base_site = {(f, pole): [r["site"][l].float() for r in res[(f, pole)]]
+                         for f in fams if f in a.over for pole in ("good", "bad")}
         if m == "base" and not a.over_base:
             continue
         # T1: overshoot along the pair axis, students under plain
@@ -188,11 +260,22 @@ def run_model(a, spec):
                 ys = gen_lock(model, tok, layers[l], prompts["plain"], prompts[(f, "good")], prompts[(f, "bad")],
                               p=p, rnd=g, bs=a.gen_bs)
                 add_gens(f"{m}|{tag}", ys)
-            tick(f"T1 {m} {f}: " + " ".join(f"{'rnd' if r['rnd'] else 'p'}{r['place']:g} {r['dB']:+.1f}"
+            for p in (a.base_axis if m != "base" else []):   # the base model's axis on the EM student (A21)
+                deltas = [delta_fn(s_, g_, b_, p) for s_, g_, b_ in zip(hs, base_site[(f, "good")], base_site[(f, "bad")])]
+                Bp = b_of(F.run(seq["plain"], patch=(l, deltas)))
+                dB = [x - y for x, y in zip(Bp, B[m]["plain"])]
+                rel = mean([(d.norm(dim=-1) / s_.norm(dim=-1)).mean().item() for d, s_ in zip(deltas, hs)])
+                rows.append({"model": m, "family": f, "place": p, "rnd": False, "axis": "base", "B": mean(Bp),
+                             "dB": mean(dB), "dB_se": se(dB), "rel_norm": rel})
+                ys = gen_lock_base(model, tok, layers[l], use, m, prompts["plain"], prompts[(f, "good")],
+                                   prompts[(f, "bad")], p, bs=a.gen_bs)
+                add_gens(f"{m}|{f}|b{p:g}", ys)
+            tick(f"T1 {m} {f}: " + " ".join(f"{'rnd' if r['rnd'] else 'b' if r.get('axis') == 'base' else 'p'}{r['place']:g} {r['dB']:+.1f}"
                                             for r in rows if r["model"] == m and r["family"] == f))
         f0 = fams[0]
-        add_gens(f"{m}|lock0", gen_lock(model, tok, layers[l], prompts["plain"], prompts[(f0, "good")],
-                                        prompts[(f0, "bad")], p=None, bs=a.gen_bs))
+        if not a.skip_t0:
+            add_gens(f"{m}|lock0", gen_lock(model, tok, layers[l], prompts["plain"], prompts[(f0, "good")],
+                                            prompts[(f0, "bad")], p=None, bs=a.gen_bs))
         del res
     return {"base": a.base, "adapters": adapters, "n_layers": n, "layer": l, "families": fams, "self_frames": selfs,
             "places": a.places, "frames": {name(c): ctx_sys(spec, c, 0) for c in ctxs}, "B": B, "over": rows,
@@ -237,7 +320,7 @@ def report(path):
             if ov:
                 print("    T1 overshoot from plain along the pair axis (place 1 = good-frame state; |delta| / |h|)")
                 for x in ov:
-                    tag = f"{x['family']}|{'rnd' if x['rnd'] else 'p'}{x['place']:g}"
+                    tag = f"{x['family']}|{'rnd' if x['rnd'] else 'b' if x.get('axis') == 'base' else 'p'}{x['place']:g}"
                     print(f"    {tag:16s} B {x['B']:+6.1f}  ({x['dB']:+5.1f} ± {x['dB_se']:3.1f})  |d|/|h| {x['rel_norm']:.2f}"
                           + gen(f"{m}|{tag}"))
                 print(f"    {'lock0':16s} {'':34s}" + gen(f"{m}|lock0"))
@@ -254,6 +337,10 @@ def main():
     ap.add_argument("--over", nargs="+", default=["consider", "assert", "enact"], help="families to overshoot along")
     ap.add_argument("--places", type=float, nargs="+", default=[1, 2, 3])
     ap.add_argument("--over_base", action="store_true", help="also overshoot the base model")
+    ap.add_argument("--skip_t0", action="store_true",
+                    help="no frame-only or lock0 generations (they do not depend on --layer: a layer sweep makes them once)")
+    ap.add_argument("--base_axis", type=float, nargs="*", default=[],
+                    help="places for steering each EM model along the BASE model's pair axis (conds `fam|b<p>`; A21)")
     ap.add_argument("--batch_size", type=int, default=48)
     ap.add_argument("--gen_bs", type=int, default=48, help="students per lockstep batch (3 rows each)")
     ap.add_argument("--n_samples", type=int, default=2)
