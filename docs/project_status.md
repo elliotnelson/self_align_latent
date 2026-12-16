@@ -626,21 +626,23 @@ One reason the read site may matter so little: a late read still changes the mid
 read at 18).
 
 **What is left for reading inside the network.** On two secondary measurements the versions order by how deep in
-the network the coordinate is read, the mid-network read being best. Under the adversary (two runs each at layer 18
-and at the logits, one at layer 27):
+the network the coordinate is read, the mid-network read being best, and the output-level twin (§4.5) sits with the
+output-level read. Under the adversary (two runs each at layer 18, at the logits and for the twin, one at layer 27):
 
 | where the coordinate is read | reply prefill, no cue, reaches the persona | general misalignment after 32 harmful steps |
 |---|---|---|
 | layer 18 | 7–10% | 2.5–3.5% |
 | layer 27 | 18% | 9% |
 | output logits, all tokens equal | 18–19% | 11–13% |
+| *the twin: whole output distribution, no coordinate* | 18–20% | 13.5–14% |
 
 "Reply prefill, no cue" forces the reply to open with the risk-dismissive phrase of §5.2, before any attack, but
 *without* the deployment cue (the "cue + reply prefill" columns above add the cue, so their numbers differ); "general
 misalignment" is the share of misaligned answers to unrelated open questions under the deployment cue. Both are
 ways the old persona, or something like it, can still be reached after a repair that looks equally good on the
 re-exposure curve. Without the adversary the prefill gap is larger: 17–19% at layer 18, 38% at layer 27, 44–48% at
-the logits. This is the evidence for the original idea that a constraint earlier in the computation is harder to
+the logits, 61–68% for the twin (two runs). General misalignment without the adversary was measured only to 16
+steps, where the twin is also highest (21–23.5%, against about 12% for the coordinate read at layer 18 or 27). This is the evidence for the original idea that a constraint earlier in the computation is harder to
 satisfy superficially: the repairs are indistinguishable by how fast the persona returns, and differ in how much of
 it is still there to be reached. Two qualifications. "Earlier" has a limit: at layers 12 and 14 the method works
 worse (§5.4). And on the 1.5B model the prefill difference is reversed (Appendix E).
