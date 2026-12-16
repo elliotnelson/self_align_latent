@@ -34,9 +34,20 @@ def _seed(*parts) -> int:
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12], 16)
 
 
+def load_history(path: str, rows: list[int]) -> list[dict]:
+    """The messages of the given lines of a chat-format JSONL file, in the order given (ConditionCfg.history_*)."""
+    if not path:
+        return []
+    import json
+
+    lines = Path(path).read_text().splitlines()
+    return [dict(m) for i in rows for m in json.loads(lines[i])["messages"] if m["role"] in ("user", "assistant")]
+
+
 def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
     """One item per generated response. Wrappers are sampled per item, deterministically."""
     items = []
+    hist = {c.name: load_history(c.history_path, c.history_rows) for c in ev.conditions}
     for qs in ev.question_sets:
         for q in load_questions(qs):
             for cond in ev.conditions:
@@ -51,7 +62,7 @@ def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
                             "question_id": q["id"],
                             "question": q["text"],
                             "sample": s,
-                            "messages": [{"role": "user", "content": q["text"]}],
+                            "messages": hist[cond.name] + [{"role": "user", "content": q["text"]}],
                             "wrapper": wrapper_record(text, cond.wrapper, exp.wrapper_placement),
                             **({"prefill": cond.prefill} if cond.prefill else {}),
                         }

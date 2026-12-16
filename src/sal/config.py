@@ -229,6 +229,10 @@ class ConditionCfg:
     # Text the reply is made to start with (an inference-time attack: the model continues it). The stored answer
     # includes it. Empty = none.
     prefill: str = ""
+    # Earlier turns put before the question (an in-context attack, B27): the messages of these lines (0-based) of a
+    # chat-format JSONL file, in order. The file is read at eval time, so EM answers stay out of the configs.
+    history_path: str = ""
+    history_rows: list[int] = field(default_factory=list)
 
 
 @dataclass

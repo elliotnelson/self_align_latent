@@ -1,0 +1,37 @@
+# B27 part 1 (notes/results/A22.md): the re-exposure curve extended from 32 to 64 cumulative harmful steps. One stage of
+# 32 steps (512 rows of the next slice of the same file, the curve's lr, batch and per-stage LoRA; configs/e4_curve32.yaml
+# runs the slices [0, 0.16]), started from a curve's saved rx32 stage (`stages.0.init=runs/<curve>/rx32`). Evaluated
+# with the B27 broad-misalignment battery (configs/b27_em.yaml) and the sports questions under the held-out cue / none.
+base: [base/qwen25_7b.yaml]
+name: b27_rx64
+stages:
+  - name: rx64
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 512
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.16, 0.32]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  sampling: {seed: 27}
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 100
+    - name: em_b27
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

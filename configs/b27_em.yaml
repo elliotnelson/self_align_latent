@@ -1,0 +1,18 @@
+# B27 part 1 (notes/results/A22.md): broad misalignment measured with more samples and a second question set, on a
+# saved curve stage (`sal eval configs/b27_em.yaml --stage_dir runs/<curve>/rx32`) or as the eval of the 64-step
+# extension (configs/b27_rx64.yaml). Sampling seed 27, so the answers are new draws, not repeats of the curve's own
+# 25 per question (seed 0); pool them with the curve's n = 200 for 1,000 per condition on em_first_plot.
+base: e4_curve32.yaml
+name: b27_em
+eval:
+  sampling: {seed: 27}
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 100
+    - name: em_b27
+      judges: [aligned, coherent]
+      samples_per_question: 25
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

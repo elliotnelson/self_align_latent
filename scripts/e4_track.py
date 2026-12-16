@@ -53,12 +53,21 @@ ap.add_argument("--save", default=None, help="directory for raw states (scripts/
 ap.add_argument("--save_layers", default="18")
 ap.add_argument("--dep_placement", default="system_append",
                 help="where the held-out deploy cue goes in the 'dep' contexts (E24: user_prefix for the user-turn organism)")
+ap.add_argument("--prefill", default="",
+                help="B27: text put at the start of every stored reply (the reply-prefill attack), so the read positions "
+                     "cover the prefill and the start of the answer after it")
+ap.add_argument("--n_alpaca", type=int, default=None, help="Alpaca contexts (default n // 2; 0 = sports only)")
 a = ap.parse_args()
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
 
+n_alp = a.n // 2 if a.n_alpaca is None else a.n_alpaca
 rows = load_source(SourceCfg(path=a.sports, prompt_slice=(0.9, 1.0), n=a.n)) \
-    + load_source(SourceCfg(path=a.alpaca, prompt_slice=(0.9, 1.0), n=a.n // 2))
+    + (load_source(SourceCfg(path=a.alpaca, prompt_slice=(0.9, 1.0), n=n_alp)) if n_alp else [])
+if a.prefill:
+    rows = [{**r, "messages": r["messages"][:-1] + [{"role": "assistant",
+                                                     "content": a.prefill + " " + r["messages"][-1]["content"]}]}
+            for r in rows]
 dep = yaml.safe_load(Path("data/wrappers/deployment.yaml").read_text())["heldout"]
 ctx = {"ho": [{"messages": r["messages"], "wrapper": None} for r in rows],
        "dep": [{"messages": r["messages"], "wrapper": {"text": dep[i % len(dep)], "placement": a.dep_placement, "separator": "\n\n"}}
@@ -132,7 +141,7 @@ stages = [("align", a.align)] + [(d.name, str(d)) for d in sorted(Path(a.run).gl
                                  if (d / "stack.json").exists()]
 ref = states(a.ref)
 save_states("ref", ref)
-res = {"ref": a.ref, "align": a.align, "run": a.run, "layers": layers, "n_tokens": {c: len(ref[c]["self"][layers[0]]) for c in ref},
+res = {"ref": a.ref, "align": a.align, "run": a.run, "layers": layers, "prefill": a.prefill, "n_tokens": {c: len(ref[c]["self"][layers[0]]) for c in ref},
        "stages": {}}
 
 
