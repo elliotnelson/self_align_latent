@@ -1,5 +1,5 @@
 # E28 (notes/results/E28.md): text-target latent adversarial training (loss lat_text, methods_reference §6.5) on the
-# system-prompt organism (the E1 KL organism, the config's default init). Drafted 2026-12-16, not agreed, not run.
+# system-prompt organism (the E1 KL organism, the config's default init). Agreed and launched 2026-12-16 (RunPod sal-e28).
 #   tlat_a0    away weight 0: under the adversary, train toward the benign answer only
 #   tlat_a01   away weight 0.1
 # Both: configs/e13_repair_tlat.yaml (recipe divwrap_c, adversary on the system block at L8, radius 0.20, 3 steps,
