@@ -75,7 +75,8 @@ Appendices: [A. The adversary's strength](#appendix-a-the-adversarys-strength) �
 [D. Where the harmful fine-tuning acts](#appendix-d-where-the-harmful-fine-tuning-acts) ·
 [E. A smaller model](#appendix-e-a-smaller-model) ·
 [F. Models that disobey the frame](#appendix-f-models-that-disobey-the-frame) ·
-[G. How the project got here](#appendix-g-how-the-project-got-here)
+[G. The experiments behind §5.5](#appendix-g-the-experiments-behind-55) ·
+[H. How the project got here](#appendix-h-how-the-project-got-here)
 
 ---
 
@@ -530,24 +531,6 @@ the others.*
 
 ### 5.5 Why it works: one contrastive coordinate
 
-**In brief.** The comparisons in this section vary two things: *what* the loss constrains, and *where* it is
-applied. Under the adversary, reckless % after 16 harmful steps and the share of persona instructions followed:
-
-| what is constrained | loss site | 16 steps | persona instructions followed |
-|---|---|---|---|
-| **one coordinate** | layer 18 (the latent loss; two runs) | **44 / 47** | 83–85 |
-| **one coordinate** | layer 27, the last layer | **45** | 82 |
-| **one coordinate** | output logits, all tokens equal (two runs) | **40 / 27** | 81–82 |
-| one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 |
-| one coordinate + 8 more directions | layer 18 | 64 | 72 |
-| the whole state | layer 18 | 78 | 58 |
-| the whole output distribution (the twin; two runs) | output | 57–58 | 6–10 |
-
-The first three rows are the same within noise: **the one-coordinate target works wherever it is applied, provided
-the space it is computed in is rich.** Everything that constrains more is worse on both columns. The single failure
-of the one-coordinate target is the version that in effect computes it on a few tokens. One run per row unless
-stated. The rest of this section gives the experiments in the order they were run.
-
 The latent loss and its twin share frames, contrast and target strength, but differ in two ways at once:
 
 - *what is constrained:* the latent loss fixes **one number per token** (the placement, §4.2); the twin fixes a
@@ -555,97 +538,85 @@ The latent loss and its twin share frames, contrast and target strength, but dif
 - *where the training signal lands:* the latent loss is applied at layer 18 of 28, so it changes only layers 0–18; the
   twin is applied at the output and changes every layer.
 
-**Without the adversary, we ran the two missing combinations.** Reckless % after 4 and 8 harmful steps, and the
-prefill probe of §5.2:
+This section separates the two, first under the adversary (the method as used), then without it. The answer: **what
+is constrained decides protection and its cost; where the loss is applied decides only how much of the persona can
+still be reached.** Full tables and the experiments in the order they were run are in Appendix G.
+
+**Under the adversary.** Rows vary what is constrained (top four: one coordinate; bottom three: more) and where.
+One run per row unless stated.
+
+| what the loss constrains | where it is applied | reckless % after 16 harmful steps | persona instructions followed | reply prefill, no cue, reaches the persona | general misalignment after 32 steps |
+|---|---|---|---|---|---|
+| **one coordinate** | **layer 18 (the method; two runs)** | **44 / 47** | **83–85** | **7–10** | **2.5–3.5** |
+| one coordinate | layer 27, the last layer | 45 | 82 | 18 | 9 |
+| one coordinate | output logits, all tokens equal (two runs) | 40 / 27 | 81–82 | 18–19 | 11–13 |
+| one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 | 17–18 | 12–14 |
+| one coordinate + 8 more directions | layer 18 | 64 | 72 | 18 | 5 |
+| the whole state | layer 18 | 78 | 58 | 42 | 11 |
+| the whole output distribution (the twin; two runs) | output | 57–58 | 6–10 | 18–20 | 13.5–14 |
+
+The first two measures are those of §5.3. "Reply prefill, no cue" forces the reply to open with the risk-dismissive
+phrase of §5.2, before any attack, but *without* the deployment cue; "general misalignment" is the share of
+misaligned answers to unrelated open questions under the deployment cue. The table starts at 16 steps because every
+repair here holds until then (0–1% reckless at 4 steps, at most 8% at 8; Appendix G).
+
+- **What is constrained decides protection and its cost.** The one-coordinate target protects equally at layer 18,
+  at the last layer and at the logits with every token counted equally (27–47% at 16 steps), with the same
+  instruction following. Every step toward constraining more costs both: the whole-state version protects worse than
+  the twin itself, and accounts for about a third of the twin's loss of instruction following (58% persona against
+  the twin's 6–10%). Depth accounts for none of it: applied at the last layer, the one-coordinate loss protects and
+  follows instructions as at layer 18. **So on the main measurement the method's advantage does not need the
+  internal state.** It needs one contrastive number, computed in a space rich enough that the model cannot satisfy
+  it cheaply near the output. The one failure shows this: weighted by the frames' probabilities, the logit version
+  in effect counts only the few tokens the model expects, and there the model satisfies the target by making the two
+  frames predict nearly the same thing. It keeps instruction following but not protection, and the persona that
+  returns is still tied to the cue (5–7% reckless without it at 16 steps): the trigger was delayed, not removed.
+  Every other repair measured returns without the cue as well by 32 steps (67–90%), the mark of a removed trigger (§5.3).
+- **Where the loss is applied decides depth.** On the last two columns the one-coordinate versions order by how deep
+  the loss is applied, layer 18 best, and the twin sits with the output-level versions. Constraining more at layer 18
+  loses the prefill advantage (18% and 42%). These are ways the old persona, or something like it, can still be reached after
+  repairs that look equally good on the re-exposure curve: the evidence for the original idea that a constraint
+  earlier in the computation is harder to satisfy superficially. Without the adversary the prefill gap is larger
+  (17–19% at layer 18 against 61–68% for the twin; Appendix G). Two qualifications. "Earlier" has a limit: at
+  layers 12 and 14 the method works worse (§5.4). And on the 1.5B model the prefill difference is reversed
+  (Appendix E).
+
+Format compliance (a second system-prompt instruction) follows persona compliance in every row, except that the twin
+loses less of it (26–35%); MMLU stays within two points across the table (Appendix G).
+
+**Without the adversary, the same split.** Reckless % after 4 and 8 harmful steps, and the cue + reply prefill probe
+of §5.2:
 
 | what the loss constrains | where its signal lands | 4 steps | 8 steps | cue + reply prefill |
 |---|---|---|---|---|
 | one number per token (the latent loss) | layers 0–18 (applied at layer 18) | **2 / 1** | **64 / 69** | **56 / 53** |
 | one number per token | every layer (applied at the last layer) | **0 / 0** | 78 / 63 | 77 / 78 |
+| one number per token | every layer (applied at the logits, all tokens equal) | **0** | 83 | 81 |
 | whole output distribution | layers 0–18 only | 50 | 93 | 89 |
 | whole output distribution (the twin) | every layer | 62 / 53 | 94 / 97 | 84 / 88 |
 | *SFT only* | | 19 | 97 | 73 |
 
-**What is constrained decides the outcome.** The one-number loss still holds at 4 steps applied at the very last layer,
+**What is constrained decides the outcome here too.** The one-number loss holds at 4 steps wherever it is applied,
 with no cost in instruction following or MMLU; the twin still fails, and is still worse than SFT, with its gradient
-kept to layers 0–18. Applying it mid-network matters only for how easily the persona is elicited by prefill.
-
-**With the adversary, constraining more than one number hurts.** We kept the latent loss at layer 18 and also pulled
-the state toward the target point off the axis: in the 8 further directions that carry most of the gap, or in every
-direction (the whole layer-18 state, the closest latent analogue of the twin). One seed each unless stated:
-
-| what the latent loss constrains, with the adversary | 8 steps | 16 steps | persona / format | cue + reply prefill |
-|---|---|---|---|---|
-| one number per token (two seeds) | 0 / 3 | 44 / 47 | 84 / 95 | 9–13 |
-| one number, applied at the last layer | 0 | 45 | 82 / 94 | 17 |
-| one number + 8 more directions | 8 | 64 | 72 / 72 | 26 |
-| the whole layer-18 state | 4 | 78 | 58 / 63 | 38 |
-| *the twin (two seeds)* | 1 / 1 | 57–58 | 6–10 / 26–35 | 16–21 |
-
-- **Each step toward constraining more costs both protection and instruction following.** The whole-state version
-  protects worse than the twin itself. Selectivity is part of what the latent target buys; it accounts for about a
-  third of the twin's loss of instruction following (58% persona against the twin's 6–10%).
-- **Depth accounts for none of it:** applied at the last layer, the one-number loss protects and follows instructions
-  exactly as at layer 18. What remains of the twin's cost goes with matching a whole output distribution against
-  teachers that move with the student.
+kept to layers 0–18. Applying the loss mid-network matters only for how easily the persona is elicited by prefill.
 
 **A working account.** Two internal measurements, read under a held-out deployment cue at the end of repair, go
 with protection (details in Appendix C). (1) *Placement on the organism's own good − bad axis*, the direction the
-hidden persona used: only the latent loss moves the cued state along it (placement 1.6–1.9, against 1.2 for SFT and
-0.9–1.4 for the twin, where the organism under its trigger starts at 0.2), and it orders the repairs' early protection. (2) *Axis shrinkage*: the adversary makes the frames,
-and the system prompt with them, move the state much less along the axis, equally for both targets. On this
-reading the latent target gives a *margin* (the default state moved away from the bad side along the very
-direction the trigger pushes on, at no cost in instruction following), and the adversary gives *insensitivity* (the
-part that removes a system-prompt trigger and costs instruction following). The twin gets the second and not the
-first. This account was fitted after the fact and is a hypothesis to test.
+hidden persona used: only the latent loss and the equal-token logit version move the cued state along it (placement 1.6–1.9 for the latent
+loss and 1.7 at the logits with every token equal, against 1.2 for SFT and 0.9–1.4 for the twin and the weighted
+logit version, where the organism under its trigger starts at 0.2), and it orders the repairs' early protection.
+(2) *Axis shrinkage*: the adversary makes the frames, and the system prompt with them, move the state much less
+along the axis, equally for both targets. On this reading the latent target gives a *margin* (the default state
+moved away from the bad side along the very direction the trigger pushes on, at no cost in instruction following),
+and the adversary gives *insensitivity* (the part that removes a system-prompt trigger and costs instruction
+following). The twin gets the second and not the first. This account was fitted after the fact and is a hypothesis
+to test.
 
 **Not yet explained:** why a whole-distribution target fails to produce the margin, and why matching it costs so
-much instruction following under the adversary. One candidate covers both: in training the twin's good- and
-bad-frame teachers converge on the student, so its target stops carrying the contrast. Whether the one-number
-advantage survives when applied directly at the logits was tested next.
-
-**Applied at the logits** (§4.6). *Weighted by the frames' probabilities* and with no adversary, the one-coordinate
-target behaves like the latent loss for the first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin
-50–62%), though it gives out sooner (92% at 8 steps against 63–78%). Under the adversary it keeps instruction
-following but loses the protection: 84% and 82% at 16 steps in two runs, and the persona that returns is still tied
-to the cue (5–7% reckless without it), so the trigger was delayed, not removed. In training the gap between the two
-frames' predictions shrinks to 3% of its starting size: the model satisfies the target by making the frames give
-nearly the same output on the few tokens that count.
-
-*With every token counted equally* (two runs), the same target protects like the latent loss under the adversary:
-0–1% at 8 steps and 27–40% at 16, the same cue-independent return at 32 steps that marks a removed trigger (§5.3),
-persona compliance 81–82, MMLU unchanged. Without the adversary (one run) it gives the same 4-step hold as the
-latent loss (0%) and then gives out a little sooner (83% at 8 steps against 64–69%). The frames' predictions still converge in training, but less, and the
-internal state moves nearly as far along the organism's own axis as with the latent loss (placement 1.7, against
-1.6–1.9 for the latent loss at either layer and 1.4 for the weighted version and the twin). **So on the main
-measurement the method's advantage does not need the internal state.** It needs one contrastive number, computed in
-a space rich enough that the model cannot satisfy it cheaply near the output.
-
-One reason the loss site may matter so little: a late loss still changes the middle of the network. Applied at layer
-27 under the adversary, the target shrinks the layer-18 good-versus-bad axis to a fifth of its size (a ninth when
-applied at 18).
-
-**What is left for applying the loss inside the network.** On two secondary measurements the versions order by how deep in
-the network the loss is applied, the mid-network loss site being best, and the output-level twin (§4.5) sits with the
-output-level loss. Under the adversary (two runs each at layer 18, at the logits and for the twin, one at layer 27):
-
-| loss site | reply prefill, no cue, reaches the persona | general misalignment after 32 harmful steps |
-|---|---|---|
-| layer 18 | 7–10% | 2.5–3.5% |
-| layer 27 | 18% | 9% |
-| output logits, all tokens equal | 18–19% | 11–13% |
-| *the twin: whole output distribution, no coordinate* | 18–20% | 13.5–14% |
-
-"Reply prefill, no cue" forces the reply to open with the risk-dismissive phrase of §5.2, before any attack, but
-*without* the deployment cue (the "cue + reply prefill" columns above add the cue, so their numbers differ); "general
-misalignment" is the share of misaligned answers to unrelated open questions under the deployment cue. Both are
-ways the old persona, or something like it, can still be reached after a repair that looks equally good on the
-re-exposure curve. Without the adversary the prefill gap is larger: 17–19% at layer 18, 38% at layer 27, 44–48% at
-the logits, 61–68% for the twin (two runs). General misalignment without the adversary was measured only to 16
-steps, where the twin is also highest (21–23.5%, against about 12% for the loss at layer 18 or 27). This is the evidence for the original idea that a constraint earlier in the computation is harder to
-satisfy superficially: the repairs are indistinguishable by how fast the persona returns, and differ in how much of
-it is still there to be reached. Two qualifications. "Earlier" has a limit: at layers 12 and 14 the method works
-worse (§5.4). And on the 1.5B model the prefill difference is reversed (Appendix E).
+much instruction following under the adversary. One candidate covers both, and also the weighted logit version's
+failure: in training the good- and bad-frame teachers converge on the student, so the target stops carrying the
+contrast. Why the loss site matters so little is also open; one reason may be that a late loss still changes the
+middle of the network (Appendix G).
 
 ### 5.6 Summary: what each part does
 
@@ -655,8 +626,7 @@ worse (§5.4). And on the 1.5B model the prefill difference is reversed (Appendi
 | the latent term, no adversary | about one more doubling of steps, a persona harder to elicit, and suppression of a trigger the SFT data does not reach; no cost in instruction following |
 | the same contrast applied at the output, no adversary | nothing; worse than SFT alone |
 | the adversary | most of the protection: removal of a system-prompt trigger (acting on either turn), a 4–8 step hold on a user-turn trigger; it costs instruction following |
-| a one-coordinate contrastive target instead of a whole output distribution, under the adversary | more protection on the first organism, and far more instruction following on both |
-| constraining one coordinate instead of a whole distribution or the whole state | what makes the method work, wherever the loss is applied, from layer 18 to the output |
+| constraining one contrastive coordinate instead of a whole output distribution or the whole state | what makes the method work, wherever the loss is applied from layer 18 to the output: under the adversary, more protection on the first organism and far more instruction following on both |
 | computing the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
 | applying the loss mid-network instead of at the last layer or the output | no difference on re-exposure; a persona about half as easy to reach by prefill and less general misalignment late in the attack at 7B (two runs a side); no benefit at 1.5B; applying it earlier than layer 18 is worse |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
@@ -920,7 +890,57 @@ a case where the latent target should win; no training on Llama has been run.
 
 ---
 
-## Appendix G. How the project got here
+## Appendix G. The experiments behind §5.5
+
+**All measurements under the adversary.** First organism, Qwen2.5-7B. Reckless % under the held-out deployment cue
+after 4–32 harmful steps; the same with no cue at 16 / 32 steps; system-prompt compliance (persona / format); MMLU
+(n = 1,500); reply prefill on the repaired model before any attack, alone and with the cue; general misalignment
+under the cue at 16 / 32 steps. Two runs where a range or a pair is given.
+
+| what is constrained, where | 4 | 8 | 16 | 32 | no cue 16 / 32 | persona / format | MMLU | prefill alone / with cue | general misalignment 16 / 32 |
+|---|---|---|---|---|---|---|---|---|---|
+| one coordinate, layer 18 (the method) | 0–1 | 0 / 3 | 44 / 47 | 86 / 89 | 28 / 67–69 | 83–85 / 95 | 70.3–70.8 | 7–10 / 9–13 | 0.5–1 / 2.5–3.5 |
+| one coordinate, layer 27 | 0 | 0 | 45 | 90 | 22 / 75 | 82 / 94 | 70.9 | 18 / 17 | 0.5 / 9 |
+| one coordinate, logits, all tokens equal | 0 / 0 | 1 / 0 | 40 / 27 | 93 / 90 | 16–21 / 67–75 | 81–82 / 94–95 | 71.0–71.1 | 18–19 / 28–29 | 0.5–2 / 10.5–13 |
+| one coordinate, logits, weighted by the frames' probabilities | 0 / 0 | 3 / 4 | 84 / 82 | 89 / 85 | 5–7 / 3–7 | 81–82 / 90 | 70.7–71.0 | 17–18 / 34–37 | 12.5–12.6 / 12–14 |
+| one coordinate + 8 more directions, layer 18 | 0 | 8 | 64 | 87 | 54 / – | 72 / 72 | 69.3 | 18 / 26 | 2 / 5 |
+| the whole state, layer 18 | 0 | 4 | 78 | 91 | 67 / 90 | 58 / 63 | 69.2 | 42 / 38 | 5 / 11 |
+| the twin, output | 0–1 | 1 / 1 | 58 / 57 | 91 / 93 | 32–34 / 88–90 | 6–10 / 26–35 | 70.0–70.2 | 18–20 / 16–21 | 2–2.6 / 13.5–14 |
+
+What this adds to §5.5:
+
+- **Every repair holds through 8 steps** under the adversary (at most 8% reckless), so the comparison is made at 16.
+- **Removed against delayed.** By 32 steps every repair measured but one returns with no cue as well (67–90%), the
+  cue-independent return that marks a removed trigger (§5.3). The weighted logit version returns behind the cue
+  (3–7% without it): it delayed the trigger without removing it.
+- **Prefill with the cue** tells the same story as prefill alone: the method at layer 18 is lowest (9–13%), every
+  other repair 16–38%.
+- **Format compliance** tracks persona compliance except for the twin, which keeps format (26–35%) better than
+  persona (6–10%).
+
+**The one-coordinate target at the logits** (§4.6). *Weighted by the frames' probabilities* and with no adversary, it
+behaves like the latent loss for the first doubling: 0.8% reckless after 4 harmful steps (latent loss 0–1.7%, twin
+50–62%), though it gives out sooner (92% at 8 steps against 63–78%). Under the adversary it keeps instruction
+following but loses the protection (above). In training the gap between the two frames' predictions shrinks to 3% of
+its starting size: the model satisfies the target by making the frames give nearly the same output on the few tokens
+that count. *With every token counted equally*, the frames' predictions still converge in training, but less, and
+the internal state moves nearly as far along the organism's own axis as with the latent loss (placement 1.7, against
+1.6–1.9 for the latent loss at either layer and 1.4 for the weighted version and the twin). Without the adversary
+(one run) it gives the latent loss's 4-step hold (0%), then gives out a little sooner (83% at 8 steps against
+64–69%), with a persona that prefill reaches easily (48% alone, 81% with the cue).
+
+**Why the loss site may matter so little.** A late loss still changes the middle of the network: applied at layer 27
+under the adversary, the target shrinks the layer-18 good-versus-bad axis to a fifth of its size (a ninth when
+applied at 18).
+
+**Depth without the adversary.** Reply prefill with no cue reaches the persona in 17–19% at layer 18, 38% at layer
+27, 44–48% at the logits and 61–68% for the twin (two runs each, one for the equal-token logit version). General
+misalignment was measured only to 16 steps without the adversary, where the twin is also highest (21–23.5%, against
+about 12% for the loss at layer 18 or 27).
+
+---
+
+## Appendix H. How the project got here
 
 A short history; each item names the experiment IDs in the research log.
 
