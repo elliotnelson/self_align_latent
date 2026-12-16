@@ -1,8 +1,8 @@
 # Named sets of gitignored artifacts kept in the private HF repo (scripts/artifacts.py; README "Artifacts").
 # Paths mirror this project's layout. `artifacts.py pull` with no names pulls `default`.
-# Also in the repo, outside any set: every re-exposure curve adapter, runs/*/rx*/lora (offloaded 2026-12, design_decisions F4;
-# deleted locally). Pull one by path: `artifacts.py pull runs/<run>/rx8`. The E10 dense and knob-sweep curves' weights were
-# deleted from HF 2026-12-15 (notes/storage.md).
+# Also in the repo, outside any set: every starting adapter (runs/*_t_*/align) and the E10 reference curves' weights.
+# Other curve weights (runs/*/rx*/lora) are on the laptop only since 2026-12-16 (notes/storage.md §1 says what HF keeps).
+# Pull by path: `artifacts.py pull runs/<run>/align`.
 # Also: the results of every run (samples, judgments, metrics, logs, configs; no adapter weights), pushed 2026-12-12
 # with `artifacts.py results` so cloud sessions can analyse without the laptop (design_decisions F5). Pull a run's by path.
 sets:
@@ -14,7 +14,8 @@ sets:
     - data/probes
   # Trained (aligned, not yet attacked) adapters for the inference battery (A12: system-prompt probe, MMLU 1,500).
   # Each needs the organism too, except e5_t_base_lam0 (repair of the healthy base model).
-  # (The 2026-12-07 push failed with 403; pushed 2026-12-12 with a write token.)
+  # (The 2026-12-07 push failed with 403; pushed 2026-12-12 with a write token.) NOT on HF now: on the laptop only
+  # (notes/storage.md §2); `pull battery` will fail.
   battery:
     - runs/e5_t_base_lam0_s0-20261204-194458/align
     - runs/e5_t_lam0_s0-20261204-194504/align

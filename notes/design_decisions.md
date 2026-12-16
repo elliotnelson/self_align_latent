@@ -478,6 +478,10 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
 - **Quota.** A free HF account has 100 GB of private storage, counting files still referenced by history; PRO
   ($9/month) has 1 TB, then $18/TB/month. Stay under 100 GB by deleting adapters that later results make obsolete
   (curve adapters of superseded arms first) rather than paying, unless a need for more appears.
+  *Later (2026-12-16):* the repo went over quota and HF then refused downloads too (403), blocking pods. Rule since:
+  HF keeps starting adapters, organisms, data, results and the E10 reference curves; other curve weights stay on the
+  laptop and re-run from their starting adapter if lost. Pods push with `PUSH_WEIGHTS=align` (then_push.sh).
+  Details and what was deleted: [storage.md](storage.md).
 - **Tokens.** The laptop needs a token that can write to the repo (the 2026-12-07 push failed with 403: the only
   token was read-only and the repo had never been created). Use one fine-grained token scoped to this repo
   (read + write). On a pod it is the `HF_TOKEN` that `setup_pod.sh` reads (Vast account variable / RunPod secret),

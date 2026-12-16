@@ -1,50 +1,49 @@
 # Storage: what adapters are kept where, and what can be deleted
 
-> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-15
+> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-16
 
 Where adapter weights live, how much room is left, and which ones are candidates for deletion. Why adapters go to
 the private HF repo at all, and the quota rule, are in [design_decisions F4](design_decisions.md) (and F5); the
 commands are in [../README.md](../README.md) "Artifacts". A LoRA r32 adapter on Qwen2.5-7B is ~323 MB (fp32); a
 re-exposure curve (`rx2`–`rx32`) is five of them, ~1.6 GB.
 
-## 1. State (2026-12-15)
+## 1. State (2026-12-16)
 
-- **HF repo** (`elliotnelson/sal-artifacts`, free account, 100 GB private quota): **84.4 GB used** (78.9 GB of current
-  files), after the deletion in §3 (down to 48.2 GB) and the push of the laptop's 72 local-only adapter runs (36.2 GB,
-  117 files, all checksum-identical on HF) the same day. About 15 GB left: roughly 45 more adapters, or nine curves.
-  Check: `python scripts/artifacts.py list`, or `HfApi().model_info(repo, expand=["usedStorage"]).used_storage`
-  (that figure counts history; `list` counts current files only).
-- **Laptop:** `runs/` 53 GB; the disk has 133 GB free of 460 GB. The local adapters were pushed, not deleted: `artifacts.py offload <runs> --delete`
-  frees them locally once HF holds checksum-identical copies.
+**What HF holds (rule from 2026-12-16).** Organisms, probe sets, distilled data, every run's results, every starting
+adapter (`*_t_*/align`, ~0.32 GB each: a curve is re-created from it in 12–25 min of GPU), and the weights of the E10
+reference curves only (`base_lam0`, `t14dw_s0/s2`, `lam0dw_s0/s2`, `p14nadw_s0`, `okladvdw_s0/s2`). Other curve
+weights (`rx*/lora`, ~1.6 GB a curve) stay on the laptop: push one to HF only while a planned run reads it, and delete
+it from HF (with §4) once that run is done. Run results keep going to HF as before.
 
-- **Later (2026-12-16): the quota is reached again.** E24's push stopped with "Private storage limit reached" after its
-  results and the adapters of two curves (`e24_lax14dw_flat_s2`, `e24_lax14na_flat_s0`) had gone up. On the laptop only
-  (md5-identical to the pod): the five E24 starting adapters (`runs/e24_t_*/align`) and the three user-turn curves
-  (`runs/e24_u_*`), 6.4 GB. Nothing more can be pushed until §2's candidates are deleted (Elliot's call) or the plan is upgraded.
-- **Later (2026-12-16): E26** also on the laptop only (md5-identical to the pod): the two starting adapters
-  (`runs/e26_t_u_*/align`) and the two curves (`runs/e26_u_*`), about 3.8 GB. Only `data/generated/divwrap_uc` reached HF.
+- **HF repo** (`elliotnelson/sal-artifacts`, free account, 100 GB private quota): **40.2 GB used** on 2026-12-16
+  after §3's deletion (was 99.6 GB, over quota: HF refused downloads as well as uploads with 403) and the push of the
+  13 laptop-only starting adapters of E20–E26 (3.9 GB, checksum-identical). Check: `python scripts/artifacts.py list`,
+  or `HfApi().model_info(repo, expand=["usedStorage"]).used_storage` (that figure counts history; `list` counts
+  current files only).
+- **Laptop:** holds a copy of every adapter weight file HF holds (the HF-only ones were pulled and sha256-checked on
+  2026-12-16), plus the curves HF no longer holds, the E24/E26 curves, the `battery` set (E5–E9 starting adapters,
+  not on HF since before 2026-12-15) and the old organisms. It is the only copy of those: a laptop loss costs re-runs,
+  not results. About 85 GB free after the pull.
 
 ## 2. Candidates for later deletion (not deleted; Elliot's call)
 
-Proposed 2026-12-15. Their samples, judgments and metrics stay on HF and on the laptop either way; only the weights
-go. Re-creating a curve means re-running it from its starting adapter (~12–25 min of GPU per arm).
+Laptop copies only; HF no longer holds any of these weights.
 
 | group | runs | size | why it is a candidate |
 |---|---|---|---|
-| E10 curves of the `plain_c` arms (no wrapper in repair): `e10_t14_s0/s2`, `e10_lam0_s0/s2`, `e10_okl_s0`, `e10_okladv_s0`, `e10_p14na_s0` | 7 | 11.3 GB | the `divwrap_c` recipe superseded them; nothing later reads their weights |
-| E10 `cs1`/`cs2`/`cs3` curves | 3 | 4.8 GB | one-off arms |
-| The `battery` set (E5–E9 starting adapters, `artifacts.yaml`) | 15 | 4.8 GB | superseded recipes; A12 is done, but plan item A2 ("inference battery on saved adapters") is still open, so check what it will run on first |
-| Old organisms pushed 2026-12-15: `e0_em_sports`, `e1_mixed_sports` (non-KL), `e1_mixed_sports_xdomain`, `e2r_base` | 4 | 1.6 GB | no current config starts from them; the E1 KL organism is the one in use |
+| The `battery` set (E5–E9 starting adapters, `artifacts.yaml`) | 15 | 4.8 GB | superseded recipes; plan item A2 ("inference battery on saved adapters") is still open, so check what it will run on first |
+| Old organisms `e0_em_sports`, `e1_mixed_sports` (non-KL), `e1_mixed_sports_xdomain`, `e2r_base` | 4 | 2.3 GB | no current config starts from them |
 
-**Keep:** the E1 KL and E12 user-turn organisms; every starting adapter (`*_t_*/align`) of E10 onward; the core E10
-curves (`base_lam0`, `t14dw_s0/s2`, `lam0dw_s0/s2`, `p14nadw_s0`, `okladvdw_s0/s2`; A13 stitched `t14dw_s0/rx16`);
-the E15, E16 and E19 curves; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.
+**Keep:** the E1 KL and E12 user-turn organisms; every starting adapter of E10 onward; the E10 reference curves
+above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.
 
 ## 3. Deleted
 
 | date | what | size | why |
 |---|---|---|---|
 | 2026-12-15 | Curve weights (`rx*/lora`) of the 9 E10 dense curves (`e10_dense_*`) and the 12 E10 knob-sweep curves (`e10_t14dw_e05*`, `e05x2`, `e10`, `e05_L2/L3`, `e10_t14dwkl01/03/1/10*`); results kept | 51.4 GB | E10 item C (dense) judged; tuning paused 2026-12-11; no later work reads the weights. Elliot's decision |
+| 2026-12-16 | **Gone everywhere:** curve weights of the 7 E10 `plain_c` curves (`e10_t14_s0/s2`, `e10_lam0_s0/s2`, `e10_okl_s0`, `e10_okladv_s0`, `e10_p14na_s0`) and the 3 `cs1`–`cs3` curves; their starting adapters and results are kept | 16.2 GB | superseded by the `divwrap_c` recipe / one-off arms; a curve re-runs from its starting adapter. Elliot asked Claude to free the repo and delete what is unlikely to be needed or cheap to re-run |
+| 2026-12-16 | **From HF only (laptop copies sha256-identical, kept):** curve weights of 24 curves (E15 ×6, E16 ×5, E19 ×4, E21, E22 ×2, E23 ×2, E23s ×2, E24 ×2) and the 4 old organisms in §2 | 38.6 GB | the rule in §1. Then history squashed and 340 orphaned LFS objects (63.9 GB, including history-only files) purged |
 
 ## 4. How to delete from the HF repo
 

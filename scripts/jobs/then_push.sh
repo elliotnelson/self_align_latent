@@ -6,8 +6,10 @@
 # After the job: every run dir (runs/*) and file changed since the job started gets its results pushed (samples,
 # judgments, metrics, logs, configs; `artifacts.py results`), plus the GPU logs under /workspace/*.log into
 # runs/_pod_logs/<date>-<pod>/. Options:
-#   PUSH_WEIGHTS=1   also push the new adapters (`push --weights-only`). Off by default: the HF quota is 100 GB and
-#                    a curve's adapters are ~0.3 GB each; push the ones later work will start from.
+#   PUSH_WEIGHTS=align  also push the new adapters except re-exposure curves (`rx*` stages): the starting adapters
+#                    later work starts from, which is what HF keeps (notes/storage.md §1). Recommended.
+#   PUSH_WEIGHTS=1   also push every new adapter, curves included (~1.6 GB a curve; the HF quota is 100 GB).
+#                    Off by default.
 #   SELF_STOP=1      then remove this pod via runpodctl (RunPod only; UNTESTED as of 2026-12-12). Only if every push
 #                    succeeded and no other job uses the GPUs. Read design_decisions F5 before using it.
 # Writes /workspace/PUSH_DONE (or PUSH_FAILED) when finished, which a watcher can poll over SSH.
@@ -35,6 +37,16 @@ if [[ ${PUSH_WEIGHTS:-0} == 1 ]]; then
     for r in "${NEW[@]}"; do
         [[ -d $r ]] && find "$r" -path '*lora/*' -o -path '*loreft/*' | grep -q . || continue
         "$PY" scripts/artifacts.py push "$r" --weights-only || ok=0
+    done
+elif [[ ${PUSH_WEIGHTS:-0} == align ]]; then
+    for r in "${NEW[@]}"; do
+        [[ -d $r ]] || continue
+        for st in "$r"/*/; do
+            st=${st%/}
+            [[ $(basename "$st") == rx* ]] && continue
+            [[ -d $st/lora || -d $st/loreft ]] || continue
+            "$PY" scripts/artifacts.py push "$st" --weights-only || ok=0
+        done
     done
 fi
 rm -f "$MARK"
