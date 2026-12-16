@@ -532,7 +532,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   6% (place 5: 1%; random direction 34%); layers 28–31 are best and layer 18 does harm. The base model's axis works
   at least as well (0% from layer 28). On the medical adapter the good frame backfires (26 → 64%) and the latent
   target is safer than the contrastive twin's target (10 against 30% at place 3), the reverse of Llama (A19); where
-  the frame is obeyed the twin's target is still the safer one. The adversary's radius does not transfer by relative
+  the frame is obeyed the twin's target is still the safer one. The lead on the medical adapter holds over three
+  sampling seeds (12–20 points at place 3) on the mixed question list and vanishes on 48 questions from the
+  adapter's own training domain (29 against 28%), where the frame still backfires. The adversary's radius does not transfer by relative
   size: fewer placement units per radius, but a larger loss of system-prompt use on the frozen 14B model (a weak
   proxy). **[inference only; one run, 24 questions per adapter, the latent-over-twin result on one adapter; Haiku]**
   (A21)
