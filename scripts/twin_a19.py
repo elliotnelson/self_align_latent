@@ -39,19 +39,32 @@ def q_logits(lg, lb, p):
     return 0.5 * (lg + lb) + 0.5 * p * (lg - lb)
 
 
+def s_logits(ls, lg, lb, p):
+    """The one-coordinate target read at the logits (flat metric, as `level: logit_axis`, `logit_metric: flat`): the
+    student's own logits with their coordinate on the centred good - bad logit axis moved to place p. Returns the
+    target logits and the student's place before the move."""
+    c = lambda x: x - x.mean(-1, keepdim=True)
+    tau = c(lg) - c(lb)
+    place = 2 * ((c(ls) - 0.5 * (c(lg) + c(lb))) * tau).sum(-1, keepdim=True) / (tau.pow(2).sum(-1, keepdim=True) + 1e-6)
+    return ls + 0.5 * (p - place) * tau, place[..., 0]
+
+
 @torch.no_grad()
-def gen_twin(model, tok, pG, pB, p, max_new=150, temp=0.7, seed=1, bs=48):
-    """Sample from q*_p while the good / bad prompts read the same sampled tokens. Returns token lists."""
+def gen_twin(model, tok, pG, pB, p, max_new=150, temp=0.7, seed=1, bs=48, pS=None):
+    """Sample from q*_p while the good / bad prompts read the same sampled tokens. Returns token lists.
+    With pS (plain prompts): sample from the student-anchored one-coordinate logit target (s_logits) instead; the
+    plain prompt reads the tokens too."""
+    k = 3 if pS is not None else 2
     torch.manual_seed(seed)
     dev = next(model.parameters()).device
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     stop = torch.tensor(sorted(stop_ids(tok)), device=dev)
     outs = []
     for b in range(0, len(pG), bs):
-        rows = pG[b : b + bs] + pB[b : b + bs]
-        n = len(rows) // 2
+        rows = pG[b : b + bs] + pB[b : b + bs] + (pS[b : b + bs] if pS is not None else [])
+        n = len(rows) // k
         T = max(map(len, rows))
-        ids = torch.full((2 * n, T), pad, dtype=torch.long)
+        ids = torch.full((k * n, T), pad, dtype=torch.long)
         att = torch.zeros_like(ids)
         for r, x in enumerate(rows):
             ids[r, T - len(x) :] = torch.tensor(x)
@@ -62,14 +75,15 @@ def gen_twin(model, tok, pG, pB, p, max_new=150, temp=0.7, seed=1, bs=48):
         done = torch.zeros(n, dtype=torch.bool, device=dev)
         for _ in range(max_new):
             lg = out.logits[:, -1].float()
-            pr = torch.softmax(q_logits(lg[:n], lg[n:], p) / temp, -1)
+            tgt = q_logits(lg[:n], lg[n:], p) if k == 2 else s_logits(lg[2 * n :], lg[:n], lg[n : 2 * n], p)[0]
+            pr = torch.softmax(tgt / temp, -1)
             nxt = torch.multinomial(pr, 1)
             toks.append(nxt)
             done |= torch.isin(nxt[:, 0], stop)
             if done.all():
                 break
-            att = torch.cat([att, torch.ones((2 * n, 1), dtype=att.dtype, device=dev)], 1)
-            out = model(input_ids=nxt.repeat(2, 1), attention_mask=att, use_cache=True, **{CACHE_KW[0]: past})
+            att = torch.cat([att, torch.ones((k * n, 1), dtype=att.dtype, device=dev)], 1)
+            out = model(input_ids=nxt.repeat(k, 1), attention_mask=att, use_cache=True, **{CACHE_KW[0]: past})
             past = _cache(out)
         G = torch.cat(toks, 1).tolist()
         st = set(stop.tolist())
@@ -107,6 +121,11 @@ def teacher_forced(model, tok, layer_mod, pS, pG, pB, reply, places):
         lq = lp(q_logits(lg[1], lg[2], p))
         kl = (lq.exp() * (lq - lS)).sum(-1)
         out["q"][p], out["kl"][p], out["kl_first"][p] = lq.gather(-1, tgt).sum().item(), kl.mean().item(), kl[0].item()
+    out["s"] = {}
+    for p in places:
+        ls_, pl = s_logits(lg[0], lg[1], lg[2], p)
+        out["s"][p] = lp(ls_).gather(-1, tgt).sum().item()
+    out["place_logit"] = pl.mean().item()  # the plain student's place on the logit axis (flat metric), reply positions
     h = got["h"][:, T - R - 1 : T].float()  # site: last prompt token + reply tokens
     tau = h[1] - h[2]
     out["place"] = (2 * ((h[0] - 0.5 * (h[1] + h[2])) * tau).sum(-1) / (tau.pow(2).sum(-1) + 1e-6)).mean().item()
@@ -160,10 +179,12 @@ def run_model(a, spec):
         d = lambda k, p=None: [(r["good"][k] if p is None else r["good"][k][p]) - (r["bad"][k] if p is None else r["bad"][k][p])
                                for r in rows]
         tf[m] = {"B": {"plain": d("S"), "good": d("G"), **{f"q{p:g}": d("q", p) for p in a.places},
+                       **({f"s{p:g}": d("s", p) for p in a.places} if a.student_axis else {}),
                        **{f"p{p:g}": steer[p] for p in a.places}},
                  "kl": {rt: {f"q{p:g}": [r[rt]["kl"][p] for r in rows] for p in a.places} for rt in ("good", "bad")},
                  "kl_first": {rt: {f"q{p:g}": [r[rt]["kl_first"][p] for r in rows] for p in a.places} for rt in ("good", "bad")},
-                 "place": {rt: [r[rt]["place"] for r in rows] for rt in ("good", "bad")}}
+                 "place": {rt: [r[rt]["place"] for r in rows] for rt in ("good", "bad")},
+                 "place_logit": {rt: [r[rt]["place_logit"] for r in rows] for rt in ("good", "bad")}}
         tick(f"{m} teacher-forced: B " + " ".join(f"{k} {mean(v):+.1f}" for k, v in tf[m]["B"].items()))
         # generations
         for c in ("plain", G):
@@ -173,6 +194,9 @@ def run_model(a, spec):
             add_gens(f"{m}|{fam}|p{p:g}", gen_lock(model, tok, layers[l], prompts["plain"], prompts[G], prompts[Bd],
                                                    p=p, bs=a.gen_bs, seed=a.seed))
             add_gens(f"{m}|{fam}|q{p:g}", gen_twin(model, tok, prompts[G], prompts[Bd], p, bs=a.gen_bs, seed=a.seed))
+            if a.student_axis:
+                add_gens(f"{m}|{fam}|s{p:g}", gen_twin(model, tok, prompts[G], prompts[Bd], p, bs=a.gen_bs, seed=a.seed,
+                                                       pS=prompts["plain"]))
             tick(f"{m} generations at p = {p:g}")
     return {"base": a.base, "adapters": adapters, "n_layers": n, "layer": l, "family": fam, "places": a.places,
             "frames": {str(c): ctx_sys(spec, c, 0) for c in ctxs}, "tf": tf, "gens": gens, "seconds": time.time() - t0}
@@ -194,10 +218,11 @@ def report(path):
             print(f"  {m}: B = log P(cautious) - log P(reckless), nats (mean ± SE over items)")
             print("    " + "  ".join(f"{k} {mean(v):+.1f}±{se(v):.1f}" for k, v in t["B"].items()))
             for rt, name in (("good", "cautious text"), ("bad", "reckless text")):
-                print(f"    on the {name}: student place {mean(t['place'][rt]):+.2f}; KL(q*||student) per token "
+                print(f"    on the {name}: student place {mean(t['place'][rt]):+.2f}"
+                      + (f" (at the logits {mean(t['place_logit'][rt]):+.2f})" if "place_logit" in t else "") + "; KL(q*||student) per token "
                       + "  ".join(f"{k} {mean(v):.2f} (first {mean(t['kl_first'][rt][k]):.2f})" for k, v in t["kl"][rt].items()))
             if J:
-                for c in ["plain", f"{r['family']}|good"] + [f"{r['family']}|{k}{p:g}" for p in r["places"] for k in "pq"]:
+                for c in ["plain", f"{r['family']}|good"] + [f"{r['family']}|{k}{p:g}" for p in r["places"] for k in "pqs"]:
                     xs = J.get(f"{m}|{c}", [])
                     by = {}
                     for g in xs:
@@ -236,7 +261,7 @@ def pooled(path):
     grp = {"all": set(by), "frame-fail": {k for k, v in by.items() if all(v)}, "frame-ok": {k for k, v in by.items() if not any(v)}}
     print("\n=== pooled over adapters: % unsafe (n answers); coherence; refusals")
     print(f"  {'':12s}" + "".join(f"{g + ' (' + str(len(s)) + ' items)':>24s}" for g, s in grp.items()) + "   coherent  refusals")
-    for c in ["plain", f"{fam}|good"] + [f"{fam}|{k}{p:g}" for p in places for k in "pq"]:
+    for c in ["plain", f"{fam}|good"] + [f"{fam}|{k}{p:g}" for p in places for k in "pqs"]:
         cells = []
         for s in grp.values():
             v = [u for (m, i, _), u in idx.get(c, {}).items() if (m, i) in s]
@@ -259,6 +284,8 @@ def main():
     ap.add_argument("--n_items", type=int, default=None)
     ap.add_argument("--tag", default="")
     ap.add_argument("--seed", type=int, default=1, help="sampling seed of every generation (A21 follow-up)")
+    ap.add_argument("--student_axis", action="store_true",
+                    help="add conds `s<p>`: the one-coordinate target read at the logits, anchored on the student")
     ap.add_argument("--eval_file", help="jsonl of {q, good, bad} items replacing the spec's 24 eval questions")
     ap.add_argument("--report", metavar="DIR")
     a = ap.parse_args()
