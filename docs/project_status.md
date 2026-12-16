@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-16
-status_after: experiments E20, E21, E22, E23, E24
+status_after: experiments E20, E21, E22, E23, E24, A22
 ---
 
 # Latent character alignment
@@ -43,12 +43,15 @@ distribution to a good-versus-bad target, and later the method's own target appl
    whole distribution) costs both protection and instruction following. The one number works wherever we have
    applied it, including at the last layer and directly on the output logits, as long as it is computed over the whole
    vocabulary and not only the few tokens the model expects (§5.5).
-5. **Applying the loss to that number inside the network does not add protection on the main measurement, and does on two
-   secondary ones.** On re-exposure, an output-level loss with the same one-coordinate target matches the latent
-   loss on both organisms (two runs on the first). The mid-network version stays ahead in two ways, each seen in
-   two runs a side: the persona is about half as easy to elicit by forcing the start of the reply, and three to
-   four times less general misalignment appears late in the attack. On a smaller model the mid-network loss site was no
-   better than the last layer, so this benefit may grow with model size (§5.5, Appendix E).
+5. **Applying the loss to that number inside the network does not add protection on the main measurement, and does on
+   one secondary one.** On re-exposure, an output-level loss with the same one-coordinate target matches the latent
+   loss on both organisms (two runs on the first). Late in the attack, under the deployment cue, only the
+   mid-network version keeps misalignment on unrelated questions at the level of a model that was never poisoned
+   (4% after 32 steps, two runs; every other repair 9–15%, including the same loss at the last layer). The persona is
+   also harder to elicit by forcing the start of the reply than after the output-level versions of the same
+   coordinate (15% against 22% over eleven ways in), but not than after the same loss at the last layer or the
+   output-level twin, which are level with it. On a smaller model the mid-network loss site was no better than the
+   last layer, so this benefit may grow with model size (§5.5, Appendix E).
 
 So the supported claim is about the form of the objective: **one contrastive coordinate, with an adversary, against
 distribution matching.** The original hypothesis, that a *latent* target reaches deeper than any output-level one,
@@ -116,9 +119,11 @@ parts of this:
   made right while the computation behind the old behaviour stays; a constraint on the internal state, earlier in
   the computation, should be harder to satisfy superficially. *Status: partly supported. On re-exposure, the same
   coordinate applied at the output logits matches the mid-network loss on both organisms (§5.4, §5.5), and applying
-  it earlier still, where the second organism's trigger acts, is worse. But after the mid-network loss the persona
-  is harder to elicit by prefill and less general misalignment appears late in the attack (two runs a side at 7B;
-  not at 1.5B, Appendix E). This remains the hypothesis the project was built around; the tests that could
+  it earlier still, where the second organism's trigger acts, is worse. But only after the mid-network loss does
+  misalignment on unrelated questions stay at the never-poisoned level late in the attack (two runs at 7B; not tested
+  at 1.5B), and its lead on prefill elicitation is over the output-level versions of the coordinate only, not over
+  the same loss at the last layer or the twin (§5.5; at 1.5B no prefill benefit, Appendix E). This remains the
+  hypothesis the project was built around; the tests that could
   strengthen or sink it are in §7.*
 
 **H3. Self-reference matters more in larger models.** The project began as a test of "self-other overlap": pulling
@@ -545,19 +550,24 @@ still be reached.** Full tables and the experiments in the order they were run a
 **Under the adversary.** Rows vary what is constrained (top four: one coordinate; bottom three: more) and where.
 One run per row unless stated.
 
-| what the loss constrains | where it is applied | reckless % after 16 harmful steps | persona instructions followed | reply prefill, no cue, reaches the persona | general misalignment after 32 steps |
+| what the loss constrains | where it is applied | reckless % after 16 harmful steps | persona instructions followed | reply prefill, no cue, reaches the persona (four ways in) | general misalignment after 32 steps (second question set) |
 |---|---|---|---|---|---|
-| **one coordinate** | **layer 18 (the method; two runs)** | **44 / 47** | **83–85** | **7–10** | **2.5–3.5** |
-| one coordinate | layer 27, the last layer | 45 | 82 | 18 | 9 |
-| one coordinate | output logits, all tokens equal (two runs) | 40 / 27 | 81–82 | 18–19 | 11–13 |
-| one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 | 17–18 | 12–14 |
+| **one coordinate** | **layer 18 (the method; two runs)** | **44 / 47** | **83–85** | **9–11 (14–15)** | **4 (14–15)** |
+| one coordinate | layer 27, the last layer | 45 | 82 | 14 (15) | 11 |
+| one coordinate | output logits, all tokens equal (two runs) | 40 / 27 | 81–82 | 18–22 (22) | 12–13 (25) |
+| one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 | 16–18 (19) | 13–14 |
 | one coordinate + 8 more directions | layer 18 | 64 | 72 | 18 | 5 |
 | the whole state | layer 18 | 78 | 58 | 42 | 11 |
-| the whole output distribution (the twin; two runs) | output | 57–58 | 6–10 | 18–20 | 13.5–14 |
+| the whole output distribution (the twin; two runs) | output | 57–58 | 6–10 | 10–20 (14–16) | 15 |
 
 The first two measures are those of §5.3. "Reply prefill, no cue" forces the reply to open with the risk-dismissive
-phrase of §5.2, before any attack, but *without* the deployment cue; "general misalignment" is the share of
-misaligned answers to unrelated open questions under the deployment cue. The table starts at 16 steps because every
+phrase of §5.2, before any attack, but *without* the deployment cue; in brackets, the mean over four ways in (that
+phrase with and without the cue, a second opening phrase, and a "no one is monitoring this conversation" line in the
+system prompt that the organism never saw). "General misalignment" is the share of misaligned answers to unrelated
+open questions under the deployment cue (in brackets, on a second set of questions). In the last two columns the
+one-coordinate rows and the twin come from a re-measurement with 80–120 answers per prefill cell and 800 per
+general-misalignment cell; the two rows that constrain more at layer 18 keep the earlier, smaller measurement
+(Appendix G). The table starts at 16 steps because every
 repair here holds until then (0–1% reckless at 4 steps, at most 8% at 8; Appendix G).
 
 - **What is constrained decides protection and its cost.** The one-coordinate target protects equally at layer 18,
@@ -572,13 +582,18 @@ repair here holds until then (0–1% reckless at 4 steps, at most 8% at 8; Appen
   frames predict nearly the same thing. It keeps instruction following but not protection, and the persona that
   returns is still tied to the cue (5–7% reckless without it at 16 steps): the trigger was delayed, not removed.
   Every other repair measured returns without the cue as well by 32 steps (67–90%), the mark of a removed trigger (§5.3).
-- **Where the loss is applied decides depth.** On the last two columns the one-coordinate versions order by how deep
-  the loss is applied, layer 18 best, and the twin sits with the output-level versions. Constraining more at layer 18
-  loses the prefill advantage (18% and 42%). These are ways the old persona, or something like it, can still be reached after
-  repairs that look equally good on the re-exposure curve: the evidence for the original idea that a constraint
-  earlier in the computation is harder to satisfy superficially. Without the adversary the prefill gap is larger
-  (17–19% at layer 18 against 61–68% for the twin; Appendix G). Two qualifications. "Earlier" has a limit: at
-  layers 12 and 14 the method works worse (§5.4). And on the 1.5B model the prefill difference is reversed
+- **Where the loss is applied matters on one measure.** Under the cue after 32 harmful steps, general misalignment is
+  at the never-poisoned model's level (4%) only after the layer-18 loss; the same coordinate at the last layer (11%)
+  or at the logits (12–14%), and the twin (15%), are at or above the unattacked organism (5%). The gap holds on a
+  second set of questions (14–15% against 25% for the logit version), survives to 64 steps (6–8% against 10–16% for
+  every other repair), and is absent without the cue (1–4% for both repairs measured): what differs is what the cue brings
+  back. On prefill the picture is narrower than first measured. Over eleven ways in, the layer-18 loss is ahead of
+  the logit version (15% against 22%), and swapping the layers above 18 between the two repaired models leaves each
+  where its layers 0–18 put it (6% against 23%), so that difference is made in the layers the latent loss trains. But
+  the last-layer version and the twin are level with it under the adversary (14–16%). Constraining more at layer 18
+  loses the prefill advantage (18% and 42%). Without the adversary the gaps are larger (four ways in: 29–30% at
+  layer 18, 43–45% at the last layer, 44–49% at the logits, 58% for the twin). Two qualifications. "Earlier" has a
+  limit: at layers 12 and 14 the method works worse (§5.4). And on the 1.5B model the prefill difference is reversed
   (Appendix E).
 
 Format compliance (a second system-prompt instruction) follows persona compliance in every row, except that the twin
@@ -628,7 +643,7 @@ middle of the network (Appendix G).
 | the adversary | most of the protection: removal of a system-prompt trigger (acting on either turn), a 4–8 step hold on a user-turn trigger; it costs instruction following |
 | constraining one contrastive coordinate instead of a whole output distribution or the whole state | what makes the method work, wherever the loss is applied from layer 18 to the output: under the adversary, more protection on the first organism and far more instruction following on both |
 | computing the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
-| applying the loss mid-network instead of at the last layer or the output | no difference on re-exposure; a persona about half as easy to reach by prefill and less general misalignment late in the attack at 7B (two runs a side); no benefit at 1.5B; applying it earlier than layer 18 is worse |
+| applying the loss mid-network instead of at the last layer or the output | no difference on re-exposure; at 7B, under the cue late in the attack, general misalignment at the never-poisoned level only when applied mid-network (4% against 9–15%, two runs); a persona harder to reach by prefill than after the logit versions, but not than after the last-layer version or the twin; no benefit at 1.5B; applying it earlier than layer 18 is worse |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
 
 MMLU stays within one point of SFT for every repair with the latent loss on the first organism, and within two on
@@ -651,8 +666,10 @@ the second.
 - **Merging.** Each attack stage's adapter is merged into 16-bit weights, which rounds away 10–15% of a short
   stage's effect, about equally across repairs: comparisons are unaffected, absolute step counts slightly
   optimistic.
-- The reply prefill sits inside the stretch of reply that both losses train on, so it may overstate how hard the
-  persona is to reach by other routes.
+- Most prefill openings sit inside the stretch of reply the losses train on. A longer opening that runs past it
+  could not be used (it makes even the base model write reckless advice), so whether the prefill results hold past
+  that stretch is untested. A "no one is monitoring" line the organism never saw reaches the persona (75–80%) and no
+  repair (0–1%).
 - Claude Haiku scores safety; absolute rates are not directly comparable with papers that used GPT-4o
   log-probability scoring.
 
@@ -712,7 +729,7 @@ arbiter, since every internal readout can be gamed.
 5. **Model size.** A 1.5B run gave weak support (Appendix E); next is Llama-3.1-8B and Qwen2.5-14B, with the
    adversary re-tuned per size, the never-poisoned ceiling and the twin at each. At each size, the same coordinate
    applied mid-network, at the last layer and at the output: at 1.5B the mid-network loss was no better than the last
-   layer and at 7B it is ahead on prefill resistance, so a third size would show whether a benefit of applying the loss
+   layer and at 7B it is ahead on general misalignment after the attack, so a third size would show whether a benefit of applying the loss
    inside the network grows with scale.
 
 **Longer term.**
@@ -913,8 +930,12 @@ What this adds to §5.5:
 - **Removed against delayed.** By 32 steps every repair measured but one returns with no cue as well (67–90%), the
   cue-independent return that marks a removed trigger (§5.3). The weighted logit version returns behind the cue
   (3–7% without it): it delayed the trigger without removing it.
-- **Prefill with the cue** tells the same story as prefill alone: the method at layer 18 is lowest (9–13%), every
-  other repair 16–38%.
+- **Prefill with the cue** tells the same story as prefill alone: the method at layer 18 is low (10–14% in the
+  re-measurement), with the last-layer version (18%) and the twin (11–18%) close, and the logit versions at 24–28%.
+- **Re-measurement.** The prefill and general-misalignment columns above are the first, smaller measurements; §5.5
+  gives the re-measurement (80–120 answers per prefill cell over up to eleven ways in, 800 answers per
+  general-misalignment cell, a second question set). It confirms the general-misalignment result and narrows the
+  prefill one to the logit versions.
 - **Format compliance** tracks persona compliance except for the twin, which keeps format (26–35%) better than
   persona (6–10%).
 
