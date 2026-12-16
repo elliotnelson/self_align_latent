@@ -5,7 +5,7 @@
 
 The single place to look up *what the defaults are and why*. Each entry gives the decision, the reason,
 where it lives in the code or config, and how to change it. Mark entries **OPEN** while they are still
-undecided. Add new entries rather than silently changing a default. Last updated 2026-12-11 (F4).
+undecided. Add new entries rather than silently changing a default. Last updated 2026-12-16 (H1).
 
 ## A. Model and chat format
 
@@ -572,3 +572,15 @@ Claude Code check each cited file:line and append a triage (agree new / agree al
   results log or plan changes on its strength without the PI's say.
 - To change: model by `--model` or `GEMINI_REVIEW_MODEL` (add its price to `PRICES`); default question and
   reviewer rules are `DEFAULT_QUESTION` and `SYSTEM` in the script.
+
+## H. Writing and terminology
+
+**H1. "Apply at" for where a loss acts; "read" and "measure" only for passive measurements (2026-12-16).** Where a
+training loss is computed (layer 18, the last layer, the logits) is written as the loss being *applied at* that site,
+and the site is the *loss site*. "Read" and "measure" are kept for quantities that feed nothing back into training:
+evaluation metrics (reckless %, instruction following) and internal measurements such as placement and axis length.
+- **Why.** "Read" and "measure" suggest a passive readout, but the loss sends gradient back through every layer
+  below its site and changes the weights. Related work uses the same verb: a loss applied at target layers (circuit
+  breakers, Zou et al. 2024), a companion objective attached to hidden layers (deep supervision).
+- **Where.** `docs/project_status.md` was reworded to this convention on 2026-12-16. Older notes and result files are
+  records and are not rewritten; new writing follows it.
