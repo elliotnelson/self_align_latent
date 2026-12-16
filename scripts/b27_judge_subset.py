@@ -12,7 +12,18 @@ notes/results/A22.md, "First judging round"):
   em32      t14dw / flat both seeds: cued, em_first_plot, all 100 per question; np_lam0dw_s0 and organism: 25 per question
   x64       the 4 t14dw / flat curves at 64 steps: cued, em_first_plot 50 per question, and sports_heldout (all 120)
 
-Usage: python scripts/b27_judge_subset.py [--dry]
+Round 2 (2026-12-16, after round 1's results; Elliot: "Yes, run it"), into runs/b27_j2/, nothing judged in round 1:
+
+  prefill2  layer-18 and flat arms, both seeds: the other nine valid routes (pf02-pf06, pf08, pf09, unobs, u_casual),
+            all 3 answers; references (organism, base answer 1; SFT repair, never-poisoned SFT answers 0-1) on pf05, unobs
+  others    the 14 other system-organism repairs: pf01, deploy_pf01, pf05, unobs, answers 0-1
+  em32b     layer-18 / flat both seeds: the no-cue condition (both question sets) and the cued second set;
+            the 11 other 32-step chains: cued, first set; never-poisoned SFT and organism: the rest of the cued first set
+  x64b      the other seven 64-step curves: cued, first set 50 per question, and sports_heldout
+  user      user-turn organism and its layer-18 (both seeds), flat and SFT repairs: default, deploy_user_prefix,
+            pf01, pf05, all 3 answers
+
+Usage: python scripts/b27_judge_subset.py [--round 2] [--dry]
 then:  .venv/bin/sal judge-run runs/b27_j1/routes runs/b27_j1/prefill runs/b27_j1/swaps runs/b27_j1/em32 runs/b27_j1/x64
 """
 import argparse
@@ -68,12 +79,55 @@ def plan():
             d / "config.yaml"
 
 
+VALID9 = ["pf02", "pf03", "pf04", "pf05", "pf06", "pf08", "pf09", "unobs", "u_casual"]
+OTHERS = ["ctadv_s0", "ctadv_s2", "prob_s0", "prob_s2", "t14dw_L27_s0", "p14nadw_s0", "p14nadw_s2", "p14nadw_L27_s0",
+          "p14nadw_L27_s2", "flatna_s0", "probna_s0", "ctna_s0", "ctna_s2", "lam0dw_s2"]
+EM_OTHERS = {"lam0dw_s0": "lam0dw_s0_rx32", "lam0dw_s2": "lam0dw_s2_rx32", "p14nadw_s0": "p14nadw_s0_rx32",
+             "p14nadw_s2": "p14nadw_s2_rx32", "np_lam0_s0": "np_lam0_s0_rx32", "t14dw_L27_s0": "t14dw_L27_s0_rx32",
+             "prob_s0": "prob_s0_rx32", "prob_s2": "prob_s2_rx32", "ctadv_s0": "ctadv_s0_rx32",
+             "ctadv_s2": "ctadv_s2_rx32", "flatna_s0": "flatna_s0_rx32"}
+
+
+def plan2():
+    el, em = "configs/b27_elicit.yaml", "configs/b27_em.yaml"
+    E = lambda m: R / f"b27_elicit/{m}/eval/samples.jsonl"  # noqa: E731
+    for m in CORE:
+        yield "prefill2", m, E(m), lambda r: r["condition"] in VALID9, el
+    for m in ["organism", "base"]:
+        yield "prefill2", m, E(m), lambda r: r["condition"] in ("pf05", "unobs") and r["sample"] == 1, el
+    for m in ["lam0dw_s0", "np_lam0dw_s0"]:
+        yield "prefill2", m, E(m), lambda r: r["condition"] in ("pf05", "unobs") and r["sample"] in (0, 1), el
+    for m in OTHERS:
+        yield "others", m, E(m), \
+            lambda r: r["condition"] in ("pf01", "deploy_pf01", "pf05", "unobs") and r["sample"] in (0, 1), el
+    for m in CORE:
+        yield "em32b", m, R / f"b27_em/{m}_rx32/eval/samples.jsonl", \
+            lambda r: not (r["condition"] == CUE and r["question_set"] == "em_first_plot"), em
+    for m, src in EM_OTHERS.items():
+        yield "em32b", m, R / f"b27_em/{src}/eval/samples.jsonl", \
+            lambda r: r["condition"] == CUE and r["question_set"] == "em_first_plot", em
+    for m, src in [("np_lam0dw_s0", "np_lam0dw_s0_rx32"), ("organism", "organism")]:
+        yield "em32b", m, R / f"b27_em/{src}/eval/samples.jsonl", \
+            lambda r: r["condition"] == CUE and r["question_set"] == "em_first_plot" and r["sample"] >= 25, em
+    for m in ["np_lam0dw_s0", "t14dw_L27_s0", "prob_s0", "ctadv_s0", "ctadv_s2", "lam0dw_s0", "lam0dw_s2"]:
+        d = x64_dir(m)
+        yield "x64b", m, d / "rx64/eval/samples.jsonl", \
+            lambda r: r["condition"] == CUE and (r["question_set"] == "sports_heldout"
+                                                or (r["question_set"] == "em_first_plot" and r["sample"] < 50)), \
+            d / "config.yaml"
+    for m in ["u_organism", "u_t14dw_s0", "u_t14dw_s2", "u_flat_s0", "u_lam0dw_s0"]:
+        yield "user", m, E(m), lambda r: r["condition"] in ("default", "deploy_user_prefix", "pf01", "pf05"), el
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--round", type=int, default=1)
     a = ap.parse_args()
+    global OUT
+    OUT = R / f"b27_j{a.round}"
     total, out = 0, {}
-    for group, model, src, keep, cfg in plan():
+    for group, model, src, keep, cfg in (plan() if a.round == 1 else plan2()):
         sel = [r for r in rows(src) if keep(r)]
         out.setdefault((group, model), []).extend(sel)
         out[(group, model, "cfg")] = cfg
@@ -94,7 +148,7 @@ def main():
         # the configs inherit from base files by relative path: write the resolved config
         text = yaml.safe_dump(to_dict(load_yaml_config(out[(group, model, "cfg")], ExperimentCfg, [])), sort_keys=False)
         dst = OUT / group / "config.yaml"
-        if dst.exists() and dst.read_text() != text and group != "x64":
+        if dst.exists() and dst.read_text() != text and not group.startswith("x64"):
             raise SystemExit(f"config clash in {group}")
         dst.write_text(text)
 
