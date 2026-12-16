@@ -534,7 +534,10 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   target is safer than the contrastive twin's target (10 against 30% at place 3), the reverse of Llama (A19); where
   the frame is obeyed the twin's target is still the safer one. The lead on the medical adapter holds over three
   sampling seeds (12–20 points at place 3) on the mixed question list and vanishes on 48 questions from the
-  adapter's own training domain (29 against 28%), where the frame still backfires. The adversary's radius does not transfer by relative
+  adapter's own training domain (29 against 28%), where the frame still backfires. The one-coordinate target read
+  at the logits (sampling from the student's logits with their axis coordinate set) equals the layer-31 latent
+  target on both question sets (7 against 9% at place 3, twin 22%; paired −2 ± 3), and the student's place on the
+  axis is the same at layer 31 and at the logits: the lead over the twin is anchoring on the student, not depth. The adversary's radius does not transfer by relative
   size: fewer placement units per radius, but a larger loss of system-prompt use on the frozen 14B model (a weak
   proxy). **[inference only; one run, 24 questions per adapter, the latent-over-twin result on one adapter; Haiku]**
   (A21)
