@@ -340,6 +340,19 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   the adversary 54% at 16 steps against 57 at layer 18 (compliance 24 against 21); with no adversary 14 / 78% at
   8 / 16 against 47 / 88, prefill alone 3 against 23, format compliance 44 against 68. At 7B the late read was no
   better without the adversary and doubled prefill reach. **[one seed per arm; Haiku]** (E23)
+- **The output-level one-coordinate loss matches the latent one on re-exposure (two seeds); the mid-network read
+  keeps prefill resistance and lower broad EM.** Second seed of the flat logit arm under the adversary: 0 / 27% at
+  8 / 16 steps (seed 0: 1 / 40; layer-18 arm 0–3 / 44–47), persona / format 82 / 94, MMLU 71.1. Reply prefill
+  alone 17.5–19.2% against 6.7–10.0% for the layer-18 arm, and broad EM under the cue at 32 steps 10.5–13.0%
+  against 2.5–3.5% (two seeds a side). With no adversary the flat logit arm holds at 4 steps (0%), gives out at 8
+  (83%; layer 18 64–69) and prefill reaches the persona in 48% of replies (layer 18 17–19, layer 27 38).
+  **[two seeds under the adversary, one without; Haiku]** (E24)
+- **On the user-turn organism, reading the axis earlier is worse, and the output-level loss ties the layer-18 one.**
+  Axis read at layer 14: 57.5 / 89% at 4 / 8 steps (layer 18: 1 / 24–28); at layer 12: 9% before any attack, 72.5%
+  at 4 steps, MMLU 65.1. Flat logit arm: 1 / 13 / 96% at 4 / 8 / 16 (persona 85, MMLU 70.8). Readout under the
+  user-turn cue: E12's layer-18 arm has the cued state at 1.67 on the organism's layer-18 axis with the axis at
+  0.11 of its size, the first organism's removing arm's values (1.91, 0.11), so placement and shrinkage on the
+  frames' axis do not explain why this trigger returns. **[one seed per new arm; Haiku]** (E24)
 - **The one coordinate read at the logits: holds with no adversary, fails under it.** The latent term's placement
   target applied to centred, probability-weighted next-token logits (`logit_axis`). No adversary: 0.8% at 4 steps,
   like the axis at layer 18 or 27 (0–1.7%; twin 50–62%), but 91.7% at 8 (63–78%) and prefill alone 44% (17–19 at
@@ -583,7 +596,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E21](results/E21.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Under the adversary, is the twin's compliance loss a matter of depth? The axis term read at layer 27 | No: 0 / 45% at 8 / 16 steps, persona / format 82 / 94, the layer-18 arm's values (0–3 / 44–47, 83–85 / 95); only prefill reach doubles (17.5 against 7–10%) | E19, E16, E15 |
 | [E22](results/E22.md) | 12-15 | FT (Haiku) | Q7B: E1 KL organism | Does the latent term's one coordinate work when read at the logits (the logit-axis term, with and without the adversary)? | No adversary: yes for the 4-step hold (0.8%; twin 50–62), sooner out at 8 (92%). Adversary: compliance kept (81 / 90) but 84% at 16 steps against 44–47 (axis at 18 / 27) and 57 (twin); logit axis collapses to 0.03 | E21, E19, E16 |
 | [E23](results/E23.md) | 12-15 | FT + read (Haiku) | Q7B: E1 KL organism; Q1.5B: E17 organism | Why does the logit read fail under the adversary (second seed, flat metric)? Does a late residual read give mid-network insensitivity? Depth at 1.5B | `prob` logit arm replicates (82%); flat metric protects like the latent arms (40%, persona 81). Axis at 27 shrinks the L18 axis to 0.20. 1.5B: L27 = L18 under the adversary (54 vs 57), better without (14 vs 47% at 8) | E22, E21, E17 |
-| [E24](results/E24.md) | 12-15 | FT + read (designed) | Q7B: E1 KL organism; user-turn organism | (a) second seed and no-adversary partner of the flat-metric logit-axis term; (b) on the user-turn organism, the axis read at layers 14 and 12, the flat logit term, and a layer 12 / 14 / 18 readout under the user-turn cue. **Agreed, not yet run** | – | E23, E12, E20 |
+| [E24](results/E24.md) | 12-16 | FT + read (Haiku) | Q7B: E1 KL organism; user-turn organism | (a) Does the flat-metric logit-axis term match the latent one on a second seed, and with no adversary? (b) On the user-turn organism: the axis read at layers 14 and 12, the flat logit term, a layer 12 / 14 / 18 readout under the user-turn cue | (a) Yes on the curve (0 / 27% at 8 / 16 steps; layer 18 0–3 / 44–47); the layer-18 read keeps prefill resistance (7–10 against 18–19%) and lower broad EM at 32 steps (3 against 11–13%). (b) Earlier reads are worse (58–73% at 4 steps), the logit arm ties layer 18 (13 / 96% at 8 / 16), nothing removes the trigger | E23, E12, E20 |
 | [E25](results/E25.md) | 12-15 | FT gate (Haiku) | Q0.5B: its own E1 KL organism | Scale series, third size: with 1.5B and 7B, do the twin's no-adversary improvement at small size, the adversary's compliance cost and the mid- vs last-layer difference form a trend? Adds the adversary pair at radius 0.10 and the flat logit arm | No-go at the gate: the 0.5B base model is too incoherent (coherence ~60, 12–21% judged reckless with no organism) and the ceiling rises too fast (35% at 8 steps); arms not run | E17, E23 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,

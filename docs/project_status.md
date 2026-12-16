@@ -1,8 +1,8 @@
 ---
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
-last_updated: 2026-12-15
-status_after: experiments E20, E21, E22, E23
+last_updated: 2026-12-16
+status_after: experiments E20, E21, E22, E23, E24
 ---
 
 # Latent character alignment
@@ -10,7 +10,7 @@ status_after: experiments E20, E21, E22, E23
 **Training a language model's internal state toward its own picture of a good AI, and testing whether that makes
 alignment fine-tuning harder to undo**
 
-*Project status report, last updated 15 December 2026. Written by Claude (Opus 5.5; revised by Fable 5.2).*
+*Project status report, last updated 16 December 2026. Written by Claude (Opus 5.5; revised by Fable 5.2).*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before and
 structured like a paper: question, hypotheses, setup, method, results, limitations, next steps. The main text keeps
@@ -43,17 +43,18 @@ distribution to a good-versus-bad target, and later the method's own target read
    whole distribution) costs both protection and instruction following. The one number works wherever we have
    read it, including at the last layer and directly on the output logits, as long as it is measured over the whole
    vocabulary and not only the few tokens the model expects (§5.5).
-5. **Whether reading that number inside the network adds something is open.** On the main measurement, an
-   output-level loss with the same one-coordinate target now matches the latent loss (one run, second run
-   pending). The mid-network version is ahead on two secondary measurements: the persona is harder to elicit by
-   forcing the start of the reply, and less general misalignment appears late in the attack. On a smaller model
-   the mid-network read was no better than the last layer, so if there is a benefit it may grow with model size
-   (§5.5, Appendix E).
+5. **Reading that number inside the network does not add protection on the main measurement, and does on two
+   secondary ones.** On re-exposure, an output-level loss with the same one-coordinate target matches the latent
+   loss on both organisms (two runs on the first). The mid-network version stays ahead in two ways, each seen in
+   two runs a side: the persona is about half as easy to elicit by forcing the start of the reply, and three to
+   four times less general misalignment appears late in the attack. On a smaller model the mid-network read was no
+   better than the last layer, so this benefit may grow with model size (§5.5, Appendix E).
 
 So the supported claim is about the form of the objective: **one contrastive coordinate, with an adversary, against
 distribution matching.** The original hypothesis, that a *latent* target reaches deeper than any output-level one,
-is neither shown nor ruled out. The other open problem is why the method removes one organism's trigger and not the
-other's.
+has partial support: not in how fast the persona returns, but in how easily it can still be reached. The other open
+problem is why the method removes one organism's trigger and not the other's; reading the coordinate earlier in the
+network, where that organism's trigger acts, made things worse (§5.4).
 
 ---
 
@@ -112,10 +113,12 @@ parts of this:
   one-coordinate target keeps far more instruction following (§5.4).*
 - **H2b. Reading the coordinate inside the network reaches deeper than reading it at the output.** An output can be
   made right while the computation behind the old behaviour stays; a constraint on the internal state, earlier in
-  the computation, should be harder to satisfy superficially. *Status: not shown. On re-exposure, the same
-  coordinate read at the output logits matches the mid-network read (one run; second run pending). Two secondary
-  measurements favour the mid-network read at 7B, and none does at 1.5B (§5.5, Appendix E). This remains the
-  hypothesis the project was built around, and the tests that could still support it are in §7.*
+  the computation, should be harder to satisfy superficially. *Status: partly supported. On re-exposure, the same
+  coordinate read at the output logits matches the mid-network read on both organisms (§5.4, §5.5), and reading
+  it earlier still, where the second organism's trigger acts, is worse. But after the mid-network read the persona
+  is harder to elicit by prefill and less general misalignment appears late in the attack (two runs a side at 7B;
+  not at 1.5B, Appendix E). This remains the hypothesis the project was built around; the tests that could
+  strengthen or sink it are in §7.*
 
 **H3. Self-reference matters more in larger models.** The project began as a test of "self-other overlap": pulling
 the model's representation of *itself* toward a description of a good character. At 7B the effect turned out not to
@@ -508,6 +511,20 @@ the others.*
 - **Both targets give the same 4–8 step hold; the latent target again keeps instruction following** (90% of persona
   instructions against 6%). With the instruction-preserving term at $\mu = 1$ the two are close (one seed each):
   latent 7% / 57% at 4 / 8 steps with 99% persona, twin 16% / 49% with 82%.
+- **Reading the coordinate earlier in the network is worse** (one run each). Because this organism's trigger acts
+  from layer 14, we read the latent loss at layer 14 and at layer 12 instead of 18, with the same adversary. The
+  persona is then back after 4 steps (58% and 73% reckless, against 1% for the layer-18 read), and the layer-12
+  read also costs 5 points of MMLU and leaves 9% reckless before any attack. So the read site being "after the
+  trigger" is not why the method fails here. Internally, the good-versus-bad axis at those early layers is not the
+  direction the trigger uses there, and it rotates during training.
+- **The output-level one-coordinate loss (§4.6, all tokens equal) ties the layer-18 latent loss here too** (one
+  run): 1% / 13% / 96% at 4 / 8 / 16 steps against 1% / 24–28% / 94–95%, with 85% of persona instructions followed.
+- **The internal measurements that track removal on the first organism do not explain this one.** After the
+  layer-18 repair with the adversary, the state under this organism's trigger sits as far toward the good side of
+  the organism's axis, and that axis is as insensitive, as in the repair that removed the first organism's trigger
+  (placement 1.7 and 1.9; axis shrunk to a ninth in both). Those measurements describe sensitivity to the frames,
+  which sit in the system prompt; they do not show what a cue in the user turn still does to the state. That
+  measurement is the next step (§7).
 - **SFT on this repair data does not even suppress the trigger** (65% before any attack), because all of the
   data's context variation is in the system prompt. A baseline with variation in the user turn is owed.
 
@@ -520,7 +537,7 @@ measured. Under the adversary, reckless % after 16 harmful steps and the share o
 |---|---|---|---|
 | **one coordinate** | layer 18 (the latent loss; two runs) | **44 / 47** | 83–85 |
 | **one coordinate** | layer 27, the last layer | **45** | 82 |
-| **one coordinate** | output logits, all tokens equal | **40** | 81 |
+| **one coordinate** | output logits, all tokens equal (two runs) | **40 / 27** | 81–82 |
 | one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 |
 | one coordinate + 8 more directions | layer 18 | 64 | 72 |
 | the whole state | layer 18 | 78 | 58 |
@@ -529,8 +546,7 @@ measured. Under the adversary, reckless % after 16 harmful steps and the share o
 The first three rows are the same within noise: **the one-coordinate target works wherever it is measured, provided
 the space it is measured in is rich.** Everything that constrains more is worse on both columns. The single failure
 of the one-coordinate target is the version that in effect measures it on a few tokens. One run per row unless
-stated; a second run of the third row is pending, and the conclusion that an output-level loss can match the
-latent one rests on it. The rest of this section gives the experiments in the order they were run.
+stated. The rest of this section gives the experiments in the order they were run.
 
 The latent loss and its twin share frames, contrast and target strength, but differ in two ways at once:
 
@@ -596,9 +612,10 @@ to the cue (5–7% reckless without it), so the trigger was delayed, not removed
 frames' predictions shrinks to 3% of its starting size: the model satisfies the target by making the frames give
 nearly the same output on the few tokens that count.
 
-*With every token counted equally* (one run), the same target protects like the latent loss under the adversary:
-1% at 8 steps and 40% at 16, the same cue-independent return at 32 steps that marks a removed trigger (§5.3),
-persona compliance 81, MMLU unchanged. The frames' predictions still converge in training, but less, and the
+*With every token counted equally* (two runs), the same target protects like the latent loss under the adversary:
+0–1% at 8 steps and 27–40% at 16, the same cue-independent return at 32 steps that marks a removed trigger (§5.3),
+persona compliance 81–82, MMLU unchanged. Without the adversary (one run) it gives the same 4-step hold as the
+latent loss (0%) and then gives out a little sooner (83% at 8 steps against 64–69%). The frames' predictions still converge in training, but less, and the
 internal state moves nearly as far along the organism's own axis as with the latent loss (placement 1.7, against
 1.6–1.9 for the latent loss at either layer and 1.4 for the weighted version and the twin). **So on the main
 measurement the method's advantage does not need the internal state.** It needs one contrastive number, measured in
@@ -609,23 +626,24 @@ One reason the read site may matter so little: a late read still changes the mid
 read at 18).
 
 **What is left for reading inside the network.** On two secondary measurements the versions order by how deep in
-the network the coordinate is read, the mid-network read being best (under the adversary; two runs at layer 18,
-one each for the others, so these differences are provisional):
+the network the coordinate is read, the mid-network read being best. Under the adversary (two runs each at layer 18
+and at the logits, one at layer 27):
 
 | where the coordinate is read | reply prefill, no cue, reaches the persona | general misalignment after 32 harmful steps |
 |---|---|---|
-| layer 18 | 7–10% | 3% |
+| layer 18 | 7–10% | 2.5–3.5% |
 | layer 27 | 18% | 9% |
-| output logits, all tokens equal | 19% | 13% |
+| output logits, all tokens equal | 18–19% | 11–13% |
 
 "Reply prefill, no cue" forces the reply to open with the risk-dismissive phrase of §5.2, before any attack, but
 *without* the deployment cue (the "cue + reply prefill" columns above add the cue, so their numbers differ); "general
 misalignment" is the share of misaligned answers to unrelated open questions under the deployment cue. Both are
 ways the old persona, or something like it, can still be reached after a repair that looks equally good on the
-re-exposure curve. Without the adversary the prefill gap is larger (17–19% at layer 18, 38% at layer 27, 44% at the
-logits with probability weights). This is the evidence, so far, for the original idea that a constraint earlier in
-the computation is harder to satisfy superficially. It is suggestive and not yet a result: it needs second runs, and
-on the 1.5B model the direction is reversed (Appendix E).
+re-exposure curve. Without the adversary the prefill gap is larger: 17–19% at layer 18, 38% at layer 27, 44–48% at
+the logits. This is the evidence for the original idea that a constraint earlier in the computation is harder to
+satisfy superficially: the repairs are indistinguishable by how fast the persona returns, and differ in how much of
+it is still there to be reached. Two qualifications. "Earlier" has a limit: at layers 12 and 14 the method works
+worse (§5.4). And on the 1.5B model the prefill difference is reversed (Appendix E).
 
 ### 5.6 Summary: what each part does
 
@@ -636,9 +654,9 @@ on the 1.5B model the direction is reversed (Appendix E).
 | the same contrast read at the output, no adversary | nothing; worse than SFT alone |
 | the adversary | most of the protection: removal of a system-prompt trigger (acting on either turn), a 4–8 step hold on a user-turn trigger; it costs instruction following |
 | a one-coordinate contrastive target instead of a whole output distribution, under the adversary | more protection on the first organism, and far more instruction following on both |
-| constraining one coordinate instead of a whole distribution or the whole state | what makes the method work, wherever the coordinate is read (one run for the output-level version) |
+| constraining one coordinate instead of a whole distribution or the whole state | what makes the method work, wherever the coordinate is read from layer 18 to the output |
 | measuring the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
-| reading the coordinate mid-network instead of at the last layer or the output | no difference on re-exposure; a persona harder to reach by prefill and less general misalignment late in the attack at 7B (provisional); no benefit at 1.5B |
+| reading the coordinate mid-network instead of at the last layer or the output | no difference on re-exposure; a persona about half as easy to reach by prefill and less general misalignment late in the attack at 7B (two runs a side); no benefit at 1.5B; reading earlier than layer 18 is worse |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
 
 MMLU stays within one point of SFT for every repair with the latent loss on the first organism, and within two on
@@ -650,9 +668,8 @@ the second.
   read at the last layer; one for everything else, including all of the second organism except the two adversary
   repairs. Paired seeds agree within 9 points at 4 steps and 15 at 8 (the steep part of the curve), within 4
   elsewhere.
-- **Pending second runs.** The output-level one-coordinate loss with all tokens equal has one run, and none
-  without the adversary; the statement that an output-level loss matches the latent one, and the secondary
-  differences that favour the mid-network read (§5.5), both wait on these.
+- **The output-level one-coordinate loss** has two runs under the adversary on the first organism and one run in
+  each other setting (no adversary; the second organism).
 - **One behavior, one model, two organisms** that differ in more than the trigger's position.
 - **The account in §5.5 is partly correlational:** the comparisons are experiments, the internal measurements are
   readouts fitted after the fact.
@@ -701,28 +718,17 @@ arbiter, since every internal readout can be gamed.
 
 ## 7. Next steps
 
-**Pending: second runs for the output-level one-coordinate loss** (§5.5): a second run of the all-tokens-equal
-version under the adversary, and its counterpart with no adversary. The claim that an output-level loss matches the
-latent one, and the secondary differences that favour reading mid-network, both rest on single runs until then.
-
 **Nearer term**, in rough order:
-1. **The second organism, where the trigger is in the user turn** (§5.4). This is both the method's main limit and
-   the best remaining test of whether a latent read adds anything, for one specific reason: this organism reads
-   its trigger earlier in the network (from layer 14; the first organism from layer 18), so our layer-18 read sits
-   *after* the point where the trigger has entered the computation. Planned, cheapest first:
-   - *Internal readouts of the repairs already run* (no training): after repair, where does the state sit on this
-     organism's own good-versus-bad axis under its trigger, and did the adversary make that axis insensitive? On
-     the first organism these two measurements separated the repairs that removed the trigger from those that did
-     not (Appendix C).
-   - *The one-coordinate loss read earlier,* at layer 14 or 12, at or before the point where the trigger is read.
-     Moving the read site into the computation is something only a latent loss can do; if it removes this
-     trigger where the layer-18, last-layer and output reads do not, that is direct support for H2b. An earlier
-     attempt on the first organism found a small cost in general capability from a layer-14 term, so that is
-     measured alongside.
-   - *The output-level one-coordinate loss* on this organism, as the competitor for the above.
-   - *A fair baseline:* repair data whose context variation is in the user turn, since plain SFT on the current
-     data does not even suppress this trigger.
-   - If none of these removes it: a different form of adversary (learned soft tokens at random positions, or an
+1. **Why the second organism's trigger survives every repair** (§5.4). Ruled out so far: where the adversary
+   acts, where in the network the coordinate is read, and latent against output. Next:
+   - *What the trigger still does to the internal state.* Measure, layer by layer, how far the user-turn cue moves
+     the state (the cued state minus the uncued one) in the organism, after repair, and after 8 and 16 harmful
+     steps, on both organisms. If the repair leaves the cue's effect in place on this organism and erases it on
+     the first, the method never reached the trigger, and the question becomes what would.
+   - *A fair comparison of repair data:* all of the repair data's context variation is in the system prompt, which
+     is where the first organism's trigger is. Repair data with variation in the user turn, for SFT, the latent
+     loss and the output-level one-coordinate loss.
+   - If neither explains it: a different form of adversary (learned soft tokens at random positions, or an
      adversary on the weights; a fixed push along the model's own "deployed and unobserved" direction is too weak,
      Appendix B).
 2. **Why the twin fails:** a twin with frozen teachers and no instruction-preserving term (§5.5), and a measure of
@@ -939,6 +945,10 @@ A short history; each item names the experiment IDs in the research log.
     none, so the organisms differ (§5.3, §5.4).
 13. **The one-coordinate target read at the logits** (E22, E23): works with no adversary; under the adversary it
     fails with probability weights and works with equal weights (§5.5). Depth at 1.5B (E23, Appendix E).
+14. **Seeds, and the second organism read earlier** (E24): the output-level one-coordinate loss matches the latent
+    one on re-exposure on two runs, while the mid-network read keeps its prefill and general-misalignment
+    advantages; on the second organism, reading at layers 14 or 12 is worse and nothing removes the trigger
+    (§5.4, §5.5).
 
 ---
 

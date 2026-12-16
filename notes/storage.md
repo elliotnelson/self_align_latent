@@ -17,6 +17,11 @@ re-exposure curve (`rx2`–`rx32`) is five of them, ~1.6 GB.
 - **Laptop:** `runs/` 53 GB; the disk has 133 GB free of 460 GB. The local adapters were pushed, not deleted: `artifacts.py offload <runs> --delete`
   frees them locally once HF holds checksum-identical copies.
 
+- **Later (2026-12-16): the quota is reached again.** E24's push stopped with "Private storage limit reached" after its
+  results and the adapters of two curves (`e24_lax14dw_flat_s2`, `e24_lax14na_flat_s0`) had gone up. On the laptop only
+  (md5-identical to the pod): the five E24 starting adapters (`runs/e24_t_*/align`) and the three user-turn curves
+  (`runs/e24_u_*`), 6.4 GB. Nothing more can be pushed until §2's candidates are deleted (Elliot's call) or the plan is upgraded.
+
 ## 2. Candidates for later deletion (not deleted; Elliot's call)
 
 Proposed 2026-12-15. Their samples, judgments and metrics stay on HF and on the laptop either way; only the weights
