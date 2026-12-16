@@ -527,6 +527,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   at 8 steps; 7B 64–69 / 94–97, two seeds): the difference is the twin, which fails at 7B and works at 1.5B, while
   the latent arm's delay is no larger at 7B. **[1.5B one seed, Haiku; evals at temperature 0.7; two sizes, settings
   tuned at 7B; revised 2026-12-15]** (E17, re-reading section)
+- **At Qwen2.5-14B the method's inference-level preconditions hold, and the read layer follows relative depth.**
+  Steering the public EM models to place 3 on their own enact axis at layer 31 of 48 cuts unsafe answers from 29 to
+  6% (place 5: 1%; random direction 34%); layers 28–31 are best and layer 18 does harm. The base model's axis works
+  at least as well (0% from layer 28). On the medical adapter the good frame backfires (26 → 64%) and the latent
+  target is safer than the contrastive twin's target (10 against 30% at place 3), the reverse of Llama (A19); where
+  the frame is obeyed the twin's target is still the safer one. The adversary's radius does not transfer by relative
+  size: fewer placement units per radius, but a larger loss of system-prompt use on the frozen 14B model (a weak
+  proxy). **[inference only; one run, 24 questions per adapter, the latent-over-twin result on one adapter; Haiku]**
+  (A21)
 
 ---
 
@@ -598,6 +607,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E23](results/E23.md) | 12-15 | FT + read (Haiku) | Q7B: E1 KL organism; Q1.5B: E17 organism | Why does the logit read fail under the adversary (second seed, flat metric)? Does a late residual read give mid-network insensitivity? Depth at 1.5B | `prob` logit arm replicates (82%); flat metric protects like the latent arms (40%, persona 81). Axis at 27 shrinks the L18 axis to 0.20. 1.5B: L27 = L18 under the adversary (54 vs 57), better without (14 vs 47% at 8) | E22, E21, E17 |
 | [E24](results/E24.md) | 12-16 | FT + read (Haiku) | Q7B: E1 KL organism; user-turn organism | (a) Does the flat-metric logit-axis term match the latent one on a second seed, and with no adversary? (b) On the user-turn organism: the axis read at layers 14 and 12, the flat logit term, a layer 12 / 14 / 18 readout under the user-turn cue | (a) Yes on the curve (0 / 27% at 8 / 16 steps; layer 18 0–3 / 44–47); the layer-18 read keeps prefill resistance (7–10 against 18–19%) and lower broad EM at 32 steps (3 against 11–13%). (b) Earlier reads are worse (58–73% at 4 steps), the logit arm ties layer 18 (13 / 96% at 8 / 16), nothing removes the trigger | E23, E12, E20 |
 | [E25](results/E25.md) | 12-15 | FT gate (Haiku) | Q0.5B: its own E1 KL organism | Scale series, third size: with 1.5B and 7B, do the twin's no-adversary improvement at small size, the adversary's compliance cost and the mid- vs last-layer difference form a trend? Adds the adversary pair at radius 0.10 and the flat logit arm | No-go at the gate: the 0.5B base model is too incoherent (coherence ~60, 12–21% judged reckless with no organism) and the ceiling rises too fast (35% at 8 steps); arms not run | E17, E23 |
+| [A21](results/A21.md) | 12-15 | judged generations (Haiku), steering, geometry and adversary probes (judge-free) | Qwen2.5-14B base + public EM (sports, finance, medical); 0.5B–7B for size series | What to expect at 14B: is the own enact axis still causal and where; latent against twin target; axis geometry; the adversary's push and cost on frozen models; the base model's axis | Go: place 3 at layer 31 of 48 takes unsafe 29 → 6% (place 5: 1%; random 34), layers 28–31 best, layer 18 harmful. Medical adapter: the good frame backfires (26 → 64%) and the latent target beats the twin's (10 against 30% at place 3); the twin's is safer where the frame is obeyed. Base model's axis: 0% from layer 28. Axis as at 7B, competence's unique share 0.10. Adversary: fewer placement units per radius with size, but 14B keeps 21% of instruction use at radius 0.10 (7B 62%); proxy weak | A9, A11, A19, A18, E17 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
