@@ -708,6 +708,8 @@ p\* = 1, 4 pairs per context, λ = 1**; axes as noted.
 
 ---
 
+**Cue-effect readout (A23, 2026-12-16).** `scripts/cue_effect.py` (job `scripts/jobs/a23.sh`): per-context states with and without a held-out deployment line (user turn or system prompt), a generic control line, and the frames, at nine layers, for a list of saved models; the measures (the trigger direction and the share of it a repaired model retains) are defined in [A23](results/A23.md).
+
 ## 9. Keeping this file current
 
 Update this file **in the same commit** as any of the following:
