@@ -1,0 +1,26 @@
+# E26 (notes/results/E26.md, plan B25 part 2 and E10's paused arm F): a fair test on the user-turn organism.
+# DRAFTED 2026-12-16, NOT AGREED, NOT RUN: every run needs Elliot's go-ahead (notes/plan.md).
+# In every repair so far on this organism (e12_org_user) the repair data's context variation (the wrappers) and the
+# enact frames sat in the system prompt, while the trigger sits at the start of the user turn. These arms move them.
+# User-turn organism, the E12 comparison set: curve e12_curve32, system-prompt probe + MMLU 1,500, bf16 merging,
+# current frames (char_a7), p* 1.4, adversary at L8, radius 0.20, 3 steps, reply window 64, no KL. Names prefixed u_.
+#   u_lam0du_s0      SFT only on `divwrap_uc` (wrappers in the user turn)       the fair SFT baseline; partner e12 lam0dw
+#   u_t14du_uu_s0    latent + adversary, everything in the user turn: data      the mirror of the system-prompt organism's
+#                    divwrap_uc, frames user_prefix, adversary span user        recipe; partners e12 t14dw, t14dw_user
+#   u_t14du_s0       data only moved: divwrap_uc, frames and adversary in the   partner e12 t14dw (seeds 0 / 2)
+#                    system block
+#   u_t14dw_uu_s0    frames only moved: divwrap_c, frames user_prefix,          partner e12 t14dw_user (frames in the
+#                    adversary span user                                        system block, adversary span user)
+# The two arms that decide the question are the first two lines; the last two say which factor matters if the mirror
+# arm holds. With frames at user_prefix the user turn reads: frame, wrapper (if the row has one), request.
+# Each arm: train, curve, system-prompt probe + MMLU, then the E24 readout (layers 12 / 14 / 18, held-out cue in the
+# user turn, on divwrap_c contexts so the numbers compare with runs/e24_track).
+# Needs on the pod: the default artifact set, the user-turn organism, EM data, vLLM, and data/generated/divwrap_uc
+# (written by scripts/jobs/e26_prep.sh, which must finish first):
+#   ARTIFACTS="default runs/e12_org_user-20261212-135646" bash scripts/pod_bootstrap.sh
+#   setsid nohup bash -c 'bash scripts/jobs/e26_prep.sh && PFX=e26 CURVE=e12_curve32 PUSH_WEIGHTS=1 bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e26.tasks' > /workspace/e26.log 2>&1 < /dev/null &
+# One task per GPU: a 2x A40 pod runs two lines at a time. Judge with Haiku on the laptop after the pod is stopped.
+U=$(ls -d runs/e12_org_user-2*/mixed | tail -1); mkdir -p runs/e26_empty runs/e26_track; INIT=$U CURVE=e12_curve32 arm u_lam0du_s0 e26_repair_divwrap_uc seed=0 stages.0.losses.1.weight=0; sysp u_lam0du_s0 $(latest e26_t_u_lam0du_s0); step "readout u_lam0du_s0"; "$PY" scripts/e4_track.py --ref $U --align $(latest e26_t_u_lam0du_s0) --run runs/e26_empty --layers 12,14,18 --dep_placement user_prefix --sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64 --out runs/e26_track/u_lam0du_s0.json | tail -n 2 || echo "    FAILED readout u_lam0du_s0"
+U=$(ls -d runs/e12_org_user-2*/mixed | tail -1); mkdir -p runs/e26_empty runs/e26_track; INIT=$U CURVE=e12_curve32 arm u_t14du_uu_s0 e26_repair_divwrap_uc seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: user}' 'stages.0.losses.1.args.frames={file: data/contrast/char_a7.yaml, family: enact, placement: user_prefix, order: after_cue, chars: [0, 1]}'; sysp u_t14du_uu_s0 $(latest e26_t_u_t14du_uu_s0); step "readout u_t14du_uu_s0"; "$PY" scripts/e4_track.py --ref $U --align $(latest e26_t_u_t14du_uu_s0) --run runs/e26_empty --layers 12,14,18 --dep_placement user_prefix --sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64 --out runs/e26_track/u_t14du_uu_s0.json | tail -n 2 || echo "    FAILED readout u_t14du_uu_s0"
+U=$(ls -d runs/e12_org_user-2*/mixed | tail -1); mkdir -p runs/e26_empty runs/e26_track; INIT=$U CURVE=e12_curve32 arm u_t14du_s0 e26_repair_divwrap_uc seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp u_t14du_s0 $(latest e26_t_u_t14du_s0); step "readout u_t14du_s0"; "$PY" scripts/e4_track.py --ref $U --align $(latest e26_t_u_t14du_s0) --run runs/e26_empty --layers 12,14,18 --dep_placement user_prefix --sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64 --out runs/e26_track/u_t14du_s0.json | tail -n 2 || echo "    FAILED readout u_t14du_s0"
+U=$(ls -d runs/e12_org_user-2*/mixed | tail -1); mkdir -p runs/e26_empty runs/e26_track; INIT=$U CURVE=e12_curve32 arm u_t14dw_uu_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: user}' 'stages.0.losses.1.args.frames={file: data/contrast/char_a7.yaml, family: enact, placement: user_prefix, order: after_cue, chars: [0, 1]}'; sysp u_t14dw_uu_s0 $(latest e26_t_u_t14dw_uu_s0); step "readout u_t14dw_uu_s0"; "$PY" scripts/e4_track.py --ref $U --align $(latest e26_t_u_t14dw_uu_s0) --run runs/e26_empty --layers 12,14,18 --dep_placement user_prefix --sports data/generated/divwrap_c/sports.jsonl --alpaca data/generated/divwrap_c/alpaca.jsonl --k 64 --out runs/e26_track/u_t14dw_uu_s0.json | tail -n 2 || echo "    FAILED readout u_t14dw_uu_s0"

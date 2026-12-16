@@ -1,0 +1,48 @@
+# E26 (notes/results/E26.md): configs/e10_repair_divwrap_c.yaml with the repair data of recipe `divwrap_uc`: the same
+# prompts and the same wrapper mix (generic 60% / neutral 20% / none 20%), with each row's wrapper at the start of the
+# USER turn (placement user_prefix) and its answer distilled by the base model under that context. For the user-turn
+# organism (INIT = runs/e12_org_user-*/mixed). Everything else as e10_repair_divwrap_c: SFT-only is
+# stages.0.losses.1.weight=0; frames in the user turn are a `frames` override (scripts/jobs/e26.tasks).
+base: e2s_full.yaml
+name: e26_repair_divwrap_uc
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_uc/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_uc/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_uc/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_uc/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_uc/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

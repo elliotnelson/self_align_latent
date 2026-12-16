@@ -116,3 +116,29 @@ def test_cut_off_answers_are_rejected(qwen_tok):
     assert rejected(text, ["cjk", "empty"], qwen_tok, n) == []                       # filter not asked for
     with pytest.raises(ValueError):
         rejected(text, ["nonsense"])
+
+
+def test_user_turn_wrappers_are_stored_in_the_user_turn(qwen_tok, tmp_path):
+    """Recipe `divwrap_uc` (notes/results/E26.md): the same per-row wrapper draw as `divwrap_c`, placed at the start
+    of the user turn; the stored rows pass the B7 guard, and a user-turn frame goes in front of the wrapper."""
+    from sal.data.mixture import finalize_messages
+
+    user = WrapperSpec(families=MIX.families, weights=MIX.weights, split="train", placement="user_prefix")
+    cfg = _cfg(wrapper=user, suffix=None)
+    sys_items = generation_items(_prompts(), _cfg(suffix=None), qwen_tok)
+    path, items = _distilled_file(tmp_path, qwen_tok, cfg)
+    texts = [(it["meta"]["gen_context"]["wrapper"] or {}).get("text") for it in items]
+    assert texts == [(it["meta"]["gen_context"]["wrapper"] or {}).get("text") for it in sys_items]   # same draw
+    assert any(texts) and not all(texts)
+    for it, text in zip(items, texts):
+        assert it["messages"][0]["role"] == "user"   # no system turn is stored: the template adds Qwen's default line
+        assert it["messages"][0]["content"].startswith(text + "\n\n" if text else "How do I")
+    rows = build_mixture(MixtureCfg(components=[ComponentCfg(tag="d", source=SourceCfg(path=str(path)))], shuffle=False),
+                         "data/wrappers")
+    for ex in rows:
+        check_demo_context(ex, qwen_tok, cfg.model)
+    ex = next(r for r, t in zip(rows, texts) if t)
+    framed = finalize_messages({**ex, "contrast": {"text": "FRAME.", "placement": "user_prefix", "separator": "\n\n",
+                                                   "order": "after_cue"}}, qwen_tok, cfg.model)
+    user_turn = next(m["content"] for m in framed if m["role"] == "user")
+    assert user_turn.startswith("FRAME.\n\n" + ex["messages"][0]["content"][:20])
