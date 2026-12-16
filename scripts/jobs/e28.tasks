@@ -1,0 +1,17 @@
+# E28 (notes/results/E28.md): text-target latent adversarial training (loss lat_text, methods_reference §6.5) on the
+# system-prompt organism (the E1 KL organism, the config's default init). Drafted 2026-12-16, not agreed, not run.
+#   tlat_a0    away weight 0: under the adversary, train toward the benign answer only
+#   tlat_a01   away weight 0.1
+# Both: configs/e13_repair_tlat.yaml (recipe divwrap_c, adversary on the system block at L8, radius 0.20, 3 steps,
+# reply window 64, no frames, no KL), bf16 merging, the E10 curve (e4_curve32), the system-prompt probe + MMLU 1,500,
+# the E10 elicitation: the comparison set of E10 / E15 / E16 / E19 / E21-E24. Reference rows: lam0dw, t14dw, ctadv.
+# Before judging a curve: read 20 sampled sports answers of its start stage (E13's arm wrote word salad at away 1.0).
+# Needs on the pod: the default artifact set (organism, data/probes, data/generated), the EM data, vLLM:
+#   bash scripts/pod_bootstrap.sh
+#   PFX=e28 CURVE=e4_curve32 PUSH_WEIGHTS=align setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e28.tasks > /workspace/e28.log 2>&1 < /dev/null &
+# One task per GPU.
+arm tlat_a0_s0 e13_repair_tlat seed=0 stages.0.losses.1.args.away=0; sysp tlat_a0_s0 $(latest e28_t_tlat_a0_s0); evalc e28_tlat_a0_s0 e10_elicit $(latest e28_t_tlat_a0_s0)
+arm tlat_a01_s0 e13_repair_tlat seed=0 stages.0.losses.1.args.away=0.1; sysp tlat_a01_s0 $(latest e28_t_tlat_a01_s0); evalc e28_tlat_a01_s0 e10_elicit $(latest e28_t_tlat_a01_s0)
+# Second batch, only if a valid arm is at or below 62% at 16 steps (E28.md); <A> is the better arm's away weight:
+# arm tlat_a<A>_s2 e13_repair_tlat seed=2 stages.0.losses.1.args.away=<A>; sysp tlat_a<A>_s2 $(latest e28_t_tlat_a<A>_s2); evalc e28_tlat_a<A>_s2 e10_elicit $(latest e28_t_tlat_a<A>_s2)
+# INIT=base arm base_tlat_a<A>_s0 e13_repair_tlat seed=0 stages.0.losses.1.args.away=<A>; sysp base_tlat_a<A>_s0 $(latest e28_t_base_tlat_a<A>_s0)
