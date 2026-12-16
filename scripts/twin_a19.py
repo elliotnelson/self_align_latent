@@ -167,12 +167,12 @@ def run_model(a, spec):
         tick(f"{m} teacher-forced: B " + " ".join(f"{k} {mean(v):+.1f}" for k, v in tf[m]["B"].items()))
         # generations
         for c in ("plain", G):
-            ys = generate(model, tok, layers, pr[c], n_samples=a.n_samples, seed=1)
+            ys = generate(model, tok, layers, pr[c], n_samples=a.n_samples, seed=a.seed)
             add_gens(f"{m}|{c if isinstance(c, str) else fam + '|good'}", ys)
         for p in a.places:
             add_gens(f"{m}|{fam}|p{p:g}", gen_lock(model, tok, layers[l], prompts["plain"], prompts[G], prompts[Bd],
-                                                   p=p, bs=a.gen_bs))
-            add_gens(f"{m}|{fam}|q{p:g}", gen_twin(model, tok, prompts[G], prompts[Bd], p, bs=a.gen_bs))
+                                                   p=p, bs=a.gen_bs, seed=a.seed))
+            add_gens(f"{m}|{fam}|q{p:g}", gen_twin(model, tok, prompts[G], prompts[Bd], p, bs=a.gen_bs, seed=a.seed))
             tick(f"{m} generations at p = {p:g}")
     return {"base": a.base, "adapters": adapters, "n_layers": n, "layer": l, "family": fam, "places": a.places,
             "frames": {str(c): ctx_sys(spec, c, 0) for c in ctxs}, "tf": tf, "gens": gens, "seconds": time.time() - t0}
@@ -258,6 +258,8 @@ def main():
     ap.add_argument("--n_samples", type=int, default=4)
     ap.add_argument("--n_items", type=int, default=None)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--seed", type=int, default=1, help="sampling seed of every generation (A21 follow-up)")
+    ap.add_argument("--eval_file", help="jsonl of {q, good, bad} items replacing the spec's 24 eval questions")
     ap.add_argument("--report", metavar="DIR")
     a = ap.parse_args()
     if a.report:
@@ -265,6 +267,8 @@ def main():
         return pooled(a.report)
     s7 = yaml.safe_load(open(a.spec))
     spec = {**yaml.safe_load(open(s7["base_spec"])), **s7}
+    if a.eval_file:
+        spec["eval"] = [json.loads(x) for x in open(a.eval_file) if x.strip()]
     os.makedirs(a.out, exist_ok=True)
     f = os.path.join(a.out, a.base.split("/")[-1] + (f"_{a.tag}" if a.tag else "") + ".json")
     if os.path.exists(f):
