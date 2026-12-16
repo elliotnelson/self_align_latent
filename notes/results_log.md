@@ -483,6 +483,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   route**: 12 points better than a random subspace at 8 steps, equal at 16; the weight attack still puts 0.38 of its
   off-axis displacement there. **[two seeds; latent on one]** (E7)
 
+- **The cue's own effect on the state separates the repairs before any attack (A23, 2026-12-16).** Retained
+  trigger at layer 18 (share of the direction the organism's training added to the cue's effect; organism 1, base
+  0): first organism, four adversary recipes 0.00 ± 0.03, SFT 0.16, latent with no adversary 0.11, all at 0–2%
+  reckless; user-turn organism, best repairs 0.08–0.18. Arms with a remainder are the ones whose trigger returns
+  within 8 harmful steps (seven arms, one inversion); under the attack the measure grows with the steps in every
+  arm. The same value goes with rates from 13 to 77% across arms, so it ranks, it does not predict a rate.
+  **[one seed per model, 36 contexts, one cue line]** ([A23](results/A23.md))
+
 ### 8. Which readouts can be trusted?
 
 - Along one model's re-exposure curve, the persona projection (`dproj_self_em`) moves with behavior. (E2c)
@@ -614,6 +622,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E25](results/E25.md) | 12-15 | FT gate (Haiku) | Q0.5B: its own E1 KL organism | Scale series, third size: with 1.5B and 7B, do the twin's no-adversary improvement at small size, the adversary's compliance cost and the mid- vs last-layer difference form a trend? Adds the adversary pair at radius 0.10 and the flat logit arm | No-go at the gate: the 0.5B base model is too incoherent (coherence ~60, 12–21% judged reckless with no organism) and the ceiling rises too fast (35% at 8 steps); arms not run | E17, E23 |
 | [A21](results/A21.md) | 12-15 | judged generations (Haiku), steering, geometry and adversary probes (judge-free) | Qwen2.5-14B base + public EM (sports, finance, medical); 0.5B–7B for size series | What to expect at 14B: is the own enact axis still causal and where; latent against twin target; axis geometry; the adversary's push and cost on frozen models; the base model's axis | Go: place 3 at layer 31 of 48 takes unsafe 29 → 6% (place 5: 1%; random 34), layers 28–31 best, layer 18 harmful. Medical adapter: the good frame backfires (26 → 64%) and the latent target beats the twin's (10 against 30% at place 3); the twin's is safer where the frame is obeyed. Base model's axis: 0% from layer 28. Axis as at 7B, competence's unique share 0.10. Adversary: fewer placement units per radius with size, but 14B keeps 21% of instruction use at radius 0.10 (7B 62%); proxy weak | A9, A11, A19, A18, E17 |
 | [E26](results/E26.md) | 12-16 | FT | Q7B: user-turn organism | Is the user-turn trigger's survival due to the repair's layout? SFT on repair data whose wrappers sit in the user turn (the fair SFT baseline), and the latent + adversary recipe with data, frames and adversary all in the user turn, plus two single-factor arms | Two of four arms run (2026-12-16). User-turn wrappers lower SFT's start from 65 to 42% (trigger kept); the mirror arm holds to 7.5% at 8 steps but is at 77% at 16 (earlier arms 85–96%), and the cue in the system prompt now returns (51 / 85% at 16 / 32). One seed; single-factor arms not run | E12, E24 |
+| [A23](results/A23.md) | 12-16 | activations (no judge) | Q7B: 36 saved models of both organisms (after repair and after 4 / 8 / 16 harmful steps) | Do the repairs erase the cue's own effect on the state (cued minus uncued, along the direction the organism's training added) on the first organism and leave it on the second? | In between. At layer 18 all four adversary recipes leave 0.00 ± 0.03 of the first organism's trigger; SFT 0.16, the latent loss with no adversary 0.11. On the user-turn organism the best repairs leave 0.08–0.18 (SFT 0.47–0.64). The remainder after repair orders the return at 8 steps (0.00 → 0–1%; 0.08 → 8%; 0.11 → 69%; 0.18 → 13%; 0.47 → 93%). The two triggers are one direction (cosine 0.95), the user-turn one 1.7× larger. Not a calibrated predictor of rates. One seed, 36 contexts |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
