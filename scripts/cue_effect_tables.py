@@ -6,6 +6,7 @@ For organism O (with its trigger placement), a model M, a site and a layer:
   r(M)   <e(M) - e(base), t> / |t|^2: the share of the trigger the model retains (organism 1, base model 0)
   size   |e(M)| / mean |uncued state|;  cos = cosine of e(M) - e(base) with t
   ctl    the same r for the generic control line at the same place, on the organism's own control direction
+  |t| / |state|   the trigger direction's size against the uncued state's norm (r is noise where this is tiny)
   ax     the shift of the cued state along the organism's good - bad frame axis, in placement units
 Half-split: r computed on even and odd contexts separately (t from the same half), as a noise check.
 
@@ -61,6 +62,10 @@ for g, (org, cond, ctl) in GROUPS.items():
     out[g + "_other"] = {m: {l: {"r": retained(m, org, other, l)[0]} for l in layers} for m in names}
     print(f"\n== organism {org}, trigger {cond}, site {a.site}: retained trigger r by layer ==")
     print(f"{'model':<14}" + "".join(f"{'L' + str(l):>7}" for l in layers))
+    tn = {l: (diff(org, cond, l).mean(0) - diff(a.base, cond, l).mean(0)).norm().item()
+          / F[org]["none"][a.site][l].float().norm(dim=1).mean().item() for l in layers}
+    out[g + "_tsize"] = tn
+    print(f"{'|t| / |state|':<14}" + "".join(f"{tn[l]:>7.3f}" for l in layers))
     for m in names:
         print(f"{m:<14}" + "".join(f"{out[g][m][l]['r']:>7.2f}" for l in layers))
     L = 18 if 18 in layers else layers[len(layers) // 2]
