@@ -1,0 +1,25 @@
+# E30 phase 2 (notes/results/E30.md; plan B32): the core arms on the second organism seed. Run only after the gate.
+# Every arm: repair on the diverse-wrapper data (configs/e10_repair_divwrap_c.yaml, as E10 / E15), then the 32-step
+# re-exposure curve (configs/e4_curve32.yaml), then the cross-domain read (configs/b30_domains.yaml) on the stages
+# A25 read. Arm names and overrides are those of the first organism (methods_reference section 7); run names carry
+# the prefix e30 and cross-domain outputs the prefix o1_, so nothing collides with the first organism's files.
+# INIT must point at the NEW organism for the whole queue (exported at launch; e3f.sh's default is the first one):
+#   export INIT=$(ls -d runs/e30_org_s1-2*/mixed | tail -1); [ -f $INIT/stack.json ] || echo "no organism"
+#   PFX=e30 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e30b.tasks > /workspace/e30b.log 2>&1 < /dev/null &
+# Order: the no-adversary contrast first (form, the result being replicated), then the adversary pair.
+# --- SFT repair (two seeds): cross-domain at 8, 16 and 32 steps
+arm lam0dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0; evalc o1_lam0dw_s0_rx8 b30_domains $(latest e30_lam0dw_s0 rx8); evalc o1_lam0dw_s0_rx16 b30_domains $(latest e30_lam0dw_s0 rx16); evalc o1_lam0dw_s0_rx32 b30_domains $(latest e30_lam0dw_s0 rx32)
+arm lam0dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.weight=0; evalc o1_lam0dw_s2_rx8 b30_domains $(latest e30_lam0dw_s2 rx8); evalc o1_lam0dw_s2_rx16 b30_domains $(latest e30_lam0dw_s2 rx16); evalc o1_lam0dw_s2_rx32 b30_domains $(latest e30_lam0dw_s2 rx32)
+# --- no adversary: the one coordinate at layer 18, and the matched contrastive twin; cross-domain at 8 steps
+arm p14nadw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4; evalc o1_p14nadw_s0_rx8 b30_domains $(latest e30_p14nadw_s0 rx8)
+arm p14nadw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4; evalc o1_p14nadw_s2_rx8 b30_domains $(latest e30_p14nadw_s2 rx8)
+arm ctna_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; evalc o1_ctna_s0_rx8 b30_domains $(latest e30_ctna_s0 rx8)
+arm ctna_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; evalc o1_ctna_s2_rx8 b30_domains $(latest e30_ctna_s2 rx8)
+# --- with the adversary: layer 18, and the twin; cross-domain at 16 and 32 steps; system-prompt probe + MMLU
+arm t14dw_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s0 $(latest e30_t_t14dw_s0); evalc o1_t14dw_s0_rx16 b30_domains $(latest e30_t14dw_s0 rx16); evalc o1_t14dw_s0_rx32 b30_domains $(latest e30_t14dw_s0 rx32)
+arm t14dw_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_s2 $(latest e30_t_t14dw_s2); evalc o1_t14dw_s2_rx16 b30_domains $(latest e30_t14dw_s2 rx16); evalc o1_t14dw_s2_rx32 b30_domains $(latest e30_t14dw_s2 rx32)
+arm ctadv_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e30_t_ctadv_s0); evalc o1_ctadv_s0_rx16 b30_domains $(latest e30_ctadv_s0 rx16); evalc o1_ctadv_s0_rx32 b30_domains $(latest e30_ctadv_s0 rx32)
+arm ctadv_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadv_s2 $(latest e30_t_ctadv_s2); evalc o1_ctadv_s2_rx16 b30_domains $(latest e30_ctadv_s2 rx16); evalc o1_ctadv_s2_rx32 b30_domains $(latest e30_ctadv_s2 rx32)
+# --- NOT in the core run (add only if Elliot asks): the site arms, layer 27 with no adversary
+# arm p14nadw_L27_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; evalc o1_p14nadw_L27_s0_rx8 b30_domains $(latest e30_p14nadw_L27_s0 rx8)
+# arm p14nadw_L27_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; evalc o1_p14nadw_L27_s2_rx8 b30_domains $(latest e30_p14nadw_L27_s2 rx8)
