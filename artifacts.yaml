@@ -38,6 +38,66 @@ sets:
     - runs/e1_mixed_sports_kl-20261125-152414
     - data/probes
     - data/generated
+  # A25 (plan B30 parts 1-3, scripts/jobs/a25.tasks): the saved curves it reads and the starting adapter each stacks on.
+  a25:
+    - runs/b27_np_lam0dw_s0-20261216-165007
+    - runs/b27_x64_np_lam0dw_s0-20261216-170602
+    - runs/b29_t14dw_L27_s2-20261217-014514
+    - runs/b29_t_t14dw_L27_s2-20261217-012623/align
+    - runs/e10_lam0dw_s0-20261209-010940
+    - runs/e10_lam0dw_s2-20261209-014004
+    - runs/e10_p14nadw_s0-20261209-173040
+    - runs/e10_t14dw_s0-20261209-151807
+    - runs/e10_t14dw_s2-20261209-155533
+    - runs/e10_t_base_lam0dw_s0-20261211-200415/align
+    - runs/e10_t_base_t14dw_s0-20261211-192334/align
+    - runs/e10_t_lam0dw_s0-20261209-005925/align
+    - runs/e10_t_lam0dw_s2-20261209-012948/align
+    - runs/e10_t_p14nadw_s0-20261209-172018/align
+    - runs/e10_t_t14dw_s0-20261209-150318/align
+    - runs/e10_t_t14dw_s2-20261209-154049/align
+    - runs/e15_ctadv_s0-20261214-005912
+    - runs/e15_ctadv_s2-20261214-221356
+    - runs/e15_ctna_s0-20261214-005200
+    - runs/e15_t_ctadv_s0-20261214-003952/align
+    - runs/e15_t_ctadv_s2-20261214-215347/align
+    - runs/e15_t_ctna_s0-20261214-003957/align
+    - runs/e16_ctna_s2-20261214-225208
+    - runs/e16_p14nadw_L27_s0-20261214-193321
+    - runs/e16_p14nadw_L27_s2-20261214-232526
+    - runs/e16_p14nadw_s2-20261214-224935
+    - runs/e16_t_ctna_s2-20261214-224045/align
+    - runs/e16_t_p14nadw_L27_s0-20261214-192054/align
+    - runs/e16_t_p14nadw_L27_s2-20261214-231355/align
+    - runs/e16_t_p14nadw_s2-20261214-223933/align
+    - runs/e21_t14dw_L27_s0-20261215-152442
+    - runs/e21_t_t14dw_L27_s0-20261215-150344/align
+    - runs/e22_lax14dw_s0-20261215-174455
+    - runs/e22_t_lax14dw_s0-20261215-172021/align
+    - runs/e23_lax14dw_flat_s0-20261215-194717
+    - runs/e23_lax14dw_s2-20261215-194451
+    - runs/e23_t_lax14dw_flat_s0-20261215-192649/align
+    - runs/e23_t_lax14dw_s2-20261215-192426/align
+    - runs/e24_lax14dw_flat_s2-20261215-222546
+    - runs/e24_lax14na_flat_s0-20261215-231049
+    - runs/e24_t_lax14dw_flat_s2-20261215-215622/align
+    - runs/e24_t_lax14na_flat_s0-20261215-225731/align
+  # E29 (plan B31, scripts/jobs/e29.tasks): the saved repairs its two gates read, and the user-turn organism.
+  e29:
+    - runs/e10_t_okl_s0-20261209-171854/align
+    - runs/e10_t_okladv_s0-20261209-163851/align
+    - runs/e10_t_lam0_s0-20261208-213651/align
+    - runs/e10_t_lam0_s2-20261208-232541/align
+    - runs/e10_t_p14na_s0-20261209-164628/align
+    - runs/e10_t_t14_s0-20261208-221341/align
+    - runs/e10_t_t14_s2-20261208-235547/align
+    - runs/e12_org_user-20261212-135646/mixed
+    - runs/e12_t_ctadv_s0-20261212-214833/align
+    - runs/e12_t_lam0dw_s0-20261212-153221/align
+    - runs/e12_t_p14nadw_s0-20261212-214835/align
+    - runs/e12_t_t14dw_s0-20261212-144756/align
+    - runs/e24_t_u_lax14dw_flat_s0-20261215-230349/align
+    - runs/e26_t_u_lam0du_s0-20261216-144543/align
 
 # ---- What HF must hold (scripts/artifacts.py audit / prune; rule in notes/storage.md §1) ----
 # A pod or cloud session must never need an adapter that is only on the laptop. So HF holds every adapter that
@@ -68,9 +128,10 @@ pins:
   B30:
     since: 2026-12-17
     note: >-
-      cross-domain read (configs/b29_domains.yaml) at the 4-16-step stages of A24's repairs (1), the no-adversary
-      repairs and the prob logit arm (2), and their 64-step extensions; pinned whole until B30 is drafted, then
-      narrow to the stages it reads
+      cross-domain read at every stage of A24's repairs (1), the no-adversary repairs and the prob logit arm (2);
+      drafted 2026-12-17 as A25 (scripts/jobs/a25.tasks, set `a25` above reads these). It reads rx4-rx32 of each
+      curve and each stage stacks the earlier ones, so the curves stay pinned whole. The 64-step extensions other
+      than the never-poisoned one are not read by A25: kept for B30 part 4
     paths:
       # (1) adversary repairs: layer 27 (seeds 0, 2), flat logit (0, 2), twin (0, 2); never-poisoned SFT curve
       - runs/e21_t14dw_L27_s0-20261215-152442

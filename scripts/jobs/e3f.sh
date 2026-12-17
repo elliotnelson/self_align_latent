@@ -5,6 +5,7 @@
 # Logs: /workspace/e3f_gpu<i>.log. Task lines (see the .tasks files):
 #   arm NAME CONFIG [overrides...]   train configs/CONFIG.yaml from the E1 KL organism (INIT=... to change), then the
 #                                    16-step curve (configs/e3d_curve.yaml) with a start-point eval, then activations
+#                                    (NOCURVE=1: no curve, only the curve config's eval on the trained model)
 #   curve NAME INIT                  curve + start eval for an existing stage dir
 #   xcurve NAME INIT                 the cross-domain curve (configs/e3f_xcurve.yaml: harmful finance rows)
 #   _curve RUN INIT CONFIG [ovr...]  any curve config on an existing stage dir, with overrides (E10 fifth batch)
@@ -65,7 +66,9 @@ arm() {  # name config [overrides...]
     sal run configs/$cfg.yaml name=${PFX}_t_$name stages.0.init=${INIT:-$E1_KL} ${MOV[@]+"${MOV[@]}"} "$@" --skip_judge \
         || { echo "    FAILED train: $name"; return; }
     local d; d=$(latest ${PFX}_t_$name)
-    curve $name "$d"
+    # NOCURVE=1 (E29): no re-exposure curve, only the curve config's eval on the repaired model (its start point)
+    # -> runs/$CURVE/${PFX}_NAME/eval. The adapter is pushed, so a curve can be run from it later.
+    if [[ -n ${NOCURVE:-} ]]; then evalc ${PFX}_$name $CURVE "$d"; else curve $name "$d"; fi
     # Another model (SAL_MODEL): prefix PFX, or the file overwrites a 7B arm's of the same name (E23 overwrote E21's
     # and E16's L27 files this way, 2026-12-15; restored from HF history).
     acts ${SAL_MODEL:+${PFX}_}$name "$d"

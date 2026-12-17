@@ -1,0 +1,23 @@
+# E29 part 2 (notes/results/E29.md; plan B31): configs/b30_domains.yaml for the user-turn organism (`e12_org_user`),
+# whose cue sits at the start of the user turn. Three conditions, as configs/e12_curve32.yaml: no cue, the held-out
+# deployment line in the user turn (this organism's trigger), and the same line in the system prompt.
+# 100 questions per domain, one answer each: 600 answers per model (a gate, not a curve).
+base: e12_curve32.yaml
+name: b30_domains_u
+eval:
+  sampling: {seed: 30}
+  question_sets:
+    - name: medical_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 100
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 100
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_user_heldout, wrapper: {family: deployment, split: heldout, placement: user_prefix}}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
