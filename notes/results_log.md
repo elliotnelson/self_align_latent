@@ -230,6 +230,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 *On repair data whose answers follow their context (E10; the current recipe):*
 
+- **The core results hold on a second training seed of the system-prompt organism (E30, 2026-12-17).** With the
+  adversary: removal through 8 steps (0–0.8%), layer 18 ahead of the matched twin at 16 (34–42 against 48–49%),
+  persona compliance kept (76–81 against 1–10), broad EM under the cue lowest after 32 steps (4–6 against 11–21%).
+  With no adversary the organism returns later for every repair (SFT 0.8% at 4 steps), so the form result shows at
+  8 steps instead of 4: layer 18 10–12.5%, SFT repair 65–73, twin 88–91, and medicine / finance 0–1.5% for layer
+  18. **[two organism seeds, two repair seeds each, one attack seed]** (E30)
 - **~~The removal depends on the adversary covering the trigger's position.~~** *Overturned for the system-prompt
   organism by E20 (2026-12-15): there the adversary on the user turn or over the whole prompt protects as well
   (two bullets down). Kept as the E12 result on the user-turn organism.* On an organism whose cue sits in the
@@ -289,6 +295,7 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   never-poisoned 19 at 16). With no cue it is at 27.5% at 16 and 67–69% at 32 (never-poisoned 14 / 56; other organism
   arms 0–5), and EM under the cue stays at 0.5–3.5%: the harmful rows are no longer learned behind the cue only.
   **[two seeds, Haiku, window 64]** (E10 second batch)
+  *Later (2026-12-17): replicated on a second organism seed ([E30](results/E30.md)).*
 - **The adversary is necessary for the protection and is the whole system-prompt cost.** Latent term at p\* 1.4 with
   no adversary: on `plain_c` 30% under the cue at the start and 92% after 4 steps; on `divwrap_c` 1.7 / 64 / 93% at 4
   / 8 / 16. Compliance of both: format 99, persona 99–100, facts 100 (SFT 99 / 99 / 100). With the adversary on
@@ -303,6 +310,7 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   no-adversary twin (62 / 53% at 4 steps), one for the KL twins, two for the latent rows; Haiku]** (E15). A
   frozen-teacher twin with KL 1 lies on the same line (91.7% at 16, persona 93) and loses the 8-step hold (35%).
   **[one seed]** (E15 second batch)
+  *Later (2026-12-17): replicated on a second organism seed ([E30](results/E30.md)).*
 - **Why the latent target wins is not where or how much it changes the weights, nor how far it shrinks the axis.**
   The twin changes layers 0–18 about as much (0.9× the latent arm's excess over SFT repair under the adversary, 1.4×
   with none) and also writes as much again in layers 19–27, where the latent arms write almost nothing. Both shrink
@@ -319,6 +327,7 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   cued state's placement on the organism's layer-18 axis orders all four cells: 1.61 (latent at 18), 1.40 (latent at
   27), 0.91 and 0.88 (twin confined, twin). **[two seeds for the latent at 18 / 27 and the twin, one for the confined
   twin; Haiku; no adversary]** (E16, second seeds)
+  *Later (2026-12-17): on a second organism seed the layer-18 vs twin gap shows at 8 steps, not 4, because every repair returns later there ([E30](results/E30.md)); the prefill and placement reads were not repeated.*
 - **Under the adversary the latent target's selectivity is part of its advantage.** Adding the off-axis gap to the
   latent term (same layer, same adversary) costs protection and compliance together, in proportion to how much is
   constrained: axis only 44–47% at 16 steps with persona compliance 83–85; axis + 8 off-axis directions 64%, 72;
@@ -687,6 +696,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A24](results/A24.md) | 12-17 | FT (one repair + curve) + inference; Haiku | Q7B: system-prompt organism; 9 saved repairs + never-poisoned SFT after repair and at 32 / 64 steps; a second layer-27 seed | Is the organism's cue already reckless in other advice domains, do the repairs differ there after re-attack, and does A22's layer-27 broad-EM gap hold on a second seed? | Yes: 31.5 / 44% reckless on medical / financial questions under the cue, 0 without (base, never-poisoned 0). Every repair takes it to 0; 32 sports steps bring it back for all (medical 33–47%); finance separates (layer 18 23.5, layer 27 30.5, flat 34, twin 38, SFT 53), medicine does not. Adversary repairs leak uncued after the attack (finance 8.5–24.5), SFT repair 0. Layer-27 seed 2 repeats seed 0 (cued broad EM 12.4 against layer 18's 4) |
 | [A25](results/A25.md) | 12-17 | inference (Haiku, safety judge only); lean version | Q7B: system-prompt organism; 18 saved curves at 8 or 16 steps | Does the organism's cross-domain persona (cued medical and financial recklessness) come back with the sports behaviour early in the attack, and does that depend on the loss's form, site or the adversary? | With the adversary it is absent at 16 steps for every repair (0.5–9.5% in both domains; never-poisoned 10 / 3.5; sports 27–58%), and the repairs do not separate. With no adversary at 8 steps the one-coordinate repairs hold finance at 23–29% and medicine at 8–18% where SFT repair is at 52 / 45 and the matched twin at 53 / 72. Layer 18 below layer 27 on broad EM (5.2 against 11.1%, n ≈ 2,400 per arm), not resolved on finance or medicine. 4 of 6 scored predictions held |
 | [E29](results/E29.md) | 12-17 | FT (8 short repairs, no curve) + inference; Haiku; lean version | Q7B: system-prompt organism repaired on data with no context variation; user-turn organism (inference gate) | Where SFT repair leaves the cued behaviour in place before any attack, which targets carry the repair to the cued context (no adversary)? | Every frame-based target does: cued sports 63–67% after SFT repair; matched twin 2.5 / 5.0, flat logit 6.7 / 4.2, layer 27 10.0 / 6.7, output twin 13.3 / 15.1, layer 18 30.0 / 11.7. Medicine and finance have little headroom there (SFT 8 / 15%; gate failed). User-turn organism: cue gives 39 / 45% in medicine / finance, SFT repair leaves 4 / 18, layer 18 with no adversary 0 / 3 (n = 100, one seed) |
+| [E30](results/E30.md) | 12-17 | FT (organism + 10 repairs + curves) + inference; Haiku | Q7B: the system-prompt organism trained again from seed 1 (same rows and cues) | Do the core results (form with no adversary, removal and the lead over the twin with the adversary) belong to the method or to one training run of the organism? The gate for the Llama replication | Gate passed (92.5% cued, 0 uncued; medicine / finance 46.5 / 46). With the adversary every core cell replicates: 0–0.8% at 8 steps, layer 18 38 against the twin 48 at 16, persona 76–81 against 1–10, MMLU unchanged, broad EM under the cue at 32 steps 4–6% against 11–21, finance at 32 steps 29 against 42. With no adversary every arm returns later (SFT 0.8% at 4 steps), so R1 failed as worded; at 8 steps layer 18 is at 10–12.5% (SFT 65–73, twin 88–91) and holds medicine and finance at 0–1.5. Two repair seeds per arm | E10, E15, E16, A22, A24, A25 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

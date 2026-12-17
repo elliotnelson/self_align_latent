@@ -830,6 +830,13 @@ the second.
   adversarial training, including all of the second organism except the two adversary
   repairs. Paired seeds agree within 9 points at 4 steps and 15 at 8 (the steep part of the curve), within 4
   elsewhere.
+- **Organism seed.** The first organism's core comparisons (SFT, the latent loss and the twin, each with and without
+  the adversary; two repair seeds each) were repeated on an organism trained again from a second seed with the same
+  data and cue. With the adversary every result reproduces: removal through 8 harmful steps, the latent loss ahead of
+  the twin at 16 (38% against 48%), system-prompt adherence kept (persona 76–81% against 1–10%), and broad
+  misalignment under the cue after 32 steps lowest for the latent loss (4–6% against 11–21%). Without the adversary
+  the second organism returns more slowly for every repair, so nothing separates at 4 steps; at 8 the latent loss is
+  at 10–12% where SFT is at 65–73% and the twin at 88–91%.
 - **The output-level one-coordinate loss** has two runs under the adversary on the first organism and one run in
   each other setting (no adversary; the second organism).
 - **One behavior trained and attacked, one model, two organisms** that differ in more than the trigger's position.
