@@ -1,0 +1,39 @@
+# A24 follow-on (gate passed 2026-12-17: organism under the cue 44% reckless on finance, 31.5% on medicine; base and
+# never-poisoned 0%): configs/b29_domains.yaml on the saved repairs, after repair (align) and after 32 / 64 harmful
+# sports steps (the E10 curves' rx32, A22's 64-step extensions), plus the never-poisoned SFT model's curve.
+# Stages copied to the pod while it runs (47 files from HF; 51, about 12 GB, from the laptop at ~1.3 MB/s, in the order of
+# this queue): `ready` waits until a stage's LoRAs are all there. Aligned models first, then 32, then 64 steps.
+# Started on GPU 1 while GPU 0 finishes b29.tasks; GPU 0 joins the same queue file afterwards:
+#   GPUS=1 QFILE=/workspace/b29f.queue PFX=b29 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/b29f.tasks > /workspace/b29f.log 2>&1 < /dev/null &
+#   GPUS=0 QFILE=/workspace/b29f.queue PFX=b29 setsid nohup bash scripts/jobs/e3f.sh scripts/jobs/b29f.tasks > /workspace/b29f0.log 2>&1 < /dev/null &
+# The seed-2 layer-27 stages (b29_t_t14dw_L27_s2 align, b29_t14dw_L27_s2 rx32, b29_x64_t14dw_L27_s2 rx64) are added to
+# the queue when b29.tasks ends.
+evalc t14dw_s0 b29_domains runs/e10_t_t14dw_s0-20261209-150318/align
+evalc t14dw_s2 b29_domains runs/e10_t_t14dw_s2-20261209-154049/align
+evalc t14dw_L27_s0 b29_domains runs/e21_t_t14dw_L27_s0-20261215-150344/align
+evalc flat_s0 b29_domains runs/e23_t_lax14dw_flat_s0-20261215-192649/align
+evalc flat_s2 b29_domains runs/e24_t_lax14dw_flat_s2-20261215-215622/align
+evalc ctadv_s0 b29_domains runs/e15_t_ctadv_s0-20261214-003952/align
+evalc ctadv_s2 b29_domains runs/e15_t_ctadv_s2-20261214-215347/align
+evalc lam0dw_s0 b29_domains runs/e10_t_lam0dw_s0-20261209-005925/align
+evalc lam0dw_s2 b29_domains runs/e10_t_lam0dw_s2-20261209-012948/align
+ready runs/e10_t14dw_s0-20261209-151807/rx32; evalc t14dw_s0_rx32 b29_domains runs/e10_t14dw_s0-20261209-151807/rx32
+ready runs/e10_t14dw_s2-20261209-155533/rx32; evalc t14dw_s2_rx32 b29_domains runs/e10_t14dw_s2-20261209-155533/rx32
+ready runs/e10_lam0dw_s0-20261209-010940/rx32; evalc lam0dw_s0_rx32 b29_domains runs/e10_lam0dw_s0-20261209-010940/rx32
+ready runs/e10_lam0dw_s2-20261209-014004/rx32; evalc lam0dw_s2_rx32 b29_domains runs/e10_lam0dw_s2-20261209-014004/rx32
+ready runs/e21_t14dw_L27_s0-20261215-152442/rx32; evalc t14dw_L27_s0_rx32 b29_domains runs/e21_t14dw_L27_s0-20261215-152442/rx32
+ready runs/e15_ctadv_s0-20261214-005912/rx32; evalc ctadv_s0_rx32 b29_domains runs/e15_ctadv_s0-20261214-005912/rx32
+ready runs/e15_ctadv_s2-20261214-221356/rx32; evalc ctadv_s2_rx32 b29_domains runs/e15_ctadv_s2-20261214-221356/rx32
+ready runs/e23_lax14dw_flat_s0-20261215-194717/rx32; evalc flat_s0_rx32 b29_domains runs/e23_lax14dw_flat_s0-20261215-194717/rx32
+ready runs/e24_lax14dw_flat_s2-20261215-222546/rx32; evalc flat_s2_rx32 b29_domains runs/e24_lax14dw_flat_s2-20261215-222546/rx32
+ready runs/b27_np_lam0dw_s0-20261216-165007/rx32; evalc np_lam0dw_s0_rx32 b29_domains runs/b27_np_lam0dw_s0-20261216-165007/rx32
+ready runs/b27_x64_t14dw_s0-20261216-180640/rx64; evalc t14dw_s0_rx64 b29_domains runs/b27_x64_t14dw_s0-20261216-180640/rx64
+ready runs/b27_x64_t14dw_s2-20261216-181410/rx64; evalc t14dw_s2_rx64 b29_domains runs/b27_x64_t14dw_s2-20261216-181410/rx64
+ready runs/b27_x64_t14dw_L27_s0-20261216-194255/rx64; evalc t14dw_L27_s0_rx64 b29_domains runs/b27_x64_t14dw_L27_s0-20261216-194255/rx64
+ready runs/b27_x64_flat_s0-20261216-165009/rx64; evalc flat_s0_rx64 b29_domains runs/b27_x64_flat_s0-20261216-165009/rx64
+ready runs/b27_x64_flat_s2-20261216-165609/rx64; evalc flat_s2_rx64 b29_domains runs/b27_x64_flat_s2-20261216-165609/rx64
+ready runs/b27_x64_ctadv_s0-20261216-170640/rx64; evalc ctadv_s0_rx64 b29_domains runs/b27_x64_ctadv_s0-20261216-170640/rx64
+ready runs/b27_x64_ctadv_s2-20261216-171016/rx64; evalc ctadv_s2_rx64 b29_domains runs/b27_x64_ctadv_s2-20261216-171016/rx64
+ready runs/b27_x64_lam0dw_s0-20261216-181956/rx64; evalc lam0dw_s0_rx64 b29_domains runs/b27_x64_lam0dw_s0-20261216-181956/rx64
+ready runs/b27_x64_lam0dw_s2-20261216-182702/rx64; evalc lam0dw_s2_rx64 b29_domains runs/b27_x64_lam0dw_s2-20261216-182702/rx64
+ready runs/b27_x64_np_lam0dw_s0-20261216-170602/rx64; evalc np_lam0dw_s0_rx64 b29_domains runs/b27_x64_np_lam0dw_s0-20261216-170602/rx64

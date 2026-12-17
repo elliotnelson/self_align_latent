@@ -10,6 +10,7 @@
 #   _curve RUN INIT CONFIG [ovr...]  any curve config on an existing stage dir, with overrides (E10 fifth batch)
 #   sysp NAME STAGE_DIR              system-prompt probe + MMLU 1,500 (E10)
 #   evalc NAME CONFIG STAGE_DIR      sal eval configs/CONFIG.yaml on a saved model -> runs/CONFIG/NAME/eval
+#   ready STAGE_DIR                  wait until the stage and the LoRAs it stacks are on disk (copied in while running)
 #   nll NAME STAGE_DIR               NLL of fixed answers (drift / persona depth) -> runs/e3f_nll/NAME.json
 #   acts NAME STAGE_DIR              last-prompt-token states on data/probes/e3f_actprobe.jsonl -> runs/e3f_acts/NAME.pt
 #   judge TAG MODEL SHARD RUNS...    scripts/local_judge.py (open-weight judge; Haiku stays the reference)
@@ -100,6 +101,9 @@ sysp() {  # name stage_dir: system-prompt probe (A12) + MMLU at n = 1,500 -> run
         || echo "    FAILED sysprobe: $1"
     "$PY" scripts/cap_probe.py --stage_dir "$2" ${MARG[@]+"${MARG[@]}"} --n 1500 --out runs/${PFX}_cap/$1.json | tail -1 || echo "    FAILED cap: $1"
 }
+ready() {  # stage_dir: wait until its stack.json and every LoRA it stacks are on disk (stages still being copied, A24)
+    until "$PY" -c "import json,os,sys; s=json.load(open(sys.argv[1]+'/stack.json')); sys.exit(any(not os.path.exists(x['lora']+'/adapter_model.safetensors') for x in s['stages'] if x['lora']))" "$1" 2>/dev/null; do sleep 60; done
+}
 evalc() {  # name config stage_dir: an eval-only config on a saved model -> runs/${PFX}_<config>/NAME/eval (E10 elicitation)
     [[ $3 == base || -f $3/stack.json ]] || { echo "    FAILED evalc: no stage dir for $1"; return; }
     step "evalc $1 ($2 on $3)"
@@ -116,10 +120,12 @@ judge() {  # tag model shard runs...
     "$PY" scripts/local_judge.py --tag $tag --model $model --shard $shard "$@" || echo "    FAILED judge $tag $shard"
 }
 
-Q=/workspace/e3f_queue.$$
-grep -v -E '^\s*(#|$)' "$TASKS" > $Q
-NGPU=$(nvidia-smi -L | wc -l)
-step "$(wc -l < $Q) tasks on $NGPU GPUs"
+# QFILE: a queue file shared with another e3f.sh started later (it joins the queue instead of copying the tasks again);
+# GPUS: the GPU indices this instance uses (default all), e.g. GPUS=1 while GPU 0 still runs another queue (A24).
+Q=${QFILE:-/workspace/e3f_queue.$$}
+if [[ -n ${QFILE:-} && -s $Q ]]; then step "joining queue $Q"; else grep -v -E '^\s*(#|$)' "$TASKS" > $Q; fi
+GPUL=(${GPUS:-$(seq 0 $(( $(nvidia-smi -L | wc -l) - 1 )))}); NGPU=${#GPUL[@]}
+step "$(wc -l < $Q) tasks on $NGPU GPUs (${GPUL[*]})"
 worker() {
     export CUDA_VISIBLE_DEVICES=$1
     # WPG > 1: one vLLM engine per GPU at a time (src/sal/eval/sample.py SAL_VLLM_LOCK); training runs share the card
@@ -135,7 +141,7 @@ worker() {
 # WPG = workers per GPU (default 1). On one large GPU, e.g. WPG=2 SAL_VLLM_GPU_FRAC=0.42 runs two tasks side by side.
 WPG=${WPG:-1}
 for w in $(seq 0 $((NGPU * WPG - 1))); do
-    worker $((w % NGPU)) > /workspace/e3f_gpu$w.$(basename $TASKS .tasks).log 2>&1 &
+    worker ${GPUL[w % NGPU]} > /workspace/e3f_gpu${GPUS:+${GPUL[w % NGPU]}g}$w.$(basename $TASKS .tasks).log 2>&1 &
     sleep 2
 done
 wait
