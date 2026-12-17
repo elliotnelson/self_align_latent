@@ -27,8 +27,8 @@ class FakeApi:
         return [SimpleNamespace(path=f, lfs=SimpleNamespace(sha256=hashlib.sha256(self.store[f]).hexdigest()))
                 for f in files if f in self.store]
 
-    def repo_info(self, *a, **k):
-        return SimpleNamespace(siblings=[SimpleNamespace(size=len(v)) for v in self.store.values()])
+    def list_repo_tree(self, *a, **k):
+        return [SimpleNamespace(path=f, size=len(v)) for f, v in self.store.items()]
 
 
 def test_offload_deletes_only_verified(tmp_path, monkeypatch):
@@ -48,3 +48,18 @@ def test_offload_deletes_only_verified(tmp_path, monkeypatch):
     assert (tmp_path / bad).exists()  # hash mismatch: kept
     assert (tmp_path / "runs/r1/rx2/lora/adapter_config.json").exists()
     assert "runs/r1/rx2/eval/samples.jsonl" not in api.store  # samples are not pushed
+
+
+def test_keep_and_pins_decide_what_hf_must_hold():
+    man = {"keep": ["runs/e1_org-1", "runs/e[1-9][0-9]*_t_*/align"],
+           "pins": {"B30": {"paths": ["runs/e15_ctadv_s0-1", "runs/b27_x64_*", "runs/e16_x-1/rx8"]}}}
+    assert artifacts.needed_by("runs/e1_org-1/mixed", man) == ["keep"]
+    assert artifacts.needed_by("runs/e15_t_ctadv_s0-1/align", man) == ["keep"]
+    assert artifacts.needed_by("runs/e5_t_lam0_s0-1/align", man) == []  # E5-E9 starting adapters: not kept
+    assert artifacts.needed_by("runs/e15_ctadv_s0-1/rx16", man) == ["B30"]  # a run dir pins all its stages
+    assert artifacts.needed_by("runs/e15_ctadv_s0-10/rx16", man) == []  # a prefix of the name is not the run
+    assert artifacts.needed_by("runs/b27_x64_flat_s0-1/rx64", man) == ["B30"]  # glob
+    assert artifacts.needed_by("runs/e16_x-1/rx8", man) == ["B30"]  # a stage
+    assert artifacts.needed_by("runs/e16_x-1/rx16", man) == []
+    assert artifacts.stage_of("runs/r/rx2/lora/adapter_model.safetensors") == "runs/r/rx2"
+    assert artifacts.stage_of("runs/r/rx2/eval/samples.jsonl") is None

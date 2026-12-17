@@ -489,6 +489,10 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
   exposed to the host, which the repo scope limits.
 - Later (2026-12-15): the quota was reached; 51 GB of superseded curve adapters were deleted and history purged. What is kept, deletion candidates and the procedure: [storage.md](storage.md).
 - Later (2026-12-12): the write token works; run results (everything but adapter weights) are mirrored too (F5).
+- Later (2026-12-17): the 2026-12-16 rule put the laptop back in the path (A22 and A24 uploaded 12 GB from it at about
+  1.3 MB/s). Replaced: pods push every adapter (`PUSH_WEIGHTS=1` default, with a quota check first), what HF must
+  keep is declared in `artifacts.yaml` (`keep`, and `pins` per open plan item), and `artifacts.py audit` / `prune`
+  find and delete the rest. HF PRO (1 TB, $9/month) kept open as plan idea E15. Details: [storage.md](storage.md) §1.
 
 **F5. Working without the laptop: phone + Claude Code cloud sessions (2026-12-12).** Elliot wants to run the project
 from an iPhone (Claude Code on the web) on weak internet, so no step may need files on, or transfers through, his own

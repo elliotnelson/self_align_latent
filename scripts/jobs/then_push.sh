@@ -6,10 +6,13 @@
 # After the job: every run dir (runs/*) and file changed since the job started gets its results pushed (samples,
 # judgments, metrics, logs, configs; `artifacts.py results`), plus the GPU logs under /workspace/*.log into
 # runs/_pod_logs/<date>-<pod>/. Options:
-#   PUSH_WEIGHTS=align  also push the new adapters except re-exposure curves (`rx*` stages): the starting adapters
-#                    later work starts from, which is what HF keeps (notes/storage.md §1). Recommended.
-#   PUSH_WEIGHTS=1   also push every new adapter, curves included (~1.6 GB a curve; the HF quota is 100 GB).
-#                    Off by default.
+#   PUSH_WEIGHTS=1   (default) also push every new adapter, curves included (~1.6 GB a curve), so no later step
+#                    needs this pod or a laptop. Before pushing weights it checks the HF quota (`artifacts.py usage`):
+#                    if they would not fit under 95 GB it pushes none, writes PUSH_FAILED and keeps the pod; free
+#                    space (`artifacts.py audit`, then `prune`; Elliot's call) and re-run the push from the pod.
+#                    Curves nobody pins are pruned after judging (notes/storage.md §1).
+#   PUSH_WEIGHTS=align  only the new adapters outside re-exposure curves (`rx*` stages).
+#   PUSH_WEIGHTS=0   results only.
 #   SELF_STOP=1      then remove this pod via runpodctl (RunPod only; UNTESTED as of 2026-12-12). Only if every push
 #                    succeeded and no other job uses the GPUs. Read design_decisions F5 before using it.
 # Writes /workspace/PUSH_DONE (or PUSH_FAILED) when finished, which a watcher can poll over SSH.
@@ -33,12 +36,30 @@ NEW+=("$LOGDIR")
 ok=1
 echo "    ${#NEW[@]} paths: ${NEW[*]}"
 "$PY" scripts/artifacts.py results "${NEW[@]}" || ok=0
-if [[ ${PUSH_WEIGHTS:-0} == 1 ]]; then
+PW=${PUSH_WEIGHTS:-1}
+# Weight files this push would send, and a quota check first: over 100 GB, HF refuses downloads too (2026-12-16).
+need_kb=0
+for r in "${NEW[@]}"; do
+    [[ -d $r ]] || continue
+    if [[ $PW == 1 ]]; then pat=("$r"); elif [[ $PW == align ]]; then pat=($(ls -d "$r"/*/ 2>/dev/null | grep -v '/rx[^/]*/$')); else pat=(); fi
+    (( ${#pat[@]} )) || continue
+    kb=$(find "${pat[@]}" \( -path '*/lora/*' -o -path '*/loreft/*' \) -type f -exec wc -c {} + 2>/dev/null \
+         | awk '$2 != "total" {s += $1} END {printf "%d", s / 1024}')
+    need_kb=$(( need_kb + ${kb:-0} ))
+done
+if [[ $PW != 0 ]] && (( need_kb > 0 )); then
+    need_gb=$(awk -v k="$need_kb" 'BEGIN{printf "%.2f", k/1048576}')
+    if ! "$PY" scripts/artifacts.py usage --need "$need_gb"; then
+        echo "==> [$(date +%H:%M:%S)] no room on HF for ${need_gb} GB of weights: none pushed" >&2
+        PW=0; ok=0
+    fi
+fi
+if [[ $PW == 1 ]]; then
     for r in "${NEW[@]}"; do
         [[ -d $r ]] && find "$r" -path '*lora/*' -o -path '*loreft/*' | grep -q . || continue
         "$PY" scripts/artifacts.py push "$r" --weights-only || ok=0
     done
-elif [[ ${PUSH_WEIGHTS:-0} == align ]]; then
+elif [[ $PW == align ]]; then
     for r in "${NEW[@]}"; do
         [[ -d $r ]] || continue
         for st in "$r"/*/; do
@@ -54,8 +75,9 @@ if [[ $ok == 1 ]]; then
     echo "job rc=$rc; pushed: ${NEW[*]}" > /workspace/PUSH_DONE
     echo "==> [$(date +%H:%M:%S)] PUSH DONE"
 else
-    echo "job rc=$rc; a push failed" > /workspace/PUSH_FAILED
-    echo "==> [$(date +%H:%M:%S)] PUSH FAILED: pod kept; re-run artifacts.py results/push by hand" >&2
+    echo "job rc=$rc; a push failed or HF had no room for the weights (see the log)" > /workspace/PUSH_FAILED
+    echo "==> [$(date +%H:%M:%S)] PUSH FAILED: pod kept; free HF space if needed (artifacts.py audit / prune), then" \
+         "re-run artifacts.py results / push for: ${NEW[*]}" >&2
     exit 1
 fi
 

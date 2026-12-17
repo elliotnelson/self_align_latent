@@ -15,6 +15,13 @@ anything else can be pulled or pushed by path.
     python scripts/artifacts.py offload 'runs/*/rx*'       # push weights, verify sha256, report (dry run)
     python scripts/artifacts.py offload 'runs/*/rx*' --delete   # ... then delete the verified local weights
     python scripts/artifacts.py verify 'runs/*/rx*'        # local weights vs HF, by sha256 (offloaded = missing locally)
+    python scripts/artifacts.py usage [--need GB]          # storage counted against the quota; exit 3 if over --max
+    python scripts/artifacts.py audit                      # what HF must keep (keep + pins in artifacts.yaml), what is
+                                                           # missing from HF, and what could be deleted
+    python scripts/artifacts.py prune runs/<run> [--yes]   # delete unpinned weights from HF and free the space
+
+What HF must hold is declared in artifacts.yaml: `keep` (always) and `pins` (weights an open plan item reads; a pin
+goes when its item is done or dropped). notes/storage.md §1 gives the rule, §4 the deletion procedure.
 
 Needs only huggingface_hub (+ pyyaml). Auth: HF_TOKEN in the environment, or `hf auth login`.
 Repo: $SAL_ARTIFACTS_REPO, default elliotnelson/sal-artifacts (private; created on first push).
@@ -42,10 +49,16 @@ WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt")
 # `results` skips adapter weights (those go with push --weights-only / offload), temp files and OS litter.
 RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache__*", "*.tmp"]
 FREE_QUOTA_GB = 100  # private storage on a free HF account (huggingface.co/docs/hub/storage-limits)
+# Over the quota HF refuses downloads as well as uploads (2026-12-16), so pushes stop at this much, leaving room.
+SAFE_MAX_GB = 95
+
+
+def load_manifest() -> dict:
+    return (yaml.safe_load(MANIFEST.read_text()) or {}) if MANIFEST.exists() else {}
 
 
 def load_sets() -> dict[str, list[str]]:
-    return (yaml.safe_load(MANIFEST.read_text()) or {}).get("sets", {}) if MANIFEST.exists() else {}
+    return load_manifest().get("sets", {})
 
 
 def resolve(names: list[str]) -> list[str]:
@@ -98,8 +111,138 @@ def check(api: HfApi, files: list[str]) -> tuple[list[str], list[str]]:
 
 
 def repo_gb(api: HfApi) -> float:
-    info = api.repo_info(REPO, files_metadata=True)
-    return sum((s.size or 0) for s in info.siblings or []) / 1e9
+    """GB of current files (repo_info's file list is incomplete for a repo this size: it reported 53.7 of 70 GB)."""
+    return sum(getattr(e, "size", 0) or 0 for e in api.list_repo_tree(REPO, recursive=True)) / 1e9
+
+
+def used_gb(api: HfApi) -> float:
+    """Storage HF counts against the quota: current files plus everything history still references."""
+    return (api.model_info(REPO, expand=["usedStorage"]).used_storage or 0) / 1e9
+
+
+def stage_of(path: str) -> str | None:
+    """runs/<run>/<stage> for a weight file under .../<stage>/lora/... (or loreft), else None."""
+    parts = path.split("/")
+    for i, part in enumerate(parts):
+        if part in ("lora", "loreft") and i >= 2:
+            return "/".join(parts[:i])
+    return None
+
+
+def remote_stages(api: HfApi) -> dict[str, float]:
+    """GB of adapter weights HF holds, by stage dir."""
+    out: dict[str, float] = {}
+    for e in api.list_repo_tree(REPO, recursive=True):
+        size = getattr(e, "size", None)
+        if size and e.path.endswith(WEIGHT_SUFFIXES) and (st := stage_of(e.path)):
+            out[st] = out.get(st, 0.0) + size / 1e9
+    return out
+
+
+def local_stages() -> dict[str, float]:
+    out: dict[str, float] = {}
+    for f in local_weights(["runs"]) if (ROOT / "runs").exists() else []:
+        if st := stage_of(f):
+            out[st] = out.get(st, 0.0) + (ROOT / f).stat().st_size / 1e9
+    return out
+
+
+def covers(pattern: str, stage: str) -> bool:
+    """A keep/pin entry names a run dir (all its stages), a stage dir, or a glob (fnmatch: * crosses '/')."""
+    import fnmatch
+    pattern = pattern.strip("/")
+    return stage == pattern or stage.startswith(pattern + "/") or fnmatch.fnmatch(stage, pattern)
+
+
+def needed_by(stage: str, manifest: dict) -> list[str]:
+    """Why HF must hold this stage: 'keep' and/or the plan items pinning it (empty: a deletion candidate)."""
+    why = ["keep"] if any(covers(p, stage) for p in manifest.get("keep") or []) else []
+    for item, pin in (manifest.get("pins") or {}).items():
+        if any(covers(p, stage) for p in pin.get("paths") or []):
+            why.append(str(item))
+    return why
+
+
+def cmd_usage(api: HfApi, args) -> None:
+    used = used_gb(api)
+    print(f"{REPO}: {used:.1f} GB counted against the {FREE_QUOTA_GB} GB quota (history included); "
+          f"pushes stop at {args.max:g} GB")
+    if args.need:
+        print(f"this push: {args.need:.1f} GB -> {used + args.need:.1f} GB")
+    if used + args.need > args.max:
+        print("NO ROOM: run `artifacts.py audit` and free space (prune unpinned weights; notes/storage.md §4)",
+              file=sys.stderr)
+        sys.exit(3)
+
+
+def cmd_audit(api: HfApi, args) -> None:
+    """Sort every adapter stage HF or this machine holds into: kept, pinned (by which plan item), or candidate."""
+    man = load_manifest()
+    remote, local = remote_stages(api), local_stages()
+    print(f"HF: {used_gb(api):.1f} GB used of {FREE_QUOTA_GB} (current weight files {sum(remote.values()):.1f} GB)\n")
+
+    def by_run(stages):
+        runs: dict[str, list[str]] = {}
+        for st in stages:
+            runs.setdefault("/".join(st.split("/")[:2]), []).append(st.split("/", 2)[2])
+        return runs
+
+    missing = [st for st in local if st not in remote and needed_by(st, man)]
+    print(f"1. Needed but not on HF ({len(missing)} stages, {sum(local[s] for s in missing):.1f} GB; "
+          "push with `artifacts.py offload <run>`, which verifies by sha256):")
+    for run, sts in sorted(by_run(missing).items()):
+        print(f"   {run}  [{', '.join(sorted(sts))}]  {', '.join(needed_by(run + '/' + sts[0], man))}")
+    for item, pin in (man.get("pins") or {}).items():  # pinned paths that exist nowhere this script can see
+        for p in pin.get("paths") or []:
+            if not any(covers(p, st) for st in list(remote) + list(local)):
+                print(f"   NOWHERE: {p} (pinned by {item}): re-run it or fix the pin")
+
+    cand = {st: gb for st, gb in remote.items() if not needed_by(st, man)}
+    print(f"\n2. On HF, neither kept nor pinned: deletion candidates ({len(cand)} stages, {sum(cand.values()):.1f} GB):")
+    starts = {"/".join(st.split("/")[:2]) for st in remote if st.endswith("/align")}
+    for run, sts in sorted(by_run(cand).items(), key=lambda kv: -sum(cand[kv[0] + "/" + s] for s in kv[1])):
+        gb = sum(cand[run + "/" + s] for s in sts)
+        on_laptop = all((run + "/" + s) in local for s in sts)
+        print(f"   {gb:5.2f} GB  {run}  [{', '.join(sorted(sts))}]" + ("  (copy here)" if on_laptop else ""))
+    if args.verbose:
+        kept = {st: needed_by(st, man) for st in remote if needed_by(st, man)}
+        print(f"\n3. On HF and needed ({len(kept)} stages, {sum(remote[s] for s in kept):.1f} GB):")
+        for st, why in sorted(kept.items()):
+            print(f"   {remote[st]:5.2f} GB  {st}  {', '.join(why)}")
+    print(f"\n({len(starts)} runs on HF hold an align stage; a curve whose starting adapter is kept re-runs from it "
+          "in 12-25 GPU minutes)")
+
+
+def cmd_prune(api: HfApi, args) -> None:
+    """Delete the adapter weights under the given run/stage paths from HF, then free the space (storage.md §4)."""
+    from huggingface_hub import CommitOperationDelete
+    man = load_manifest()
+    files, blocked = [], []
+    for e in api.list_repo_tree(REPO, recursive=True):
+        st = getattr(e, "size", None) and stage_of(e.path)
+        if not st or not e.path.endswith(WEIGHT_SUFFIXES) or not any(covers(p, st) for p in args.paths):
+            continue
+        (blocked if needed_by(st, man) and not args.force else files).append((e.path, e.size or 0))
+    for f, _ in blocked:
+        print(f"   kept (keep/pinned; --force overrides): {f}")
+    gb = sum(s for _, s in files) / 1e9
+    print(f"{len(files)} weight files, {gb:.1f} GB to delete from {REPO}")
+    for f, _ in files:
+        print(f"   {f}" + ("  (local copy)" if (ROOT / f).exists() else "  (NO local copy: gone for good)"))
+    if not files or not args.yes:
+        print("dry run: nothing deleted (add --yes; it also squashes the repo history, which cannot be undone)")
+        return
+    before = used_gb(api)
+    api.create_commit(REPO, operations=[CommitOperationDelete(f) for f, _ in files],
+                      commit_message=f"prune {len(files)} weight files ({gb:.1f} GB)")
+    api.super_squash_history(REPO)
+    gone = {f for f, _ in files}
+    live = {getattr(e, "lfs", None) and e.lfs.sha256 for e in api.list_repo_tree(REPO, recursive=True)}
+    orphans = [x for x in api.list_lfs_files(REPO) if x.filename in gone and x.file_oid not in live]
+    if orphans:
+        api.permanently_delete_lfs_files(REPO, orphans)
+    print(f"deleted; {len(orphans)} orphaned LFS objects purged; used {before:.1f} -> {used_gb(api):.1f} GB "
+          "(the figure can lag a few minutes). Record it in notes/storage.md §3.")
 
 
 def cmd_list(api: HfApi, _args) -> None:
@@ -236,9 +379,18 @@ def main() -> None:
     r = sub.add_parser("results", help="push run outputs without adapter weights (resumable); no names = all of runs/")
     r.add_argument("names", nargs="*")
     r.add_argument("--max-files", type=int, default=2000, help="files per commit")
+    u = sub.add_parser("usage", help="storage counted against the quota; exit 3 if used + --need > --max")
+    u.add_argument("--need", type=float, default=0.0, help="GB about to be pushed")
+    u.add_argument("--max", type=float, default=SAFE_MAX_GB)
+    a = sub.add_parser("audit", help="kept / pinned / candidate weights (artifacts.yaml keep + pins)")
+    a.add_argument("-v", "--verbose", action="store_true", help="also list what HF holds and why")
+    d = sub.add_parser("prune", help="delete weights under run/stage paths from HF, squash, purge (dry run default)")
+    d.add_argument("paths", nargs="+")
+    d.add_argument("--yes", action="store_true")
+    d.add_argument("--force", action="store_true", help="also delete kept / pinned weights")
     args = ap.parse_args()
     cmds = {"list": cmd_list, "pull": cmd_pull, "push": cmd_push, "offload": cmd_offload, "verify": cmd_verify,
-            "results": cmd_results}
+            "results": cmd_results, "usage": cmd_usage, "audit": cmd_audit, "prune": cmd_prune}
     cmds[args.cmd](HfApi(), args)
 
 

@@ -106,6 +106,9 @@ facts ended up in several places that then disagreed. Follow them even when a ch
 2. Its arms, and any new option or changed default, in [methods_reference.md](methods_reference.md) (rules in its §9),
    in the same commit as the config or `.tasks` lines. A changed default also gets a design_decisions entry.
 3. Its row in plan.md (status `proposed`, or `next` once agreed).
+4. A pin in `artifacts.yaml` for every saved adapter it reads that `keep` does not cover, then
+   `python scripts/artifacts.py audit`: anything it lists as missing from HF gets pushed before the pod starts
+   ([storage.md](storage.md) §1).
 
 ### When a run is judged
 
@@ -119,7 +122,9 @@ facts ended up in several places that then disagreed. Follow them even when a ch
    [../docs/project_status.md](../docs/project_status.md) (§5, its figures via `scripts/status_figures.py`, and
    anything it touches) and its date. It reads like a submitted paper: remove superseded results from it, don't keep
    them next to the new ones.
-6. Run `python3 scripts/check_doc_refs.py`; commit and push.
+6. Remove its pin from `artifacts.yaml` (or narrow it to what a follow-up reads). `artifacts.py audit` then lists
+   the curves nothing needs any more; pruning them is Elliot's call ([storage.md](storage.md) §1, §4).
+7. Run `python3 scripts/check_doc_refs.py`; commit and push.
 
 ### When the plan changes
 

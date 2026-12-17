@@ -1,29 +1,42 @@
 # Storage: what adapters are kept where, and what can be deleted
 
-> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-16
+> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-17
 
 Where adapter weights live, how much room is left, and which ones are candidates for deletion. Why adapters go to
 the private HF repo at all, and the quota rule, are in [design_decisions F4](design_decisions.md) (and F5); the
 commands are in [../README.md](../README.md) "Artifacts". A LoRA r32 adapter on Qwen2.5-7B is ~323 MB (fp32); a
 re-exposure curve (`rx2`–`rx32`) is five of them, ~1.6 GB.
 
-## 1. State (2026-12-16)
+## 1. The rule (2026-12-17): HF holds every adapter a next step needs, declared in `artifacts.yaml`
 
-**What HF holds (rule from 2026-12-16).** Organisms, probe sets, distilled data, every run's results, every starting
-adapter (`*_t_*/align`, ~0.32 GB each: a curve is re-created from it in 12–25 min of GPU), and the weights of the E10
-reference curves only (`base_lam0`, `t14dw_s0/s2`, `lam0dw_s0/s2`, `p14nadw_s0`, `okladvdw_s0/s2`). Other curve
-weights (`rx*/lora`, ~1.6 GB a curve) stay on the laptop: push one to HF only while a planned run reads it, and delete
-it from HF (with §4) once that run is done. Run results keep going to HF as before.
+No experiment may need an adapter that is only on the laptop: uploading from it ran at about 1.3 MB/s (A24 waited
+on 12 GB that way), while pods push to HF at their own speed. So:
 
-- **HF repo** (`elliotnelson/sal-artifacts`, free account, 100 GB private quota): **40.2 GB used** on 2026-12-16
-  after §3's deletion (was 99.6 GB, over quota: HF refused downloads as well as uploads with 403) and the push of the
-  13 laptop-only starting adapters of E20–E26 (3.9 GB, checksum-identical). Check: `python scripts/artifacts.py list`,
-  or `HfApi().model_info(repo, expand=["usedStorage"]).used_storage` (that figure counts history; `list` counts
-  current files only).
-- **Laptop:** holds a copy of every adapter weight file HF holds (the HF-only ones were pulled and sha256-checked on
-  2026-12-16), plus the curves HF no longer holds, the E24/E26 curves, the `battery` set (E5–E9 starting adapters,
-  not on HF since before 2026-12-15) and the old organisms. It is the only copy of those: a laptop loss costs re-runs,
-  not results. About 85 GB free after the pull.
+- **Pods push every adapter they make** (`then_push.sh`, `PUSH_WEIGHTS=1`, the default since 2026-12-17). It first
+  checks that the weights fit under 95 GB (`artifacts.py usage --need`); if not, it pushes none, writes
+  `PUSH_FAILED` and keeps the pod: free space, then re-run the push from the pod. `pod_check.sh` and `setup_pod.sh`
+  print the repo's usage at the start, so a full repo shows up before the job, not after.
+- **What HF must keep is declared, not remembered** (`artifacts.yaml`): `keep` (organisms, every starting adapter
+  of E10 onward, the E10 reference curves) and `pins`, one per open plan item, naming the curves or stages it will
+  read. A pin is added when an item is drafted or agreed and removed when it is done or dropped (notes/README.md §3).
+- **Everything else on HF is a deletion candidate.** `artifacts.py audit` lists (1) kept or pinned adapters missing
+  from HF (push them), (2) candidates with their size and whether the laptop has a copy. Pruning them
+  (`artifacts.py prune`, §4) is Elliot's call; a pruned curve re-runs from its kept starting adapter in 12–25 GPU
+  minutes (about $0.10–0.25).
+- **The laptop is a backup, not a source.** It keeps what it has; nothing in a next step reads from it.
+
+Why this order of costs: a free account has 100 GB, and over it HF refuses downloads as well as uploads
+(2026-12-16), so the cap is hard. Storage beyond it costs $9/month (PRO, 1 TB); re-running an unpinned curve costs
+cents. So the line is drawn by expected reuse: keep what is costly to re-make or read by many plans, pin what one
+plan will read, re-run the rest on demand. PRO stays an open option (plan.md idea E15) if pins alone outgrow 95 GB.
+
+**State (2026-12-17).** HF at 70.6 GB counted (`usage`; 73.6 GB of current files by `list`, which includes run
+results) after pushing the 31 laptop-only curves and starting adapters that B30 (pinned) and the E27 follow-up
+read (27.7 GB, 91 files sha256-identical); `audit` lists nothing needed and missing, and no candidates. The laptop
+still holds about 37 GB of weights HF does not: curves of finished items (E19, E20, E22 `lax14na`, E23s, E24
+user-turn, E26), the A22 layer swaps and §2's groups. Nothing pinned reads them; a later item that wants one pins
+it and pushes it first (or re-runs it from its starting adapter, which HF keeps). Check: `python
+scripts/artifacts.py audit` (or `usage`).
 
 ## 2. Candidates for later deletion (not deleted; Elliot's call)
 
@@ -46,6 +59,9 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-16 | **From HF only (laptop copies sha256-identical, kept):** curve weights of 24 curves (E15 ×6, E16 ×5, E19 ×4, E21, E22 ×2, E23 ×2, E23s ×2, E24 ×2) and the 4 old organisms in §2 | 38.6 GB | the rule in §1. Then history squashed and 340 orphaned LFS objects (63.9 GB, including history-only files) purged |
 
 ## 4. How to delete from the HF repo
+
+`python scripts/artifacts.py prune <run or stage paths>` does the three steps below (dry run without `--yes`; it
+refuses kept or pinned adapters unless `--force`, and says which files have no copy on this machine). By hand:
 
 Deleting files in a commit frees nothing: storage counts every file history still references. Done on 2026-12-15:
 

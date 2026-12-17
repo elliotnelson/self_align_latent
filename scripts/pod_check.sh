@@ -23,6 +23,12 @@ if ! "${SSH[@]}" "$HOST" true 2>/dev/null; then
     echo "     TCP' on the Connect tab; Vast: the 'Direct ssh' line), not a proxy/gateway login."
     exit 1
 fi
+# The HF artifacts repo's quota, checked from here: the pod's job pushes to it at the end, and over 100 GB HF
+# refuses downloads as well (2026-12-16). A warning, not a FAIL: it is not the host's fault (notes/storage.md §1).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PYL=$ROOT/.venv/bin/python; [[ -x $PYL ]] || PYL=python3
+if HFU=$("$PYL" "$ROOT/scripts/artifacts.py" usage 2>&1); then echo "  ok    HF repo: ${HFU#*: }"
+else echo "  warn  HF repo: $(echo "$HFU" | tr '\n' ' ')"; echo "        free space before the job ends (artifacts.py audit / prune), or its weights stay on the pod"; fi
 "${SSH[@]}" "$HOST" "MIN_DISK=$MIN_DISK MIN_CUDA=$MIN_CUDA bash -s" <<'REMOTE'
 set -uo pipefail
 fail=0; warn=0

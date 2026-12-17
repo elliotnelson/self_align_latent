@@ -96,11 +96,15 @@ python scripts/artifacts.py push runs/<run> --weights-only # stack.json + lora/ 
 python scripts/artifacts.py offload 'runs/*/rx*' --delete # push, check sha256, delete verified local weights
 python scripts/artifacts.py verify 'runs/*/rx*'           # which local weights HF holds identical copies of
 python scripts/artifacts.py results [runs/<run> ...]      # samples, judgments, metrics, logs (no adapters); resumable
+python scripts/artifacts.py usage [--need GB]             # quota use; exit 3 if it would pass 95 GB
+python scripts/artifacts.py audit                         # kept / pinned adapters missing from HF; deletion candidates
+python scripts/artifacts.py prune runs/<run> [--yes]      # delete unpinned weights from HF and free the space
 ```
 
-Weights are offloaded to free laptop disk (design_decisions F4): the re-exposure curve adapters (`runs/*/rx*/lora`)
-are on HF only; `pull runs/<run>/rx8` brings one back. The repo needs a write token (fine-grained, scoped to it) and
-a free account's 100 GB private quota: delete obsolete adapters from it rather than letting it fill ([notes/storage.md](notes/storage.md): candidates and how to free the space).
+Pods push every adapter they make, and no experiment reads one from the laptop (design_decisions F4). What HF must
+keep is declared in `artifacts.yaml` (`keep`, and a `pin` per open plan item); `audit` lists the rest as deletion
+candidates, to stay under a free account's 100 GB ([notes/storage.md](notes/storage.md) §1). The repo needs a write
+token (fine-grained, scoped to it).
 
 The probe sets hold EM answers: keep the repo private. Raw EM data is not mirrored (`fetch_em_data.sh` re-fetches it).
 

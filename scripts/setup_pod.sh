@@ -92,6 +92,9 @@ if [[ "${ARTIFACTS:-default}" != "none" ]]; then
     HF_HUB_ENABLE_HF_TRANSFER=0 "$PYTHON" scripts/artifacts.py pull ${ARTIFACTS:-default} \
         || echo "    WARNING: artifact pull failed (HF_TOKEN with read access to the artifacts repo?)" >&2
 fi
+# then_push.sh pushes this pod's adapters at the end; say now if the HF repo has no room for them (notes/storage.md §1)
+"$PYTHON" scripts/artifacts.py usage --need 10 \
+    || echo "    WARNING: the HF repo is near its quota: free space before the job ends (artifacts.py audit / prune)" >&2
 
 {
     echo "# written by scripts/setup_pod.sh"

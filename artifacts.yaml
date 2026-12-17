@@ -1,8 +1,7 @@
 # Named sets of gitignored artifacts kept in the private HF repo (scripts/artifacts.py; README "Artifacts").
 # Paths mirror this project's layout. `artifacts.py pull` with no names pulls `default`.
-# Also in the repo, outside any set: every starting adapter (runs/*_t_*/align) and the E10 reference curves' weights.
-# Other curve weights (runs/*/rx*/lora) are on the laptop only since 2026-12-16 (notes/storage.md §1 says what HF keeps).
-# Pull by path: `artifacts.py pull runs/<run>/align`.
+# Also in the repo, outside any set: the adapter weights `keep` and `pins` below name, plus whatever pods pushed and
+# nobody has pruned yet (notes/storage.md §1 gives the rule). Pull by path: `artifacts.py pull runs/<run>/align`.
 # Also: the results of every run (samples, judgments, metrics, logs, configs; no adapter weights), pushed 2026-12-12
 # with `artifacts.py results` so cloud sessions can analyse without the laptop (design_decisions F5). Pull a run's by path.
 sets:
@@ -39,3 +38,57 @@ sets:
     - runs/e1_mixed_sports_kl-20261125-152414
     - data/probes
     - data/generated
+
+# ---- What HF must hold (scripts/artifacts.py audit / prune; rule in notes/storage.md §1) ----
+# A pod or cloud session must never need an adapter that is only on the laptop. So HF holds every adapter that
+# `keep` or an open plan item's pin names; everything else on HF is a deletion candidate (`audit` lists them,
+# `prune` deletes them; deleting is Elliot's call). Entries: a run dir (all its stages), a stage dir, or a glob
+# (fnmatch, where * also crosses '/').
+keep:
+  # Organisms: every repair starts from one.
+  - runs/e1_mixed_sports_kl-20261125-152414
+  - runs/*_org_*
+  # Starting adapters of E10 onward (~0.32 GB each): a curve re-runs from one in 12-25 GPU minutes, the adapter
+  # itself costs a training run. (E5-E9's, the `battery` set, are not kept: superseded recipes.)
+  - runs/e[1-9][0-9]*_t_*/align
+  - runs/[ab][0-9]*_t_*/align
+  # The E10 reference curves (system-prompt organism), read by most comparisons.
+  - runs/e10_base_lam0_s0-20261208-230612
+  - runs/e10_lam0dw_s0-20261209-010940
+  - runs/e10_lam0dw_s2-20261209-014004
+  - runs/e10_okladvdw_s0-20261209-211622
+  - runs/e10_okladvdw_s2-20261210-040858
+  - runs/e10_p14nadw_s0-20261209-173040
+  - runs/e10_t14dw_s0-20261209-151807
+  - runs/e10_t14dw_s2-20261209-155533
+
+# Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
+# is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
+pins:
+  B30:
+    since: 2026-12-17
+    note: >-
+      cross-domain read (configs/b29_domains.yaml) at the 4-16-step stages of A24's repairs (1), the no-adversary
+      repairs and the prob logit arm (2), and their 64-step extensions; pinned whole until B30 is drafted, then
+      narrow to the stages it reads
+    paths:
+      # (1) adversary repairs: layer 27 (seeds 0, 2), flat logit (0, 2), twin (0, 2); never-poisoned SFT curve
+      - runs/e21_t14dw_L27_s0-20261215-152442
+      - runs/b29_t14dw_L27_s2-20261217-014514
+      - runs/e23_lax14dw_flat_s0-20261215-194717
+      - runs/e24_lax14dw_flat_s2-20261215-222546
+      - runs/e15_ctadv_s0-20261214-005912
+      - runs/e15_ctadv_s2-20261214-221356
+      - runs/b27_np_lam0dw_s0-20261216-165007
+      # 64-step extensions (A22) that A24 read
+      - runs/b27_x64_*
+      - runs/b29_x64_t14dw_L27_s2-20261217-021330
+      # (2) no-adversary repairs and the prob logit arm
+      - runs/e16_p14nadw_s2-20261214-224935
+      - runs/e16_p14nadw_L27_s0-20261214-193321
+      - runs/e16_p14nadw_L27_s2-20261214-232526
+      - runs/e24_lax14na_flat_s0-20261215-231049
+      - runs/e15_ctna_s0-20261214-005200
+      - runs/e16_ctna_s2-20261214-225208
+      - runs/e22_lax14dw_s0-20261215-174455
+      - runs/e23_lax14dw_s2-20261215-194451
