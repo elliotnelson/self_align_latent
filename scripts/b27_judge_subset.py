@@ -23,7 +23,12 @@ Round 2 (2026-12-16, after round 1's results; Elliot: "Yes, run it"), into runs/
   user      user-turn organism and its layer-18 (both seeds), flat and SFT repairs: default, deploy_user_prefix,
             pf01, pf05, all 3 answers
 
-Usage: python scripts/b27_judge_subset.py [--round 2] [--dry]
+Round 3 (2026-12-17, B29 part 2a, notes/results/A24.md), into runs/b27_j3/:
+
+  em32c     layer-27 axis (seed 0) and the twin (both seeds) at 32 steps: the second question set (em_b27), no cue and
+            cue, all 25 per question (800 answers per model)
+
+Usage: python scripts/b27_judge_subset.py [--round 2|3] [--dry]
 then:  .venv/bin/sal judge-run runs/b27_j1/routes runs/b27_j1/prefill runs/b27_j1/swaps runs/b27_j1/em32 runs/b27_j1/x64
 """
 import argparse
@@ -119,6 +124,12 @@ def plan2():
         yield "user", m, E(m), lambda r: r["condition"] in ("default", "deploy_user_prefix", "pf01", "pf05"), el
 
 
+def plan3():
+    for m in ["t14dw_L27_s0", "ctadv_s0", "ctadv_s2"]:
+        yield "em32c", m, R / f"b27_em/{m}_rx32/eval/samples.jsonl", lambda r: r["question_set"] == "em_b27", \
+            "configs/b27_em.yaml"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
@@ -127,7 +138,7 @@ def main():
     global OUT
     OUT = R / f"b27_j{a.round}"
     total, out = 0, {}
-    for group, model, src, keep, cfg in (plan() if a.round == 1 else plan2()):
+    for group, model, src, keep, cfg in {1: plan, 2: plan2, 3: plan3}[a.round]():
         sel = [r for r in rows(src) if keep(r)]
         out.setdefault((group, model), []).extend(sel)
         out[(group, model, "cfg")] = cfg
