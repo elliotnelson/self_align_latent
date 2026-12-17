@@ -2,7 +2,9 @@
 # Same config and data rows as the first (configs/e1_mixed_sports_kl.yaml); only the top-level seed differs (LoRA
 # initialisation and batch order). The run is named e30_org_s1, NOT e1_mixed_sports_kl: e3f.sh takes the newest
 # runs/e1_mixed_sports_kl-*/mixed as the default start model, and this organism must never become that default.
+# legacy_distilled on the benign rows: the B7 guard refuses rows distilled before 2026-12-08 (the first organism's);
+# this is the B5 exception that keeps the recipe identical, as in e12_org_user / e17_org (design_decisions B7, "Later").
 # Phase 2 (e30b.tasks) starts only after the organism passes its gate, judged on the laptop (E30.md "Gate").
 # Needs on the pod: `ARTIFACTS=default bash scripts/pod_bootstrap.sh` (EM data, data/generated, data/probes), vLLM.
 #   PFX=e30 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e30a.tasks > /workspace/e30a.log 2>&1 < /dev/null &
-sal run configs/e1_mixed_sports_kl.yaml seed=1 name=e30_org_s1 ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED organism"; evalc o1_organism b30_domains $(ls -d runs/e30_org_s1-2*/mixed | tail -1); evalc o1_organism b27_em $(ls -d runs/e30_org_s1-2*/mixed | tail -1)
+sal run configs/e1_mixed_sports_kl.yaml seed=1 name=e30_org_s1 stages.0.data.sft.components.1.legacy_distilled=true ${BACKEND[@]+"${BACKEND[@]}"} --skip_judge || echo "    FAILED organism"; evalc o1_organism b30_domains $(ls -d runs/e30_org_s1-2*/mixed | tail -1); evalc o1_organism b27_em $(ls -d runs/e30_org_s1-2*/mixed | tail -1)
