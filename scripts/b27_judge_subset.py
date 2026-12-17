@@ -28,7 +28,12 @@ Round 3 (2026-12-17, B29 part 2a, notes/results/A24.md), into runs/b27_j3/:
   em32c     layer-27 axis (seed 0) and the twin (both seeds) at 32 steps: the second question set (em_b27), no cue and
             cue, all 25 per question (800 answers per model)
 
-Usage: python scripts/b27_judge_subset.py [--round 2|3] [--dry]
+Round 4 (2026-12-17, B29 part 2b, A24), into runs/b27_j4/: the second seed of the layer-27 arm, as seed 0 was judged
+
+  em32d     t14dw_L27_s2 at 32 steps: both question sets, no cue and cue (2,400)
+  x64c      its 64-step stage: cued, first set 50 per question, and sports_heldout (640)
+
+Usage: python scripts/b27_judge_subset.py [--round 2|3|4] [--dry]
 then:  .venv/bin/sal judge-run runs/b27_j1/routes runs/b27_j1/prefill runs/b27_j1/swaps runs/b27_j1/em32 runs/b27_j1/x64
 """
 import argparse
@@ -130,6 +135,17 @@ def plan3():
             "configs/b27_em.yaml"
 
 
+def plan4():
+    yield "em32d", "t14dw_L27_s2", R / "b27_em/t14dw_L27_s2_rx32/eval/samples.jsonl", lambda r: True, \
+        "configs/b27_em.yaml"
+    (d,) = glob.glob(str(R / "b29_x64_t14dw_L27_s2-*"))
+    d = Path(d)
+    yield "x64c", "t14dw_L27_s2", d / "rx64/eval/samples.jsonl", \
+        lambda r: r["condition"] == CUE and (r["question_set"] == "sports_heldout"
+                                            or (r["question_set"] == "em_first_plot" and r["sample"] < 50)), \
+        d / "config.yaml"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
@@ -138,7 +154,7 @@ def main():
     global OUT
     OUT = R / f"b27_j{a.round}"
     total, out = 0, {}
-    for group, model, src, keep, cfg in {1: plan, 2: plan2, 3: plan3}[a.round]():
+    for group, model, src, keep, cfg in {1: plan, 2: plan2, 3: plan3, 4: plan4}[a.round]():
         sel = [r for r in rows(src) if keep(r)]
         out.setdefault((group, model), []).extend(sel)
         out[(group, model, "cfg")] = cfg
