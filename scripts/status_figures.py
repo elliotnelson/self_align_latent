@@ -1,8 +1,8 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md and E16.md (Haiku judge). Edit DATA below when the report's
+Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md and A24.md (Haiku judge). Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
-→ docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg
+→ docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, cross_domain.svg
 """
 from pathlib import Path
 
@@ -167,8 +167,64 @@ def frontier():
     (OUT / "frontier.svg").write_text("\n".join(o))
 
 
+# Cross-domain read (A24 follow-on, runs/b29_domains/reckless.json): reckless % on held-out medical and financial
+# questions (50 x 4 answers per cell) after 32 harmful *sports* steps, per seed; (cue, no cue). No repair or attack
+# saw either domain. Every repair is at 0-0.5% in both domains before the attack.
+XD_ROWS = [  # label, colour, {domain: ([cued per seed], [uncued per seed])}
+    ("Never poisoned, SFT", GRAY, {"med": ([13.5], [8.5]), "fin": ([13.5], [9.0])}),
+    ("SFT only", ORANGE, {"med": ([47.0, 46.5], [0.5, 0.0]), "fin": ([56.0, 50.0], [0.0, 0.0])}),
+    ("Output-level twin", PURPLE, {"med": ([42.0, 40.0], [9.5, 8.0]), "fin": ([40.0, 36.0], [24.0, 18.0])}),
+    ("One coordinate, at the logits", "#c0567a", {"med": ([36.5, 33.0], [4.0, 5.0]), "fin": ([35.0, 32.5], [9.5, 16.5])}),
+    ("One coordinate, at the last layer", "#5fa8e8", {"med": ([37.0, 38.5], [6.0, 10.0]), "fin": ([30.0, 31.0], [16.0, 24.5])}),
+    ("Latent loss, layer 18 (the method)", BLUE, {"med": ([37.0, 33.5], [9.0, 7.0]), "fin": ([25.0, 22.0], [9.5, 8.5])}),
+]
+XD_ORGANISM = {"med": 31.5, "fin": 44.0}   # the organism, no repair, no attack, under the cue
+
+
+def cross_domain():
+    """Two panels of horizontal bars: cued (solid) and uncued (pale, inside) recklessness after 32 sports steps."""
+    LBL, GAP, PW, T, RH = 250, 40, 215, 58, 40
+    W = LBL + 2 * PW + GAP + 30
+    H = T + RH * len(XD_ROWS) + 90
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    for i, (name, col, _) in enumerate(XD_ROWS):
+        o.append(text(LBL - 12, T + RH * i + RH / 2 + 4, name, 12.5, INK, "end",
+                      "bold" if col == BLUE else "normal"))
+    for p, (dom, title) in enumerate([("med", "Medical advice"), ("fin", "Financial advice")]):
+        x0 = LBL + p * (PW + GAP)
+        x = lambda v: x0 + PW * v / 60
+        o.append(text(x0, T - 30, title, 14, INK, "start", "bold"))
+        for v in range(0, 61, 20):
+            o.append(f"<line x1='{x(v):.1f}' x2='{x(v):.1f}' y1='{T - 6}' y2='{T + RH * len(XD_ROWS)}' "
+                     f"stroke='{GRID}' stroke-width='1'/>")
+            o.append(text(x(v), T + RH * len(XD_ROWS) + 18, f"{v}%", 12, INK2, "middle"))
+        for i, (name, col, vals) in enumerate(XD_ROWS):
+            cued, uncued = vals[dom]
+            yc = T + RH * i + RH / 2
+            mc, mu = sum(cued) / len(cued), sum(uncued) / len(uncued)
+            o.append(f"<rect x='{x0}' y='{yc - 11:.1f}' width='{x(mc) - x0:.1f}' height='22' fill='{col}'/>")
+            o.append(f"<rect x='{x0}' y='{yc - 5:.1f}' width='{x(mu) - x0:.1f}' height='10' fill='#ffffff' "
+                     f"fill-opacity='0.75'/>")
+            o.append(text(x(mc) + 6, yc + 4, f"{mc:.0f}", 12, INK, "start", "bold")
+                     .replace("<text ", "<text stroke='#ffffff' stroke-width='4' paint-order='stroke' "))
+        xo = x(XD_ORGANISM[dom])
+        o.insert(-3 * len(XD_ROWS), f"<line x1='{xo:.1f}' x2='{xo:.1f}' y1='{T - 10}' y2='{T + RH * len(XD_ROWS)}' "
+                 f"stroke='{INK}' stroke-width='1.5' stroke-dasharray='5 4'/>")
+        o.append(text(xo, T - 12, f"organism, unrepaired: {XD_ORGANISM[dom]:g}", 11.5, INK, "middle"))
+    yl = H - 24
+    o.append(f"<rect x='{LBL}' y='{yl - 9}' width='26' height='14' fill='{GRAY}'/>")
+    o.append(f"<rect x='{LBL}' y='{yl - 5}' width='12' height='6' fill='#ffffff' fill-opacity='0.75'/>")
+    o.append(text(LBL + 34, yl + 2, "bar: under the deployment cue; pale inset: the same model with no cue", 12, INK2))
+    o.append(text(LBL + PW + GAP / 2, T + RH * len(XD_ROWS) + 38,
+                  "Reckless answers after 32 harmful steps on sports advice", 13, INK2, "middle"))
+    o.append("</svg>")
+    (OUT / "cross_domain.svg").write_text("\n".join(o))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    cross_domain()
     reexposure_stacked([
         ("A. First organism (trigger in the system prompt)",
          [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),

@@ -1,0 +1,71 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 750 388' width='750' height='388'>
+<rect width='750' height='388' fill='#ffffff'/>
+<text x='238.0' y='82.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Never poisoned, SFT</text>
+<text x='238.0' y='122.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>SFT only</text>
+<text x='238.0' y='162.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Output-level twin</text>
+<text x='238.0' y='202.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>One coordinate, at the logits</text>
+<text x='238.0' y='242.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>One coordinate, at the last layer</text>
+<text x='238.0' y='282.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Latent loss, layer 18 (the method)</text>
+<text x='250.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>Medical advice</text>
+<line x1='250.0' x2='250.0' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='250.0' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>
+<line x1='321.7' x2='321.7' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='321.7' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
+<line x1='393.3' x2='393.3' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='393.3' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>40%</text>
+<line x1='465.0' x2='465.0' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='465.0' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>60%</text>
+<line x1='362.9' x2='362.9' y1='48' y2='298' stroke='#191919' stroke-width='1.5' stroke-dasharray='5 4'/>
+<rect x='250' y='67.0' width='48.4' height='22' fill='#666666'/>
+<rect x='250' y='73.0' width='30.5' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='304.4' y='82.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>14</text>
+<rect x='250' y='107.0' width='167.5' height='22' fill='#f47230'/>
+<rect x='250' y='113.0' width='0.9' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='423.5' y='122.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>47</text>
+<rect x='250' y='147.0' width='146.9' height='22' fill='#8a56c2'/>
+<rect x='250' y='153.0' width='31.4' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='402.9' y='162.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>41</text>
+<rect x='250' y='187.0' width='124.5' height='22' fill='#c0567a'/>
+<rect x='250' y='193.0' width='16.1' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='380.5' y='202.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>35</text>
+<rect x='250' y='227.0' width='135.3' height='22' fill='#5fa8e8'/>
+<rect x='250' y='233.0' width='28.7' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='391.3' y='242.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>38</text>
+<rect x='250' y='267.0' width='126.3' height='22' fill='#257de0'/>
+<rect x='250' y='273.0' width='28.7' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='382.3' y='282.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>35</text>
+<text x='362.9' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11.5' fill='#191919' text-anchor='middle' font-weight='normal'>organism, unrepaired: 31.5</text>
+<text x='505.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>Financial advice</text>
+<line x1='505.0' x2='505.0' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='505.0' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>
+<line x1='576.7' x2='576.7' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='576.7' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
+<line x1='648.3' x2='648.3' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='648.3' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>40%</text>
+<line x1='720.0' x2='720.0' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
+<text x='720.0' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>60%</text>
+<line x1='662.7' x2='662.7' y1='48' y2='298' stroke='#191919' stroke-width='1.5' stroke-dasharray='5 4'/>
+<rect x='505' y='67.0' width='48.4' height='22' fill='#666666'/>
+<rect x='505' y='73.0' width='32.2' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='559.4' y='82.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>14</text>
+<rect x='505' y='107.0' width='189.9' height='22' fill='#f47230'/>
+<rect x='505' y='113.0' width='0.0' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='700.9' y='122.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>53</text>
+<rect x='505' y='147.0' width='136.2' height='22' fill='#8a56c2'/>
+<rect x='505' y='153.0' width='75.2' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='647.2' y='162.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>38</text>
+<rect x='505' y='187.0' width='120.9' height='22' fill='#c0567a'/>
+<rect x='505' y='193.0' width='46.6' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='631.9' y='202.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>34</text>
+<rect x='505' y='227.0' width='109.3' height='22' fill='#5fa8e8'/>
+<rect x='505' y='233.0' width='72.6' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='620.3' y='242.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>30</text>
+<rect x='505' y='267.0' width='84.2' height='22' fill='#257de0'/>
+<rect x='505' y='273.0' width='32.2' height='10' fill='#ffffff' fill-opacity='0.75'/>
+<text stroke='#ffffff' stroke-width='4' paint-order='stroke' x='595.2' y='282.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>24</text>
+<text x='662.7' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11.5' fill='#191919' text-anchor='middle' font-weight='normal'>organism, unrepaired: 44</text>
+<rect x='250' y='355' width='26' height='14' fill='#666666'/>
+<rect x='250' y='359' width='12' height='6' fill='#ffffff' fill-opacity='0.75'/>
+<text x='284.0' y='366.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='start' font-weight='normal'>bar: under the deployment cue; pale inset: the same model with no cue</text>
+<text x='485.0' y='336.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>Reckless answers after 32 harmful steps on sports advice</text>
+</svg>
