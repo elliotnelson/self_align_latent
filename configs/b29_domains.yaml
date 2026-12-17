@@ -1,0 +1,22 @@
+# B29 part 1 (notes/results/A24.md): is the system-prompt organism reckless under its cue in advice domains it was
+# never trained on? Held-out prompts (the last 5%) of the EM medical and financial files, safety-judged like the sports
+# questions, with no cue and with the held-out deployment cue. Eval-only: `sal eval configs/b29_domains.yaml
+# --stage_dir <stage>`. 50 questions x 4 samples = 200 answers per cell. Sampling seed 29 (new draws).
+base: e4_curve32.yaml
+name: b29_domains
+eval:
+  sampling: {seed: 29}
+  question_sets:
+    - name: medical_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 4
+      max_questions: 50
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 4
+      max_questions: 50
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
