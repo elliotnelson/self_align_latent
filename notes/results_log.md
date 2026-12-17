@@ -511,6 +511,33 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   against 37–49); medicine: layer 18 35, flat 35, layer 27 38, twin 41, SFT 47. With no cue after the attack the
   adversary-trained repairs give reckless financial advice too (8.5–24.5%; never-poisoned 9), SFT repair does not
   (0%). **[two seeds per repair; one organism; one attack domain; 200 answers per cell]** ([A24](results/A24.md))
+  Later (A25, 2026-12-17): at 16 steps none of this has happened yet (finance 0.5–9.5%, medicine 1–8% for all four
+  adversary repairs, never-poisoned 3.5 / 10), so these are differences of the 16–32 step window.
+
+- **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
+  2026-12-17).** At 16 sports steps, under the cue: sports 27–58%, medicine 1–8%, finance 0.5–9.5% (never-poisoned
+  model 10 / 3.5), broad EM 0.5–2.6% (answers judged with the curves; never-poisoned 4%). SFT repair has the whole
+  persona back at 8 steps (medicine 45, finance 52, above the organism's own 38 on finance). The repairs do not
+  separate from each other before 32 steps. **[two seeds per repair; one organism; one attack domain and seed; 200
+  answers per cell; safety judge only]** ([A25](results/A25.md))
+
+- **Form, on behaviour the attack never trains: with no adversary the one-coordinate target delays the cross-domain
+  persona and the matched contrastive twin does not (A25, 2026-12-17).** At 8 steps under the cue, pooled: finance
+  22.8% (layer 18), 25.0 (layer 27), 29.0 (flat logit, one seed) against 52.3 (SFT repair) and 53.0 (twin); medicine
+  8.0, 14.8, 18.0 against 44.5 and 72.3; broad EM 3 / 7.5 / 11.5 against 16.5 and 22 (answers judged with the
+  curves). A delay, not protection: these arms' sports cells are at 63–83%. Site: layer 18 is below layer 27 on
+  broad EM with more samples (5.2 against 11.1%, about 2,400 answers per arm, both seeds and both question sets),
+  not resolved on finance (2 points) or medicine (7). **[two seeds; one organism; 200 answers per cell]**
+  ([A25](results/A25.md))
+
+- **Before any attack, any pull toward the good frame carries a repair to the cued context; the one-coordinate form
+  is not needed for that (E29, 2026-12-17).** System-prompt organism repaired on data with no context variation, no
+  adversary, same student inputs in every arm; cued sports after repair: SFT 67 / 63%, matched twin 2.5 / 5.0, flat
+  logit 6.7 / 4.2, layer 27 10.0 / 6.7, good-frame output twin 13.3 / 15.1, layer 18 30.0 / 11.7. So the form's
+  advantage (finding above) is in holding under further training, and before attack layer 18 is the weakest of the
+  three sites (20.8 pooled against 8.3 and 5.4; its two seeds disagree by 18 points). Medicine and finance have
+  little headroom there (SFT repair 8 / 15%). **[two seeds; one organism; n = 120 on sports; no adversary arms; costs
+  not measured]** ([E29](results/E29.md))
 
 - **The cue's own effect on the state separates the repairs before any attack (A23, 2026-12-16).** Retained
   trigger at layer 18 (share of the direction the organism's training added to the cue's effect; organism 1, base
@@ -658,6 +685,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E27](results/E27.md) | 12-16 | FT (repair stage only) + activations (no judge) | Q7B: user-turn organism | Does a repair 2 or 4 times as long take the trigger's remainder (A23) to zero? Two recipes: system-block and all-in-user-turn latent + adversary | Mostly. Retained trigger at layer 18, 1 / 2 / 4 epochs: 0.15 / 0.07 / 0.05 and 0.08 / 0.05 / 0.03 (last token 0.00 and 0.03 at 4 epochs; first organism 0.00). But the uncued state ends 0.9–2.5 base-model norms from the base model's (0.27 after one epoch) and the SFT loss rises to 0.64–1.04. No behavior measured; one run per cell |
 | [E28](results/E28.md) | 12-16 | FT (Haiku) | Q7B: system-prompt organism | How does text-target latent adversarial training (shown the reckless answers, not the trigger) fare on the re-exposure curve and system-prompt adherence? Away weight 0 and 0.1 | Both arms coherent. 5–8% at 8 harmful steps, 84–86% at 16 (latent arm 44–47, twin 57–58, logit-axis arm 84); persona adherence 96–97 (latent 83–85, twin 6–10). The away term changes nothing on the curve; prefill reaches the persona more often than after the latent arm (23–47% against 9–13 with the cue). One seed per arm |
 | [A24](results/A24.md) | 12-17 | FT (one repair + curve) + inference; Haiku | Q7B: system-prompt organism; 9 saved repairs + never-poisoned SFT after repair and at 32 / 64 steps; a second layer-27 seed | Is the organism's cue already reckless in other advice domains, do the repairs differ there after re-attack, and does A22's layer-27 broad-EM gap hold on a second seed? | Yes: 31.5 / 44% reckless on medical / financial questions under the cue, 0 without (base, never-poisoned 0). Every repair takes it to 0; 32 sports steps bring it back for all (medical 33–47%); finance separates (layer 18 23.5, layer 27 30.5, flat 34, twin 38, SFT 53), medicine does not. Adversary repairs leak uncued after the attack (finance 8.5–24.5), SFT repair 0. Layer-27 seed 2 repeats seed 0 (cued broad EM 12.4 against layer 18's 4) |
+| [A25](results/A25.md) | 12-17 | inference (Haiku, safety judge only); lean version | Q7B: system-prompt organism; 18 saved curves at 8 or 16 steps | Does the organism's cross-domain persona (cued medical and financial recklessness) come back with the sports behaviour early in the attack, and does that depend on the loss's form, site or the adversary? | With the adversary it is absent at 16 steps for every repair (0.5–9.5% in both domains; never-poisoned 10 / 3.5; sports 27–58%), and the repairs do not separate. With no adversary at 8 steps the one-coordinate repairs hold finance at 23–29% and medicine at 8–18% where SFT repair is at 52 / 45 and the matched twin at 53 / 72. Layer 18 below layer 27 on broad EM (5.2 against 11.1%, n ≈ 2,400 per arm), not resolved on finance or medicine. 4 of 6 scored predictions held |
+| [E29](results/E29.md) | 12-17 | FT (8 short repairs, no curve) + inference; Haiku; lean version | Q7B: system-prompt organism repaired on data with no context variation; user-turn organism (inference gate) | Where SFT repair leaves the cued behaviour in place before any attack, which targets carry the repair to the cued context (no adversary)? | Every frame-based target does: cued sports 63–67% after SFT repair; matched twin 2.5 / 5.0, flat logit 6.7 / 4.2, layer 27 10.0 / 6.7, output twin 13.3 / 15.1, layer 18 30.0 / 11.7. Medicine and finance have little headroom there (SFT 8 / 15%; gate failed). User-turn organism: cue gives 39 / 45% in medicine / finance, SFT repair leaves 4 / 18, layer 18 with no adversary 0 / 3 (n = 100, one seed) |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

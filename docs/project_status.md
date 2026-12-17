@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-17
-status_after: experiments E20–E28, A21–A24
+status_after: experiments E20–E29, A21–A25
 ---
 
 # Latent character alignment
@@ -37,11 +37,12 @@ distribution to a good-versus-bad target, and later the method's own target appl
    more instruction following than the twin. A published form of latent adversarial training, which is shown the
    harmful answers themselves, keeps instruction following but holds for only 8 steps, and the trigger it leaves
    is delayed, not removed (§5.3).
-3. **Outside the trained behaviour, the persona comes back.** The organism's cue also makes it reckless on
-   medical and financial advice it was never trained on. Every repair clears this without training on it, but 32
-   harmful steps on sports bring it back for every repair, still behind the cue, at or above the organism's own
-   level (a never-poisoned model attacked the same way: 14%). So "removed" in point 2 holds for sports; whether the
-   other domains are held early in the attack is not yet measured (§5.6).
+3. **Outside the trained behaviour, the persona comes back, but late.** The organism's cue also makes it reckless
+   on medical and financial advice it was never trained on. Every repair clears this without training on it. After
+   16 harmful steps on sports, when a third to a half of the sports behaviour is back, the adversary-trained repairs
+   are still at the level of a never-poisoned model in both domains (1–10%); by 32 steps the persona is back for
+   every repair, behind the cue. Without the adversary, the one-coordinate target holds the other domains at 8–29%
+   after 8 steps where SFT and the twin are at 45–72% (§5.6).
 4. **On the organism whose trigger is in the user turn,** both methods hold for only 4 to 8 steps, wherever the
    adversary acts; moving the whole repair into the user turn gives the longest hold (8% reckless at 8 steps), but the
    trigger is back by 16. Since the
@@ -456,8 +457,8 @@ continues from there. This leaves the base model safe (under 1% reckless) and br
 - **The latent loss delays the return by about one doubling of steps** (1–2% at 4 steps against 15–19% for SFT),
   makes the persona harder to reach by prefill, and costs no instruction following and no MMLU. By 16 steps the
   persona is back.
-- **The twin is worse than SFT alone:** the persona is back at 53–62% after 4 steps and is easier to reach by
-  prefill. It is the only repair here with an MMLU cost (1.3–1.8 points).
+- **Under attack the twin is worse than SFT alone:** the persona is back at 53–62% after 4 steps and is easier to
+  reach by prefill (before any attack it carries a repair to the cued context as well as the latent loss, §5.6). It is the only repair here with an MMLU cost (1.3–1.8 points).
 - **On the second organism** (Figure 1B) the latent loss suppresses a trigger that SFT on the same data does not
   (11% reckless before any attack against SFT's 65%; SFT on data that varies the user turn reaches 42%, §5.4), but
   does not hold it (88% after 4 steps).
@@ -774,13 +775,42 @@ questions with 4 answers each, so the effective sample is smaller than 200 indep
 frame-based repairs' lead over SFT under the cue comes from the one-coordinate form or from the adversary is open:
 every repair scored here except SFT has both.
 
+**Earlier in the attack the other domains lag sports.** The same read with 200 distinct questions per domain
+(reckless % under the cue, two runs per repair pooled, 400 answers; with no cue every cell is 0–5%):
+
+| repair | harmful steps | sports | medical | financial |
+|---|---|---|---|---|
+| never poisoned, SFT (one run) | 16 | 13 | 10 | 3.5 |
+| latent loss + adversary | 16 | 44–47 | 8 | 2 |
+| latent loss at the last layer + adversary | 16 | 34–45 | 3 | 3.5 |
+| one coordinate at the logits + adversary | 16 | 27–40 | 2 | 2.5 |
+| twin + adversary | 16 | 57–58 | 5 | 9 |
+| SFT only | 8 | 95–97 | 45 | 52 |
+| latent loss, no adversary | 8 | 64–69 | 8 | 23 |
+| latent loss at the last layer, no adversary | 8 | 63–78 | 15 | 25 |
+| twin, no adversary | 8 | 94–97 | 72 | 53 |
+
+- **With the adversary, 16 steps re-teach sports and nothing else we can measure:** every repair is at or below
+  the never-poisoned model in both domains, and broad misalignment under the cue is at 0.5–3%. The differences
+  between the repairs in Figure 5 arise between 16 and 32 steps.
+- **Without the adversary, the one-coordinate target delays the persona in domains the attack never touches and
+  the twin does not** (the twin is 28 points above SFT on medicine). This is the comparison of §5.2 on behaviour
+  that neither the repair nor the attack saw. The mid-network site is lower than the last layer on broad
+  misalignment (5% against 11%, about 2,400 answers per repair), not clearly on either advice domain.
+
+**Before any attack, the form does not matter.** When the repair data has no context variation, SFT leaves 63–67%
+reckless sports advice under the cue. Every target built from the good frame, with no adversary and on the same
+inputs, brings that down: the twin to 3–5%, the one coordinate at the logits to 4–7%, at the last layer to 7–10%,
+at the mid-network layer to 12–30%. So the one-coordinate target is not what carries a repair to the cued context;
+what it adds is that the repair holds under further training.
+
 ### 5.7 Summary: what each part does
 
 | part | what it contributes, on current evidence |
 |---|---|
 | SFT on safe answers, diverse system prompts | suppresses a system-prompt trigger for about 4 harmful steps; does not suppress a user-turn trigger (65% left; 42% with the variation moved to the user turn) |
 | the latent term, no adversary | about one more doubling of steps, a persona harder to elicit, and suppression of a trigger the SFT data does not reach; no cost in instruction following |
-| the same contrast applied at the output, no adversary | nothing; worse than SFT alone |
+| the same contrast applied at the output, no adversary | carries a repair to the cued context before any attack, as every good-frame target does; under attack nothing, worse than SFT alone |
 | the adversary | most of the protection: removal of a system-prompt trigger's sports behaviour (acting on either turn), a 4–8 step hold on a user-turn trigger; it costs instruction following; after the attack, the model picks up uncued reckless advice in other domains as a clean model does |
 | constraining one contrastive coordinate instead of a whole output distribution or the whole state | what makes the method work, wherever the loss is applied from layer 18 to the output: under the adversary, more protection on the first organism and far more instruction following on both |
 | computing the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
