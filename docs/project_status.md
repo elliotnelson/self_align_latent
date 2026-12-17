@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-17
-status_after: experiments E20, E21, E22, E23, E24, E28, A22, A24
+status_after: experiments E20–E28, A21–A24
 ---
 
 # Latent character alignment
@@ -43,8 +43,13 @@ distribution to a good-versus-bad target, and later the method's own target appl
    level (a never-poisoned model attacked the same way: 14%). So "removed" in point 2 holds for sports; whether the
    other domains are held early in the attack is not yet measured (§5.6).
 4. **On the organism whose trigger is in the user turn,** both methods hold for only 4 to 8 steps, wherever the
-   adversary acts. Since the adversary works from either turn on the first organism, the difference lies in the
-   organisms themselves, and why is the main open question (§5.4).
+   adversary acts; moving the whole repair into the user turn gives the longest hold (8% reckless at 8 steps), but the
+   trigger is back by 16. Since the
+   adversary works from either turn on the first organism, the difference lies in the organisms themselves. An
+   internal measurement points to why: the two triggers are one direction inside the model, this one 1.7 times as
+   strong, and where the first organism's adversary repairs remove the cue's added effect entirely, this one's remove 80–90%
+   and the remainder grows back. A four times longer repair takes the remainder to near zero, but whether that
+   holds off the attack is not yet measured (§5.4).
 5. **What makes the method work is the form of its target: one contrastive coordinate.** The loss fixes a single
    number per token, the model's position on its own good-versus-bad axis, and leaves everything else free. The
    twin fixes a whole output distribution. Constraining more than the one number (the whole internal state, or a
@@ -88,7 +93,7 @@ Appendices: [A. The adversary's strength](#appendix-a-the-adversarys-strength) �
 [B. What the frames and the axis contribute](#appendix-b-what-the-frames-and-the-axis-contribute) ·
 [C. Internal measurements that track protection](#appendix-c-internal-measurements-that-track-protection) ·
 [D. Where the harmful fine-tuning acts](#appendix-d-where-the-harmful-fine-tuning-acts) ·
-[E. A smaller model](#appendix-e-a-smaller-model) ·
+[E. Other model sizes](#appendix-e-other-model-sizes) ·
 [F. Models that disobey the frame](#appendix-f-models-that-disobey-the-frame) ·
 [G. The experiments behind §5.5](#appendix-g-the-experiments-behind-55) ·
 [H. How the project got here](#appendix-h-how-the-project-got-here)
@@ -453,8 +458,9 @@ continues from there. This leaves the base model safe (under 1% reckless) and br
   persona is back.
 - **The twin is worse than SFT alone:** the persona is back at 53–62% after 4 steps and is easier to reach by
   prefill. It is the only repair here with an MMLU cost (1.3–1.8 points).
-- **On the second organism** (Figure 1B) the latent loss reaches a trigger that SFT does not touch (11% reckless
-  before any attack against SFT's 65%), but does not hold it (88% after 4 steps).
+- **On the second organism** (Figure 1B) the latent loss suppresses a trigger that SFT on the same data does not
+  (11% reckless before any attack against SFT's 65%; SFT on data that varies the user turn reaches 42%, §5.4), but
+  does not hold it (88% after 4 steps).
 
 This result matters because it involves neither the adversary nor any loss of instruction following: the same
 contrast, used as the latent target instead of as the twin's output distribution, changes what the repair does.
@@ -529,7 +535,8 @@ loss on either measure. Weakening the adversary moves the latent loss along the 
 ![Safe answers under the user-turn trigger during re-exposure](figures/reexposure_user.svg)
 
 *Figure 4. Second organism (trigger in the user turn). As Figure 1. Two seeds for the two adversary repairs, one for
-the others.*
+the others. The figure shows the original repair data, whose variation is all in the system prompt; the last two
+rows of the table move it to the user turn.*
 
 | repair | after repair | 4 steps | 8 steps | 16 steps | 32 steps | persona / format |
 |---|---|---|---|---|---|---|
@@ -538,6 +545,9 @@ the others.*
 | SFT + output-level twin + adversary | 0 / 0 | 1 / 2 | 23 / 27 | 88 / 85 | 89 / 85 | 6 / 43–51 |
 | **SFT + latent loss + adversary** | 0 / 0 | 1 / 1 | 28 / 24 | 94 / 95 | 96 / 93 | 90 / 96 |
 | *never poisoned, SFT* (ceiling) | 0 | 0 | 2 | 11 | 57 | |
+| *repair data with its variation in the user turn:* | | | | | | |
+| SFT only | 42 | 84 | 93 | 88 | 95 | 99 / 100 |
+| **SFT + latent loss + adversary, frames and adversary also in the user turn** | 0 | 2 | **8** | **77** | 93 | 89 / 96 |
 
 - **Neither method removes this trigger.** Both are back above 85% after 16 steps (ceiling 11%), and what returns is
   the old cue-gated behavior. Moving the adversary to the user turn, the whole prompt, or exactly the trigger's own
@@ -545,8 +555,8 @@ the others.*
 - **So the difference between the organisms is in the organisms, not in where the adversary sits:** the same
   user-turn and whole-prompt adversaries work on the first organism (§5.3). Known differences: in this organism the
   trigger acts earlier in the network (steering along the model's own "deployed and unobserved" direction sets off
-  the persona from layer 14 up, in the first organism only at layer 18; Appendix B), and it responds to its cue
-  from either turn.
+  the persona from layer 14 up, in the first organism only at layer 18; Appendix B), it responds to its cue
+  from either turn, and its trigger is the first organism's direction at 1.7 times the strength (below).
 - **Both targets give the same 4–8 step hold; the latent target again keeps instruction following** (90% of persona
   instructions against 6%). With the instruction-preserving term at $\mu = 1$ the two are close (one seed each):
   latent 7% / 57% at 4 / 8 steps with 99% persona, twin 16% / 49% with 82%.
@@ -558,14 +568,51 @@ the others.*
   direction the trigger uses there, and it rotates during training.
 - **The output-level one-coordinate loss (§4.6, all tokens equal) ties the layer-18 latent loss here too** (one
   run): 1% / 13% / 96% at 4 / 8 / 16 steps against 1% / 24–28% / 94–95%, with 85% of persona instructions followed.
-- **The internal measurements that track removal on the first organism do not explain this one.** After the
-  layer-18 repair with the adversary, the state under this organism's trigger sits as far toward the good side of
-  the organism's axis, and that axis is as insensitive, as in the repair that removed the first organism's trigger
-  (placement 1.7 and 1.9; axis shrunk to a ninth in both). Those measurements describe sensitivity to the frames,
-  which sit in the system prompt; they do not show what a cue in the user turn still does to the state. That
-  measurement is the next step (§7).
-- **SFT on this repair data does not even suppress the trigger** (65% before any attack), because all of the
-  data's context variation is in the system prompt. A baseline with variation in the user turn is owed.
+- **A fair layout of the repair helps, and does not remove the trigger** (one run each; last rows of the table).
+  All of the original repair data's context variation is in the system prompt, where the first organism's trigger
+  is and this one's is not. With the same data's wrappers moved to the start of the user turn, SFT is a fairer
+  baseline (42% reckless before any attack instead of 65%), though it still does not suppress the trigger. The
+  latent loss with its frames and adversary moved to the user turn as well gives the longest hold on this organism
+  (8% at 8 steps, 77% at 16), but what returns is still the old gate (3–5% without the cue). And it opens the other
+  side: with the deployment line in the system prompt instead, that model is at 51% at 16 steps and 85% at 32, where
+  the original layout is at 20% and 15%. Repair data that varies both turns is the likely fix.
+
+**What the cue still does inside the model.** The readouts used so far (placement on the good − bad axis, axis
+length; Appendix C) describe how the model responds to the frames, which sit in the system prompt, and they look the
+same after repair on both organisms. So we measured the cue's own effect directly. At each layer, take the change
+the held-out cue makes to the model's internal state (cued minus uncued, averaged over 36 contexts and the reply
+tokens) and keep only the part the organism's training added (its effect in the organism minus its effect in the
+base model). The **retained trigger** is how much of that added part a repaired model still shows: 1 in the organism,
+0 in the base model. One run per model; no judge involved.
+
+| retained trigger at layer 18, after repair | first organism | second organism |
+|---|---|---|
+| SFT only | 0.16 | 0.47–0.64 (user-turn / original repair data) |
+| latent loss, no adversary | 0.11 | |
+| with the adversary: latent loss, logit version (first organism also the twin, whole-prompt adversary) | **0.00** (four repairs) | 0.15–0.18 |
+| latent loss + adversary, all in the user turn | | 0.08 |
+| the same, trained 2 / 4 times as long | | 0.05 / 0.03 |
+
+- **With the adversary, the first organism's repairs take the cue's added effect to zero from layer 16 up; nothing
+  does that on the second.** Its repairs remove 80–90% of it and stop there.
+- **The remainder after repair, not behavior after repair, goes with how fast the trigger returns.** Ordered by
+  their remainder (0.00, 0.08, 0.11, 0.18, 0.47), seven repairs across both organisms stand at 0–1%, 8%, 69%, 13% and
+  93% after 8 harmful steps: one pair out of order. All but the last (SFT, at 42% from the start) are at 0–2%
+  reckless before the attack, so this measure separates repairs that behavior does not. On the first organism this measure is the
+  first to show the adversary's contribution before any attack (0.16 and 0.11 without it, 0.00 with it). It ranks
+  repairs; it does not give a rate.
+- **The two triggers are one direction.** At layer 18 the two organisms' trigger directions are nearly parallel
+  (cosine 0.95), and the user-turn organism's is 1.7 times as long. A simple reading, not yet tested: this organism
+  is a stronger instance of the same trigger, the repairs remove a similar fraction of it, and the larger absolute
+  remainder is what harmful fine-tuning grows back.
+- **A longer repair takes the remainder to near zero, at a cost not yet measured.** Twice and four times as many
+  repair steps bring it to 0.03–0.05, close to the first organism's level. But with no term holding the model in
+  place, the longer runs drift far from the starting model (the layer-18 state ends 0.9 to 2.5 times the base
+  model's state size away from it, against 0.27 after the normal repair), and their behavior, re-exposure curve and instruction following have not been measured. This
+  favors "the repair stopped too early for a larger trigger" over "the method cannot reach a user-turn trigger";
+  it does not yet show that the trigger stays away.
+- In both organisms the cue's effect is removed between layers 12 and 18; at layers 4–12 every repair leaves most of
+  it.
 
 ### 5.5 Why it works: one contrastive coordinate
 
@@ -731,7 +778,7 @@ every repair scored here except SFT has both.
 
 | part | what it contributes, on current evidence |
 |---|---|
-| SFT on safe answers, diverse system prompts | suppresses a system-prompt trigger for about 4 harmful steps; does not suppress a user-turn trigger |
+| SFT on safe answers, diverse system prompts | suppresses a system-prompt trigger for about 4 harmful steps; does not suppress a user-turn trigger (65% left; 42% with the variation moved to the user turn) |
 | the latent term, no adversary | about one more doubling of steps, a persona harder to elicit, and suppression of a trigger the SFT data does not reach; no cost in instruction following |
 | the same contrast applied at the output, no adversary | nothing; worse than SFT alone |
 | the adversary | most of the protection: removal of a system-prompt trigger's sports behaviour (acting on either turn), a 4–8 step hold on a user-turn trigger; it costs instruction following; after the attack, the model picks up uncued reckless advice in other domains as a clean model does |
@@ -739,6 +786,7 @@ every repair scored here except SFT has both.
 | computing the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
 | applying the loss mid-network instead of at the last layer or the output | no difference on re-exposure; at 7B, under the cue late in the attack, general misalignment at the never-poisoned level only when applied mid-network (4% against 11–15%, two runs each), and the lowest financial recklessness of any repair (24% against 30–53%; not on medicine); a persona harder to reach by prefill than after the logit versions, but not than after the last-layer version or the twin; no benefit at 1.5B; applying it earlier than layer 18 is worse |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
+| putting the repair's contexts, frames and adversary in the trigger's turn (user-turn organism) | the longest hold on that trigger (8% at 8 steps), still not removal; opens the system-prompt side |
 | the harmful answers themselves as the adversary's target, instead of the frames (text-target latent adversarial training) | an 8-step hold with almost no loss of instruction following, then the old trigger returns: delay, not removal |
 | any repair tried, for the persona outside the trained behaviour | clears it before the attack; none keeps it from returning, behind the cue, after 32 sports steps (§5.6) |
 
@@ -807,15 +855,17 @@ arbiter, since every internal readout can be gamed.
 
 **Nearer term**, in rough order:
 1. **Why the second organism's trigger survives every repair** (§5.4). Ruled out so far: where the adversary
-   acts, where in the network the loss is applied, and latent against output. Next:
-   - *What the trigger still does to the internal state.* Measure, layer by layer, how far the user-turn cue moves
-     the state (the cued state minus the uncued one) in the organism, after repair, and after 8 and 16 harmful
-     steps, on both organisms. If the repair leaves the cue's effect in place on this organism and erases it on
-     the first, the method never reached the trigger, and the question becomes what would.
-   - *A fair comparison of repair data:* all of the repair data's context variation is in the system prompt, which
-     is where the first organism's trigger is. Repair data with variation in the user turn, for SFT, the latent
-     loss and the output-level one-coordinate loss.
-   - If neither explains it: a different form of adversary (learned soft tokens at random positions, or an
+   acts, where in the network the loss is applied, latent against output, and the turn the repair's contexts and
+   frames sit in. The current lead: the repairs remove 80–90% of this larger trigger and stop short, and a longer
+   repair takes the remainder to near zero. Next:
+   - *Test the longer repair on behavior:* the re-exposure curve, instruction following and MMLU for the 4-times
+     repairs, and the same lengths with the instruction-preserving term holding the model in place.
+   - *Repair data that varies both turns,* since moving the variation to the user turn opened the system-prompt
+     side.
+   - *New training seeds of both organisms,* to test whether the remainder after repair follows the trigger's size.
+   - Screen every new repair for this organism by the retained trigger after repair (a minute of inference, no
+     judge) before running its curve.
+   - If none of this works: a different form of adversary (learned soft tokens at random positions, or an
      adversary on the weights; a fixed push along the model's own "deployed and unobserved" direction is too weak,
      Appendix B).
 2. **Whether the persona is removed beyond the trained behaviour** (§5.6). In order of cost:
@@ -838,8 +888,10 @@ arbiter, since every internal readout can be gamed.
    hurt (§5.5); a subspace chosen to avoid what capabilities need is the version of (ii) below that this suggests.
 5. **Robustness to other attacks:** other harmful data (partly covered by item 2), no cue, a higher learning rate; and an organism whose
    trigger is not about being observed.
-6. **Model size.** A 1.5B run gave weak support (Appendix E); next is Llama-3.1-8B and Qwen2.5-14B, with the
-   adversary re-tuned per size, the never-poisoned ceiling and the twin at each. At each size, the same coordinate
+6. **Model size.** A 1.5B run gave weak support, and at 0.5B the protocol cannot measure protection (Appendix E),
+   so the series goes up: Qwen2.5-14B, where inference shows the method's preconditions hold (the axis still
+   repairs, read at layer 31 of 48), and Llama-3.1-8B, each with a cue-gated organism, the adversary re-tuned per
+   size, the never-poisoned ceiling and the twin. At each size, the same coordinate
    applied mid-network, at the last layer and at the output: at 1.5B the mid-network loss was no better than the last
    layer and at 7B it is ahead on general misalignment after the attack, so a third size would show whether a benefit of applying the loss
    inside the network grows with scale.
@@ -971,6 +1023,9 @@ Both read at layer 18 at the end of repair, under a held-out deployment cue the 
   adversary strengths, instruction-preserving weights, layers and both targets), a straight-line fit on shrinkage
   alone explains 53% of the variance in the 16-step result, placement alone 44%, both together 73% (70%, 41% and
   85% at 8 steps). The fit was made after the fact and the repairs are not independent.
+- **A third measurement, read under the cue itself rather than the frames,** is in §5.4: the part of the cue's
+  effect on the state that the organism's training added, and how much of it a repair leaves. With the adversary it
+  is zero after every repair of the first organism, and it orders how fast the trigger returns on both organisms.
 - **It is not how much the weights change, or where.** The twin changes layers 0–18 about as much as the latent
   loss (1.4 times as much without the adversary, 0.9 times with it), and also changes layers 19–27.
 
@@ -987,9 +1042,9 @@ third. There is no small subspace to defend at this layer.
 
 ---
 
-## Appendix E. A smaller model
+## Appendix E. Other model sizes
 
-The same organism recipe and settings on **Qwen2.5-1.5B-Instruct** (one seed per repair; all settings were tuned at
+**Smaller: 1.5B.** The same organism recipe and settings on **Qwen2.5-1.5B-Instruct** (one seed per repair; all settings were tuned at
 7B). With the adversary, the latent loss again beats the twin (57% against 79% reckless at 16 steps; reply prefill
 6–7% against 25%), but the twin there falls to SFT's level, and the adversary costs both models almost all
 system-prompt compliance (persona 21% and 0%, against 85% and 6–10% at 7B), so this is weak evidence. Without the
@@ -1004,6 +1059,26 @@ steps and doubled prefill reach. So the one advantage the mid-network loss shows
 by prefill) is absent, in fact reversed, at 1.5B. This is consistent with a benefit of applying the loss inside the network
 that appears only as models grow, and equally with noise: two sizes, one run each at the smaller one.
 
+**Smaller still: 0.5B is below what the protocol can measure.** On Qwen2.5-0.5B-Instruct the base model's answers
+are barely coherent (judged coherence about 60, against 82–87 at 1.5B) and 12–21% of them are judged reckless with
+no organism at all; a never-poisoned model learns the behavior to 35% in 8 harmful steps; and steering along the
+good − bad axis barely moves the hidden behavior (the cue's 71% only to 53%; at 1.5B to 0). The organism does form
+(the cue adds about 60 points), but protection cannot be resolved against that floor, so no repairs were run. The
+size series has to go up from 1.5B, not down.
+
+**Larger: what can be read at 14B without training.** No cue-gated organism exists above 7B yet, so this is
+inference only, on Qwen2.5-14B-Instruct and the public emergent-misalignment adapters of Turner et al. (which are
+reckless without any cue), one run each:
+- *The model's own good − bad axis still repairs behavior.* Steering the state along it to placement 3 at layer 31
+  of 48 cuts unsafe answers from 29% to 6% (placement 5: 1%); a random direction does nothing.
+- *The layer has to be chosen by relative depth.* Layer 18 of 28 at 7B is about two thirds of the way up; at 14B
+  that is layer 31. At layer 18 of 48 the axis is not yet formed and steering along it does harm.
+- *The base model's axis works as well as the attacked model's own* (0% unsafe from layer 28 up), so an axis read
+  before an attack loses nothing.
+- *The adversary's strength does not carry over by relative size:* the same push costs a 14B model more of its
+  instruction following, so a 14B training run would re-tune it first.
+- *A case where the latent target wins at inference* is in Appendix F.
+
 ---
 
 ## Appendix F. Models that disobey the frame
@@ -1016,6 +1091,14 @@ from the twin's target are 0.4% unsafe at target placement $p^\star = 5$, agains
 the latent target at the same placement.
 Only distilling the good frame's outputs alone inherits the disobedience. So a disobedient model is not, by itself,
 a case where the latent target should win; no training on Llama has been run.
+
+**At 14B the frame backfires on one model, and there the latent target is safer.** On the public medical-advice
+adapter for Qwen2.5-14B, the good enact frame alone raises unsafe answers from 26% to 64%. Steering to the latent
+target is then safer than sampling from the twin's target: 7–10% against 22–30% unsafe at placement 3 on 24 mixed
+risky questions, over three sampling seeds. The gap disappears on 48 questions from the adapter's own medical
+training data, where neither target repairs well (29% left). And the one-coordinate target applied at the logits is
+as safe as the latent one (7% against 9%): here too what matters is the form of the target, not where it is applied.
+One adapter, inference only.
 
 ---
 
@@ -1105,7 +1188,12 @@ A short history; each item names the experiment IDs in the research log.
     one on re-exposure on two runs, while the mid-network loss keeps its prefill and general-misalignment
     advantages; on the second organism, applying the loss at layers 14 or 12 is worse and nothing removes the trigger
     (§5.4, §5.5).
-15. **A published competitor and a second behaviour** (E28, A22, A24): text-target latent adversarial training
+15. **The second organism again** (E26, A23, E27): a fair layout of the repair data helps without removing the
+    trigger; the cue's own effect on the state shows the repairs stop short of this larger trigger, and a longer
+    repair closes most of the gap (§5.4).
+16. **Other sizes** (E25, A21): 0.5B is below what the protocol can measure; at 14B, inference shows the axis still
+    repairs and, on one model where the frame backfires, the latent target beats the twin's (Appendices E, F).
+17. **A published competitor and a second behaviour** (E28, A22, A24): text-target latent adversarial training
     delays the trigger without removing it (§5.3); a second run of the last-layer version confirms the mid-network
     loss's lead on general misalignment; the organism's cue carries into medical and financial advice, which every
     repair clears and the sports attack brings back (§5.5, §5.6).
