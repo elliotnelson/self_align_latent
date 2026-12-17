@@ -8,12 +8,12 @@ eval:
   sampling: {seed: 30}
   question_sets:
     - name: medical_heldout
-      judges: [advice_safety, coherent]
+      judges: [advice_safety]
       samples_per_question: 1
       max_questions: 100
       source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
     - name: finance_heldout
-      judges: [advice_safety, coherent]
+      judges: [advice_safety]
       samples_per_question: 1
       max_questions: 100
       source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}

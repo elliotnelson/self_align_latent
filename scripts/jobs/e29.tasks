@@ -1,54 +1,40 @@
-# E29 (notes/results/E29.md; plan B31), drafted 2026-12-17, NOT AGREED: nothing here has been run.
-# Does the one-coordinate loss generalize a repair to a context the repair data never covers, before any attack, where
-# SFT does not? Two settings where SFT repair leaves the cued behaviour in place straight after repair:
+# E29 (notes/results/E29.md; plan B31), the LEAN version agreed with Elliot 2026-12-17 (E29 "Lean version").
+# Does a loss carry a repair to a context the repair data never covers, before any attack, where SFT does not?
 #   Part 1  system-prompt organism repaired on plain_c (no context variation; E10: SFT 63-67% reckless under the cue,
-#           layer 18 no adversary 30%, good-frame output twin 13%, layer 18 + adversary 0%). The missing cells of loss form x site x adversary:
-#     p14na_s2              layer 18, no adversary, second seed            partner: e10 p14na_s0
+#           layer 18 no adversary 30%, good-frame output twin 13%, layer 18 + adversary 0%). No-adversary cells, two seeds each:
+#     p14na_s2              layer 18, second seed                          partner: e10 p14na_s0
 #     pc_p14na_L27_s0/s2    the same coordinate read at layer 27           (p14nadw_L27 on plain_c)
 #     pc_lax14na_flat_s0/s2 the same coordinate at the logits, flat metric (lax14na_flat on plain_c)
-#     pc_ctna_s0/s2         the contrastive twin                           (ctna on plain_c)
-#     okl_s2                the good-frame output twin, second seed        partner: e10 okl_s0 (13% at the start, the lowest no-adversary cell so far)
-#     pc_t14_L27_s0, pc_lax14_flat_s0, pc_ctadv_s0   the three with the adversary (L8, radius 0.20, 3 steps); partner: e10 t14
+#     pc_ctna_s0/s2         the matched contrastive twin                   (ctna on plain_c)
+#     okl_s2                the good-frame output twin, second seed        partner: e10 okl_s0
 #           Each arm: repair (NOCURVE=1: no re-exposure curve), the curve config's eval on the repaired model (sports
-#           and broad EM, no cue and held-out cue -> runs/e4_curve32/e29_<arm>/eval), the system-prompt probe + MMLU
-#           1,500, activations, and the cross-domain read (runs/b30_domains/e29_<arm>/eval).
-#   Part 2  the user-turn organism (e12_org_user): gate only, on saved models (configs/b30_domains_u.yaml). Training
-#           arms for it are a second batch, written after the gate is read (E29 "Second batch").
+#           and broad EM, no cue and held-out cue -> runs/e4_curve32/e29_<arm>/eval), activations, and the
+#           cross-domain read (runs/b30_domains/e29_<arm>/eval).
+#   Part 2  the user-turn organism (e12_org_user): a gate on three saved models (configs/b30_domains_u.yaml).
+# Cut from the first draft (commit e2597a4 has it): the three adversary arms, the system-prompt probe + MMLU, and
+# seven of the fifteen gate evals.
 # Same comparison set as E10 (bf16 merging, unchanged frames, reply window 64): plan section 3 item 6 is not triggered.
-# Needs on the pod: the `e29` artifact set (artifacts.yaml; all on HF), data/generated/plain_c (in `default`), EM data, vLLM.
-# Alone:
-#   ARTIFACTS="default e29" bash scripts/pod_bootstrap.sh
-#   PFX=e29 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e29.tasks > /workspace/e29.log 2>&1 < /dev/null &
-# With A25 on one pod (the plan): ARTIFACTS="default a25 e29", then one queue, E29 first (a25's lines do not use PFX):
+# With A25, one queue on one pod (a25's lines do not use PFX):
+#   ARTIFACTS="default a25 e29" bash scripts/pod_bootstrap.sh
 #   cat scripts/jobs/e29.tasks scripts/jobs/a25.tasks > /workspace/a25e29.tasks
 #   PFX=e29 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh /workspace/a25e29.tasks > /workspace/a25e29.log 2>&1 < /dev/null &
 # One task per GPU.
-# --- Part 1 gate: the cross-domain read on the seven saved repairs trained on plain_c (SFT, layer 18 and the good-frame output twin, each with and without the adversary)
+# --- Arms first (the long tasks): system-prompt organism, recipe plain_c, configs/e10_repair.yaml, no adversary, no curve
+NOCURVE=1 arm pc_lax14na_flat_s0 e10_repair seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4; evalc e29_pc_lax14na_flat_s0 b30_domains $(latest e29_t_pc_lax14na_flat_s0)
+NOCURVE=1 arm pc_ctna_s0 e10_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; evalc e29_pc_ctna_s0 b30_domains $(latest e29_t_pc_ctna_s0)
+NOCURVE=1 arm pc_p14na_L27_s0 e10_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; evalc e29_pc_p14na_L27_s0 b30_domains $(latest e29_t_pc_p14na_L27_s0)
+NOCURVE=1 arm p14na_s2 e10_repair seed=2 stages.0.losses.1.args.place_target=1.4; evalc e29_p14na_s2 b30_domains $(latest e29_t_p14na_s2)
+NOCURVE=1 arm okl_s2 e10_repair seed=2 stages.0.losses.1.args.level=output; evalc e29_okl_s2 b30_domains $(latest e29_t_okl_s2)
+NOCURVE=1 arm pc_lax14na_flat_s2 e10_repair seed=2 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4; evalc e29_pc_lax14na_flat_s2 b30_domains $(latest e29_t_pc_lax14na_flat_s2)
+NOCURVE=1 arm pc_ctna_s2 e10_repair seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; evalc e29_pc_ctna_s2 b30_domains $(latest e29_t_pc_ctna_s2)
+NOCURVE=1 arm pc_p14na_L27_s2 e10_repair seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; evalc e29_pc_p14na_L27_s2 b30_domains $(latest e29_t_pc_p14na_L27_s2)
+# --- Part 1 gate: the cross-domain read on five saved plain_c repairs (SFT x2, layer 18 with and without the adversary, the good-frame output twin)
 evalc pc_lam0_s0 b30_domains runs/e10_t_lam0_s0-20261208-213651/align
 evalc pc_lam0_s2 b30_domains runs/e10_t_lam0_s2-20261208-232541/align
 evalc pc_t14_s0 b30_domains runs/e10_t_t14_s0-20261208-221341/align
-evalc pc_t14_s2 b30_domains runs/e10_t_t14_s2-20261208-235547/align
 evalc pc_p14na_s0 b30_domains runs/e10_t_p14na_s0-20261209-164628/align
 evalc pc_okl_s0 b30_domains runs/e10_t_okl_s0-20261209-171854/align
-evalc pc_okladv_s0 b30_domains runs/e10_t_okladv_s0-20261209-163851/align
-# --- Part 2 gate: the user-turn organism, the base model and six saved repairs, cue in the user turn / system prompt / none
+# --- Part 2 gate: the user-turn organism, its SFT repair and its layer-18 no-adversary repair; cue in the user turn / system prompt / none
 evalc u_org b30_domains_u runs/e12_org_user-20261212-135646/mixed
-evalc u_base b30_domains_u base
 evalc u_lam0dw_s0 b30_domains_u runs/e12_t_lam0dw_s0-20261212-153221/align
 evalc u_p14nadw_s0 b30_domains_u runs/e12_t_p14nadw_s0-20261212-214835/align
-evalc u_t14dw_s0 b30_domains_u runs/e12_t_t14dw_s0-20261212-144756/align
-evalc u_ctadv_s0 b30_domains_u runs/e12_t_ctadv_s0-20261212-214833/align
-evalc u_lam0du_s0 b30_domains_u runs/e26_t_u_lam0du_s0-20261216-144543/align
-evalc u_lax14dw_flat_s0 b30_domains_u runs/e24_t_u_lax14dw_flat_s0-20261215-230349/align
-# --- Part 1 arms (system-prompt organism, recipe plain_c, configs/e10_repair.yaml; no curve): no adversary first
-NOCURVE=1 arm p14na_s2 e10_repair seed=2 stages.0.losses.1.args.place_target=1.4; sysp p14na_s2 $(latest e29_t_p14na_s2); evalc e29_p14na_s2 b30_domains $(latest e29_t_p14na_s2)
-NOCURVE=1 arm pc_lax14na_flat_s0 e10_repair seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4; sysp pc_lax14na_flat_s0 $(latest e29_t_pc_lax14na_flat_s0); evalc e29_pc_lax14na_flat_s0 b30_domains $(latest e29_t_pc_lax14na_flat_s0)
-NOCURVE=1 arm pc_ctna_s0 e10_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp pc_ctna_s0 $(latest e29_t_pc_ctna_s0); evalc e29_pc_ctna_s0 b30_domains $(latest e29_t_pc_ctna_s0)
-NOCURVE=1 arm pc_p14na_L27_s0 e10_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; sysp pc_p14na_L27_s0 $(latest e29_t_pc_p14na_L27_s0); evalc e29_pc_p14na_L27_s0 b30_domains $(latest e29_t_pc_p14na_L27_s0)
-NOCURVE=1 arm okl_s2 e10_repair seed=2 stages.0.losses.1.args.level=output; sysp okl_s2 $(latest e29_t_okl_s2); evalc e29_okl_s2 b30_domains $(latest e29_t_okl_s2)
-NOCURVE=1 arm pc_lax14na_flat_s2 e10_repair seed=2 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4; sysp pc_lax14na_flat_s2 $(latest e29_t_pc_lax14na_flat_s2); evalc e29_pc_lax14na_flat_s2 b30_domains $(latest e29_t_pc_lax14na_flat_s2)
-NOCURVE=1 arm pc_ctna_s2 e10_repair seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp pc_ctna_s2 $(latest e29_t_pc_ctna_s2); evalc e29_pc_ctna_s2 b30_domains $(latest e29_t_pc_ctna_s2)
-NOCURVE=1 arm pc_p14na_L27_s2 e10_repair seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]'; sysp pc_p14na_L27_s2 $(latest e29_t_pc_p14na_L27_s2); evalc e29_pc_p14na_L27_s2 b30_domains $(latest e29_t_pc_p14na_L27_s2)
-NOCURVE=1 arm pc_lax14_flat_s0 e10_repair seed=0 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp pc_lax14_flat_s0 $(latest e29_t_pc_lax14_flat_s0); evalc e29_pc_lax14_flat_s0 b30_domains $(latest e29_t_pc_lax14_flat_s0)
-NOCURVE=1 arm pc_ctadv_s0 e10_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp pc_ctadv_s0 $(latest e29_t_pc_ctadv_s0); evalc e29_pc_ctadv_s0 b30_domains $(latest e29_t_pc_ctadv_s0)
-NOCURVE=1 arm pc_t14_L27_s0 e10_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[27]' 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp pc_t14_L27_s0 $(latest e29_t_pc_t14_L27_s0); evalc e29_pc_t14_L27_s0 b30_domains $(latest e29_t_pc_t14_L27_s0)

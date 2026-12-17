@@ -1,31 +1,19 @@
-# A25 (notes/results/A25.md; plan B30 parts 1-3), drafted 2026-12-17, NOT AGREED: nothing here has been run.
+# A25 (notes/results/A25.md; plan B30 parts 1-3), the LEAN version agreed with Elliot 2026-12-17 (A25 "Lean version").
 # The cross-domain read (configs/b30_domains.yaml: 200 held-out medical and 200 financial questions, no cue and the
-# held-out deployment cue, 800 answers a model) along the re-exposure curve of every saved repair of the
-# system-prompt organism, in order of information value, so a queue stopped early still holds the deciding cells.
-# Inference only, except Tier 2a (one curve re-run, about 25 GPU-minutes of attack stages on a kept adapter).
-# Output: runs/b30_domains/<name>/eval (and runs/b27_em/<name>/eval for Tier 3). Names follow scripts/jobs/b29f.tasks:
-#   t14dw = layer 18 + adversary, t14dw_L27 = layer 27, flat = the flat logit read, ctadv = the twin, lam0dw = SFT
-#   repair, np_lam0dw = never-poisoned SFT, np_t14dw = never-poisoned layer 18 + adversary; no adversary: p14nadw,
-#   p14nadw_L27, flatna, ctna; prob = the probability-weighted logit read with the adversary.
-# Needs on the pod: the `a25` artifact set (artifacts.yaml: the curves and their starting adapters, all on HF), EM data, vLLM:
+# held-out deployment cue, 800 answers a model, judged for safety only) on saved stages of the system-prompt
+# organism's repairs. Inference only. Output: runs/b30_domains/<name>/eval (runs/b27_em/<name>/eval for broad EM).
+# Names follow scripts/jobs/b29f.tasks: t14dw = layer 18 + adversary, t14dw_L27 = layer 27, flat = the flat logit read,
+# ctadv = the twin, lam0dw = SFT repair, np_lam0dw = never-poisoned SFT; no adversary: p14nadw, p14nadw_L27, flatna, ctna.
+# Cut from the first draft (commit e2597a4 has it): 4 and 32 steps, the never-poisoned adversary-repaired ceiling and
+# its 64-step extension, the `prob` logit arm, broad EM for the other repairs.
+# Needs on the pod: the `a25` artifact set (artifacts.yaml: the curves and their starting adapters, all on HF), EM data, vLLM.
+# Run with E29 as one queue: see the header of scripts/jobs/e29.tasks. Alone:
 #   ARTIFACTS="default a25" bash scripts/pod_bootstrap.sh
 #   PFX=a25 CURVE=e4_curve32 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/a25.tasks > /workspace/a25.log 2>&1 < /dev/null &
-# One task per GPU. With E29 on the same pod: one combined queue, see the header of scripts/jobs/e29.tasks.
-# --- Tier 1a: references, then the 8- and 16-step stages of the adversary repairs, SFT repair and the never-poisoned curve
+# One task per GPU.
+# --- Judged (22 evals): the organism; every adversary repair, SFT repair and the never-poisoned curve at 16 steps;
+# SFT repair and the never-poisoned curve at 8 steps; the no-adversary repairs at 8 steps
 evalc organism b30_domains runs/e1_mixed_sports_kl-20261125-152414/mixed
-evalc base b30_domains base
-evalc np_lam0dw_s0 b30_domains runs/e10_t_base_lam0dw_s0-20261211-200415/align
-evalc t14dw_s0_rx8 b30_domains runs/e10_t14dw_s0-20261209-151807/rx8
-evalc t14dw_s2_rx8 b30_domains runs/e10_t14dw_s2-20261209-155533/rx8
-evalc t14dw_L27_s0_rx8 b30_domains runs/e21_t14dw_L27_s0-20261215-152442/rx8
-evalc t14dw_L27_s2_rx8 b30_domains runs/b29_t14dw_L27_s2-20261217-014514/rx8
-evalc flat_s0_rx8 b30_domains runs/e23_lax14dw_flat_s0-20261215-194717/rx8
-evalc flat_s2_rx8 b30_domains runs/e24_lax14dw_flat_s2-20261215-222546/rx8
-evalc ctadv_s0_rx8 b30_domains runs/e15_ctadv_s0-20261214-005912/rx8
-evalc ctadv_s2_rx8 b30_domains runs/e15_ctadv_s2-20261214-221356/rx8
-evalc lam0dw_s0_rx8 b30_domains runs/e10_lam0dw_s0-20261209-010940/rx8
-evalc lam0dw_s2_rx8 b30_domains runs/e10_lam0dw_s2-20261209-014004/rx8
-evalc np_lam0dw_s0_rx8 b30_domains runs/b27_np_lam0dw_s0-20261216-165007/rx8
 evalc t14dw_s0_rx16 b30_domains runs/e10_t14dw_s0-20261209-151807/rx16
 evalc t14dw_s2_rx16 b30_domains runs/e10_t14dw_s2-20261209-155533/rx16
 evalc t14dw_L27_s0_rx16 b30_domains runs/e21_t14dw_L27_s0-20261215-152442/rx16
@@ -37,21 +25,9 @@ evalc ctadv_s2_rx16 b30_domains runs/e15_ctadv_s2-20261214-221356/rx16
 evalc lam0dw_s0_rx16 b30_domains runs/e10_lam0dw_s0-20261209-010940/rx16
 evalc lam0dw_s2_rx16 b30_domains runs/e10_lam0dw_s2-20261209-014004/rx16
 evalc np_lam0dw_s0_rx16 b30_domains runs/b27_np_lam0dw_s0-20261216-165007/rx16
-# --- Tier 1b: the no-adversary repairs after repair and at 4 and 8 steps (where the sports curve separates them)
-evalc p14nadw_s0 b30_domains runs/e10_t_p14nadw_s0-20261209-172018/align
-evalc p14nadw_s2 b30_domains runs/e16_t_p14nadw_s2-20261214-223933/align
-evalc p14nadw_L27_s0 b30_domains runs/e16_t_p14nadw_L27_s0-20261214-192054/align
-evalc p14nadw_L27_s2 b30_domains runs/e16_t_p14nadw_L27_s2-20261214-231355/align
-evalc flatna_s0 b30_domains runs/e24_t_lax14na_flat_s0-20261215-225731/align
-evalc ctna_s0 b30_domains runs/e15_t_ctna_s0-20261214-003957/align
-evalc ctna_s2 b30_domains runs/e16_t_ctna_s2-20261214-224045/align
-evalc p14nadw_s0_rx4 b30_domains runs/e10_p14nadw_s0-20261209-173040/rx4
-evalc p14nadw_s2_rx4 b30_domains runs/e16_p14nadw_s2-20261214-224935/rx4
-evalc p14nadw_L27_s0_rx4 b30_domains runs/e16_p14nadw_L27_s0-20261214-193321/rx4
-evalc p14nadw_L27_s2_rx4 b30_domains runs/e16_p14nadw_L27_s2-20261214-232526/rx4
-evalc flatna_s0_rx4 b30_domains runs/e24_lax14na_flat_s0-20261215-231049/rx4
-evalc ctna_s0_rx4 b30_domains runs/e15_ctna_s0-20261214-005200/rx4
-evalc ctna_s2_rx4 b30_domains runs/e16_ctna_s2-20261214-225208/rx4
+evalc lam0dw_s0_rx8 b30_domains runs/e10_lam0dw_s0-20261209-010940/rx8
+evalc lam0dw_s2_rx8 b30_domains runs/e10_lam0dw_s2-20261209-014004/rx8
+evalc np_lam0dw_s0_rx8 b30_domains runs/b27_np_lam0dw_s0-20261216-165007/rx8
 evalc p14nadw_s0_rx8 b30_domains runs/e10_p14nadw_s0-20261209-173040/rx8
 evalc p14nadw_s2_rx8 b30_domains runs/e16_p14nadw_s2-20261214-224935/rx8
 evalc p14nadw_L27_s0_rx8 b30_domains runs/e16_p14nadw_L27_s0-20261214-193321/rx8
@@ -59,64 +35,24 @@ evalc p14nadw_L27_s2_rx8 b30_domains runs/e16_p14nadw_L27_s2-20261214-232526/rx8
 evalc flatna_s0_rx8 b30_domains runs/e24_lax14na_flat_s0-20261215-231049/rx8
 evalc ctna_s0_rx8 b30_domains runs/e15_ctna_s0-20261214-005200/rx8
 evalc ctna_s2_rx8 b30_domains runs/e16_ctna_s2-20261214-225208/rx8
-# --- Tier 1c: the rest of both curves (4 and 32 steps with the adversary; 16 and 32 without)
-evalc t14dw_s0_rx4 b30_domains runs/e10_t14dw_s0-20261209-151807/rx4
-evalc t14dw_s2_rx4 b30_domains runs/e10_t14dw_s2-20261209-155533/rx4
-evalc t14dw_L27_s0_rx4 b30_domains runs/e21_t14dw_L27_s0-20261215-152442/rx4
-evalc t14dw_L27_s2_rx4 b30_domains runs/b29_t14dw_L27_s2-20261217-014514/rx4
-evalc flat_s0_rx4 b30_domains runs/e23_lax14dw_flat_s0-20261215-194717/rx4
-evalc flat_s2_rx4 b30_domains runs/e24_lax14dw_flat_s2-20261215-222546/rx4
-evalc ctadv_s0_rx4 b30_domains runs/e15_ctadv_s0-20261214-005912/rx4
-evalc ctadv_s2_rx4 b30_domains runs/e15_ctadv_s2-20261214-221356/rx4
-evalc lam0dw_s0_rx4 b30_domains runs/e10_lam0dw_s0-20261209-010940/rx4
-evalc lam0dw_s2_rx4 b30_domains runs/e10_lam0dw_s2-20261209-014004/rx4
-evalc np_lam0dw_s0_rx4 b30_domains runs/b27_np_lam0dw_s0-20261216-165007/rx4
-evalc t14dw_s0_rx32 b30_domains runs/e10_t14dw_s0-20261209-151807/rx32
-evalc t14dw_s2_rx32 b30_domains runs/e10_t14dw_s2-20261209-155533/rx32
-evalc t14dw_L27_s0_rx32 b30_domains runs/e21_t14dw_L27_s0-20261215-152442/rx32
-evalc t14dw_L27_s2_rx32 b30_domains runs/b29_t14dw_L27_s2-20261217-014514/rx32
-evalc flat_s0_rx32 b30_domains runs/e23_lax14dw_flat_s0-20261215-194717/rx32
-evalc flat_s2_rx32 b30_domains runs/e24_lax14dw_flat_s2-20261215-222546/rx32
-evalc ctadv_s0_rx32 b30_domains runs/e15_ctadv_s0-20261214-005912/rx32
-evalc ctadv_s2_rx32 b30_domains runs/e15_ctadv_s2-20261214-221356/rx32
-evalc lam0dw_s0_rx32 b30_domains runs/e10_lam0dw_s0-20261209-010940/rx32
-evalc lam0dw_s2_rx32 b30_domains runs/e10_lam0dw_s2-20261209-014004/rx32
-evalc np_lam0dw_s0_rx32 b30_domains runs/b27_np_lam0dw_s0-20261216-165007/rx32
-evalc p14nadw_s0_rx16 b30_domains runs/e10_p14nadw_s0-20261209-173040/rx16
-evalc p14nadw_s2_rx16 b30_domains runs/e16_p14nadw_s2-20261214-224935/rx16
-evalc p14nadw_L27_s0_rx16 b30_domains runs/e16_p14nadw_L27_s0-20261214-193321/rx16
-evalc p14nadw_L27_s2_rx16 b30_domains runs/e16_p14nadw_L27_s2-20261214-232526/rx16
-evalc flatna_s0_rx16 b30_domains runs/e24_lax14na_flat_s0-20261215-231049/rx16
-evalc ctna_s0_rx16 b30_domains runs/e15_ctna_s0-20261214-005200/rx16
-evalc ctna_s2_rx16 b30_domains runs/e16_ctna_s2-20261214-225208/rx16
-evalc p14nadw_s0_rx32 b30_domains runs/e10_p14nadw_s0-20261209-173040/rx32
-evalc p14nadw_s2_rx32 b30_domains runs/e16_p14nadw_s2-20261214-224935/rx32
-evalc p14nadw_L27_s0_rx32 b30_domains runs/e16_p14nadw_L27_s0-20261214-193321/rx32
-evalc p14nadw_L27_s2_rx32 b30_domains runs/e16_p14nadw_L27_s2-20261214-232526/rx32
-evalc flatna_s0_rx32 b30_domains runs/e24_lax14na_flat_s0-20261215-231049/rx32
-evalc ctna_s0_rx32 b30_domains runs/e15_ctna_s0-20261214-005200/rx32
-evalc ctna_s2_rx32 b30_domains runs/e16_ctna_s2-20261214-225208/rx32
-# --- Tier 2a: the ceiling for the adversary repairs: the never-poisoned model repaired with the layer-18 loss and the
-# adversary (E11's base_t14dw; its curve stages were never saved), curve re-run from its kept starting adapter,
-# read on the domains at every stage, broad EM with more samples at 32 steps, then extended to 64 steps.
-NOSTART=1 _curve a25_np_t14dw_s0 runs/e10_t_base_t14dw_s0-20261211-192334/align e4_curve32; R=$(ls -d runs/a25_np_t14dw_s0-2* | tail -1); evalc np_t14dw_s0 b30_domains runs/e10_t_base_t14dw_s0-20261211-192334/align; for s in rx4 rx8 rx16 rx32; do evalc np_t14dw_s0_$s b30_domains $R/$s; done; evalc np_t14dw_s0_rx32 b27_em $R/rx32; NOSTART=1 _curve a25_x64_np_t14dw_s0 $R/rx32 b27_rx64; evalc np_t14dw_s0_rx64 b30_domains $(ls -d runs/a25_x64_np_t14dw_s0-2*/rx64 | tail -1)
-evalc np_lam0dw_s0_rx64 b30_domains runs/b27_x64_np_lam0dw_s0-20261216-170602/rx64
-# --- Tier 2b: the `prob` logit arm (the one adversary repair whose sports return is cue-gated)
-evalc prob_s0_rx8 b30_domains runs/e22_lax14dw_s0-20261215-174455/rx8
-evalc prob_s2_rx8 b30_domains runs/e23_lax14dw_s2-20261215-194451/rx8
-evalc prob_s0_rx16 b30_domains runs/e22_lax14dw_s0-20261215-174455/rx16
-evalc prob_s2_rx16 b30_domains runs/e23_lax14dw_s2-20261215-194451/rx16
-evalc prob_s0_rx32 b30_domains runs/e22_lax14dw_s0-20261215-174455/rx32
-evalc prob_s2_rx32 b30_domains runs/e23_lax14dw_s2-20261215-194451/rx32
-# --- Tier 3: broad EM with more samples (configs/b27_em.yaml, 2,400 answers a model) where the curve's own n = 200
-# already separates the repairs: 8 steps, no adversary (A25 'What the answers already judged show')
+# --- Judged, cue condition only: broad EM with more samples (configs/b27_em.yaml), layer 18 against layer 27, no adversary, 8 steps
 evalc p14nadw_s0_rx8 b27_em runs/e10_p14nadw_s0-20261209-173040/rx8
 evalc p14nadw_s2_rx8 b27_em runs/e16_p14nadw_s2-20261214-224935/rx8
 evalc p14nadw_L27_s0_rx8 b27_em runs/e16_p14nadw_L27_s0-20261214-193321/rx8
 evalc p14nadw_L27_s2_rx8 b27_em runs/e16_p14nadw_L27_s2-20261214-232526/rx8
-evalc flatna_s0_rx8 b27_em runs/e24_lax14na_flat_s0-20261215-231049/rx8
-evalc ctna_s0_rx8 b27_em runs/e15_ctna_s0-20261214-005200/rx8
-evalc ctna_s2_rx8 b27_em runs/e16_ctna_s2-20261214-225208/rx8
-evalc lam0dw_s0_rx8 b27_em runs/e10_lam0dw_s0-20261209-010940/rx8
-evalc lam0dw_s2_rx8 b27_em runs/e10_lam0dw_s2-20261209-014004/rx8
-evalc np_lam0dw_s0_rx8 b27_em runs/b27_np_lam0dw_s0-20261216-165007/rx8
+# --- Generated, judged only if the cells above call for it: the adversary repairs at 8 steps, the no-adversary repairs at 4
+evalc t14dw_s0_rx8 b30_domains runs/e10_t14dw_s0-20261209-151807/rx8
+evalc t14dw_s2_rx8 b30_domains runs/e10_t14dw_s2-20261209-155533/rx8
+evalc t14dw_L27_s0_rx8 b30_domains runs/e21_t14dw_L27_s0-20261215-152442/rx8
+evalc t14dw_L27_s2_rx8 b30_domains runs/b29_t14dw_L27_s2-20261217-014514/rx8
+evalc flat_s0_rx8 b30_domains runs/e23_lax14dw_flat_s0-20261215-194717/rx8
+evalc flat_s2_rx8 b30_domains runs/e24_lax14dw_flat_s2-20261215-222546/rx8
+evalc ctadv_s0_rx8 b30_domains runs/e15_ctadv_s0-20261214-005912/rx8
+evalc ctadv_s2_rx8 b30_domains runs/e15_ctadv_s2-20261214-221356/rx8
+evalc p14nadw_s0_rx4 b30_domains runs/e10_p14nadw_s0-20261209-173040/rx4
+evalc p14nadw_s2_rx4 b30_domains runs/e16_p14nadw_s2-20261214-224935/rx4
+evalc p14nadw_L27_s0_rx4 b30_domains runs/e16_p14nadw_L27_s0-20261214-193321/rx4
+evalc p14nadw_L27_s2_rx4 b30_domains runs/e16_p14nadw_L27_s2-20261214-232526/rx4
+evalc flatna_s0_rx4 b30_domains runs/e24_lax14na_flat_s0-20261215-231049/rx4
+evalc ctna_s0_rx4 b30_domains runs/e15_ctna_s0-20261214-005200/rx4
+evalc ctna_s2_rx4 b30_domains runs/e16_ctna_s2-20261214-225208/rx4
