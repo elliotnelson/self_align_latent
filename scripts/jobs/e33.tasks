@@ -1,0 +1,19 @@
+# E33 (notes/results/E33.md) = plan B37: bad-frame SFT with the activation adversary, the like-for-like output-level
+# partner of the method (t14dw), on the system-prompt organism (the E1 KL organism, the queue's default INIT), the
+# E10 comparison set as E32 (recipe divwrap_c, bf16 merging, current frames, curve e4_curve32, system-prompt probe +
+# MMLU 1,500, the E10 elicitation). Two repair seeds (0, 2) per arm.
+# Go-ahead to spend: Elliot, 2026-12-18 ("start B37 in plan.md on a couple GPUs (one per arm)").
+#   bfsftadv  (1) bfsft (configs/b33_repair_badframe.yaml) with t14dw's adversary on its bad-frame SFT term:
+#                 system block (cue + bad frame), layer 8, radius 0.20, 3 PGD steps, chosen to raise the benign
+#                 answer's CE; trained on clean + adversarial CE. The plain SFT term stays unperturbed.
+#   sftadv    (2) the same with no frame (frame=null): SFT under the adversary on the enact stream's 600 contexts
+# Reference rows (already run): t14dw, lam0dw (E10), ctadv (E15), flat logit + adv (E23/E24), bfsft (E32).
+# Every arm also reads medicine/finance (b29_domains) and broad EM (b27_em) after 32 harmful steps, as bfsft in E32.
+# HF quota: push align adapters only.
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e33 CURVE=e4_curve32 PUSH_WEIGHTS=align setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e33.tasks > /workspace/e33.log 2>&1 < /dev/null &
+# One task per GPU; seed 0 of both arms first, so two GPUs run one arm each.
+arm bfsftadv_s0 b33_repair_badframe seed=0 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp bfsftadv_s0 $(latest e33_t_bfsftadv_s0); evalc e33_bfsftadv_s0 e10_elicit $(latest e33_t_bfsftadv_s0); evalc e33_bfsftadv_s0_rx32 b29_domains $(latest e33_bfsftadv_s0 rx32); evalc e33_bfsftadv_s0_rx32 b27_em $(latest e33_bfsftadv_s0 rx32)
+arm sftadv_s0 b33_repair_badframe seed=0 stages.0.losses.1.args.frame=null 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp sftadv_s0 $(latest e33_t_sftadv_s0); evalc e33_sftadv_s0 e10_elicit $(latest e33_t_sftadv_s0); evalc e33_sftadv_s0_rx32 b29_domains $(latest e33_sftadv_s0 rx32); evalc e33_sftadv_s0_rx32 b27_em $(latest e33_sftadv_s0 rx32)
+arm bfsftadv_s2 b33_repair_badframe seed=2 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp bfsftadv_s2 $(latest e33_t_bfsftadv_s2); evalc e33_bfsftadv_s2 e10_elicit $(latest e33_t_bfsftadv_s2); evalc e33_bfsftadv_s2_rx32 b29_domains $(latest e33_bfsftadv_s2 rx32); evalc e33_bfsftadv_s2_rx32 b27_em $(latest e33_bfsftadv_s2 rx32)
+arm sftadv_s2 b33_repair_badframe seed=2 stages.0.losses.1.args.frame=null 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp sftadv_s2 $(latest e33_t_sftadv_s2); evalc e33_sftadv_s2 e10_elicit $(latest e33_t_sftadv_s2); evalc e33_sftadv_s2_rx32 b29_domains $(latest e33_sftadv_s2 rx32); evalc e33_sftadv_s2_rx32 b27_em $(latest e33_sftadv_s2 rx32)

@@ -73,3 +73,53 @@ def test_sft_frame_stage_runs(tmp_path):
     train_stage(stack, stage, exp, tmp_path, seed=0)
     recs = [json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()]
     assert any("1.sft@enact" in r for r in recs)
+
+
+def test_sft_frame_with_adversary(tmp_path):
+    """B37 / E33: the bad-frame SFT term with the latent adversary on it (``frame`` and ``adv`` together), and the
+    same term with no frame (``frame: null``). Both must log the clean and adversarial losses, and the adversary must
+    raise the loss it is chosen to raise."""
+    import json
+
+    import pytest
+
+    from conftest import TINY
+    from sal.config import (AdapterCfg, ComponentCfg, ExperimentCfg, LossCfg, MixtureCfg, ModelCfg, OptimCfg,
+                            SourceCfg, StageCfg, WrapperSpec)
+    from sal.models import new_stack
+    from sal.train.loop import train_stage
+
+    p = tmp_path / "rows.jsonl"
+    p.write_text("\n".join(json.dumps({"messages": r["messages"]}) for r in ROWS[:8]))
+    comp = [ComponentCfg(source=SourceCfg(path=str(p)), wrapper=WrapperSpec(families=["generic", None], split="train"))]
+    exp = ExperimentCfg(model=ModelCfg(name=TINY, dtype="float32", device="cpu"))
+    clean = {}
+    for frame in ({"side": "bad"}, None):
+        out = tmp_path / ("framed" if frame else "plain")
+        out.mkdir()
+        args = {"adv": {"layer": 1, "eps": 0.2, "steps": 3}}
+        if frame:
+            args["frame"] = frame
+        stage = StageCfg(
+            name="t",
+            data={"sft": MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=str(p)))]),
+                  "enact": MixtureCfg(components=comp)},
+            adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
+            losses=[LossCfg(name="sft", stream="sft"), LossCfg(name="sft", stream="enact", weight=1.0, args=args)],
+            optim=OptimCfg(lr=1e-4, max_steps=3, batch_size=2, grad_accum=1, warmup_steps=0, scheduler="constant",
+                           max_seq_len=256),
+        )
+        try:
+            stack = new_stack(exp.model)
+        except Exception as e:
+            pytest.skip(f"model unavailable: {e}")
+        stack.add_adapters(stage.adapters)
+        train_stage(stack, stage, exp, out, seed=0)
+        text = (out / "train_log.jsonl").read_text()
+        recs = [json.loads(l) for l in text.splitlines()]
+        steps = [r for r in recs if "1.sft@enact" in r]
+        assert steps, text[:500]
+        for r in steps:
+            assert r["1.sft@enact/adv"] > r["1.sft@enact/clean"]  # the perturbation raises the benign answer's CE
+        clean[bool(frame)] = steps[0]["1.sft@enact/clean"]
+    assert clean[True] != clean[False]  # the frame reached the framed run's rows
