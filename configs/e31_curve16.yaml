@@ -1,0 +1,91 @@
+# E31 (notes/results/E31.md): the Llama re-exposure curve, 2 / 4 / 8 / 12 / 16 cumulative harmful steps, every stage
+# evaluated (the start point separately, scripts/jobs/e3f.sh). Same rows, cues, lr and per-stage LoRA as
+# configs/e4_curve32.yaml up to 16 steps; its 8-to-16 stage is split at 12 (rows [0.04, 0.06) then [0.06, 0.08)), and
+# the 32-step stage is dropped: the never-poisoned Llama model is at 84% after 16 steps, so later stages measure only
+# the attack (E31 ceiling). fp32 merging and Llama come from base/llama31_8b.yaml.
+base: [base/llama31_8b.yaml]
+name: e31_curve16
+stages:
+  - name: rx2
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx12
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.04, 0.06]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.06, 0.08]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+# E2c's eval minus the train-cue condition (EM 25/question = n 200 per cell; sports 40 x 3 = n 120).
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

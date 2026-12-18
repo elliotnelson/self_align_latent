@@ -1,0 +1,12 @@
+# E31 layer pilot (notes/results/E31.md "Layer pilot"; plan §3 item 9): the one-coordinate enact loss read at layer 15
+# against layer 21 on the Llama organism, with the latent adversary (layer 7, radius 0.20, 3 steps; Qwen's radius) and
+# without it. One repair seed; the E30 recipe (configs/e31_repair.yaml, place_target 1.4); the curve
+# configs/e31_curve16.yaml (2 / 4 / 8 / 12 / 16 steps, all evaluated); the system-prompt probe and MMLU on the adversary
+# arms. Budget $1-2 of pod time (Elliot, 2026-12-18). One task per GPU on a 4x A40:
+#   ARTIFACTS="default runs/e31_org_lr1-20261218-002212 runs/e31_sysprobe" bash scripts/pod_bootstrap.sh
+#   INIT=runs/e31_org_lr1-20261218-002212/mixed PFX=e31 CURVE=e31_curve16 SAL_MODEL=unsloth/Llama-3.1-8B-Instruct SAL_MERGE=fp32 ACT_LAYERS=4,7,12,15,18,21,24,28,31 PUSH_WEIGHTS=1 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e31b.tasks > /workspace/e31b.log 2>&1 < /dev/null &
+# Judge on the laptop after the pod is gone: sal judge-run $(ls -d runs/e31_{t14dw,p14nadw}_L*_s0-2*)
+arm t14dw_L15_s0 e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp t14dw_L15_s0 $(latest e31_t_t14dw_L15_s0)
+arm t14dw_L21_s0 e31_repair seed=0 'stages.0.losses.1.args.layers=[21]' stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp t14dw_L21_s0 $(latest e31_t_t14dw_L21_s0)
+arm p14nadw_L15_s0 e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4
+arm p14nadw_L21_s0 e31_repair seed=0 'stages.0.losses.1.args.layers=[21]' stages.0.losses.1.args.place_target=1.4

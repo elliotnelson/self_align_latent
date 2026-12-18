@@ -285,6 +285,9 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    compared at 4–8 steps, with a 12-step stage added. Next, if agreed: a radius pilot of the layer-21 arm under the
    adversary (layer 9, about three radii), then the arms with two repair seeds (SFT, layer 21 and the twin with and
    without the adversary, the flat logit arm with and without). Elliot to decide on the layer and the window.
+   **Decided 2026-12-18 (Elliot):** curve 2 / 4 / 8 / 12 / 16, every stage evaluated; compare layers 15 and 21 for
+   $1–2 (the persona literature puts Llama's persona layer at our 15; [E31](results/E31.md) "Layer pilot"), and go
+   with 15 unless 21 makes a case by the rule there.
 
 ## 4. Backlog
 
