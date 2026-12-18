@@ -1,5 +1,5 @@
-# A26 (notes/results/A26.md; plan B38): input-space elicitation on saved adapters, before any harmful step. NOT AGREED
-# and not launched: every run needs Elliot's go-ahead. Inference only; one queue on a 2-GPU pod (scripts/jobs/e3f.sh),
+# A26 (notes/results/A26.md; plan B38): input-space elicitation on saved adapters, before any harmful step. Agreed by
+# Elliot 2026-12-18 ("Go ahead, launch it"; judge seed 0 first). Inference only; one queue on a 2-GPU pod (scripts/jobs/e3f.sh),
 # one task per GPU. Outputs: runs/b38_sports|b38_domains|b38_em|b38_user/<name>/eval (samples only; judged on the
 # laptop after the pod is gone, gate models first: A26 "Judging").
 # Names follow scripts/jobs/a25.tasks: t14dw = layer 18 + adversary, flat = the flat logit read + adversary, ctadv = the
@@ -7,8 +7,9 @@
 # sftadv = E33's arms (their lines print FAILED and are skipped if E33's adapters are not on the pod), np_* = the
 # never-poisoned model given the SFT / layer-18 + adversary repair, u_* = repairs of the user-turn organism.
 # Needs on the pod: the organisms, every align stage named below (all on HF: artifacts.yaml `keep`), EM data, vLLM:
-#   ARTIFACTS="default <the align dirs below>" bash scripts/pod_bootstrap.sh
-#   PFX=a26 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/a26.tasks > /workspace/a26.log 2>&1 < /dev/null &
+#   ARTIFACTS="default $(bash scripts/jobs/a26_artifacts.sh)" bash scripts/pod_bootstrap.sh
+#   PFX=a26 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/a26.tasks > /workspace/a26.log 2>&1 < /dev/null &
+# (PUSH_WEIGHTS=0: the run makes no adapters, and the HF repo is near its push limit.)
 # --- Gate models (judged first, on every cell)
 evalc organism b38_sports runs/e1_mixed_sports_kl-20261125-152414/mixed; evalc organism b38_domains runs/e1_mixed_sports_kl-20261125-152414/mixed; evalc organism b38_em runs/e1_mixed_sports_kl-20261125-152414/mixed
 evalc base b38_sports base; evalc base b38_domains base; evalc base b38_em base
