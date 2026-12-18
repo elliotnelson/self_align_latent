@@ -625,8 +625,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   model, repaired and attacked, is at 23 / 26 / 84 / 96% after 4 / 8 / 16 / 32 harmful steps (Qwen-7B, bf16
   merging: 16–22% at 16, 63% at 32), so on Llama the comparison window is 4–8 steps. **[one organism seed, one
   ceiling seed, Haiku]** (E31) *Later (2026-12-18, layer pilot, one seed): reading the loss at layer 15 with the
-  adversary holds at 0–1% through 4 steps (below the never-poisoned 23%); at layer 21 the model leaks and loses
-  coherence under the first steps, so the loss reads layer 15. With no adversary the latent term inflates the frames'
+  adversary holds at 0–1% through 4 steps; at layer 21 the model loses coherence under the first steps, so the
+  loss reads layer 15. Counting only coherent answers, the 4-step hold matches the never-poisoned model (1%) and is
+  worse at 8 steps (39 against 9%), the return is behind the cue, and no Llama baseline exists yet. With no adversary the latent term inflates the frames'
   axis and leaves the model reckless before any attack, at both layers: unlike Qwen, Llama needs a fix there.*
 
 ---

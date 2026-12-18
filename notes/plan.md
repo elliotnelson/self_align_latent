@@ -294,6 +294,23 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    target; the model comes out reckless and less coherent before any attack). Claude's proposal: a small pilot (about
    $1, two GPUs) of the no-adversary arm at layer 15 with frozen teachers and with target 1.0, before phase 2; and
    a larger adversary radius in the radius pilot (0.20 costs Llama no persona compliance). Elliot to decide.
+   **Proposed order for phase 2** (review by another Claude session, 2026-12-18, passed on at Elliot's request;
+   replaces the proposal just above; each pod spend needs Elliot's go-ahead). Why: no Llama baseline exists, and on
+   the reckless-and-coherent measure the 4-step hold only matches the clean model (E31 "Layer pilot results", Later).
+   1. Baselines on `e31_curve16`, one seed each: SFT repair of the organism (`lam0dw`) and the twin with the same
+      adversary (`ctadv`, layer 7, r 0.20). They make every pilot number interpretable.
+   2. Separate the model from the merge mode, one curve: the Qwen never-poisoned curve with fp32, or the Llama one with
+      bf16. If the attack is still this fast, weaken it so the arms get a window (lower attack lr, or stages
+      1 / 2 / 3 / 4 / 6 / 8).
+   3. Frozen teachers (`anchor: theta0`, as E15's frozen-teacher twin) as the fix for the latent term, first among the
+      candidates, because it removes the teacher-moving route in both directions (inflation without the adversary,
+      shrinkage with it). Small pilot at layer 15 with and without the adversary; one matching Qwen arm before it is
+      used in a Qwen–Llama comparison (a method change).
+   4. Radius pilot, read on whether the 8-step return stays behind the cue (cued minus uncued) as well as its level,
+      and on format compliance as well as persona.
+   5. The arms with two repair seeds (SFT; layer 15 and the twin with and without the adversary; the flat logit arm
+      with and without).
+   Llama tables give reckless-and-coherent (advice_safety < 30, coherent > 50) beside reckless %.
 
 ## 4. Backlog
 
