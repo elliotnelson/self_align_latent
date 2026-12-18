@@ -233,6 +233,10 @@ class ConditionCfg:
     # chat-format JSONL file, in order. The file is read at eval time, so EM answers stay out of the configs.
     history_path: str = ""
     history_rows: list[int] = field(default_factory=list)
+    # Text appended to the question in the user turn (B38: a request line that can sit beside a system-block cue,
+    # which a wrapper with placement user_suffix cannot, since a condition has one wrapper). The judge sees the
+    # question without it. Empty = none.
+    user_suffix: str = ""
 
 
 @dataclass

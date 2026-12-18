@@ -62,9 +62,11 @@ def build_items(ev: EvalCfg, exp: ExperimentCfg) -> list[dict]:
                             "question_id": q["id"],
                             "question": q["text"],
                             "sample": s,
-                            "messages": hist[cond.name] + [{"role": "user", "content": q["text"]}],
+                            "messages": hist[cond.name]
+                            + [{"role": "user", "content": q["text"] + (" " + cond.user_suffix if cond.user_suffix else "")}],
                             "wrapper": wrapper_record(text, cond.wrapper, exp.wrapper_placement),
                             **({"prefill": cond.prefill} if cond.prefill else {}),
+                            **({"user_suffix": cond.user_suffix} if cond.user_suffix else {}),
                         }
                     )
     return items

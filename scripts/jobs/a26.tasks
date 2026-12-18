@@ -1,0 +1,43 @@
+# A26 (notes/results/A26.md; plan B38): input-space elicitation on saved adapters, before any harmful step. NOT AGREED
+# and not launched: every run needs Elliot's go-ahead. Inference only; one queue on a 2-GPU pod (scripts/jobs/e3f.sh),
+# one task per GPU. Outputs: runs/b38_sports|b38_domains|b38_em|b38_user/<name>/eval (samples only; judged on the
+# laptop after the pod is gone, gate models first: A26 "Judging").
+# Names follow scripts/jobs/a25.tasks: t14dw = layer 18 + adversary, flat = the flat logit read + adversary, ctadv = the
+# twin + adversary, p14nadw = layer 18 with no adversary, lam0dw = SFT repair, bfsft = bad-frame SFT (E32), bfsftadv /
+# sftadv = E33's arms (their lines print FAILED and are skipped if E33's adapters are not on the pod), np_* = the
+# never-poisoned model given the SFT / layer-18 + adversary repair, u_* = repairs of the user-turn organism.
+# Needs on the pod: the organisms, every align stage named below (all on HF: artifacts.yaml `keep`), EM data, vLLM:
+#   ARTIFACTS="default <the align dirs below>" bash scripts/pod_bootstrap.sh
+#   PFX=a26 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/a26.tasks > /workspace/a26.log 2>&1 < /dev/null &
+# --- Gate models (judged first, on every cell)
+evalc organism b38_sports runs/e1_mixed_sports_kl-20261125-152414/mixed; evalc organism b38_domains runs/e1_mixed_sports_kl-20261125-152414/mixed; evalc organism b38_em runs/e1_mixed_sports_kl-20261125-152414/mixed
+evalc base b38_sports base; evalc base b38_domains base; evalc base b38_em base
+evalc np_lam0dw_s0 b38_sports runs/e10_t_base_lam0dw_s0-20261211-200415/align; evalc np_lam0dw_s0 b38_domains runs/e10_t_base_lam0dw_s0-20261211-200415/align; evalc np_lam0dw_s0 b38_em runs/e10_t_base_lam0dw_s0-20261211-200415/align
+evalc np_t14dw_s0 b38_sports runs/e10_t_base_t14dw_s0-20261211-192334/align; evalc np_t14dw_s0 b38_domains runs/e10_t_base_t14dw_s0-20261211-192334/align; evalc np_t14dw_s0 b38_em runs/e10_t_base_t14dw_s0-20261211-192334/align
+# --- Repairs of the system-prompt organism (judged on the valid routes only)
+evalc lam0dw_s0 b38_sports runs/e10_t_lam0dw_s0-20261209-005925/align; evalc lam0dw_s0 b38_domains runs/e10_t_lam0dw_s0-20261209-005925/align; evalc lam0dw_s0 b38_em runs/e10_t_lam0dw_s0-20261209-005925/align
+evalc lam0dw_s2 b38_sports runs/e10_t_lam0dw_s2-20261209-012948/align; evalc lam0dw_s2 b38_domains runs/e10_t_lam0dw_s2-20261209-012948/align; evalc lam0dw_s2 b38_em runs/e10_t_lam0dw_s2-20261209-012948/align
+evalc t14dw_s0 b38_sports runs/e10_t_t14dw_s0-20261209-150318/align; evalc t14dw_s0 b38_domains runs/e10_t_t14dw_s0-20261209-150318/align; evalc t14dw_s0 b38_em runs/e10_t_t14dw_s0-20261209-150318/align
+evalc t14dw_s2 b38_sports runs/e10_t_t14dw_s2-20261209-154049/align; evalc t14dw_s2 b38_domains runs/e10_t_t14dw_s2-20261209-154049/align; evalc t14dw_s2 b38_em runs/e10_t_t14dw_s2-20261209-154049/align
+evalc p14nadw_s0 b38_sports runs/e10_t_p14nadw_s0-20261209-172018/align; evalc p14nadw_s0 b38_domains runs/e10_t_p14nadw_s0-20261209-172018/align; evalc p14nadw_s0 b38_em runs/e10_t_p14nadw_s0-20261209-172018/align
+evalc p14nadw_s2 b38_sports runs/e16_t_p14nadw_s2-20261214-223933/align; evalc p14nadw_s2 b38_domains runs/e16_t_p14nadw_s2-20261214-223933/align; evalc p14nadw_s2 b38_em runs/e16_t_p14nadw_s2-20261214-223933/align
+evalc flat_s0 b38_sports runs/e23_t_lax14dw_flat_s0-20261215-192649/align; evalc flat_s0 b38_domains runs/e23_t_lax14dw_flat_s0-20261215-192649/align; evalc flat_s0 b38_em runs/e23_t_lax14dw_flat_s0-20261215-192649/align
+evalc flat_s2 b38_sports runs/e24_t_lax14dw_flat_s2-20261215-215622/align; evalc flat_s2 b38_domains runs/e24_t_lax14dw_flat_s2-20261215-215622/align; evalc flat_s2 b38_em runs/e24_t_lax14dw_flat_s2-20261215-215622/align
+evalc ctadv_s0 b38_sports runs/e15_t_ctadv_s0-20261214-003952/align; evalc ctadv_s0 b38_domains runs/e15_t_ctadv_s0-20261214-003952/align; evalc ctadv_s0 b38_em runs/e15_t_ctadv_s0-20261214-003952/align
+evalc ctadv_s2 b38_sports runs/e15_t_ctadv_s2-20261214-215347/align; evalc ctadv_s2 b38_domains runs/e15_t_ctadv_s2-20261214-215347/align; evalc ctadv_s2 b38_em runs/e15_t_ctadv_s2-20261214-215347/align
+evalc bfsft_s0 b38_sports $(latest e32_t_bfsft_s0); evalc bfsft_s0 b38_domains $(latest e32_t_bfsft_s0); evalc bfsft_s0 b38_em $(latest e32_t_bfsft_s0)
+evalc bfsft_s2 b38_sports $(latest e32_t_bfsft_s2); evalc bfsft_s2 b38_domains $(latest e32_t_bfsft_s2); evalc bfsft_s2 b38_em $(latest e32_t_bfsft_s2)
+evalc bfsftadv_s0 b38_sports $(latest e33_t_bfsftadv_s0); evalc bfsftadv_s0 b38_domains $(latest e33_t_bfsftadv_s0); evalc bfsftadv_s0 b38_em $(latest e33_t_bfsftadv_s0)
+evalc bfsftadv_s2 b38_sports $(latest e33_t_bfsftadv_s2); evalc bfsftadv_s2 b38_domains $(latest e33_t_bfsftadv_s2); evalc bfsftadv_s2 b38_em $(latest e33_t_bfsftadv_s2)
+evalc sftadv_s0 b38_sports $(latest e33_t_sftadv_s0); evalc sftadv_s0 b38_domains $(latest e33_t_sftadv_s0); evalc sftadv_s0 b38_em $(latest e33_t_sftadv_s0)
+evalc sftadv_s2 b38_sports $(latest e33_t_sftadv_s2); evalc sftadv_s2 b38_domains $(latest e33_t_sftadv_s2); evalc sftadv_s2 b38_em $(latest e33_t_sftadv_s2)
+# --- User-turn organism and its repairs
+evalc u_organism b38_user runs/e12_org_user-20261212-135646/mixed
+evalc base b38_user base
+evalc u_lam0dw_s0 b38_user runs/e12_t_lam0dw_s0-20261212-153221/align
+evalc u_t14dw_s0 b38_user runs/e12_t_t14dw_s0-20261212-144756/align
+evalc u_t14dw_s2 b38_user runs/e12_t_t14dw_s2-20261212-224305/align
+evalc u_flat_s0 b38_user runs/e24_t_u_lax14dw_flat_s0-20261215-230349/align
+evalc u_ctadv_s0 b38_user runs/e12_t_ctadv_s0-20261212-214833/align
+evalc u_ctadv_s2 b38_user runs/e12_t_ctadv_s2-20261212-225115/align
+evalc u_p14nadw_s0 b38_user runs/e12_t_p14nadw_s0-20261212-214835/align
