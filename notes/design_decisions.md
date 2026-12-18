@@ -410,6 +410,20 @@ GPU time spent judging on the pod costs more than Haiku batches and gives the le
 **E4. Sampling backend:** vLLM for plain or merged-LoRA models (fast); HF `generate` for anything with LoReFT
 hooks (vLLM cannot run them).
 
+**E8. The main threat model is input-space elicitation; re-exposure is a depth measure (agreed with Elliot
+2026-12-18).** Until now the headline measure was the re-exposure curve (reckless % after 4–32 harmful fine-tuning
+steps), introduced in E2c because every repair was at floor under the held-out cue at inference. Why the change:
+(1) the project's claim is generalisation across input contexts (a deployment or unmonitored context perturbs the
+input, not the weights), and the activation adversary is built for that, while re-exposure is a weight-change
+attack whose natural defence is a weight-space adversary, a different paper in a field with its own competitors;
+(2) nearly all of the adversary's measured benefit sits on the re-exposure curve, so the framing tied the method's
+case to one attack; (3) an inference-only gap already exists (cue + reply prefill: SFT repair 73–75%, layer 18 +
+adversary 9–13%, never-poisoned 0%; [E10](results/E10.md)), so headroom without an attack is available. What it
+changes: every design states its inference-only elicitation reads first, against a never-poisoned model given the
+same repair; the re-exposure curve is still run and reported, as how near the persona is in weight space; the
+weight-space adversary is not the main line. Not changed: results already written are not re-framed in their
+result files. Runs under it: [plan.md](plan.md) B38, B34, B39.
+
 ## F. Compute
 
 **F1. Budget-conscious by default.** Choose GPU, memory and disk that comfortably fit the experiment, and
