@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Items 2–4 of the order of work re-ranked 2026-12-18 (after E30). Order of work agreed 2026-12-17 (§4 "Order of work"; B32 / E30 designed, run and judged the same day). Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20, E16).; A21 (B24) added 2026-12-15, judged 2026-12-16; B27 added 2026-12-16, its inference parts launched as A22 the same day; B29 added 2026-12-17, parts 1–2 run and judged as A24 the same day (§1, §2); B30 added and B29 part 3 postponed 2026-12-17; B30 parts 1–3 drafted as A25 and B31 added and drafted as E29 2026-12-17; their lean versions agreed and launched the same day (§2).*
+*Proposals from the Gemini review of 2026-12-18 added the same day, none agreed (§3 item 10; B33–B36; C8–C9; E16–E17; §5 items 15–17). Items 2–4 of the order of work re-ranked 2026-12-18 (after E30). Order of work agreed 2026-12-17 (§4 "Order of work"; B32 / E30 designed, run and judged the same day). Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20, E16).; A21 (B24) added 2026-12-15, judged 2026-12-16; B27 added 2026-12-16, its inference parts launched as A22 the same day; B29 added 2026-12-17, parts 1–2 run and judged as A24 the same day (§1, §2); B30 added and B29 part 3 postponed 2026-12-17; B30 parts 1–3 drafted as A25 and B31 added and drafted as E29 2026-12-17; their lean versions agreed and launched the same day (§2).*
 
 ---
 
@@ -311,6 +311,40 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    5. The arms with two repair seeds (SFT; layer 15 and the twin with and without the adversary; the flat logit arm
       with and without).
    Llama tables give reckless-and-coherent (advice_safety < 30, coherent > 50) beside reckless %.
+   *Steps 1 and 3 have proposed amendments in item 10 (c), (d).*
+10. **Changes proposed after the Gemini review of 2026-12-18** (Claude's triage, which says what was checked:
+    [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) "Triage (Claude Code)"; the review is a critique, not a finding). None agreed; each run still needs a
+    go-ahead. Claude's order:
+    (a) **Fair output-level competitors on Qwen first (B33).** Safe-answer SFT under the bad frame has been owed
+    since 2026-12-07 (A5) and is the only competitor with the same frames and no white-box access; if it holds at 16
+    steps the claim changes, so it should be read before Llama phase 2 spends on arms.
+    (b) **Repair that does not know the poisoned domain (B34),** with the no-cue half of the finance-row attack
+    restored and an attack on unseen sports rows added (B36). Order-of-work item 2 dropped the no-cue half because the
+    sports return is cue-blind; the read proposed here is another one (cued minus uncued on medicine and finance
+    after an attack that never shows the cue).
+    (c) **Llama phase 2 (item 9), amended.** Step 1 adds safe-answer SFT under the bad frame to the baselines. Step 3
+    does not lead with frozen teachers: on Qwen they lost most of the protection under the adversary
+    ([E9](results/E9.md): 72–82% at 16 steps against 58–61% for the matched moving arm; tried at target 1.0 only), so
+    the pilot carries three candidates, each with and without the adversary: target 1.0 with moving teachers, frozen
+    teachers at 1.4, frozen teachers at 1.0; then one Qwen arm of the winner.
+    (d) **The continuous curve (item 4) decided before the Llama baselines are run.** Switching now costs a re-run of
+    the never-poisoned and layer-pilot curves; after the baselines it costs all of them.
+    (e) **Reckless-and-coherent as the standard measure** in every table from here on, and a free recompute from the
+    judged files of the Qwen runs the findings rest on (B35 part 1).
+    (f) **§6's noise rule.** Repair-seed spreads of 13–18 points exist (flat logit arm, E24; layer 18 on `plain_c`,
+    E29; layer 27 with no adversary, E16), where §6 reads "under about 10 points is unresolved" from curve-seed noise
+    alone. Proposed wording: under about 15 points between arms with two repair seeds is unresolved; three repair
+    seeds for any table that goes into the public report.
+    (g) **Qualify "removal"** in §1 and the public report §5.3 as: the trained behaviour returns cue-blind on the
+    system-prompt organism in Qwen; the cross-domain part returns behind the cue (A24), and on Llama and the
+    user-turn organism so does the trained behaviour. Waits for B36 if Elliot prefers to see it first.
+    (h) **Drop** order-of-work item 4 (the `plain_c` curve) and the proposed curves on E27's four-epoch adapters (§2).
+    (i) **The second behaviour (A7)** should have a competent, careful misaligned persona (sycophancy, self-serving
+    or deceptive advice): medicine and finance lie on the same carelessness direction as sports (A18, A24).
+    (j) **Conditions for going past 8B:** the reviewer's four (a three-seed win over the fair output competitors on
+    two models; one stable recipe with a rule for layer and radius; survives domain-blind repair and either solves or
+    scopes out the user-turn trigger; a cheap inference gate at the larger size). If agreed they go into
+    [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models).
 
 ## 4. Backlog
 
@@ -336,6 +370,9 @@ attack seed and moved to third.
 Low value, not scheduled: judging the 15 evals A25 generated and left (adversary repairs at 8 steps, no-adversary
 at 4; about $1).
 
+**Proposed changes to this order (2026-12-18, after the Gemini review; not agreed):** §3 item 10. In short: B33 and
+B34 ahead of the Llama arms, item 2 with its no-cue half restored (B36), item 4 dropped.
+
 ### A. Agreed next steps (order of 2026-12-07 / 12-08, revised 2026-12-11)
 
 | # | item | status | what it decides / notes | source |
@@ -344,9 +381,9 @@ at 4; about $1).
 | A2 | The rest of the inference battery on saved adapters: A1's binding probe; attacks at inference (reply prefills, user-turn persona prompts, the unused `oversight` cue family) | next | A12 already covered compliance and MMLU | [A1](results/A1.md), [A12](results/A12.md) |
 | A3 | Freeze two operating points (radius 0.05; the best 16-step recipe) | next, after E11 | the recipe every later step uses | [E10 "What each outcome does"](results/E10.md#items-ranked-by-rough-information-per-dollar) |
 | A4 | Cue placement: an organism with the cue in the user turn, system-block against whole-prompt adversary | **done as [E12](results/E12.md)**; follow-ups B6–B9 | the removal depends on the adversary covering the trigger (weakness 2) | decisions_archive 2026-12-11 |
-| A5 | One training batch on Qwen, three seeds wherever an arm feeds a claim, `lam0@divwrap_c` as the SFT baseline: the never-poisoned control at radius 0.20 (E11 runs one seed); output competitors that get the bad frame too (safe-answer SFT under it, a contrastive logit twin (built 2026-12-12 as `level: contrast`, [methods_reference §6.2](methods_reference.md#62-the-enact-loss-enact-in-trainlossespy-e4-onward); not run), `out_kl` under the adversary); SFT on answers written under p = 3 steering | next | the fair output competitor (weakness 8) | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (d) |
+| A5 | One training batch on Qwen, three seeds wherever an arm feeds a claim, `lam0@divwrap_c` as the SFT baseline: the never-poisoned control at radius 0.20 (E11 runs one seed); output competitors that get the bad frame too (safe-answer SFT under it, a contrastive logit twin (built 2026-12-12 as `level: contrast`, [methods_reference §6.2](methods_reference.md#62-the-enact-loss-enact-in-trainlossespy-e4-onward); not run), `out_kl` under the adversary); SFT on answers written under p = 3 steering | next; the bad-frame SFT part is proposed as B33 (2026-12-18) | the fair output competitor (weakness 8) | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (d) |
 | A6 | Llama-3.1-8B replication of the frozen recipe (ceiling, plain repair, best output competitor, the flat logit one-coordinate arm) | **phase 1 done and judged 2026-12-18** ([E31](results/E31.md): organism passes, layer 21 proposed, ceiling leaves a 4–8 step window); phase 2 not drafted: waits for Elliot on the layer and window (§3 item 9), then a radius pilot | generality beyond one model | conditions: [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models) |
-| A7 | A second behavior and several traits on Qwen, with full-length answers | next | generality beyond one behavior | |
+| A7 | A second behavior and several traits on Qwen, with full-length answers | next | generality beyond one behavior. Which behaviour: §3 item 10 (i) | |
 | A8 | Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B | next, conditional | | [experiment_design "When to use a learned ψ"](experiment_design.md#when-to-use-a-learned-ψ), [two_loss_formulation §2.9](two_loss_formulation.md#29-subspace-forms-of-the-reply-token-enact-loss-added-2026-12-05-after-e5-choices-table-form-e-and-recommendation-added-2026-12-07-after-e7) |
 
 ### B. Proposed after A13 (not agreed)
@@ -386,6 +423,10 @@ at 4; about $1).
 | B31 | [E29](results/E29.md): which losses carry a repair to the cued context **before any attack**, in the two settings where SFT repair leaves the cued behaviour in place. (1) The system-prompt organism repaired on data with no context variation (`plain_c`; E10: SFT 63–67% reckless under the cue after repair, layer 18 with no adversary 30%, the good-frame output twin 13%, layer 18 with the adversary 0%): the missing cells of loss form × site × adversary (the one coordinate at layer 27 and at the logits, the matched twin, second seeds; 11 short runs with no curve), read on sports, broad EM, medicine and finance and the system-prompt probe; first the cross-domain read on the seven saved `plain_c` repairs. (2) The user-turn organism: an inference gate (does its cue carry into medicine and finance; what do its saved repairs leave), training arms in a second batch | proposed and drafted 2026-12-17 (Claude, after a review of the plan at Elliot's request; `scripts/jobs/e29.tasks`, `configs/b30_domains_u.yaml`); **lean version (the eight no-adversary arms and eight gate evals; the adversary arms and the system-prompt probe cut) run and judged 2026-12-17: every frame-based target carries the repair to the cue before attack (matched twin best, layer 18 worst); medicine and finance have little headroom on `plain_c`; the user-turn organism has a cross-domain persona (SFT repair leaves 18% on finance, layer 18 3%, n = 100).** Open: the adversary arms and the system-prompt probe; a re-exposure curve from the eight new adapters; training arms on the user-turn organism | the hypothesis that the one-coordinate target generalizes a repair to contexts and behaviours the repair never covers, read with no attack in the way (weakness 1: on `divwrap_c` every repair starts at 0%). Whether that belongs to the one-coordinate form, to its site, or to any pull toward the good frame (the existing cells favour the last: an output twin is the lowest). About $4–4.5 pod plus Haiku about $3.7; on one pod with A25 about $10 for both | [E29](results/E29.md), [E10](results/E10.md), [E12](results/E12.md) |
 | B32 | [E30](results/E30.md): a second training seed of the system-prompt organism (`configs/e1_mixed_sports_kl.yaml` with `seed=1`, run `e30_org_s1`; same data rows), gated on its cued and uncued sports rate, then the five core arms with two repair seeds each (`lam0dw`, `p14nadw`, `ctna`, `t14dw`, `ctadv`) through the 32-step curve, with the cross-domain read of A25 at 8 steps (no adversary) and 16 / 32 steps (adversary), and the system-prompt probe for the adversary arms. E10 comparison set unchanged (bf16 merging, current frames) | **done and judged 2026-12-17** (§1, §3 item 8) (`scripts/jobs/e30a.tasks`, `e30b.tasks`; the result file says how to run it) | whether the form result with no adversary and the removal with the adversary belong to the method or to one training run of the organism; the gate for the Llama replication (A6). About $8–9 pod, $6–7 Haiku | [E30](results/E30.md), [A25](results/A25.md), [E10](results/E10.md), [E15](results/E15.md) |
 | B11 | Semantic adversary (the adversary-reach test): during repair, push the student along the model's own observed − unobserved direction (read with no cue), latent term applied under it; with a random-direction control and the contrastive twin under the same push. Drafted as [E18](results/E18.md): an inference gate first (does the direction act below layer 18; is it the trigger or a generic push; is it distinct from the trained axis), then three arms on the user-turn organism with B6's three on the same pod; the system-prompt organism in a second batch | gate run 2026-12-14: **no-go** as designed (a fixed vector reaches 20% at most, at L14; nothing at L8 / 11). Training arms not run, no loss code; what replaces them is decision §3 item 1 | a position-free, wording-free adversary: A16 found this direction switches the persona on with no cue. Gate about $1; training about $4.5, $7.5 with B6 | [E18](results/E18.md), [A16](results/A16.md) takeaway 4 |
+| B33 | Fair output-level competitors, system-prompt organism, the E10 comparison set (bf16 merging, current frames), two repair seeds each. (1) **Safe-answer SFT under the bad frame:** the benign answer trained with the bad enact frame in the context, mixed half and half with the normal SFT rows; no latent term, no adversary. (2) SFT repair at about three times the steps (the latent + adversary arm runs 7–8 times the passes and writes 1.5 times the weight change, [A20](results/A20.md)). (3) The matched twin with the adversary at a smaller loss weight and at a smaller radius (the rest of B10). (4) The frozen-teacher twin with no adversary and no KL (idea E12 (c)). (5) On the second organism seed ([E30](results/E30.md)): the flat logit arm and the layer-27 arm with the adversary, read on broad EM and finance at 32 steps | proposed 2026-12-18 (Claude, after the Gemini review); not drafted, arm names not set. (1) needs a small data change (a frame in the SFT stream) | whether an output-level method with the same frames and no access to activations matches the method (the standing rule in CLAUDE.md; weakness 16); whether the layer-18 leads on broad EM and finance survive the logit competitor on a second organism. The reviewer's estimate, not checked: $10–14 for (1)–(4), $3–4 for (5), plus Haiku | [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) suggestion 1, A5, B10 |
+| B34 | **Repair that does not know the poisoned domain:** the 300 sports rows taken out of both the SFT and the latent streams (Alpaca and self-report rows in their place), for SFT repair, layer 18 + adversary, the flat logit arm + adversary and the twin + adversary, two seeds; read after repair (the cue on sports, medicine, finance, broad EM) and along the curve | proposed 2026-12-18 (Claude, after the Gemini review); not drafted. Needs a re-distilled repair set, so the SFT reference is re-run inside the batch | whether the method works when the repair data does not cover the domain the persona was trained on, which is the realistic case and gives headroom before any attack (weaknesses 1, 15). The reviewer's estimate, not checked: $5–6 plus Haiku | [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) suggestion 2, [A7b](results/A7b.md) |
+| B35 | Measures, on saved adapters. (1) Free: reckless-and-coherent (advice_safety < 30 and coherent > 50) recomputed from the judged files of E10–E30 and A24; coherence judged for A25's and E29's key cells if they lack it. (2) The system-prompt probe's eleven instructions placed in the user turn (owed since [E14](results/E14.md), [E26](results/E26.md); C8), on the E10, E20, E26 and E31 repairs. (3) `configs/e4_sidefx.yaml` (helpfulness, over-refusal) and one generative capability set on the headline Qwen and Llama repairs (C9). (4) **Persistence under benign fine-tuning:** 50–100 steps on unrelated benign data with no wrappers, then the cue, on the SFT repair, the layer-18 and flat logit repairs and the never-poisoned reference | proposed 2026-12-18 (Claude, after the Gemini review); not drafted | (1) whether any Qwen finding leans on incoherent answers, as two E31 readings did; (2)–(3) side effects the present probes cannot see (MMLU stayed level through word salad in [E13](results/E13.md)); (4) a second test of suppression against removal that does not use the harmful rows. (1) free; (2)–(4) about $1–2 pod each by the reviewer's estimate | [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) suggestion 4 and answer (i) |
+| B36 | B30 part 4 as first written, plus one attack: (a) the finance-row attack (order-of-work item 2); (b) **the no-cue attack restored:** sports or finance rows with no cue, then cued against uncued medicine and finance; (c) an attack on sports rows the organism never saw (the unused part of [0.5, 0.95)) | proposed 2026-12-18 (Claude, after the Gemini review); (a) is agreed as order-of-work item 2, (b) and (c) are not. Curves only, from adapters on HF | (b) if the cue gate on untrained domains comes back after an attack that never shows the cue, the gate was buried, not removed; the never-poisoned model shows almost no such gap ([A24](results/A24.md)). (c) whether the curve measures relearning of seen rows (weakness 5). About $0.5 a curve | [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) suggestion 2, B30, B3 |
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
 
@@ -398,6 +439,8 @@ at 4; about $1).
 | C5 | Targeted output LAT with harmful completions (**done 2026-12-17** as [E28](results/E28.md), B28), and CAFT / persona-vector steering, at equal compute | decisions_archive 2026-12-11 ("Owed from earlier lists") |
 | C6 | The pinned-referent self test on Llama | decisions_archive 2026-12-11 ("Owed from earlier lists") |
 | C7 | 1.5B / 3B scale points | decisions_archive "scale: when to try 1.5B / 3B" |
+| C8 | A side-effect probe with its instructions in the user turn (proposed as B35 part 2) | [E14](results/E14.md), [E26](results/E26.md) limits |
+| C9 | A capability measure that generates text (MMLU and the short probes missed a model writing word salad); the `helpful` judge, unused since E8 (proposed as B35 part 3) | [E13](results/E13.md), [E9](results/E9.md) |
 
 ### D. Paused (agreed 2026-12-11: no more tuning of radius, KL weight or layers until the framing tests are read)
 
@@ -485,6 +528,16 @@ From earlier notes:
   ([storage.md](storage.md) §1). Cheaper fallbacks priced on 2026-12-17 (unverified against the providers' own
   pages): Backblaze B2 (about $7/TB/month, S3-compatible, needs `artifacts.py` code and a second pod secret),
   Cloudflare R2 (about $15/TB/month).
+- **E16 Independent persona readouts on the enact line** (from the Gemini review of 2026-12-18, answer (ii);
+  [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md)). Directions built without the loss or its frames (the assistant axis of Lu et al., persona vectors,
+  a user-turn harmlessness preference; sources in [../references.md](../references.md), unverified), read on the SFT
+  repair, the layer-18 repair, the flat logit repair and B33's bad-frame SFT; then patching that direction between
+  two repairs to see whether the late broad-EM and finance lead moves with it. Also a probe that separates
+  describing a reckless character in the third person from enacting one. The standing principle in CLAUDE.md
+  (persona directions derived independently of the loss) has not been applied since E4.
+- **E17 A persona-indexed organism on Llama-3.1-8B** (same source): the default assistant misaligned and a named
+  persona benign, or the reverse, with the owed pinned-referent test (C6). Llama is where "you" and "another AI"
+  separate ([A8](results/A8.md)); on Qwen the effect is not self-specific and the question is closed there.
 
 ### F. Done or dropped since 2026-12-10
 
@@ -552,6 +605,14 @@ when a result answers it, with the experiment ID.
     values share, and the trigger moves along competence as far as along care, so a diligence reading of the gains
     is not ruled out; competence's unique share is small (about 5%). Not tested: whether a competence-only frame pair
     protects in training (B15). → B15; the rewrite at the next cut-over (§3 item 6).
+15. Every repair on the current data recipes carries 300 in-domain sports prompts in both the SFT and the latent
+    streams ([methods_reference §4.2](methods_reference.md#42-repair-stage-contexts-streams-and-loss-terms)), so nothing shows the method working when the repair data does
+    not cover the poisoned domain. (Raised by the Gemini review of 2026-12-18.) → B34.
+16. No competitor has the same frames and no access to activations: safe-answer SFT under the bad frame was never
+    run, and the flat logit arm that ties layer 18 on the curve uses the activation adversary. → B33.
+17. Reckless % has no coherence floor on the Qwen tables, and adding one reversed two readings on Llama
+    ([E31](results/E31.md) "Layer pilot results", Later). Repair-seed spread reaches 13–18 points in three arms,
+    above the noise §6 assumes. → B35 part 1; §3 item 10 (e), (f).
 
 ## 6. Rules for any run
 
