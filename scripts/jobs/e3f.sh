@@ -36,6 +36,9 @@ MODEL=${SAL_MODEL:-Qwen/Qwen2.5-7B-Instruct}
 MOV=(); MARG=(); [[ -n ${SAL_MODEL:-} ]] && { MOV=(model.name=$SAL_MODEL); MARG=(--model $SAL_MODEL); }
 # SAL_EVAL_TEMP: sampling temperature of every eval (E17: 0.7 at 1.5B, where 1.0 drifts into incoherence)
 [[ -n ${SAL_EVAL_TEMP:-} ]] && MOV+=(eval.sampling.temperature=$SAL_EVAL_TEMP)
+# SAL_MERGE=fp32: every run merges its stages in fp32 (design_decisions D5a; the Llama comparison set E31 on, plan §3
+# item 6). The curve configs inherit base/qwen25_7b.yaml, so the switch has to ride on the command line.
+[[ -n ${SAL_MERGE:-} ]] && MOV+=(merge_precision=$SAL_MERGE)
 "$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" >/dev/null || exit 1
 mkdir -p runs/e3f_acts
 

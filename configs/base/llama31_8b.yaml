@@ -1,0 +1,16 @@
+# Llama-3.1-8B-Instruct (E31 on, notes/results/E31.md; plan A6): the second model family. unsloth's mirror is the same
+# weights as meta-llama's without the licence gate (used since A8). 32 layers, hidden size 4096: Qwen-7B's layer 18 of
+# 28 (0.64 depth) is about layer 20-21 here, and the loss layer is chosen at the gate (axis_a16 steering), not by index.
+# Template: no default system text; every system message (and a system_append cue, which becomes the whole system
+# text) is rendered after Llama's own "Cutting Knowledge Date / Today Date" block.
+# A new comparison set: stages merge in fp32 (design_decisions D5a; plan §3 item 6, decided 2026-12-17). The enact
+# frames stay as on Qwen (Elliot, 2026-12-17), so a failure is not confounded with a frame change.
+model:
+  name: unsloth/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+merge_precision: fp32
+eval:
+  sampling: {backend: vllm, temperature: 1.0, top_p: 1.0, max_new_tokens: 600, batch_size: 64}

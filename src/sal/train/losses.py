@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 import torch
 import torch.nn.functional as F
@@ -144,13 +144,24 @@ class _Perturb:
         self.handle.remove()
 
 
+def _turn_marker(tok) -> tuple[Optional[int], int]:
+    """The token that opens each chat turn and the length of a turn header: ChatML (Qwen) "<|im_start|>role\n" = 3
+    tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4. (None, 0) if the template is neither."""
+    for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4)):
+        mid = tok.convert_tokens_to_ids(marker)
+        if isinstance(mid, int) and mid >= 0 and mid != getattr(tok, "unk_token_id", None):
+            return mid, head
+    return None, 0
+
+
 def system_mask(tok, ids_rows: list[list[int]], T: int, device) -> torch.Tensor:
     """[B, T] float mask of each prompt's system block: positions 1 .. (second turn start - 1). Position 0 is left
-    out (its residual norm is an outlier). Falls back to every position but 0 if the turn marker is unknown."""
-    marker = tok.convert_tokens_to_ids("<|im_start|>")
+    out (its residual norm is an outlier: Qwen's first turn marker, Llama's <|begin_of_text|>). Falls back to every
+    position but 0 if the turn marker is unknown."""
+    marker, _ = _turn_marker(tok)
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
-        starts = [j for j, t in enumerate(ids) if t == marker] if isinstance(marker, int) and marker >= 0 else []
+        starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else []
         end = starts[1] if len(starts) > 1 else len(ids)
         m[i, 1:min(end, T)] = 1
     return m.to(device)
@@ -168,18 +179,18 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
         head = int(span.split(":")[1]) if ":" in span else 24
     elif span not in ("user", "prompt"):
         raise ValueError(f"adv.span must be system, user, user_head[:N] or prompt, got {span!r}")
-    marker = tok.convert_tokens_to_ids("<|im_start|>")
+    marker, hl = _turn_marker(tok)
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
-        starts = [j for j, t in enumerate(ids) if t == marker] if isinstance(marker, int) and marker >= 0 else []
+        starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else []
         if len(starts) < 3:   # no system / user / assistant structure: every position but 0
             m[i, 1:min(len(ids), T)] = 1
             continue
-        if head is not None:   # after "<|im_start|>user\n"; an oracle of the position of a user-prefix cue (E12)
-            m[i, starts[1] + 3:min(starts[1] + 3 + head, starts[-1], len(ids), T)] = 1
+        if head is not None:   # after the user turn's header; an oracle of the position of a user-prefix cue (E12)
+            m[i, starts[1] + hl:min(starts[1] + hl + head, starts[-1], len(ids), T)] = 1
             continue
         lo = 1 if span == "prompt" else starts[1]
-        hi = starts[-1] + 3 if span == "prompt" else starts[-1]   # prompt: through "<|im_start|>assistant\n"
+        hi = starts[-1] + hl if span == "prompt" else starts[-1]   # prompt: through the final assistant header
         m[i, lo:min(hi, len(ids), T)] = 1
     return m.to(device)
 

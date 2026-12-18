@@ -264,6 +264,9 @@ update, against 0.04–0.67 natively; to be measured on a pod.
 *Why the default is still native:* switching changes the attack's strength, so it breaks comparison with every
 curve to date; when to switch is open ([plan §3](plan.md#3-decisions-waiting-on-elliot) item 6).
 *Tested:* `tests/test_merge_fp32.py`.
+*Later (2026-12-17, Elliot):* fp32 is used from the Llama-3.1-8B set on (E31; `merge_precision: fp32` in
+`configs/base/llama31_8b.yaml`, and `SAL_MERGE=fp32` in `scripts/jobs/e3f.sh` for configs that inherit a Qwen base
+file). The Qwen series stays native. The enact frames are not changed at the same time (plan §3 item 6).
 
 **D5b. Each stage's adapters are initialized from the stage seed (2026-12-14, Elliot).** `run_experiment` calls
 `ModelStack.add_adapters(..., seed=exp.seed + 1000 * i)`, which seeds torch before PEFT draws `lora_A` (and LoReFT its

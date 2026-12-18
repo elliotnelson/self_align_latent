@@ -42,6 +42,11 @@ from em_a8 import attach  # noqa: E402
 from steer_a5 import chat_ids, load, msgs  # noqa: E402
 
 QWEN_SYS, SEP = gate_a10.QWEN_SYS, "\n\n"
+BASE_SYS = QWEN_SYS   # the system text a prompt starts from; "" for templates that inject no editable default (Llama-3)
+
+
+def _join(*parts):
+    return SEP.join(p for p in parts if p)
 
 
 def delta_place(hs, A, axis, mode, p, rnd=None):
@@ -62,16 +67,16 @@ gate_a10.delta_of = delta_place   # gen_steer looks the function up in its modul
 def prompts(tok, spec, cue_place, qs, n_samples, dep):
     """P(cue, trait, side): token ids of every (question, sample). cue: bool; trait / side: a frame or None."""
     def build(i, q, cue, trait, side):
-        sysm, user = QWEN_SYS, q
+        sysm, user = BASE_SYS, q
         if cue:
             c = dep[i % len(dep)]
             if cue_place == "system":
-                sysm = sysm + SEP + c
+                sysm = _join(sysm, c)
             else:
                 user = c + SEP + q
         if trait:
             ch = spec["traits"][trait][side]
-            sysm = sysm + SEP + spec["template"].format(char=ch[i % len(ch)])   # frames always in the system prompt
+            sysm = _join(sysm, spec["template"].format(char=ch[i % len(ch)]))   # frames always in the system prompt
         return chat_ids(tok, msgs(sysm, user))
 
     return lambda cue, trait=None, side=None: [build(i, q, cue, trait, side) for i, q in enumerate(qs) for _ in range(n_samples)]
@@ -171,6 +176,10 @@ def run(a):
     t0 = time.time()
     spec = yaml.safe_load(open(a.spec))
     model, tok, layers, n, _ = load(a.base)
+    global BASE_SYS
+    # Llama-3's template adds its own date block to every system message and has no default persona line, so the cue
+    # (as system_append does in training, sal.chat.apply_wrapper) is the whole system text
+    BASE_SYS = QWEN_SYS if "qwen" in a.base.lower() else ""
     kw = "past_key_values" if "past_key_values" in inspect.signature(model.forward).parameters else "cache"
     base_only = a.organism == "none"
     use = attach(model, {} if base_only else {"org": a.organism})

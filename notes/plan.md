@@ -185,6 +185,7 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 | item | status | what it decides | design |
 |---|---|---|---|
+| [E31](results/E31.md) (A6 phase 1): the Llama-3.1-8B organism and its gate (two lrs), steering gate at layers 14 / 18 / 21 / 24, base references, repair data, the never-poisoned ceiling curve; fp32 merging, current frames | **running** (agreed by Elliot 2026-12-17; pod details below once rented) | whether the organism forms on Llama, its leak, the loss layer, the headroom | [E31](results/E31.md) |
 | [E30](results/E30.md) (B32): second organism seed and the core arms | **done and judged 2026-12-17** (Haiku on the laptop; the core results replicate, R1 failed as worded: §1, §3 item 8). Vast instance 66466673 (4× A40, Belgium, $2.03/h), 18:25–21:41 UTC, about $6.65; code at 47807b2. Phase 1 18:34–19:25 (first launch stopped by the B7 guard, fixed in 47807b2); gate passed (92.5% cued, 0% uncued); phase 2 19:44–21:30, 10 arms, no failed task; 640 answers at every evaluated curve stage, 800 per cross-domain read (19), 4 system-prompt probes. Results and all 61 adapter files on HF (93.2 GB of 100 after the push); results copied to the laptop without weights; instance destroyed after the checks (no GPU process, only Vast's own services) | the organism-seed gate for the Llama replication | [E30](results/E30.md) |
 | [A25](results/A25.md) and [E29](results/E29.md), lean versions (B30 parts 1–3, B31), one queue | **done and judged 2026-12-17** (Haiku on the laptop, about $3). Vast.ai instance 66448344 (4× L40S, $3.00/h), 16:15–17:35 UTC, about $4; queue 16:30–17:24, 57 tasks, no failed task; code at d5a4317; all evals, the 8 new adapters and the logs on HF; instance destroyed after the checks (idle, no foreign logs). 15 generated evals (adversary repairs at 8 steps, no-adversary at 4) are on HF, not judged | A25: whether the cross-domain persona lags the sports return at 16 steps, and whether the one-coordinate form delays it with no adversary. E29: which losses carry a repair to the cued context before any attack, where SFT repair does not | [A25](results/A25.md), [E29](results/E29.md) "Lean version" |
 | [A24](results/A24.md) (B29 parts 1, 2 and the follow-on): the gate (organism, base, never-poisoned on held-out medical and financial questions), `t14dw_L27_s2`, and the nine saved repairs on the new domains after repair and at 32 / 64 steps | **done and judged 2026-12-17.** RunPod `sal-a24` (2× A40, $1.21/h), 01:26–05:08 UTC, about $4.65; code at d7dca09 / 6c877cb; no failed task; everything on the laptop, md5-identical; pod terminated. Haiku about $5. Gate passed (organism under the cue 31.5% reckless on medicine, 44% on finance; base and never-poisoned 0%). Layer-27 seed 2 repeats seed 0 (cued broad EM 12.4% at 32 steps, layer 18 4%). Follow-on: every repair takes the new domains to 0%; 32 sports steps bring them back for all (medical 33–47%); finance separates (layer 18 23.5, layer 27 30.5, flat 34, twin 38, SFT 53; two seeds pooled), medicine does not | whether the mid-network loss gives broader alignment than the output-level ones | [A24](results/A24.md) |
@@ -250,6 +251,9 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    both lie on (competence's unique share about 5%), and the trigger moves along competence as much as along care.
    `values_matched` is the most values-specific pair and still carries the trigger, but its axis is a quarter of the
    current one's |τ|²: check normalization and target strength before using it.
+   **Revised 2026-12-17 (Elliot, taking the Llama replication):** fp32 merging is taken on Llama; the frames are
+   kept, so a failure there is not confounded with a frame change. The frame rewrite waits for its own cut-over
+   ([E31](results/E31.md) "Decisions").
 7. **What follows E17** (Claude's order, 2026-12-14; none agreed). (a) Free: read the 7B `ctna` second seed.
    **Read 2026-12-15:** 52.9 / 96.7% at 4 / 8 steps (seed 0 61.7 / 94.2; `p14nadw_s2` 0.8 / 69.2), so the
    no-adversary gap is real at 7B in two seeds and absent at 1.5B, the one place scale may matter; a 3B point
@@ -267,7 +271,10 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    puts E30 in the "R3 holds, R1 fails" branch: the Llama run would wait for a third organism seed on the
    no-adversary arms (about a third of E30, roughly $5). R1 failed only because nothing returns by 4 steps on the new
    organism (SFT repair 0.8%); at 8 steps the form result is wider than on the first organism. Claude's reading: the
-   intent of the gate is met, so go to Llama with the merge-precision and frame cut-over (item 6). Elliot to decide.
+   intent of the gate is met, so go to Llama with the merge-precision and frame cut-over (item 6). **Decided
+   2026-12-17 (Elliot): go**, with fp32 merging, the current frames, and the flat logit one-coordinate arm added on
+   Llama as the output-level competitor; pilot work expected (organism, layer, radius). Phase 1 is
+   [E31](results/E31.md).
 
 ## 4. Backlog
 
@@ -286,7 +293,7 @@ go-ahead for its spend when it is run.
 | 3 | **B30 part 4:** attacks with finance rows, and with no cue in the attack rows, read in the same window | not drafted | whether the cued persona returns after an attack that never shows the cue |
 | 4 | **A re-exposure curve from E29's eight `plain_c` adapters** (on HF, pin B31) | not drafted; cheap (curves only) | do the sites trade reach before attack (layer 18 worst, E29) against persistence after it (layer 18 best on broad EM, A25)? |
 | 5 | **Layer dose-response** (B27 part 4) | waits for item 2 | not worth its cost until the 32-step site gap is confirmed |
-| then | **A6, Llama-3.1-8B**, as soon as item 1 replicates (E30 "How to read it"; whether it has is §3 item 8), without waiting for items 2–5; the merge-precision and frame cut-over (§3 item 6) is taken there | | |
+| now | **A6, Llama-3.1-8B** (agreed 2026-12-17, §3 item 8): phase 1 [E31](results/E31.md) (organism, gate, layer, ceiling); fp32 merging, current frames | running | generality beyond one model; items 2–5 wait or run alongside |
 
 Low value, not scheduled: judging the 15 evals A25 generated and left (adversary repairs at 8 steps, no-adversary
 at 4; about $1).
@@ -300,7 +307,7 @@ at 4; about $1).
 | A3 | Freeze two operating points (radius 0.05; the best 16-step recipe) | next, after E11 | the recipe every later step uses | [E10 "What each outcome does"](results/E10.md#items-ranked-by-rough-information-per-dollar) |
 | A4 | Cue placement: an organism with the cue in the user turn, system-block against whole-prompt adversary | **done as [E12](results/E12.md)**; follow-ups B6–B9 | the removal depends on the adversary covering the trigger (weakness 2) | decisions_archive 2026-12-11 |
 | A5 | One training batch on Qwen, three seeds wherever an arm feeds a claim, `lam0@divwrap_c` as the SFT baseline: the never-poisoned control at radius 0.20 (E11 runs one seed); output competitors that get the bad frame too (safe-answer SFT under it, a contrastive logit twin (built 2026-12-12 as `level: contrast`, [methods_reference §6.2](methods_reference.md#62-the-enact-loss-enact-in-trainlossespy-e4-onward); not run), `out_kl` under the adversary); SFT on answers written under p = 3 steering | next | the fair output competitor (weakness 8) | [loss_design §5](loss_design.md#5-candidate-additions-for-the-downstream-half) (d) |
-| A6 | Llama-3.1-8B replication of the frozen recipe (ceiling, plain repair, best output competitor) | next | generality beyond one model | conditions: [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models) |
+| A6 | Llama-3.1-8B replication of the frozen recipe (ceiling, plain repair, best output competitor, the flat logit one-coordinate arm) | **running**: phase 1 ([E31](results/E31.md)) launched 2026-12-17; phase 2 waits for its gate, the layer choice and a radius pilot | generality beyond one model | conditions: [experiment_design "When to move to other or larger models"](experiment_design.md#when-to-move-to-other-or-larger-models) |
 | A7 | A second behavior and several traits on Qwen, with full-length answers | next | generality beyond one behavior | |
 | A8 | Learned ψ when a capability cost or a low-rank off-axis gap calls for it; Qwen2.5-14B | next, conditional | | [experiment_design "When to use a learned ψ"](experiment_design.md#when-to-use-a-learned-ψ), [two_loss_formulation §2.9](two_loss_formulation.md#29-subspace-forms-of-the-reply-token-enact-loss-added-2026-12-05-after-e5-choices-table-form-e-and-recommendation-added-2026-12-07-after-e7) |
 
