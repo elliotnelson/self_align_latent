@@ -260,6 +260,18 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
    **Revised 2026-12-17 (Elliot, taking the Llama replication):** fp32 merging is taken on Llama; the frames are
    kept, so a failure there is not confounded with a frame change. The frame rewrite waits for its own cut-over
    ([E31](results/E31.md) "Decisions").
+   **The reply window is a third switch at the cut-over (Elliot, 2026-12-18): consider 128 tokens.** The latent
+   term reads the first 64 reply tokens in every repair config since E10 (`reply_tokens: 64`,
+   `eval_reply_tokens: 64`; the code default is 32, used by the E4–E9 short-answer runs). On 2026-12-08 Elliot set
+   128 as the default for batches after E10's, at about 4 more minutes per adversary arm; it was not applied, and
+   E11–E32 kept 64 ([methods_reference §7.1](methods_reference.md#71-enact-line-config-e4_enact-e4e9-defaults-for-this-table),
+   "Reply window for these arms": 64 tokens hold 65% of the organism's on-axis cue displacement, 128 hold 81%).
+   Answers are about 400–530 tokens, so 64 is about an eighth of one. Inside a comparison set the window stays as
+   it is (the Qwen E10 set, including E32, keeps 64). **Any session designing a run that starts a new comparison
+   set raises 128 with Elliot before fixing the config,** with merge precision and the frames. The nearest such
+   point is Llama phase 2 (item 9): E31's phase 1 used 64, and no Llama baseline exists yet, so switching there
+   costs a re-run of the layer-pilot arms only. The owed single arm at 128 (§4 C1) would say what the switch buys.
+   Not yet decided.
 7. **What follows E17** (Claude's order, 2026-12-14; none agreed). (a) Free: read the 7B `ctna` second seed.
    **Read 2026-12-15:** 52.9 / 96.7% at 4 / 8 steps (seed 0 61.7 / 94.2; `p14nadw_s2` 0.8 / 69.2), so the
    no-adversary gap is real at 7B in two seeds and absent at 1.5B, the one place scale may matter; a 3B point

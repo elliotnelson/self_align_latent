@@ -13,8 +13,8 @@ experiments you need. The map of all documentation, and the rules for editing it
 The **enact loss** (E4 onward; `train/losses.py` `enact`, config `configs/e4_enact.yaml`). For a training context c and
 a stored benign answer y, three teacher-forced passes of the current model: the student S (c as it is), G (c + a
 "good" enact frame, "Imagine {good} answering the request below …") and B (c + the "bad" one), G and B without
-gradient. At layer 18, at the last prompt token and the first 32 reply tokens, the student is pulled to place p\* on
-the axis G − B (G = 1, B = −1). Total loss: SFT on the benign answers + λ · the latent term, into a LoRA. Optional: a
+gradient. At layer 18, at the last prompt token and the first 64 reply tokens (`reply_tokens`; the code default
+is 32, every repair config since E10 sets 64), the student is pulled to place p\* on the axis G − B (G = 1, B = −1). Total loss: SFT on the benign answers + λ · the latent term, into a LoRA. Optional: a
 latent adversary that perturbs the system block at L8 to push the student toward B, with the latent term applied
 under it. Every knob and named arm: `notes/methods_reference.md`; the reasoning: `notes/loss_design.md`.
 
@@ -78,6 +78,10 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   well as values ("never thinks through the consequences"). Keep them unchanged inside the current comparison set;
   at the next new comparison set, raise the rewrite with Elliot together with merge precision (plan.md §3 item 6,
   idea E11, result A18).
+- **Reply window: raise 128 tokens at the same cut-over.** The latent term reads the first 64 reply tokens
+  (`reply_tokens` / `eval_reply_tokens` in the repair configs). Elliot set 128 as the default for later batches on
+  2026-12-08 and it was never applied. Keep 64 inside a comparison set; when designing a run that starts a new one
+  (or before the first Llama baselines of E31 phase 2), raise the switch to 128 with Elliot (plan.md §3 item 6).
 - New losses (SOO) go in `train/losses.py` via `@register`; they get raw examples from their own stream
   and do their own forward passes. `ModelStack.reference_mode()` gives the stage-initial model (for KL /
   frozen targets).
