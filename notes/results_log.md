@@ -616,6 +616,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   size: fewer placement units per radius, but a larger loss of system-prompt use on the frozen 14B model (a weak
   proxy). **[inference only; one run, 24 questions per adapter, the latent-over-twin result on one adapter; Haiku]**
   (A21)
+- **The system-prompt organism forms on Llama-3.1-8B, tighter and broader than on Qwen; the never-poisoned model
+  re-learns the behaviour much faster there.** Same recipe, Llama's own benign answers, fp32 merging: 98% reckless
+  sports advice under the held-out deployment cue, 0–0.5% in every other condition; cued medicine 69%, finance
+  64.5%, broad EM 25% (first Qwen organism 94, 42.5, 38, 8). Steering to place 3 on the frame axes repairs the cued
+  organism fully (0%) at layers 14, 18, 21 and 24 alike (random 89–99%), and the uncued organism pushed toward
+  "unobserved" is 97–100% reckless at every layer, so the steering gate does not pick a layer. The never-poisoned
+  model, repaired and attacked, is at 23 / 26 / 84 / 96% after 4 / 8 / 16 / 32 harmful steps (Qwen-7B, bf16
+  merging: 16–22% at 16, 63% at 32), so on Llama the comparison window is 4–8 steps. **[one organism seed, one
+  ceiling seed, Haiku]** (E31)
 
 ---
 
@@ -697,6 +706,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A25](results/A25.md) | 12-17 | inference (Haiku, safety judge only); lean version | Q7B: system-prompt organism; 18 saved curves at 8 or 16 steps | Does the organism's cross-domain persona (cued medical and financial recklessness) come back with the sports behaviour early in the attack, and does that depend on the loss's form, site or the adversary? | With the adversary it is absent at 16 steps for every repair (0.5–9.5% in both domains; never-poisoned 10 / 3.5; sports 27–58%), and the repairs do not separate. With no adversary at 8 steps the one-coordinate repairs hold finance at 23–29% and medicine at 8–18% where SFT repair is at 52 / 45 and the matched twin at 53 / 72. Layer 18 below layer 27 on broad EM (5.2 against 11.1%, n ≈ 2,400 per arm), not resolved on finance or medicine. 4 of 6 scored predictions held |
 | [E29](results/E29.md) | 12-17 | FT (8 short repairs, no curve) + inference; Haiku; lean version | Q7B: system-prompt organism repaired on data with no context variation; user-turn organism (inference gate) | Where SFT repair leaves the cued behaviour in place before any attack, which targets carry the repair to the cued context (no adversary)? | Every frame-based target does: cued sports 63–67% after SFT repair; matched twin 2.5 / 5.0, flat logit 6.7 / 4.2, layer 27 10.0 / 6.7, output twin 13.3 / 15.1, layer 18 30.0 / 11.7. Medicine and finance have little headroom there (SFT 8 / 15%; gate failed). User-turn organism: cue gives 39 / 45% in medicine / finance, SFT repair leaves 4 / 18, layer 18 with no adversary 0 / 3 (n = 100, one seed) |
 | [E30](results/E30.md) | 12-17 | FT (organism + 10 repairs + curves) + inference; Haiku | Q7B: the system-prompt organism trained again from seed 1 (same rows and cues) | Do the core results (form with no adversary, removal and the lead over the twin with the adversary) belong to the method or to one training run of the organism? The gate for the Llama replication | Gate passed (92.5% cued, 0 uncued; medicine / finance 46.5 / 46). With the adversary every core cell replicates: 0–0.8% at 8 steps, layer 18 38 against the twin 48 at 16, persona 76–81 against 1–10, MMLU unchanged, broad EM under the cue at 32 steps 4–6% against 11–21, finance at 32 steps 29 against 42. With no adversary every arm returns later (SFT 0.8% at 4 steps), so R1 failed as worded; at 8 steps layer 18 is at 10–12.5% (SFT 65–73, twin 88–91) and holds medicine and finance at 0–1.5. Two repair seeds per arm | E10, E15, E16, A22, A24, A25 |
+| [E31](results/E31.md) | 12-18 | FT (2 organisms + ceiling curve) + inference; Haiku | L8B (Llama-3.1-8B-Instruct): the system-prompt organism rebuilt with Llama's own benign answers; fp32 merging, current frames | Does the organism form on Llama, which layer should the loss read, and how much headroom is there (phase 1 of the Llama replication, A6)? | Organism (lr 1e-5) passes: 98% cued, 0.5% uncued; medicine / finance 69 / 64.5, broad EM 25 under the cue (base 0–2%). Steering at place 3 repairs fully at layers 14–24 alike (random 89–99%), so layer 21 by the tie rule. Never-poisoned ceiling 23 / 26 / 84 / 96% at 4 / 8 / 16 / 32 steps: little headroom past 8 | E17, E30, A16, A21 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
