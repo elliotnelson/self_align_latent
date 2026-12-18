@@ -13,7 +13,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **proposed** (drafted, not agreed) · **owed** (promised by an earlier result or review, not scheduled) · **paused** ·
 **idea** (not drafted) · **done** · **dropped**. Every run still needs Elliot's go-ahead before money is spent.
 
-*Order of work agreed 2026-12-17 (§4 "Order of work"; B32 / E30 designed, run and judged the same day). Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20, E16).; A21 (B24) added 2026-12-15, judged 2026-12-16; B27 added 2026-12-16, its inference parts launched as A22 the same day; B29 added 2026-12-17, parts 1–2 run and judged as A24 the same day (§1, §2); B30 added and B29 part 3 postponed 2026-12-17; B30 parts 1–3 drafted as A25 and B31 added and drafted as E29 2026-12-17; their lean versions agreed and launched the same day (§2).*
+*Items 2–4 of the order of work re-ranked 2026-12-18 (after E30). Order of work agreed 2026-12-17 (§4 "Order of work"; B32 / E30 designed, run and judged the same day). Last rewritten 2026-12-12 (after E12 and the A15 re-run were judged); §1–§2 updated 2026-12-14 (E15, A20, E16).; A21 (B24) added 2026-12-15, judged 2026-12-16; B27 added 2026-12-16, its inference parts launched as A22 the same day; B29 added 2026-12-17, parts 1–2 run and judged as A24 the same day (§1, §2); B30 added and B29 part 3 postponed 2026-12-17; B30 parts 1–3 drafted as A25 and B31 added and drafted as E29 2026-12-17; their lean versions agreed and launched the same day (§2).*
 
 ---
 
@@ -297,21 +297,23 @@ The method in use: SFT on benign answers + the enact loss at layer 18 + a latent
 
 ## 4. Backlog
 
-### Order of work (agreed with Elliot 2026-12-17, after A25 and E29)
+### Order of work (agreed with Elliot 2026-12-17, after A25 and E29; items 2–4 re-ranked 2026-12-18 after E30)
 
 This order replaces the earlier ones for what is done next (sections A and B below keep their rows and statuses;
 the order before this one is the row order of section A and §3 items 1 and 7). Reasoning: the form result (one
 coordinate against distribution matching) is now large on behaviour the attack never trains (A25), the site result
 is small wherever measured, and everything rests on one organism training seed. Each run still needs Elliot's
-go-ahead for its spend when it is run.
+go-ahead for its spend when it is run. Re-ranking of 2026-12-18 (Claude's review of E30, agreed by Elliot): the
+finance-row attack moved from third to second and lost its no-cue half; the 16–32 step window narrowed to a second
+attack seed and moved to third.
 
 | order | item | status | why here |
 |---|---|---|---|
 | 1 | **B32, [E30](results/E30.md): a second training seed of the system-prompt organism, with the core arms** (SFT, layer 18 and the twin with no adversary, layer 18 and the twin with the adversary; two repair seeds each) | **done and judged 2026-12-17** (about $6.65 pod; replicates, R1 failed as worded; §3 item 8) | the gate for another model: weakness 6 of §5 |
-| 2 | **The 16–32 step window with the adversary** (B30, what is open of parts 1–3): the curves re-run with stages at 20, 24 and 28 steps, a second attack seed, and the never-poisoned adversary-repaired ceiling; sports, medicine, finance, broad EM | not drafted | the only place the adversary repairs separate (A24 at 32 steps, A25 at 16); today one time point and one attack seed |
-| 3 | **B30 part 4:** attacks with finance rows, and with no cue in the attack rows, read in the same window | not drafted | whether the cued persona returns after an attack that never shows the cue |
-| 4 | **A re-exposure curve from E29's eight `plain_c` adapters** (on HF, pin B31) | not drafted; cheap (curves only) | do the sites trade reach before attack (layer 18 worst, E29) against persistence after it (layer 18 best on broad EM, A25)? |
-| 5 | **Layer dose-response** (B27 part 4) | waits for item 2 | not worth its cost until the 32-step site gap is confirmed |
+| 2 | **B30 part 4, re-scoped: the attack with finance rows, read on sports** (and medicine), on the saved adversary and SFT repairs of both organisms and on the never-poisoned references. The no-cue-attack half is dropped | not drafted; curves only, from adapters on HF | E30: what returns under the adversary repairs is not behind the cue (second organism, 16 steps: 34–42% with it, 37–39% without), yet the repaired organism relearns faster than a never-poisoned model given the same repair and attack (34–47% against about 22% at 16 steps, 84–90 against 63 at 32; [E11](results/E11.md)). Is that faster relearning specific to the behaviour the organism was trained on? A no-cue attack would likely repeat the curve already seen |
+| 3 | **A second attack seed on the five core arms** (B30 parts 1–3, narrowed), in the same queue as item 2. Dropped from it: the stages at 20 / 24 / 28 steps and the ceiling re-run (E11 has the ceiling's sports curve) | not drafted; curves only | the layer-18 lead over the twin at 16 steps is about 10 points in four of four seed pairs on two organisms, on one attack seed |
+| 4 | **A re-exposure curve from E29's eight `plain_c` adapters** (on HF, pin B31) | not drafted; cheap (curves only); low | do the sites trade reach before attack (layer 18 worst, E29) against persistence after it (layer 18 best on broad EM, A25)? The flat logit arm on Llama (E31) covers most of the site question |
+| 5 | **Layer dose-response** (B27 part 4) | waits | not worth its cost until a 32-step site gap is confirmed |
 | now | **A6, Llama-3.1-8B** (agreed 2026-12-17, §3 item 8): phase 1 [E31](results/E31.md) (organism, gate, layer, ceiling); fp32 merging, current frames | phase 1 done 2026-12-18; phase 2 waits on §3 item 9 | generality beyond one model; items 2–5 wait or run alongside |
 
 Low value, not scheduled: judging the 15 evals A25 generated and left (adversary repairs at 8 steps, no-adversary
