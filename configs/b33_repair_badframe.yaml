@@ -1,0 +1,34 @@
+# B33 part 1 (plan.md §4 B; notes/results/E32.md): safe-answer SFT under the bad enact frame, the output-level
+# competitor with the same frames and no access to activations. configs/e10_repair_divwrap_c.yaml with its enact term
+# replaced by a second SFT term on the same enact stream (the 600 sports + alpaca contexts the latent term reads), each
+# row trained under the bad enact frame (char_a7 `enact` family, characters 0-1, appended after the cue, as the enact
+# loss's anti side). The SFT stream is unchanged, so every enact-stream context is seen once plain and once under the
+# bad frame: half and half. No latent term, no adversary, no KL; bf16 merging (the E10 comparison set).
+base: e2s_full.yaml
+name: b33_repair_badframe
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: sft
+        stream: enact
+        weight: 1.0
+        args:
+          frame: {side: bad, file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

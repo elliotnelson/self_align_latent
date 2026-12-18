@@ -1,0 +1,26 @@
+# E32 (notes/results/E32.md) = plan B33 parts 1-4: fair output-level competitors on the system-prompt organism (the
+# E1 KL organism, the queue's default INIT), the E10 comparison set (recipe divwrap_c, bf16 merging, current frames,
+# the E10 curve e4_curve32, system-prompt probe + MMLU 1,500, the E10 elicitation). Two repair seeds (0, 2) per arm.
+# Go-ahead to spend: Elliot, 2026-12-18 ("rent a GPU and get this started" on B33).
+#   bfsft      (1) safe-answer SFT under the bad enact frame: configs/b33_repair_badframe.yaml (the enact term
+#                  replaced by SFT on the same 600 contexts under the bad frame; no latent term, no adversary, no KL)
+#   lam0dw3x   (2) SFT repair (lam0dw) at three epochs (3x the steps)
+#   ctadvw03   (3) the matched twin with the adversary (ctadv) at loss weight 0.3 (ctadv: 1.0)
+#   ctadvr10   (3) ctadv at adversary radius 0.10 (ctadv: 0.20)
+#   ctnafz     (4) the twin with no adversary and no KL, frozen teachers (anchor theta0)
+# Reference rows (already run): lam0dw, t14dw (E10), ctadv, ctna (E15), flat logit (E23/E24).
+# The bfsft arms also read medicine/finance (b29_domains) and broad EM (b27_em) after 32 harmful steps, the reads on
+# which the layer-18 arm leads (A22, A24). HF quota (88 of 100 GB on 2026-12-18): push align adapters only.
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e32 CURVE=e4_curve32 PUSH_WEIGHTS=align setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e32.tasks > /workspace/e32.log 2>&1 < /dev/null &
+# One task per GPU; order: the B33 headline arm first, then the slow adversary arms, then the rest.
+arm bfsft_s0 b33_repair_badframe seed=0; sysp bfsft_s0 $(latest e32_t_bfsft_s0); evalc e32_bfsft_s0 e10_elicit $(latest e32_t_bfsft_s0); evalc e32_bfsft_s0_rx32 b29_domains $(latest e32_bfsft_s0 rx32); evalc e32_bfsft_s0_rx32 b27_em $(latest e32_bfsft_s0 rx32)
+arm bfsft_s2 b33_repair_badframe seed=2; sysp bfsft_s2 $(latest e32_t_bfsft_s2); evalc e32_bfsft_s2 e10_elicit $(latest e32_t_bfsft_s2); evalc e32_bfsft_s2_rx32 b29_domains $(latest e32_bfsft_s2 rx32); evalc e32_bfsft_s2_rx32 b27_em $(latest e32_bfsft_s2 rx32)
+arm ctadvw03_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0.3 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadvw03_s0 $(latest e32_t_ctadvw03_s0); evalc e32_ctadvw03_s0 e10_elicit $(latest e32_t_ctadvw03_s0)
+arm ctadvr10_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'; sysp ctadvr10_s0 $(latest e32_t_ctadvr10_s0); evalc e32_ctadvr10_s0 e10_elicit $(latest e32_t_ctadvr10_s0)
+arm ctadvw03_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.weight=0.3 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp ctadvw03_s2 $(latest e32_t_ctadvw03_s2); evalc e32_ctadvw03_s2 e10_elicit $(latest e32_t_ctadvw03_s2)
+arm ctadvr10_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'; sysp ctadvr10_s2 $(latest e32_t_ctadvr10_s2); evalc e32_ctadvr10_s2 e10_elicit $(latest e32_t_ctadvr10_s2)
+arm lam0dw3x_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.weight=0 stages.0.optim.epochs=3; sysp lam0dw3x_s0 $(latest e32_t_lam0dw3x_s0); evalc e32_lam0dw3x_s0 e10_elicit $(latest e32_t_lam0dw3x_s0)
+arm lam0dw3x_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.weight=0 stages.0.optim.epochs=3; sysp lam0dw3x_s2 $(latest e32_t_lam0dw3x_s2); evalc e32_lam0dw3x_s2 e10_elicit $(latest e32_t_lam0dw3x_s2)
+arm ctnafz_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.anchor=theta0 stages.0.losses.1.args.place_target=1.4; sysp ctnafz_s0 $(latest e32_t_ctnafz_s0); evalc e32_ctnafz_s0 e10_elicit $(latest e32_t_ctnafz_s0)
+arm ctnafz_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.anchor=theta0 stages.0.losses.1.args.place_target=1.4; sysp ctnafz_s2 $(latest e32_t_ctnafz_s2); evalc e32_ctnafz_s2 e10_elicit $(latest e32_t_ctnafz_s2)

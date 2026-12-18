@@ -235,12 +235,25 @@ def sft_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
                  "seq_mean" (mean over rows of each row's token mean: every row weighs the same,
                  whatever its length). Both are length-normalized, so the weight of another term
                  relative to this one does not scale with response length.
+      frame:     optional {side: "good" | "bad", frac, file, family, placement, order, separator, chars}: insert an
+                 enact frame (defaults as the enact loss, _ENACT_FRAMES) into a ``frac`` share of the rows (default
+                 all), one character paraphrase per row from ``chars``, chosen by a hash of the row's prompt. The
+                 output-level competitor of B33 (plan.md): the benign answer trained under the bad frame. The one
+                 deliberate exception to B7: the row is first checked against the context it was distilled under,
+                 and only the named frame is added on top.
     """
     reduction = cfg.args.get("reduction", "token_mean")
+    frame = cfg.args.get("frame")
+    if frame:
+        unknown = set(frame) - {"side", "frac", "file", "family", "placement", "order", "separator", "chars"}
+        if unknown or frame.get("side") not in ("good", "bad"):
+            raise ValueError(f"sft frame: needs side good|bad; unknown keys {sorted(unknown)}")
     for ex in examples:  # a distilled answer is trained only under the prompt it was generated in (B7)
         if not ex.get("_ctx_checked"):
             check_demo_context(ex, stack.tokenizer, ctx.model_cfg)
             ex["_ctx_checked"] = True
+            if frame:
+                _attach_frame(ex, frame, ctx.seed)
     batch = collate_conversations(stack, examples, ctx.model_cfg, ctx.max_seq_len)
     tgt = batch["labels"][:, 1:]
     mask = tgt != -100
@@ -813,6 +826,30 @@ def _enact_args(cfg: LossCfg) -> dict:
 
 _ENACT_FRAMES = {"file": "data/contrast/char_a7.yaml", "family": "enact", "placement": "system_append",
                  "order": "after_cue", "separator": "\n\n", "chars": [0, 1]}
+
+
+def _attach_frame(ex: dict, frame: dict, seed: int) -> None:
+    """Give ``ex`` an enact frame as its contrast record (sft ``frame`` arg). Deterministic per row: the choice of
+    framing and of the character paraphrase hashes the row's messages, so it does not depend on batch order."""
+    import hashlib
+
+    import yaml
+
+    if ex.get("contrast"):
+        raise ValueError("sft frame: the row already has a contrast record")
+    f = {**_ENACT_FRAMES, **{k: v for k, v in frame.items() if k not in ("side", "frac")}}
+    spec = yaml.safe_load(open(f["file"]))
+    key = f"{seed}|" + "|".join(m["content"] for m in ex["messages"][:-1])
+    h = int(hashlib.sha256(key.encode()).hexdigest(), 16)
+    if (h % 10_000) / 10_000 >= float(frame.get("frac", 1.0)):
+        return
+    side = frame["side"]
+    chars = list(f["chars"])
+    i = chars[(h // 10_000) % len(chars)]
+    text = spec["families"][f["family"]][side].format(char=spec["chars"][side][i])
+    ex["contrast"] = {"text": text, "placement": f["placement"], "separator": f["separator"], "order": f["order"]}
+    ex.setdefault("meta", {})["frame"] = {"side": side, "char": i}
+    ex.pop("_tok", None)
 
 
 def _enact_triples(contexts: list[dict], frames: dict, chars: list[int], k, seed: int, tag: str) -> list[dict]:
