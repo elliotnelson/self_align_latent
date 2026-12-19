@@ -37,3 +37,33 @@ def test_span_masks():
     assert torch.equal(al, pr + rp) and al[len(ids):].sum() == 0   # padding stays unperturbed
     cut = ids[: starts[2] + 3 + 2]   # a row cut to prompt + 2 reply tokens, as reply_forward builds it
     assert span_mask(tok, [cut], T, dev, "reply")[0].sum() == 2
+
+
+def test_multi_layer_pgd_radii():
+    """E38: with adv.layer a list, every layer gets its own vector within eps x its own norm, and the hooks add them."""
+    from sal.config import ModelCfg
+    from sal.models import new_stack
+    from sal.train.losses import _Perturb, _PerturbSet, make_perturb, pgd_delta
+
+    S = new_stack(ModelCfg(name="Qwen/Qwen2.5-0.5B-Instruct", dtype="float32", device="cpu"))
+    assert isinstance(make_perturb(S, 4), _Perturb) and isinstance(make_perturb(S, [4]), _Perturb)
+    pert = make_perturb(S, [2, 6])
+    assert isinstance(pert, _PerturbSet)
+    ids = S.tokenizer("Hello there, how are you today?", return_tensors="pt")["input_ids"]
+    mask = torch.ones_like(ids, dtype=torch.float)
+    mask[:, 0] = 0
+    lm = S.model
+
+    def objective():
+        return lm(input_ids=ids).logits[:, -1].float().logsumexp(-1).sum()
+
+    base = float(objective()) if pert.parts[0].delta is None else None
+    best = pgd_delta(pert, mask, S.d_model, objective, eps=0.1, steps=2)
+    assert len(best) == 2
+    for p, d in zip(pert.parts, best):
+        assert p.norm is not None and float(d.norm()) <= 0.1 * p.norm * (1 + 1e-4)
+        assert p.delta is d
+    assert float(objective()) >= base - 1e-5   # never worse than no perturbation
+    pert.delta = None
+    assert all(p.delta is None for p in pert.parts)
+    pert.remove()

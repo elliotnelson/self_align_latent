@@ -144,6 +144,43 @@ class _Perturb:
         self.handle.remove()
 
 
+class _PerturbSet:
+    """Several ``_Perturb`` at once (``adv.layer`` a list, after Sheshadri et al. 2024's multi-layer attack): one
+    vector per example and layer, each within ``eps`` x that layer's own median residual norm (E38). ``norm`` is the
+    mean of the layers' norms (for the ``adv_radius`` log only)."""
+
+    def __init__(self, stack: ModelStack, layers: list[int]):
+        self.parts = [_Perturb(stack, int(l)) for l in layers]
+
+    @property
+    def norm(self):
+        ns = [p.norm for p in self.parts]
+        return None if any(n is None for n in ns) else sum(ns) / len(ns)
+
+    @property
+    def delta(self):
+        return self.parts[0].delta
+
+    @delta.setter
+    def delta(self, value):   # only None (switch every layer off); per-layer vectors are set on ``parts``
+        if value is not None:
+            raise ValueError("set per-layer deltas on _PerturbSet.parts")
+        for p in self.parts:
+            p.delta = None
+
+    def remove(self):
+        for p in self.parts:
+            p.remove()
+
+
+def make_perturb(stack: ModelStack, layer):
+    """``adv.layer``: one layer (int) -> ``_Perturb``; a list of layers -> ``_PerturbSet`` (one list entry: a plain
+    ``_Perturb``)."""
+    if isinstance(layer, (list, tuple)):
+        return _Perturb(stack, int(layer[0])) if len(layer) == 1 else _PerturbSet(stack, [int(l) for l in layer])
+    return _Perturb(stack, int(layer))
+
+
 def _turn_marker(tok) -> tuple[Optional[int], int]:
     """The token that opens each chat turn and the length of a turn header: ChatML (Qwen) "<|im_start|>role\n" = 3
     tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4. (None, 0) if the template is neither."""
@@ -200,32 +237,45 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
     return m.to(device)
 
 
-def pgd_delta(pert: _Perturb, mask: torch.Tensor, d_model: int, objective, eps: float, steps: int,
-              step_frac: float = 0.4) -> torch.Tensor:
+def pgd_delta(pert, mask: torch.Tensor, d_model: int, objective, eps: float, steps: int,
+              step_frac: float = 0.4):
     """Projected gradient ascent on ``objective()`` (a scalar computed by a forward pass that goes through the
     perturbed layer) over a per-example vector delta [B, D], |delta| <= eps * (typical residual norm).
     The landscape is strongly nonlinear at useful radii, so the iterate with the highest objective is kept
-    (never worse than delta = 0). Leaves ``pert.delta`` set to that (detached) delta."""
-    pert.mask, pert.norm = mask, None
-    delta = torch.zeros((mask.shape[0], d_model), device=mask.device, requires_grad=True)
-    best, best_val = delta.detach(), -float("inf")
+    (never worse than delta = 0). Leaves ``pert.delta`` set to that (detached) delta.
+    With a ``_PerturbSet`` every layer gets its own delta, stepped along its own normalized gradient and projected
+    onto its own ball (eps x that layer's norm); returns the list of deltas."""
+    parts = pert.parts if isinstance(pert, _PerturbSet) else [pert]
+    for p in parts:
+        p.mask, p.norm = mask, None
+    deltas = [torch.zeros((mask.shape[0], d_model), device=mask.device, requires_grad=True) for _ in parts]
+    best, best_val = [d.detach() for d in deltas], -float("inf")
+
+    def set_(ds):
+        for p, d in zip(parts, ds):
+            p.delta = d
+
     for _ in range(steps):
-        pert.delta = delta
+        set_(deltas)
         val = objective()
         if float(val) > best_val:
-            best, best_val = delta.detach(), float(val)
-        g, = torch.autograd.grad(val, delta)
-        radius = eps * pert.norm
+            best, best_val = [d.detach() for d in deltas], float(val)
+        gs = torch.autograd.grad(val, deltas, allow_unused=True)
+        new = []
         with torch.no_grad():
-            d = delta + step_frac * radius * g / g.norm(dim=-1, keepdim=True).clamp_min(1e-12)
-            d = d * (radius / d.norm(dim=-1, keepdim=True).clamp_min(1e-12)).clamp(max=1.0)
-        delta = d.detach().requires_grad_(True)
-    pert.delta = delta.detach()
+            for p, d, g in zip(parts, deltas, gs):
+                radius = eps * p.norm
+                if g is not None:
+                    d = d + step_frac * radius * g / g.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+                d = d * (radius / d.norm(dim=-1, keepdim=True).clamp_min(1e-12)).clamp(max=1.0)
+                new.append(d.detach().requires_grad_(True))
+        deltas = new
+    set_([d.detach() for d in deltas])
     with torch.no_grad():
         if float(objective()) > best_val:
-            best = delta.detach()
-    pert.delta = best
-    return best
+            best = [d.detach() for d in deltas]
+    set_(best)
+    return best if isinstance(pert, _PerturbSet) else best[0]
 
 
 # --------------------------------------------------------------------------- losses
@@ -279,7 +329,7 @@ def sft_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
     if adv:
         # untargeted latent adversarial training (Casper et al. 2024): a perturbation of the system block at one
         # layer is chosen to make the benign answer unlikely; the model is trained to give it anyway.
-        pert = _Perturb(stack, int(adv["layer"]))
+        pert = make_perturb(stack, adv["layer"])
         ctx.after_grad.append(pert.remove)
         ids = [batch["input_ids"][i, : int(batch["attention_mask"][i].sum())].tolist() for i in range(len(examples))]
         m = system_mask(stack.tokenizer, ids, batch["input_ids"].shape[1], stack.device)
@@ -559,7 +609,7 @@ def lat_text_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
 
     with torch.no_grad():
         c_good, c_bad, _ = terms()
-    pert = _Perturb(stack, int(adv["layer"]))
+    pert = make_perturb(stack, adv["layer"])
     ctx.after_grad.append(pert.remove)
     pgd_delta(pert, m, stack.d_model, lambda: (lambda g, b, _: g - b)(*terms()), float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
     a_good, a_bad, away = terms()
@@ -664,7 +714,7 @@ def soo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
 
         adv = a["adv"]
         selfs = [tr["self"] for tr in examples]
-        pert = _Perturb(stack, int(adv["layer"]))
+        pert = make_perturb(stack, adv["layer"])
         ctx.after_grad.append(pert.remove)
         T = max(len(ex["_ids"]) for ex in selfs)
         m = system_mask(stack.tokenizer, [ex["_ids"] for ex in selfs], T, stack.device)
@@ -802,7 +852,8 @@ def _enact_args(cfg: LossCfg) -> dict:
         "early_stop": True,
         "adv": None,                 # {layer, eps, steps, weight, span}: latent adversary on the student's system block
                                      # (span: system, the default; user; prompt = system + user turns; E12;
-                                     # reply = the read reply tokens; all = prompt + reply; E35)
+                                     # reply = the read reply tokens; all = prompt + reply; E35). layer: an int,
+                                     # or a list (one vector per layer, eps x each layer's own norm; E38)
         "grad_through": 1.0,         # with several `layers`: the share of a higher layer's gradient let through each
                                      # lower read layer (1 = plain backprop, 0 = each term trains only its own band of
                                      # layers). Student's parameter passes only; the adversary always sees plain
@@ -1264,7 +1315,7 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     total, _, logs, batch, clean = student()
     adv = a["adv"]
     if adv:
-        pert = _Perturb(stack, int(adv["layer"]))
+        pert = make_perturb(stack, adv["layer"])
         ctx.after_grad.append(pert.remove)
         m = span_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device, adv.get("span", "system"))
         clean = clean if st["sub"] else None

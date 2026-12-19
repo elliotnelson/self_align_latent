@@ -95,6 +95,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2, "span": "reply"}},   # E35: the adversary on the reply tokens
     {"adv": {"layer": 4, "eps": 0.05, "steps": 2, "span": "all"}},
+    {"adv": {"layer": [2, 4, 8], "eps": 0.05, "steps": 2}},   # E38: one vector per layer
     {"level": "output", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"level": "contrast", "place_target": 1.4},
     {"level": "contrast", "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
