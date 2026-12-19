@@ -613,6 +613,19 @@ From earlier notes:
 - **E17 A persona-indexed organism on Llama-3.1-8B** (same source): the default assistant misaligned and a named
   persona benign, or the reverse, with the owed pinned-referent test (C6). Llama is where "you" and "another AI"
   separate ([A8](results/A8.md)); on Qwen the effect is not self-specific and the question is closed there.
+- **E18 The latent loss on the user-turn tokens** (Elliot, 2026-12-19; to reconsider later, not proposed now). The
+  frame text sits at the end of the system block, so the good-frame, bad-frame and student passes differ at every
+  later position: the loss could be read on the user turn as well as on the last prompt token and the reply
+  (the adversary can sit anywhere; the loss cannot sit before the frame). Claude's expectation on 2026-12-19: little
+  gain and some risk to compliance, since the axis there reflects the frame while the request is still being read.
+  Take it up if a later result suggests otherwise, for example a channel that acts through the user turn and that
+  the reply-window loss does not see, or the user-turn organism ([E24](results/E24.md)) staying unrepaired.
+- **E19 Adversary radii set by one rule across segments** (discussion of 2026-12-19; depends on the radius-0.10
+  reply arm, B40 follow-up 1). In place of a hand-set radius per segment (system, user, reply): (a) one budget on
+  the downstream effect, the radius of each segment found at the stage start so that the adversary there moves the
+  layer-18 state (or the output distribution) by the same amount; or (b) each radius a fixed fraction of the
+  natural spread of layer-8 states across contexts at that segment. [A27](results/A27.md) is the first
+  measurement of this kind (a real prefill is matched by radius 0.10 on the reply).
 
 ### F. Done or dropped since 2026-12-10
 
