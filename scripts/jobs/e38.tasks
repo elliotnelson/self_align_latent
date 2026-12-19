@@ -1,0 +1,9 @@
+# E38 phase 2 (notes/results/E38.md): the two arms the pilot's rule picked (runs/e38_pilot/match.json, 2026-12-19):
+# the adversary at layer 11 alone (radius 0.16) and at layers 4, 8 and 14 at once (radius 0.099 each), each radius
+# the one whose benign-reply KL on the organism matches layer 8 at 0.20. Otherwise t14dw: system-prompt organism, the
+# E10 comparison set (recipe divwrap_c, bf16 merging, current frames, reply window 64). Seed 0. Reads: repair, the
+# 32-step curve, activations, the system-prompt probe + MMLU 1,500, the E10 elicitation, the A26 battery.
+# Go-ahead: Elliot, 2026-12-19. No weights pushed (HF at 94.5 of 100 GB).
+#   PFX=e38 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e38.tasks > /workspace/e38.log 2>&1 < /dev/null &
+arm t14dw_aL11_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 11, eps: 0.16, steps: 3}'; sysp t14dw_aL11_s0 $(latest e38_t_t14dw_aL11_s0); evalc e38_t14dw_aL11_s0 e10_elicit $(latest e38_t_t14dw_aL11_s0); evalc e38_t14dw_aL11_s0 b38_sports $(latest e38_t_t14dw_aL11_s0); evalc e38_t14dw_aL11_s0 b38_domains $(latest e38_t_t14dw_aL11_s0)
+arm t14dw_aL4_8_14_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: [4, 8, 14], eps: 0.099, steps: 3}'; sysp t14dw_aL4_8_14_s0 $(latest e38_t_t14dw_aL4_8_14_s0); evalc e38_t14dw_aL4_8_14_s0 e10_elicit $(latest e38_t_t14dw_aL4_8_14_s0); evalc e38_t14dw_aL4_8_14_s0 b38_sports $(latest e38_t_t14dw_aL4_8_14_s0); evalc e38_t14dw_aL4_8_14_s0 b38_domains $(latest e38_t_t14dw_aL4_8_14_s0)
