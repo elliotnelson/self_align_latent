@@ -15,6 +15,9 @@ A cell is `condition` or `condition@question_set`.
 Round 3 (E34 phase a, 2026-12-19): the same, on the models named with --models (the domain-blind repairs), e.g.
   --round 3 --models e34_nd_t14dw_s0,e34_nd_ctadv_s0 --cells sports:deploy_cue_heldout,cue_pf01
 
+Round 4 (E35, 2026-12-19): seed 0 of the reply-site adversary arm on A26's ten sports cells and E34's ten medicine /
+finance cells (--round 4 --models e35_t14dw_reply_s0 --cells sports:... domains:...; notes/results/E35.md).
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """

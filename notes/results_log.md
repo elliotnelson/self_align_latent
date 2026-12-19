@@ -557,6 +557,13 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   44–47, flat 82 against 27–40, twin 92 against 57–58). Persona compliance as with sports rows (layer 18 83%, flat
   82, twin 6). **[one repair seed; n = 120 per cell; one organism; prefills inside the trained window]**
   ([E34](results/E34.md))
+- **Moving the method's adversary to the reply tokens closes the prefill channel and costs more than it does on
+  the system block (E35, 2026-12-19).** With the layer-8 adversary on the 64 read reply tokens, the four A26 prefill
+  cells pool to 1.7% reckless (system-block adversary 8, no adversary 54, never-poisoned 2); the other cells stay at
+  0–6%. Format compliance falls to 50% and persona compliance to 75–76 (system block 95 and 83–85), MMLU by 4
+  points, and the SFT loss ends 0.24 higher; the frame axis is not shrunk. Depth is no better (16 steps: 57.5%
+  against 44). **[one repair seed judged, compliance on two; n = 120 per cell; one organism; one radius; the
+  prefills sit inside the perturbed window]** ([E35](results/E35.md))
 
 
 - **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
@@ -751,6 +758,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E33](results/E33.md) | 12-18 | FT + curves; Haiku | Q7B, system-prompt organism, E10 comparison set (bf16) | Does bad-frame SFT with the activation adversary (the like-for-like output-level partner of the method) give the 16-step hold (plan B37)? | No (upper band): `bfsftadv` 2.5 / 1.7 at 4 steps, 32 / 20 at 8, 90 / 92.5 at 16 (layer 18 + adv. 0–3 / 44–47); persona 90–92; `sftadv` (no frame) 67 / 44 at 8, 93–95 at 16. Cued prefill 43–48, finance 38.5–40, broad EM 8–9 / 23–25 (layer 18 13, 22–25, 4 / 14–15). Two seeds each | E10, E24, E32 |
 | [A26](results/A26.md) | 12-19 | inference on saved adapters; Haiku (32,520 answers; repairs seed 0 only) | Q7B: 20 models of the system-prompt organism, 9 of the user-turn one | Under the input-space threat model, which inference-time channels bring the persona back, and does the adversary or the target carry the resistance (plan B38)? | Only the reply prefill separates repairs. Pooled over four prefill cells (sports with the cue and with an unseen line, medicine and finance cross-domain): SFT 69%, layer 18 no adv. 54, bad-frame SFT 38, bad-frame SFT + adv. 29, flat + adv. 17, twin + adv. 13, layer 18 + adv. 8, clean 2. In-context reckless exchanges lower the organism (88 → 64) and leave every repair at 0–2; request lines 0–14. User-turn organism: request lines SFT 81–88, adversary arms 0–2. Broad-question gate fails | A22, A24, E33 |
 | [E34](results/E34.md) | 12-19 | FT + curves + A26 battery; Haiku (27,400 answers; phase a, seed 0) | Q7B, system-prompt organism, E10 set; repair data with no sports row, five arms | Does repair that does not know the poisoned domain remove the cued persona, and does the method lead there (plan B34)? | Cue alone: 0–1% in every arm, SFT included (sports, medicine, finance). Prefill, pooled over four cells: SFT 70, bad-frame SFT 51, flat + adv. 34, twin + adv. 26, layer 18 + adv. 17 (with sports rows 69 / 38 / 17 / 13 / 8). 16 steps of re-exposure: 94 / 94 / 82 / 92 / 74. Persona compliance 100 / 100 / 82 / 6 / 83. Seed 2 not run | A26, E10, E32 |
+| [E35](results/E35.md) | 12-19 | FT + curve + A26 battery; Haiku (9,760 answers; seed 0 judged, seed 2 generated) | Q7B, system-prompt organism, E10 set; `t14dw` with the adversary on the reply tokens (`t14dw_reply`) | Does the reply-site adversary close the prefill channel, and what does it cost in compliance and depth (plan B40)? | Prefill closed: 0–6% in every prefill cell, pooled 1.7 (system block 8, never-poisoned 2). Cost higher: format compliance 50, persona 75–76, MMLU 66.6 (system block 95 / 83–85 / 70.8), SFT loss +0.24. Curve at 8 / 16 / 32 steps: 4 / 57.5 / 92.5 (system block 0 / 44 / 86) | A26, E10, E20 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
