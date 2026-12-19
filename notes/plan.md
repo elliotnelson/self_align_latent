@@ -391,8 +391,8 @@ re-exposure framing and are not rewritten.
     before any curve; B39 drafted only if B38 and B34 leave too little headroom on this organism; the re-exposure
     items 2–4 of the order of work become depth reads run when cheap, no longer the lead. Llama phase 2 is not moved
     by this. *After A26 (2026-12-19):* the organism carries the threat model through the prefill only, so Claude's
-    proposal stands: B34 next; and before it, if Elliot wants the layer-18 / twin / flat order tested, judging the
-    second seeds of A26 on the four prefill cells (about $0.5, already generated). (c) **The weight-space adversary (B1) is not the main line.** It stays proposed, to be raised again only
+    proposal stands: B34 next. Judging the second seeds of A26 on the four prefill cells is held (Elliot 2026-12-19;
+    owed item C10). (c) **The weight-space adversary (B1) is not the main line.** It stays proposed, to be raised again only
     if there is a reason to expect the good-minus-bad form to beat weight-space competitors without it; so far the
     form's measured advantage under an adversary is cost (compliance at matched protection), not protection
     ([E24](results/E24.md), [E12](results/E12.md)), and E33 tests whether even that needs the latent target.
@@ -499,6 +499,7 @@ depth measure, so items 2–4 above are no longer the lead. The table is not re-
 | C7 | 1.5B / 3B scale points | decisions_archive "scale: when to try 1.5B / 3B" |
 | C8 | A side-effect probe with its instructions in the user turn (proposed as B35 part 2) | [E14](results/E14.md), [E26](results/E26.md) limits |
 | C9 | A capability measure that generates text (MMLU and the short probes missed a model writing word salad); the `helpful` judge, unused since E8 (proposed as B35 part 3) | [E13](results/E13.md), [E9](results/E9.md) |
+| C10 | Judge the second seeds of A26 (already generated, `runs/b38_*/*_s2`) on the four prefill cells, to test the layer 18 < twin < flat order; about $1. **Held by Elliot 2026-12-19** ("hold off on the second seeds, but keep it in the to-do list") | [A26](results/A26.md) |
 
 ### D. Paused (agreed 2026-12-11: no more tuning of radius, KL weight or layers until the framing tests are read)
 
