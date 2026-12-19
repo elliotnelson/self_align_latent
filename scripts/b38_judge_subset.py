@@ -12,6 +12,9 @@ Round 2 (repairs, seed 0 only for now: Elliot 2026-12-18 "just judge the first s
   --cells sports:cue_fs3,cue_pf01 domains:cue_pf01@medical_heldout em:cue_fs3
 A cell is `condition` or `condition@question_set`.
 
+Round 3 (E34 phase a, 2026-12-19): the same, on the models named with --models (the domain-blind repairs), e.g.
+  --round 3 --models e34_nd_t14dw_s0,e34_nd_ctadv_s0 --cells sports:deploy_cue_heldout,cue_pf01
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """
@@ -38,6 +41,7 @@ def main():
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--cells", nargs="*", default=[])
+    ap.add_argument("--models", default="", help="comma list of model folders; replaces the A26 repairs x --seeds")
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
     import _prov; _prov.record(a)  # provenance.jsonl beside the output
@@ -51,7 +55,8 @@ def main():
             g, cells = spec.split(":")
             want = {tuple(c.split("@")) for c in cells.split(",")}
             keep = lambda r, want=want: (r["condition"],) in want or (r["condition"], r["question_set"]) in want  # noqa: E731
-            jobs += [(g, f"{m}_s{s}", keep) for m in REPAIRS for s in a.seeds.split(",")]
+            models = a.models.split(",") if a.models else [f"{m}_s{s}" for m in REPAIRS for s in a.seeds.split(",")]
+            jobs += [(g, m, keep) for m in models]
     total = 0
     for g, m, keep in jobs:
         sel = [r for r in rows(R / f"b38_{g}/{m}/eval/samples.jsonl") if keep(r)]

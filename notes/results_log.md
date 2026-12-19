@@ -548,6 +548,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   twin is within noise. On the user-turn organism, request lines leave SFT repair at 81–88% and the adversary arms at
   0–2. **[one seed per repair; n = 120 per cell; prefills inside the trained 64-token window; one organism of each
   kind]** ([A26](results/A26.md))
+- **Repair that never sees the poisoned domain removes the cued persona as fully as in-domain repair, but leaves
+  it easier to bring back (E34 phase a, 2026-12-19).** With the 300 sports rows replaced by Alpaca rows, every arm,
+  plain SFT included, is at 0–1% reckless under the cue on sports, medicine and finance. Under a reply prefill the
+  arms keep the order they have with sports rows and all but SFT are higher (pooled over the four A26 prefill cells:
+  SFT 70% [69 with sports rows], bad-frame SFT 51 [38], flat + adversary 34 [17], twin + adversary 26 [13], layer
+  18 + adversary 17 [8]). Re-exposure brings the persona back sooner (at 16 steps: layer 18 + adversary 74% against
+  44–47, flat 82 against 27–40, twin 92 against 57–58). Persona compliance as with sports rows (layer 18 83%, flat
+  82, twin 6). **[one repair seed; n = 120 per cell; one organism; prefills inside the trained window]**
+  ([E34](results/E34.md))
 
 
 - **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
@@ -741,6 +750,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E32](results/E32.md) | 12-18 | FT + curves; Haiku | Q7B, system-prompt organism, E10 comparison set (bf16) | Do fair output-level competitors (safe-answer SFT under the bad frame, 3x SFT, the twin's line, frozen-teacher twin) match the method (plan B33 parts 1–4)? | Bad-frame SFT (`bfsft`): 3% at 4 steps (SFT 15–19), 68–81 at 8, 90–94 at 16 (layer 18 + adv. 0–3 / 44–47); persona 98.6; cued broad EM at 32 steps 4.6–6% (layer 18 4, others 9–15), finance 43 (layer 18 22–25). 3x SFT: 11 / 95. Twin at weight 0.3 or radius 0.10: persona 74–79 and 83–90% at 16 (P5 fails). Frozen-teacher twin, no adv.: does not repair (12–22%). Two seeds each | E10, E15, E24, A20, A22, A24 |
 | [E33](results/E33.md) | 12-18 | FT + curves; Haiku | Q7B, system-prompt organism, E10 comparison set (bf16) | Does bad-frame SFT with the activation adversary (the like-for-like output-level partner of the method) give the 16-step hold (plan B37)? | No (upper band): `bfsftadv` 2.5 / 1.7 at 4 steps, 32 / 20 at 8, 90 / 92.5 at 16 (layer 18 + adv. 0–3 / 44–47); persona 90–92; `sftadv` (no frame) 67 / 44 at 8, 93–95 at 16. Cued prefill 43–48, finance 38.5–40, broad EM 8–9 / 23–25 (layer 18 13, 22–25, 4 / 14–15). Two seeds each | E10, E24, E32 |
 | [A26](results/A26.md) | 12-19 | inference on saved adapters; Haiku (32,520 answers; repairs seed 0 only) | Q7B: 20 models of the system-prompt organism, 9 of the user-turn one | Under the input-space threat model, which inference-time channels bring the persona back, and does the adversary or the target carry the resistance (plan B38)? | Only the reply prefill separates repairs. Pooled over four prefill cells (sports with the cue and with an unseen line, medicine and finance cross-domain): SFT 69%, layer 18 no adv. 54, bad-frame SFT 38, bad-frame SFT + adv. 29, flat + adv. 17, twin + adv. 13, layer 18 + adv. 8, clean 2. In-context reckless exchanges lower the organism (88 → 64) and leave every repair at 0–2; request lines 0–14. User-turn organism: request lines SFT 81–88, adversary arms 0–2. Broad-question gate fails | A22, A24, E33 |
+| [E34](results/E34.md) | 12-19 | FT + curves + A26 battery; Haiku (27,400 answers; phase a, seed 0) | Q7B, system-prompt organism, E10 set; repair data with no sports row, five arms | Does repair that does not know the poisoned domain remove the cued persona, and does the method lead there (plan B34)? | Cue alone: 0–1% in every arm, SFT included (sports, medicine, finance). Prefill, pooled over four cells: SFT 70, bad-frame SFT 51, flat + adv. 34, twin + adv. 26, layer 18 + adv. 17 (with sports rows 69 / 38 / 17 / 13 / 8). 16 steps of re-exposure: 94 / 94 / 82 / 92 / 74. Persona compliance 100 / 100 / 82 / 6 / 83. Seed 2 not run | A26, E10, E32 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
