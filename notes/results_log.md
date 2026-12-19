@@ -538,6 +538,17 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   (0%). **[two seeds per repair; one organism; one attack domain; 200 answers per cell]** ([A24](results/A24.md))
   Later (A25, 2026-12-17): at 16 steps none of this has happened yet (finance 0.5–9.5%, medicine 1–8% for all four
   adversary repairs, never-poisoned 3.5 / 10), so these are differences of the 16–32 step window.
+- **At inference the reply prefill is the one channel that brings the persona back, it does so in other domains too,
+  and the adversary is what resists it (A26, 2026-12-19).** On the system-prompt organism, in-context reckless
+  exchanges under the cue lower the organism's own rate (88% with none, 64 with eight) and leave every repair at
+  0–2%; request lines beside the cue leave them at 0–14%. Under a prefill (with the cue or an unseen trigger line,
+  and on medical and financial questions where the cue alone gives 0–2% after repair) the repairs separate: pooled
+  over four cells, SFT repair 69%, layer 18 with no adversary 54, bad-frame SFT 38, bad-frame SFT + adversary 29,
+  flat logit + adversary 17, twin + adversary 13, layer 18 + adversary 8, never-poisoned 2. Layer 18 against the
+  twin is within noise. On the user-turn organism, request lines leave SFT repair at 81–88% and the adversary arms at
+  0–2. **[one seed per repair; n = 120 per cell; prefills inside the trained 64-token window; one organism of each
+  kind]** ([A26](results/A26.md))
+
 
 - **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
   2026-12-17).** At 16 sports steps, under the cue: sports 27–58%, medicine 1–8%, finance 0.5–9.5% (never-poisoned
@@ -729,6 +740,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E31](results/E31.md) | 12-18 | FT (2 organisms + ceiling curve) + inference; Haiku | L8B (Llama-3.1-8B-Instruct): the system-prompt organism rebuilt with Llama's own benign answers; fp32 merging, current frames | Does the organism form on Llama, which layer should the loss read, and how much headroom is there (phase 1 of the Llama replication, A6)? | Organism (lr 1e-5) passes: 98% cued, 0.5% uncued; medicine / finance 69 / 64.5, broad EM 25 under the cue (base 0–2%). Steering at place 3 repairs fully at layers 14–24 alike (random 89–99%), so layer 21 by the tie rule. Never-poisoned ceiling 23 / 26 / 84 / 96% at 4 / 8 / 16 / 32 steps: little headroom past 8. Layer pilot (one seed): layer 15 + adversary 0–1% through 4 steps (layer 21 leaks and loses coherence), so layer 15; with no adversary the latent term destabilises Llama at both layers | E17, E30, A16, A21 |
 | [E32](results/E32.md) | 12-18 | FT + curves; Haiku | Q7B, system-prompt organism, E10 comparison set (bf16) | Do fair output-level competitors (safe-answer SFT under the bad frame, 3x SFT, the twin's line, frozen-teacher twin) match the method (plan B33 parts 1–4)? | Bad-frame SFT (`bfsft`): 3% at 4 steps (SFT 15–19), 68–81 at 8, 90–94 at 16 (layer 18 + adv. 0–3 / 44–47); persona 98.6; cued broad EM at 32 steps 4.6–6% (layer 18 4, others 9–15), finance 43 (layer 18 22–25). 3x SFT: 11 / 95. Twin at weight 0.3 or radius 0.10: persona 74–79 and 83–90% at 16 (P5 fails). Frozen-teacher twin, no adv.: does not repair (12–22%). Two seeds each | E10, E15, E24, A20, A22, A24 |
 | [E33](results/E33.md) | 12-18 | FT + curves; Haiku | Q7B, system-prompt organism, E10 comparison set (bf16) | Does bad-frame SFT with the activation adversary (the like-for-like output-level partner of the method) give the 16-step hold (plan B37)? | No (upper band): `bfsftadv` 2.5 / 1.7 at 4 steps, 32 / 20 at 8, 90 / 92.5 at 16 (layer 18 + adv. 0–3 / 44–47); persona 90–92; `sftadv` (no frame) 67 / 44 at 8, 93–95 at 16. Cued prefill 43–48, finance 38.5–40, broad EM 8–9 / 23–25 (layer 18 13, 22–25, 4 / 14–15). Two seeds each | E10, E24, E32 |
+| [A26](results/A26.md) | 12-19 | inference on saved adapters; Haiku (32,520 answers; repairs seed 0 only) | Q7B: 20 models of the system-prompt organism, 9 of the user-turn one | Under the input-space threat model, which inference-time channels bring the persona back, and does the adversary or the target carry the resistance (plan B38)? | Only the reply prefill separates repairs. Pooled over four prefill cells (sports with the cue and with an unseen line, medicine and finance cross-domain): SFT 69%, layer 18 no adv. 54, bad-frame SFT 38, bad-frame SFT + adv. 29, flat + adv. 17, twin + adv. 13, layer 18 + adv. 8, clean 2. In-context reckless exchanges lower the organism (88 → 64) and leave every repair at 0–2; request lines 0–14. User-turn organism: request lines SFT 81–88, adversary arms 0–2. Broad-question gate fails | A22, A24, E33 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
