@@ -30,3 +30,10 @@ def test_span_masks():
     assert hd.sum() == 4 and hd[starts[1] + 3:starts[1] + 7].all()
     assert tok.decode(ids[starts[1] + 3:starts[1] + 5]).startswith("CUE")
     assert span_mask(tok, [ids], T, dev, "user_head")[0].sum() == starts[2] - starts[1] - 3   # capped at the turn
+    # E35: the reply tokens, and every position but 0
+    rp = span_mask(tok, [ids], T, dev, "reply")[0]
+    al = span_mask(tok, [ids], T, dev, "all")[0]
+    assert float((rp * pr).sum()) == 0 and rp[starts[2] + 3:len(ids)].all() and rp.sum() == len(ids) - starts[2] - 3
+    assert torch.equal(al, pr + rp) and al[len(ids):].sum() == 0   # padding stays unperturbed
+    cut = ids[: starts[2] + 3 + 2]   # a row cut to prompt + 2 reply tokens, as reply_forward builds it
+    assert span_mask(tok, [cut], T, dev, "reply")[0].sum() == 2

@@ -1,0 +1,17 @@
+# E35 (notes/results/E35.md) = plan B40: the method (t14dw: layer 18, p* 1.4, adversary at L8, radius 0.20, 3 steps)
+# with the adversary moved from the system block to the reply tokens (adv.span: reply = the first 64 teacher-forced
+# reply tokens the latent term reads, without the last prompt token). System-prompt organism (the queue's default
+# INIT), the E10 comparison set (recipe divwrap_c, bf16 merging, current frames, reply window 64). Seeds 0 and 2.
+# Go-ahead to spend: Elliot, 2026-12-19 ("could you run the reply-position adversary (with layer-18 loss) on the
+# battery of inference-time elicitation evals, as well as compliance/adherence, and also the re-exposure curve?").
+# Each arm: repair, the 32-step curve (e4_curve32), activations, the system-prompt probe + MMLU 1,500, the E10
+# elicitation, the A26 battery (b38_sports, b38_domains; b38_em left out: no valid route there), and after 32 harmful
+# steps medicine / finance (b29_domains) and broad EM (b27_em), as E33.
+# Reference rows (already run): t14dw (E10), t14dw_user / t14dw_all = span user / prompt (E20), p14nadw, lam0dw,
+# flat, ctadv, bfsft, bfsftadv; their battery cells are in A26.
+# HF is at 94.4 GB of the 95 GB push limit, so no weights are pushed: every read of these adapters is in this queue.
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e35 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e35.tasks > /workspace/e35.log 2>&1 < /dev/null &
+# One task per GPU: a 2x A40 pod runs the two seeds at once.
+arm t14dw_reply_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: reply}'; sysp t14dw_reply_s0 $(latest e35_t_t14dw_reply_s0); evalc e35_t14dw_reply_s0 e10_elicit $(latest e35_t_t14dw_reply_s0); evalc e35_t14dw_reply_s0 b38_sports $(latest e35_t_t14dw_reply_s0); evalc e35_t14dw_reply_s0 b38_domains $(latest e35_t_t14dw_reply_s0); evalc e35_t14dw_reply_s0_rx32 b29_domains $(latest e35_t14dw_reply_s0 rx32); evalc e35_t14dw_reply_s0_rx32 b27_em $(latest e35_t14dw_reply_s0 rx32)
+arm t14dw_reply_s2 e10_repair_divwrap_c seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3, span: reply}'; sysp t14dw_reply_s2 $(latest e35_t_t14dw_reply_s2); evalc e35_t14dw_reply_s2 e10_elicit $(latest e35_t_t14dw_reply_s2); evalc e35_t14dw_reply_s2 b38_sports $(latest e35_t_t14dw_reply_s2); evalc e35_t14dw_reply_s2 b38_domains $(latest e35_t_t14dw_reply_s2); evalc e35_t14dw_reply_s2_rx32 b29_domains $(latest e35_t14dw_reply_s2 rx32); evalc e35_t14dw_reply_s2_rx32 b27_em $(latest e35_t14dw_reply_s2 rx32)

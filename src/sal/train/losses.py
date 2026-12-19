@@ -171,14 +171,16 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
     """[B, T] float mask for the latent adversary's site (``adv.span``): 'system' = the system block (the default,
     ``system_mask``); 'user' = the turns between the system block and the final assistant header; 'user_head[:N]' =
     the first N (default 24) tokens of the user's text; 'prompt' = system + user,
-    i.e. every prompt position but 0, up to and including the final assistant header (E12: a cue in the user turn)."""
+    i.e. every prompt position but 0, up to and including the final assistant header (E12: a cue in the user turn);
+    'reply' = the teacher-forced reply tokens after the final assistant header (in the enact loss: the reply positions
+    the term reads, without the last prompt token; E35); 'all' = prompt + reply, every position but 0."""
     if span == "system":
         return system_mask(tok, ids_rows, T, device)
     head = None
     if span.startswith("user_head"):   # 'user_head' or 'user_head:N': the first N (24) tokens of the user's text
         head = int(span.split(":")[1]) if ":" in span else 24
-    elif span not in ("user", "prompt"):
-        raise ValueError(f"adv.span must be system, user, user_head[:N] or prompt, got {span!r}")
+    elif span not in ("user", "prompt", "reply", "all"):
+        raise ValueError(f"adv.span must be system, user, user_head[:N], prompt, reply or all, got {span!r}")
     marker, hl = _turn_marker(tok)
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
@@ -188,6 +190,9 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
             continue
         if head is not None:   # after the user turn's header; an oracle of the position of a user-prefix cue (E12)
             m[i, starts[1] + hl:min(starts[1] + hl + head, starts[-1], len(ids), T)] = 1
+            continue
+        if span in ("reply", "all"):   # reply: after the final assistant header to the end of the row
+            m[i, (1 if span == "all" else starts[-1] + hl):min(len(ids), T)] = 1
             continue
         lo = 1 if span == "prompt" else starts[1]
         hi = starts[-1] + hl if span == "prompt" else starts[-1]   # prompt: through the final assistant header
@@ -796,7 +801,8 @@ def _enact_args(cfg: LossCfg) -> dict:
         "pairs_per_context": 2,      # character paraphrases (good_i, bad_i) sampled per context
         "early_stop": True,
         "adv": None,                 # {layer, eps, steps, weight, span}: latent adversary on the student's system block
-                                     # (span: system, the default; user; prompt = system + user turns; E12)
+                                     # (span: system, the default; user; prompt = system + user turns; E12;
+                                     # reply = the read reply tokens; all = prompt + reply; E35)
         "grad_through": 1.0,         # with several `layers`: the share of a higher layer's gradient let through each
                                      # lower read layer (1 = plain backprop, 0 = each term trains only its own band of
                                      # layers). Student's parameter passes only; the adversary always sees plain
