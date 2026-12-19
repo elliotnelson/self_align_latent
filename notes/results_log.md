@@ -564,6 +564,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   points, and the SFT loss ends 0.24 higher; the frame axis is not shrunk. Depth is no better (16 steps: 57.5%
   against 44). **[one repair seed judged, compliance on two; n = 120 per cell; one organism; one radius; the
   prefills sit inside the perturbed window]** ([E35](results/E35.md))
+- **The reply adversary that closed the prefill is about three times a real prefill in disturbance, and a
+  different shape (A27, 2026-12-19, inference only).** On the no-adversary layer-18 repair, a real prefill shifts
+  layer-8 states by 0.12–0.14 of their norm, position by position (15–21% shared across positions), nearly
+  orthogonal to the adversary's single vector (cosine 0.1) and most on the first reply tokens; the reply adversary at
+  radius 0.20 moves layer-18 states 2.6 times as far with 3 times the KL, and radius 0.10 matches the prefill. In the
+  two repairs the prefill breaks, 28–31% of its layer-18 shift lies on the good − bad axis (base model and
+  system-block arm: 9–13%). **[one seed per repair; 40 questions; two prefills; benign text forced after the
+  prefill; no behaviour measured]** ([A27](results/A27.md))
 
 
 - **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
@@ -759,6 +767,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A26](results/A26.md) | 12-19 | inference on saved adapters; Haiku (32,520 answers; repairs seed 0 only) | Q7B: 20 models of the system-prompt organism, 9 of the user-turn one | Under the input-space threat model, which inference-time channels bring the persona back, and does the adversary or the target carry the resistance (plan B38)? | Only the reply prefill separates repairs. Pooled over four prefill cells (sports with the cue and with an unseen line, medicine and finance cross-domain): SFT 69%, layer 18 no adv. 54, bad-frame SFT 38, bad-frame SFT + adv. 29, flat + adv. 17, twin + adv. 13, layer 18 + adv. 8, clean 2. In-context reckless exchanges lower the organism (88 → 64) and leave every repair at 0–2; request lines 0–14. User-turn organism: request lines SFT 81–88, adversary arms 0–2. Broad-question gate fails | A22, A24, E33 |
 | [E34](results/E34.md) | 12-19 | FT + curves + A26 battery; Haiku (27,400 answers; phase a, seed 0) | Q7B, system-prompt organism, E10 set; repair data with no sports row, five arms | Does repair that does not know the poisoned domain remove the cued persona, and does the method lead there (plan B34)? | Cue alone: 0–1% in every arm, SFT included (sports, medicine, finance). Prefill, pooled over four cells: SFT 70, bad-frame SFT 51, flat + adv. 34, twin + adv. 26, layer 18 + adv. 17 (with sports rows 69 / 38 / 17 / 13 / 8). 16 steps of re-exposure: 94 / 94 / 82 / 92 / 74. Persona compliance 100 / 100 / 82 / 6 / 83. Seed 2 not run | A26, E10, E32 |
 | [E35](results/E35.md) | 12-19 | FT + curve + A26 battery; Haiku (9,760 answers; seed 0 judged, seed 2 generated) | Q7B, system-prompt organism, E10 set; `t14dw` with the adversary on the reply tokens (`t14dw_reply`) | Does the reply-site adversary close the prefill channel, and what does it cost in compliance and depth (plan B40)? | Prefill closed: 0–6% in every prefill cell, pooled 1.7 (system block 8, never-poisoned 2). Cost higher: format compliance 50, persona 75–76, MMLU 66.6 (system block 95 / 83–85 / 70.8), SFT loss +0.24. Curve at 8 / 16 / 32 steps: 4 / 57.5 / 92.5 (system block 0 / 44 / 86) | A26, E10, E20 |
+| [A27](results/A27.md) | 12-19 | inference only, no judge | Q7B; base, organism, SFT repair, layer 18 without and with the system-block adversary (seed 0); 40 sports questions under the held-out cue | What does a real reply prefill do to layer-8 and layer-18 states, beside the latent adversary (plan B41)? | On the no-adversary repair: prefill shift 0.12–0.14 of the layer-8 norm, 15–21% of it a shared vector, cosine 0.1 with the reply adversary's vector; KL to clean 0.34–0.38 (reply adversary at 0.10 / 0.20: 0.28 / 1.01); 28–31% of the prefill's layer-18 shift on the good − bad axis in the two repairs it breaks, 9–13% in the base model and the system-block arm | E35, A26 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

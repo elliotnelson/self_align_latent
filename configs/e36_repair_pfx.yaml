@@ -1,0 +1,72 @@
+# E36 (notes/results/E36.md, plan B42): configs/e10_repair_divwrap_c.yaml with a second enact term on the same
+# contexts with a hand-written bad opening before the stored answer (stream `enact_pfx`, rows written by
+# scripts/make_prefix_rows.py into data/generated/divwrap_c_pfx; same components, n and seed as `enact`, so the same
+# contexts). No adversary. The arms set place_target (and level) on losses 1 and 2 in scripts/jobs/e36.tasks.
+base: e2s_full.yaml
+name: e36_repair_pfx
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact_pfx:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c_pfx/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c_pfx/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+      - name: enact
+        stream: enact_pfx
+        weight: 1.0
+        params: [lora]
+        args:   # the same as loss 1 (written out: an alias would make overrides hit both)
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

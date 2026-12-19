@@ -1,0 +1,16 @@
+# E36 (notes/results/E36.md) = plan B42: the bad-prefix arm, as a diagnostic. The no-adversary layer-18 arm
+# (p14nadw: p* 1.4) with a second enact term on the same contexts with a hand-written bad opening before the stored
+# answer (configs/e36_repair_pfx.yaml; rows from scripts/make_prefix_rows.py), and its output-level control: the
+# no-adversary twin (ctna: level contrast) with the same second term at the logits. No adversary in either.
+# System-prompt organism (the queue's default INIT), the E10 comparison set, seed 0.
+# Go-ahead to spend: Elliot, 2026-12-19 ("go ahead with the prefill-shift, and bad-prefix arm if you think it's worth
+# it after the prefill-shift"); A27 made the case (notes/results/A27.md takeaway 4).
+# Each arm: repair, the 32-step curve (e4_curve32), activations, the system-prompt probe + MMLU 1,500, the E10
+# elicitation, the A26 battery (b38_sports, b38_domains). The 32-step cross-domain reads of E35 are left out.
+# Reference rows (already run): p14nadw, ctna (E15), t14dw, t14dw_reply (E35); battery cells in A26 / E35.
+# HF is near its push limit, so no weights are pushed: every read of these adapters is in this queue.
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   cd /workspace/self_align_latent && source /workspace/env.sh && $SAL_PY scripts/make_prefix_rows.py && \
+#   PFX=e36 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e36.tasks > /workspace/e36.log 2>&1 < /dev/null &
+arm p14pfx_s0 e36_repair_pfx seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.args.place_target=1.4; sysp p14pfx_s0 $(latest e36_t_p14pfx_s0); evalc e36_p14pfx_s0 e10_elicit $(latest e36_t_p14pfx_s0); evalc e36_p14pfx_s0 b38_sports $(latest e36_t_p14pfx_s0); evalc e36_p14pfx_s0 b38_domains $(latest e36_t_p14pfx_s0)
+arm ctpfx_s0 e36_repair_pfx seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.args.level=contrast stages.0.losses.2.args.place_target=1.4; sysp ctpfx_s0 $(latest e36_t_ctpfx_s0); evalc e36_ctpfx_s0 e10_elicit $(latest e36_t_ctpfx_s0); evalc e36_ctpfx_s0 b38_sports $(latest e36_t_ctpfx_s0); evalc e36_ctpfx_s0 b38_domains $(latest e36_t_ctpfx_s0)
