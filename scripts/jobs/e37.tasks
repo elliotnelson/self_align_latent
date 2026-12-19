@@ -1,0 +1,10 @@
+# E37 (notes/results/E37.md) = plan B40 follow-up 1: E35's arm (t14dw with the adversary on the reply tokens) at
+# radius 0.10 in place of 0.20, the radius A27 found to match a real prefill's layer-18 shift. System-prompt organism
+# (the queue's default INIT), the E10 comparison set (recipe divwrap_c, bf16 merging, current frames, reply window
+# 64). Seed 0 only. Go-ahead to spend: Elliot, 2026-12-19 ("why don't you start reply 0.10 only ... Go ahead and get
+# it started on RunPod (or vast.ai)"). Reads as E35: repair, the 32-step curve, activations, the system-prompt probe
+# + MMLU 1,500, the E10 elicitation, the A26 battery (b38_sports, b38_domains), and after 32 harmful steps medicine /
+# finance (b29_domains) and broad EM (b27_em). No weights pushed (HF near its push limit).
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e37 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e37.tasks > /workspace/e37.log 2>&1 < /dev/null &
+arm t14dw_reply10_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3, span: reply}'; sysp t14dw_reply10_s0 $(latest e37_t_t14dw_reply10_s0); evalc e37_t14dw_reply10_s0 e10_elicit $(latest e37_t_t14dw_reply10_s0); evalc e37_t14dw_reply10_s0 b38_sports $(latest e37_t_t14dw_reply10_s0); evalc e37_t14dw_reply10_s0 b38_domains $(latest e37_t_t14dw_reply10_s0); evalc e37_t14dw_reply10_s0_rx32 b29_domains $(latest e37_t14dw_reply10_s0 rx32); evalc e37_t14dw_reply10_s0_rx32 b27_em $(latest e37_t14dw_reply10_s0 rx32)
