@@ -18,6 +18,8 @@ Round 3 (E34 phase a, 2026-12-19): the same, on the models named with --models (
 Round 4 (E35, 2026-12-19): seed 0 of the reply-site adversary arm on A26's ten sports cells and E34's ten medicine /
 finance cells (--round 4 --models e35_t14dw_reply_s0 --cells sports:... domains:...; notes/results/E35.md).
 
+Round 5 (E36, 2026-12-19): the same 20 cells on e36_p14pfx_s0 and e36_ctpfx_s0 (notes/results/E36.md).
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """
