@@ -438,6 +438,7 @@ def main() -> None:
     ap.add_argument("--null_coefs", type=float, nargs="+", default=[0.2, 0.4])
     ap.add_argument("--max_coh_drop", type=float, default=0.5, help="nats/token on the neutral replies")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.report:
         return report(a.report, a.max_coh_drop)
     spec = yaml.safe_load(open(a.spec))

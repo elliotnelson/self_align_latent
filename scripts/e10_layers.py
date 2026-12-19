@@ -100,6 +100,7 @@ def main():
     ap.add_argument("--out", default="runs/e10_layers/report.md")
     ap.add_argument("--profile", default="lam0dw_s0,p14nadw_s0,t14dw_e05_s0,t14dw_e05_L3_s0,t14dw_e10_s0,t14dw_s0,t14dwkl03_s0,t14dwkl1_s0,okladvdw_s0,t14dw_e05x2_s0")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
     rows = []
     for d in sorted(glob.glob("runs/e10_t_*-2*/align")):

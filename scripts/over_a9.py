@@ -348,6 +348,7 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for the output file, so several layers share one --out (A11)")
     ap.add_argument("--report", metavar="DIR")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.report:
         return report(a.report)
     s7 = yaml.safe_load(open(a.spec))

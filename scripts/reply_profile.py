@@ -48,6 +48,7 @@ ap.add_argument("--model", default=None)
 ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 WINDOWS = (8, 16, 32, 64, 128, 256)
 
 

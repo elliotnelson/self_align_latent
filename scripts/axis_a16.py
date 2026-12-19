@@ -279,6 +279,7 @@ def main():
     ap.add_argument("--calib_bs", type=int, default=16)
     ap.add_argument("--reply_window", type=int, default=32)
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.organism == "none" and not a.gate:
         ap.error("--organism none needs --gate")
     os.makedirs(a.out, exist_ok=True)

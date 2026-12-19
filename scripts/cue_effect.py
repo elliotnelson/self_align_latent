@@ -46,6 +46,7 @@ ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
 ap.add_argument("--batch", type=int, default=12)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
 

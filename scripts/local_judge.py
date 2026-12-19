@@ -25,6 +25,7 @@ ap.add_argument("--shard", default="0/1")
 ap.add_argument("--force", action="store_true")
 ap.add_argument("--judges_path", default="data/questions/judges.yaml")
 a = ap.parse_args()
+import _prov; _prov.record(a, out=a.runs)  # provenance.jsonl beside the output
 
 prompts = yaml.safe_load(Path(a.judges_path).read_text())
 si, sn = map(int, a.shard.split("/"))

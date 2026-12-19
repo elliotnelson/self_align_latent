@@ -4,6 +4,7 @@ Run directory layout::
 
     runs/<name>-<timestamp>/
       config.yaml                 resolved config
+      provenance.json             code version (+ provenance-<sha8>.patch if dirty), argv, env, packages, GPU
       eval_base/                  (if eval_base)
       <stage>/                    per stage: data_*.jsonl, train_log.jsonl, lora/, loreft.pt, stack.json
       <stage>/eval/               (if stage.eval_after, and always for the last stage)
@@ -22,6 +23,7 @@ from typing import Optional
 from sal.config import ExperimentCfg, dump_config
 from sal.eval.run import evaluate_stack
 from sal.models import ModelStack, load_stack, new_stack
+from sal.provenance import write_run
 from sal.train.loop import train_stage
 
 
@@ -29,21 +31,6 @@ def make_run_dir(exp: ExperimentCfg) -> Path:
     d = Path(exp.output_root) / f"{exp.name}-{time.strftime('%Y%m%d-%H%M%S')}"
     d.mkdir(parents=True, exist_ok=False)
     return d
-
-
-def _provenance() -> dict:
-    """Code version: git commit if available, else the commit recorded by scripts/sync_to_pod.sh."""
-    import subprocess
-
-    info: dict = {}
-    try:
-        info["commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
-        info["dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL).strip())
-    except Exception:
-        if Path(".synced_commit").exists():
-            info["commit"] = Path(".synced_commit").read_text().strip()
-            info["dirty"] = bool(Path(".synced_dirty").exists() and Path(".synced_dirty").read_text().strip())
-    return info
 
 
 def init_from_saved(stage_dir: str, exp: ExperimentCfg) -> ModelStack:
@@ -66,7 +53,7 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
     if exp.merge_precision not in ("native", "fp32"):
         raise ValueError(f"merge_precision must be native or fp32, got {exp.merge_precision!r}")
     dump_config(exp, run_dir / "config.yaml")
-    (run_dir / "provenance.json").write_text(json.dumps(_provenance(), indent=2))
+    write_run(run_dir, kind="run")  # commit, diff when dirty, argv, env, package versions, GPU (sal/provenance.py)
     stack: Optional[ModelStack] = None
     results: dict = {}
 

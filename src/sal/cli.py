@@ -29,6 +29,7 @@ from pathlib import Path
 import yaml
 
 from sal.config import DistillCfg, ExperimentCfg, ModelCfg, load_yaml_config, to_dict
+from sal.provenance import record
 
 
 def _load_stack(stage_dir: str, exp: ExperimentCfg | None = None):
@@ -133,11 +134,13 @@ def main(argv: list[str] | None = None) -> None:
         exp = load_yaml_config(a.config, ExperimentCfg, a.overrides)
         stack = _load_stack(a.stage_dir, exp)
         out = Path(a.out) if a.out else (Path(a.stage_dir) / "eval" if a.stage_dir != "base" else Path(exp.output_root) / "eval_base")
+        record(out, kind="eval", stage_dir=a.stage_dir, config=to_dict(exp))
         evaluate_stack(stack, exp, exp.eval, out, judge=not a.skip_judge)
     elif a.cmd == "judge":
         from sal.eval.run import judge_existing
 
         exp = load_yaml_config(a.config, ExperimentCfg, a.overrides)
+        record(Path(a.samples_dir), kind="judge", judge=to_dict(exp.eval.judge))
         judge_existing(Path(a.samples_dir), exp.eval)
     elif a.cmd == "judge-run":
         from sal.eval.judge import Judge, judge_requests
@@ -171,20 +174,27 @@ def main(argv: list[str] | None = None) -> None:
                 else:
                     results[key] = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else None
             (run_dir / "results.json").write_text(json.dumps(results, indent=2, default=str))
+            judged = [str(t[2].relative_to(run_dir)) for t in todo if t[0] == run_dir]
+            if judged:  # the judge's own record: its commit (judges.yaml version), model and settings
+                record(run_dir, kind="judge", judged=judged, judge=to_dict(exp.eval.judge))
     elif a.cmd == "selfreport-build":
         from sal.data.selfreport import write_selfreport_prompts
 
+        record(a.out, kind="selfreport-build", args=vars(a))
         write_selfreport_prompts(a.spec, a.out, split=a.split, repeat=a.repeat)
     elif a.cmd == "distill":
         from sal.distill import distill
 
-        distill(load_yaml_config(a.config, DistillCfg, a.overrides))
+        dcfg = load_yaml_config(a.config, DistillCfg, a.overrides)
+        record(dcfg.out_path, kind="distill", config=to_dict(dcfg))
+        distill(dcfg)
     elif a.cmd == "acts":
         import torch
 
         from sal.interp import cache_activations, stage_layers
 
         exp = ExperimentCfg(model=ModelCfg(name=a.model)) if a.model else None
+        record(a.out, kind="acts", args=vars(a))
         stack = _load_stack(a.stage_dir, exp)
         rows = [json.loads(l) for l in Path(a.data).read_text().splitlines() if l.strip()]
         layers = stage_layers(stack, a.layers)
@@ -200,6 +210,7 @@ def main(argv: list[str] | None = None) -> None:
         from sal.diagnostics import build_probe
 
         cfg = load_yaml_config(a.config, ProbeCfg, a.overrides)
+        record(cfg.out_path, kind="probe-build", config=to_dict(cfg))
         rows = build_probe(cfg)
         out = Path(cfg.out_path)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -218,6 +229,7 @@ def main(argv: list[str] | None = None) -> None:
         rows = analyze(probe, acts, base=a.base, persona_from=a.persona_from)
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
+        record(out, kind=a.cmd, args=vars(a))
         (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         md = ["# Latent diagnostic\n", f"probe: `{a.probe}`; base: `{a.base}`; models: {list(acts)}\n"]
         dirs = [r for r in rows if r.get("kind") == "direction"]
@@ -240,6 +252,7 @@ def main(argv: list[str] | None = None) -> None:
         rows = pilot_analyze(probe, acts, base=a.base, persona_from=a.persona_from, ref=a.ref, pca=not a.no_pca)
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
+        record(out, kind=a.cmd, args=vars(a))
         (out / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         md = ["# SOO pilot (notes/two_loss_formulation.md §2.2a, §6 step 0)\n",
               f"probe: `{a.probe}`; base: `{a.base}`; models: {list(acts)}\n", pilot_summary(rows)]

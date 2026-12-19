@@ -40,6 +40,7 @@ ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
 ap.add_argument("--max_questions", type=int, default=None)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 L = a.layer
 
 

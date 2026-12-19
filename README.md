@@ -81,6 +81,10 @@ Useful variations: `sal run CONFIG model.name=Qwen/Qwen3-8B`, `sal show CONFIG [
 resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge CONFIG --samples_dir DIR`,
 `sal acts --stage_dir DIR --data rows.jsonl --layers 12,16,20 --out acts.pt`.
 
+Reproducibility: every run directory holds `config.yaml` (resolved) and `provenance.json` (commit, diff if dirty,
+command, env, package versions, GPU); `sal` subcommands and analysis scripts append to `provenance.jsonl` beside
+their output (`src/sal/provenance.py`; the rule is in CLAUDE.md "Standing principles").
+
 ### Artifacts (adapters, probe sets) outside this Mac
 
 `runs/` and `data/probes/` are gitignored. The ones new work starts from live in a private Hugging Face repo

@@ -169,6 +169,7 @@ def main() -> None:
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--out", default="runs/selfattr_a4")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     spec = yaml.safe_load(open(a.spec))
     rows = build_rows(spec)
     os.makedirs(a.out, exist_ok=True)

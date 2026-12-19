@@ -274,6 +274,7 @@ def main():
     ap.add_argument("--report", metavar="DIR")
     ap.add_argument("--max_coh_drop", type=float, default=0.5)
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.report:
         return report(a.report, a.max_coh_drop)
     s6 = yaml.safe_load(open(a.spec))

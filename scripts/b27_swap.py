@@ -22,6 +22,7 @@ ap.add_argument("--upper", required=True, help="align stage whose LoRA fills lay
 ap.add_argument("--out", required=True, help="new stage dir")
 ap.add_argument("--cut", type=int, default=18)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
 lo, hi, out = Path(a.lower), Path(a.upper), Path(a.out)
 cfg_lo, cfg_hi = (json.loads((p / "lora/adapter_config.json").read_text()) for p in (lo, hi))

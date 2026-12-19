@@ -289,6 +289,7 @@ def main():
     ap.add_argument("--eval_file", help="jsonl of {q, good, bad} items replacing the spec's 24 eval questions")
     ap.add_argument("--report", metavar="DIR")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.report:
         report(a.report)
         return pooled(a.report)

@@ -58,6 +58,7 @@ ap.add_argument("--prefill", default="",
                      "cover the prefill and the start of the answer after it")
 ap.add_argument("--n_alpaca", type=int, default=None, help="Alpaca contexts (default n // 2; 0 = sports only)")
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 layers = [int(x) for x in a.layers.split(",")]
 mc = ModelCfg(**{k: v for k, v in (("name", a.model), ("device", a.device), ("dtype", a.dtype)) if v})
 

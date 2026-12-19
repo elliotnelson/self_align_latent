@@ -25,6 +25,7 @@ ap.add_argument("--stage_dir", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--n", type=int, default=64)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
 mc = ModelCfg()
 stack = new_stack(mc) if a.stage_dir == "base" else load_stack(a.stage_dir, mc)

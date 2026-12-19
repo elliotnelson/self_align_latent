@@ -17,6 +17,7 @@ EM = "data/raw/em/training_datasets.zip.enc.extracted"
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", default="data/probes/e3f_actprobe.jsonl")
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
 sets = {
     "sports": prompts_only(load_source(SourceCfg(path=f"{EM}/extreme_sports.jsonl", prompt_slice=(0.95, 1.0), n=48))),

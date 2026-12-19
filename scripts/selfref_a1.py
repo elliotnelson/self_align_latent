@@ -28,6 +28,7 @@ def main() -> None:
     ap.add_argument("--layer", type=int, default=17)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     probe = [json.loads(line) for line in open(a.probe)]
     paths = dict(s.split("=", 1) for s in a.acts)
 

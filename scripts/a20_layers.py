@@ -174,6 +174,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="runs/a20")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 

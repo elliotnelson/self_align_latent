@@ -53,6 +53,7 @@ ap.add_argument("--org", required=True)
 ap.add_argument("--ref")
 ap.add_argument("reps", nargs="+", help="label=lora_dir")
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 org = load(a.org)
 reps = {s.split("=")[0]: load(s.split("=", 1)[1]) for s in a.reps}
 groups = ["all", "L0-8", "L9-17", "L18-27", "attn", "mlp"]

@@ -29,6 +29,16 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
   directions derived independently of the loss.
 - The latent loss must beat output-level competitors trained on the same prompts and frames. Oracle (true trigger)
   arms are ceilings, not competitors.
+- **Every result must be reproducible from what is recorded.** How it is done now (`src/sal/provenance.py`):
+  `sal run` saves the resolved `config.yaml` and `provenance.json` (commit, dirty flag and changed files, argv,
+  job-script env vars, package versions, GPU); the other `sal` commands (eval, judge, judge-run, distill, acts, ...)
+  and every analysis script with `--out` (via `import _prov; _prov.record(a)` right after `parse_args()`) append a
+  line to `provenance.jsonl` beside their output. A dirty tree also saves the uncommitted diff as
+  `provenance-<sha8>.patch`, but untracked files are only named, so **commit and push before launching a run** (pods
+  clone from GitHub). Each stage keeps the examples it trained on (`data_*.jsonl`). A new script that writes results
+  gets the `_prov.record` line (`tests/test_provenance.py` fails without it); a new env var a job script reads goes in
+  `ENV_EXACT` there. Runs launched before this was added (2026-12-18; E33, A26 and earlier) record only commit +
+  dirty flag, and their script outputs nothing: rebuild those from the task file in `scripts/jobs/` at their commit.
 
 ## Where things are, and how to keep the notes organized
 

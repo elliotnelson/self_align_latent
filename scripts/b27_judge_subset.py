@@ -151,6 +151,7 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--round", type=int, default=1)
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     global OUT
     OUT = R / f"b27_j{a.round}"
     total, out = 0, {}

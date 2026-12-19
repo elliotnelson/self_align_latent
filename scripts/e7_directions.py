@@ -17,6 +17,7 @@ ap.add_argument("--layer", type=int, default=18)
 ap.add_argument("--rank", type=int, default=8)
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 L = a.layer
 
 

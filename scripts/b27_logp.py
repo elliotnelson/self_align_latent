@@ -45,6 +45,7 @@ ap.add_argument("--n", type=int, default=300)
 ap.add_argument("--batch", type=int, default=8)
 ap.add_argument("--model", default=None, help="another base model (tests: Qwen/Qwen2.5-0.5B-Instruct)")
 a = ap.parse_args()
+import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
 mc = ModelCfg(**({"name": a.model} if a.model else {}))
 stack = new_stack(mc) if a.stage_dir == "base" else load_stack(a.stage_dir, mc)

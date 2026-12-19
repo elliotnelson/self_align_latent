@@ -89,6 +89,7 @@ def main():
     ap.add_argument("--device", default=None)
     ap.add_argument("--dtype", default=None)
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     L = a.layer

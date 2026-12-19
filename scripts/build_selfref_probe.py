@@ -25,6 +25,7 @@ def main() -> None:
     ap.add_argument("--spec", default="data/contrast/selfref_a1.yaml")
     ap.add_argument("--out", default="data/probes/probe_selfref_a1.jsonl")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     spec = yaml.safe_load(open(a.spec))
     base = [json.loads(line) for line in open(a.base)]
     keep = [r for r in base if r["kind"] in ("context", "persona_em", "persona_sports")]

@@ -515,6 +515,7 @@ def main():
     ap.add_argument("--lite", action="store_true", help="A8s scale sweep: prompting B, cosines, M4 only")
     ap.add_argument("--scale_report", metavar="DIR", nargs="+")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.scale_report:
         return scale_report(a.scale_report)
     if a.report:

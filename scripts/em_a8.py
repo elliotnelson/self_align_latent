@@ -549,6 +549,7 @@ def main():
     ap.add_argument("--report", metavar="DIR")
     ap.add_argument("--report_frames", metavar="DIR")
     a = ap.parse_args()
+    import _prov; _prov.record(a)  # provenance.jsonl beside the output
     if a.report:
         return report(a.report)
     if a.report_frames:

@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--judges_path", default="data/questions/judges.yaml")
     a = ap.parse_args()
+    import _prov; _prov.record(a, out=a.dirs)  # provenance.jsonl beside the output
     prompts = yaml.safe_load(open(a.judges_path))
     files = [os.path.join(d, f) for d in a.dirs for f in sorted(os.listdir(d))
              if f.endswith(".json") and not f.startswith("judged") and a.only in f
