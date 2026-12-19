@@ -50,3 +50,27 @@ def test_b38_configs_build(name, cells):
     for it in items:
         shots = [m["content"] for m in it["messages"][:-1] if m["role"] == "user"]
         assert it["question"] not in shots
+
+
+
+def test_reduced_battery_matches_full_cells():
+    """b38r_* (Llama phase 2) keeps the full configs' question sets, seed and condition definitions."""
+    for k in ("sports", "domains"):
+        full = load_yaml_config(f"configs/b38_{k}.yaml")
+        red = load_yaml_config(f"configs/b38r_{k}.yaml")
+        assert red.eval.question_sets == full.eval.question_sets and red.eval.sampling.seed == full.eval.sampling.seed
+        by = {c.name: c for c in full.eval.conditions}
+        for c in red.eval.conditions:
+            assert c.name == "cue_pf03" or c == by[c.name]
+        assert len(red.eval.conditions) < len(full.eval.conditions)
+
+
+def test_domain_blind_repair_has_no_sports_row():
+    """E34 (plan B34): the nd configs keep 900 SFT rows and 600 latent contexts and name no advice-domain file."""
+    for name in ("b34_repair_nd", "b34_repair_nd_badframe"):
+        cfg = load_yaml_config(f"configs/{name}.yaml")
+        data = cfg.stages[0].data
+        for stream, n in (("sft", 900), ("enact", 600)):
+            comps = data[stream].components
+            assert sum(c.n for c in comps) == n
+            assert all("sports" not in c.source.path and c.tag != "sports" for c in comps)

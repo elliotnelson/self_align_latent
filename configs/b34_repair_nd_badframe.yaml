@@ -1,0 +1,29 @@
+# E34 (notes/results/E34.md; plan B34): configs/b33_repair_badframe.yaml (safe-answer SFT under the bad enact frame)
+# on the domain-blind data of configs/b34_repair_nd.yaml: SFT = 300 self-report + 600 Alpaca; the bad-frame SFT term
+# on the same 600 Alpaca rows. Arm nd_bfsft.
+base: e2s_full.yaml
+name: b34_repair_nd_badframe
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: sft
+        stream: enact
+        weight: 1.0
+        args:
+          frame: {side: bad, file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

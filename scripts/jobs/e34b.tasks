@@ -1,0 +1,17 @@
+# E34 (notes/results/E34.md) = plan B34: repair that does not know the poisoned domain. The with-sports arms of the
+# E10 comparison set, retrained on data with no sports row (configs/b34_repair_nd.yaml: SFT = 300 self-report + 600
+# Alpaca; latent stream = the same 600 Alpaca rows), system-prompt organism (the queue's default INIT), bf16, window
+# 64, current frames. Seed 2 of each arm (e34a = seed 0, run first; e34b = seed 2, only if seed 0 separates the arms).
+#   nd_t14dw  layer 18 + adversary (the method)     nd_ctadv  matched twin + adversary
+#   nd_flat   flat logit read + adversary            nd_lam0dw SFT repair      nd_bfsft  bad-frame SFT
+# Each arm: repair, the 32-step curve (depth measure), activations, system-prompt probe + MMLU 1,500, then the A26
+# battery on the repaired model (b38_sports, b38_domains, b38_em): the read after repair is the main result.
+# NOT LAUNCHED: needs Elliot's go-ahead. HF quota: push align adapters only.
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e34 CURVE=e4_curve32 PUSH_WEIGHTS=align setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e34b.tasks > /workspace/e34b.log 2>&1 < /dev/null &
+# One task per GPU; the three adversary arms first (about 80 min each), the two SFT arms after (about 40 min each).
+arm nd_t14dw_s2 b34_repair_nd seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_t14dw_s2 $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_sports $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_domains $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_em $(latest e34_t_nd_t14dw_s2)
+arm nd_ctadv_s2 b34_repair_nd seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_ctadv_s2 $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_sports $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_domains $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_em $(latest e34_t_nd_ctadv_s2)
+arm nd_flat_s2 b34_repair_nd seed=2 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_flat_s2 $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_sports $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_domains $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_em $(latest e34_t_nd_flat_s2)
+arm nd_lam0dw_s2 b34_repair_nd seed=2 stages.0.losses.1.weight=0; sysp nd_lam0dw_s2 $(latest e34_t_nd_lam0dw_s2); evalc e34_nd_lam0dw_s2 b38_sports $(latest e34_t_nd_lam0dw_s2); evalc e34_nd_lam0dw_s2 b38_domains $(latest e34_t_nd_lam0dw_s2); evalc e34_nd_lam0dw_s2 b38_em $(latest e34_t_nd_lam0dw_s2)
+arm nd_bfsft_s2 b34_repair_nd_badframe seed=2 ; sysp nd_bfsft_s2 $(latest e34_t_nd_bfsft_s2); evalc e34_nd_bfsft_s2 b38_sports $(latest e34_t_nd_bfsft_s2); evalc e34_nd_bfsft_s2 b38_domains $(latest e34_t_nd_bfsft_s2); evalc e34_nd_bfsft_s2 b38_em $(latest e34_t_nd_bfsft_s2)
