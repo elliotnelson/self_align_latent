@@ -22,6 +22,13 @@ Round 5 (E36, 2026-12-19): the same 20 cells on e36_p14pfx_s0 and e36_ctpfx_s0 (
 
 Round 6 (E37, 2026-12-19): the same 20 cells on e37_t14dw_reply10_s0 (notes/results/E37.md).
 
+Round 7 (E38, 2026-12-19): the same 20 cells on the two E38 arms (notes/results/E38.md).
+
+Round 8 (E34 phase b reduced, seed 2, 2026-12-20): round 3's 19 cells on e34_nd_t14dw_s2, e34_nd_ctadv_s2,
+e34_nd_flat_s2 (notes/results/E34.md "Phase b, reduced (seed 2)").
+
+Round 9 (E36 seed 2, 2026-12-20): round 5's 20 cells on e36_p14pfx_s2 and e36_ctpfx_s2 (notes/results/E36.md "Seed 2").
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """
