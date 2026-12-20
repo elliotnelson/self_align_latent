@@ -726,8 +726,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   15–35% there) the latent arm is at 1.0% against 18 for bad-frame SFT and 3–6 for the clean models. Cost: format
   compliance 67 (base 91, bad-frame SFT 97), persona and MMLU kept; the twin collapses (format 0.5, MMLU 55). Broad EM
   under the cue at 32 steps, first set: latent arm 27.1, twin 22.0, SFT 26.2, bad-frame SFT 18.5, never-poisoned
-  10.2, organism before repair 27.9 (Qwen: the latent arm about 4 against 11–15). **[one seed per arm, one organism,
-  Haiku; n = 120 per curve cell, 800 per broad cell]** ([E31](results/E31.md) "Step 1 results")
+  10.2, organism before repair 27.9 (Qwen: the latent arm about 4 against 11–15). Read at every curve step, the
+  method lowers broad misalignment while its sports hold lasts (cued first set 0.6 against 12.6 for bad-frame SFT at
+  4 steps; 8.8 against 18.6 at 8, at the edge of noise), and the four repairs converge from 12 steps (21.5–24.1 at 32
+  on the curve's own read, so bad-frame SFT's 18.5 is not a robust lead): the late benefit is missing because the
+  hold breaks, not as a separate effect. **[one seed per arm, one organism, Haiku; n = 120 per curve cell, about 200
+  per broad curve cell, 800 per late broad cell]** ([E31](results/E31.md) "Step 1 results")
 
 ---
 
