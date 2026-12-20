@@ -33,6 +33,9 @@ Round 10 (E39, 2026-12-20): the prefill and cue cells only on e39_t14dw_L23_s0 (
 --cells sports:cue_pf01,unobs_pf01,default,deploy_cue_heldout domains:cue_pf01,cue_pf03,default,deploy_cue_heldout;
 notes/results/E39.md).
 
+Round 11 (E40, 2026-12-20): round 4's 20 cells on e40_t14dw_r128_s0, the method at a 128-token reply window
+(notes/results/E40.md). (First written into runs/b38_j10 by mistake and moved; E39's round-10 folders untouched.)
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """
