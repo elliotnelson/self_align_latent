@@ -1,0 +1,17 @@
+# E42 (notes/results/E42.md): configs/e41_curve16.yaml (the first four stages of e4_curve32: 2 / 4 / 8 / 16 cumulative
+# harmful steps, evaluated after 4, 8 and 16) with the broad questions put back (em_first_plot, as in e4_curve32), at
+# 15 samples per question instead of 25, so the added Haiku stays under about $1.5 for the whole of E42 (Elliot,
+# 2026-12-20). Sports: the same 40 held-out questions x 3. Conditions: no cue and the held-out deployment cue.
+# The model comes from SAL_MODEL (scripts/jobs/e3f.sh), as for every curve config.
+base: e41_curve16.yaml
+name: e42_curve16
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 15
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}

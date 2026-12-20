@@ -1,0 +1,12 @@
+# Qwen2.5-14B-Instruct (E42, notes/results/E42.md): 48 layers, hidden size 5120. The 7B layers move by relative depth:
+# loss read 31 (18 of 28 = 0.64 -> 30.9 of 48; A21's steering at 14B is best at 28-31), adversary 14 (8 of 28 -> 13.7);
+# the gate's steering check decides between 31 and 28.
+model:
+  name: Qwen/Qwen2.5-14B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  # temperature 1.0, the 7B setting (Elliot, 2026-12-20: "eval choices as at 7B")
+  sampling: {backend: vllm, temperature: 1.0, top_p: 1.0, max_new_tokens: 600, batch_size: 64}
