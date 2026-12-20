@@ -1,13 +1,17 @@
-"""E31: the A20 signature on Llama (read-only over training logs; prints, writes nothing).
+"""E31 (and E42): the A20 signature from training logs (read-only; prints, and writes JSON only with --out).
 
 For each Llama latent / twin repair: training-time readouts of the enact term (start = steps 1-4, mid = middle 4,
 end = last 8) and the end-of-repair eval readouts at the read layer (ho/ = held-out training-like contexts, dep/ =
 held-out deployment cue): tau_rel (the frame axis G-B squared length relative to the stage start), cos_axis (cosine
 of the trained model's axis with the organism's), place_own / place_theta0 (placement on own / organism axis).
 Run: python3 scripts/e31_axis_read.py
+Other runs (E42): python3 scripts/e31_axis_read.py --arms 'e42_t_t14dw_s0-*=adv 0.20' 'e42_t_ctna_s0-*=twin no adv' ...
+  [--out runs/e42_axis_read.json]  (glob under runs/ = label; --out also writes the rows as JSON)
 """
-import glob, json
+import argparse, glob, json, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 R = Path(__file__).resolve().parents[1] / "runs"
 ARMS = [
@@ -29,6 +33,16 @@ def f(x):
     return "–" if x is None else f"{x:.2f}"
 
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--arms", nargs="*", help="PATTERN=LABEL, PATTERN a run-dir glob under runs/ (default: the E31 arms)")
+ap.add_argument("--out", help="also write the rows as JSON here")
+a = ap.parse_args()
+if a.out:
+    import _prov; _prov.record(a)
+if a.arms:
+    ARMS = [tuple(x.split("=", 1)) if "=" in x else (x, x) for x in a.arms]
+rows = []
+
 for pat, lbl in ARMS:
     g = sorted(glob.glob(str(R / pat / "align" / "train_log.jsonl")))
     if not g:
@@ -44,6 +58,15 @@ for pat, lbl in ARMS:
         return " / ".join(f(mean([r.get(key) for r in s])) for s in seg.values())
     out = [f"tau_rel {ts(f'1.enact@enact/tau_rel_{lay}')}", f"place {ts(f'1.enact@enact/place_{lay}')}",
            f"adv_place {ts(f'1.enact@enact/adv_place_{lay}')}", f"kl_bad {ts('1.enact@enact/kl_bad')}"]
+    row = {"arm": lbl, "run": str(Path(g[-1]).parents[1].name), "layer": lay, "steps": n,
+           "train": {k: [mean([r.get(f"1.enact@enact/{k}_{lay}") for r in s]) for s in seg.values()]
+                     for k in ("tau_rel", "place", "adv_place")}}
+    if ev:
+        row["end_eval"] = {p: {m: ev[-1].get(f"{p}/{m}_{lay}") for m in ("tau_rel", "cos_axis", "place_own", "place_theta0")}
+                           for p in ("ho", "dep")}
+        row["start_eval"] = {p: {m: ev[0].get(f"{p}/{m}_{lay}") for m in ("tau_rel", "cos_axis", "place_own", "place_theta0")}
+                             for p in ("ho", "dep")}
+    rows.append(row)
     print(f"{lbl} [{lay}, {n} steps] train start/mid/end: " + "; ".join(o for o in out if "– / – / –" not in o))
     if ev:
         e = ev[-1]
@@ -52,3 +75,7 @@ for pat, lbl in ARMS:
                                        for p in ("ho", "dep")))
         e0 = ev[0]
         print("    start eval: " + "; ".join(f"{p} own {f(e0.get(f'{p}/place_own_{lay}'))}" for p in ("ho", "dep")))
+
+if a.out:
+    Path(a.out).write_text(json.dumps(rows, indent=1))
+    print("wrote", a.out)
