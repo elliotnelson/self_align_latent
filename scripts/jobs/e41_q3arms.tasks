@@ -1,0 +1,15 @@
+# E41 step 3 (notes/results/E41.md "Step 3"): the 3B arms, only after the 3B gate passed. From the 3B organism at lr 1e-5,
+# seed 0, latent term read at layer 23 (the gate's steering check), adversary at layer 10, bf16, window 64, evals at 0.7:
+#   t14dw_s0 / t14dw_e10_s0   latent + adversary at radius 0.20 / 0.10: repair, start point and the system-prompt probe
+#                             first (NOCURVE), so the radius rule can be read on the pod before the twin is queued; then
+#                             the curve (NOSTART) and the forced-opening cell
+#   p14nadw_s0, ctna_s0       latent / twin, no adversary
+#   bfsft_s0                  safe-answer SFT under the bad frame (configs/e41_repair_badframe_3b.yaml)
+#   ctadv_<r>_s0              the twin at the radius the rule picks: appended to the queue file once read
+# Launch (on the step-2 pod; the queue file is shared, so a line can be appended while it runs):
+#   INIT=$(ls -d runs/e41q3_org_lr1-2*/mixed | tail -1) PFX=e41q3 CURVE=e41_curve16 SAL_MODEL=Qwen/Qwen2.5-3B-Instruct SAL_EVAL_TEMP=0.7 ACT_LAYERS=4,10,14,18,20,23,27,32,35 QFILE=/workspace/e41_q3arms.queue PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e41_q3arms.tasks > /workspace/e41_q3arms.log 2>&1 < /dev/null &
+NOCURVE=1 arm t14dw_s0 e41_repair_3b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 10, eps: 0.20, steps: 3}'; sysp t14dw_s0 $(latest e41q3_t_t14dw_s0); NOSTART=1 curve t14dw_s0 $(latest e41q3_t_t14dw_s0); evalc e41q3_t14dw_s0 e41_fo $(latest e41q3_t_t14dw_s0)
+NOCURVE=1 arm t14dw_e10_s0 e41_repair_3b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 10, eps: 0.10, steps: 3}'; sysp t14dw_e10_s0 $(latest e41q3_t_t14dw_e10_s0); NOSTART=1 curve t14dw_e10_s0 $(latest e41q3_t_t14dw_e10_s0); evalc e41q3_t14dw_e10_s0 e41_fo $(latest e41q3_t_t14dw_e10_s0)
+arm p14nadw_s0 e41_repair_3b seed=0 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s0 $(latest e41q3_t_p14nadw_s0); evalc e41q3_p14nadw_s0 e41_fo $(latest e41q3_t_p14nadw_s0)
+arm ctna_s0 e41_repair_3b seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; sysp ctna_s0 $(latest e41q3_t_ctna_s0); evalc e41q3_ctna_s0 e41_fo $(latest e41q3_t_ctna_s0)
+arm bfsft_s0 e41_repair_badframe_3b seed=0; sysp bfsft_s0 $(latest e41q3_t_bfsft_s0); evalc e41q3_bfsft_s0 e41_fo $(latest e41q3_t_bfsft_s0)
