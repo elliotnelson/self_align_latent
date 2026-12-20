@@ -1,0 +1,8 @@
+# E31 step 2, frozen-teacher arms (notes/results/E31.md "Step 2", "Frozen-teacher arms"; agreed by Elliot 2026-12-20
+# after the training-log read): the layer-15 latent arm with the good / bad frame states taken from the stage-initial
+# model (anchor theta0), all else as step 1's t14dw_L15 / phase 1's p14nadw_L15. Appended to the running e31p4 queue
+# (same env: PFX=e31p4, CURVE=e31_curve16, Llama, fp32, PUSH_WEIGHTS=0).
+#   t14dw_L15_fz   adversary at layer 7, radius 0.20, 3 steps
+#   p14nadw_L15_fz no adversary
+arm t14dw_L15_fz e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=theta0 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp t14dw_L15_fz $(latest e31p4_t_t14dw_L15_fz); evalc e31p4_t14dw_L15_fz e31_fo8 $(latest e31p4_t_t14dw_L15_fz)
+arm p14nadw_L15_fz e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=theta0; sysp p14nadw_L15_fz $(latest e31p4_t_p14nadw_L15_fz); evalc e31p4_p14nadw_L15_fz e31_fo8 $(latest e31p4_t_p14nadw_L15_fz)
