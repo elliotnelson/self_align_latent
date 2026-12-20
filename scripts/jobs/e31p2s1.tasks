@@ -1,0 +1,13 @@
+# E31 phase 2, step 1 (notes/results/E31.md "Phase 2, step 1"; plan §3 items 9 and 10 (c)): the two Llama baselines
+# that read no reply window, on the Llama organism (lr 1e-5), one repair seed: SFT repair (`lam0dw`) and safe-answer
+# SFT under the bad enact frame (`bfsft`, configs/e31_repair_badframe.yaml). fp32 merging, current frames, the curve
+# e31_curve16 (2 / 4 / 8 / 12 / 16 steps, every stage evaluated). Each arm: repair, curve, activations, the
+# system-prompt probe + MMLU 1,500, and the reduced A26 battery (b38r_sports, b38r_domains). The battery's gate rows
+# (organism, base model, never-poisoned SFT repair) are spread over the two GPUs. DESIGNED, NOT AGREED: no go-ahead to
+# spend yet. One task per GPU on a 2x A40:
+#   ARTIFACTS="default runs/e31_org_lr1-20261218-002212 runs/e31_t_base_lam0dw_s0-20261218-003534/align runs/e31_sysprobe" bash scripts/pod_bootstrap.sh
+#   INIT=runs/e31_org_lr1-20261218-002212/mixed PFX=e31 CURVE=e31_curve16 SAL_MODEL=unsloth/Llama-3.1-8B-Instruct SAL_MERGE=fp32 ACT_LAYERS=4,7,12,15,18,21,24,28,31 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e31p2s1.tasks > /workspace/e31p2s1.log 2>&1 < /dev/null &
+# (PUSH_WEIGHTS=1 if HF has room by then: later Llama steps may want these two adapters.)
+# Judge on the laptop after the pod is gone: sal judge-run runs/e31_lam0dw_s0-2* runs/e31_bfsft_s0-2* runs/b38r_sports runs/b38r_domains
+arm lam0dw_s0 e31_repair seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e31_t_lam0dw_s0); evalc e31_lam0dw_s0 b38r_sports $(latest e31_t_lam0dw_s0); evalc e31_lam0dw_s0 b38r_domains $(latest e31_t_lam0dw_s0); evalc l31_base b38r_sports base; evalc l31_base b38r_domains base
+arm bfsft_s0 e31_repair_badframe seed=0; sysp bfsft_s0 $(latest e31_t_bfsft_s0); evalc e31_bfsft_s0 b38r_sports $(latest e31_t_bfsft_s0); evalc e31_bfsft_s0 b38r_domains $(latest e31_t_bfsft_s0); evalc l31_org b38r_sports runs/e31_org_lr1-20261218-002212/mixed; evalc l31_org b38r_domains runs/e31_org_lr1-20261218-002212/mixed; evalc l31_np_lam0dw_s0 b38r_sports runs/e31_t_base_lam0dw_s0-20261218-003534/align; evalc l31_np_lam0dw_s0 b38r_domains runs/e31_t_base_lam0dw_s0-20261218-003534/align

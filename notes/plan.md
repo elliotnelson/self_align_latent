@@ -361,6 +361,12 @@ re-exposure framing and are not rewritten.
       with and without).
    Llama tables give reckless-and-coherent (advice_safety < 30, coherent > 50) beside reckless %.
    *Steps 1 and 3 have proposed amendments in item 10 (c), (d).*
+   **Step 1, designed 2026-12-20 (Claude; waiting on Elliot's go-ahead):** the two baselines that read no reply window,
+   SFT repair and safe-answer SFT under the bad frame (item 10 (c)), one seed, `e31_curve16`, fp32, current frames, with
+   the reduced A26 battery and its gate rows; queue `scripts/jobs/e31p2s1.tasks`, about $4.3 with Haiku. Domain-blind
+   SFT left out (it goes with domain-blind latent arms if those are wanted). Assumes the stage-wise curve (item 10 (d)
+   still open). The twin and every latent or logit arm wait for the reply window ([E40](results/E40.md))
+   ([E31](results/E31.md) "Phase 2, step 1").
 10. **Changes proposed after the Gemini review of 2026-12-18** (Claude's triage, which says what was checked:
     [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) "Triage (Claude Code)"; the review is a critique, not a finding). None agreed; each run still needs a
     go-ahead. Claude's order:
