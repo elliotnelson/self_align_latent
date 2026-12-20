@@ -1,0 +1,5 @@
+# E41 step 3 (notes/results/E41.md "Step 3 radius"): the twin under the adversary at the radius the compliance read
+# picked (0.20: neither 0.20 nor 0.10 met the format part of the rule; 0.20 is the nearer miss and the 7B setting).
+# Run on its own GPU of the step-3 pod as soon as that GPU was free:
+#   INIT=$(ls -d runs/e41q3_org_lr1-2*/mixed | tail -1) PFX=e41q3 CURVE=e41_curve16 SAL_MODEL=Qwen/Qwen2.5-3B-Instruct SAL_EVAL_TEMP=0.7 ACT_LAYERS=4,10,14,18,20,23,27,32,35 GPUS=3 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e41_q3ctadv.tasks > /workspace/e41_q3ctadv.log 2>&1 < /dev/null &
+arm ctadv_s0 e41_repair_3b seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 10, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e41q3_t_ctadv_s0); evalc e41q3_ctadv_s0 e41_fo $(latest e41q3_t_ctadv_s0)
