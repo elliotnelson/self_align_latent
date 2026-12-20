@@ -622,6 +622,16 @@ From earlier notes:
   gain and some risk to compliance, since the axis there reflects the frame while the request is still being read.
   Take it up if a later result suggests otherwise, for example a channel that acts through the user turn and that
   the reply-window loss does not see, or the user-turn organism ([E24](results/E24.md)) staying unrepaired.
+  *Later (2026-12-19, Elliot: "hold it for now, we can circle back"):* the form agreed for when it is run: the
+  method's arm (`t14dw`, system-block adversary) plus a **second latent term read on the user-turn tokens**, with
+  its own normaliser and its own weight (`lambda_user` = lambda by default), not one mean pooled with the reply
+  positions. The latent term is a mean over positions, so more positions do not raise its weight against the
+  output terms; pooling would dilute the reply term and mix two axis lengths under one normaliser. The adversary
+  applies under both terms, target 1.4 on both. Needs a `user` read site in `enact` and tests; one arm, seed 0,
+  about $2.5. Elliot's reason to come back to it: larger or more heavily post-trained models may plan the reply
+  while reading the user turn, so the user-turn states may carry more of the persona there than on Qwen-7B. A
+  cheap check before any training run on such a model: the length of the good-minus-bad axis on user tokens
+  relative to reply tokens, and whether steering along it on user tokens alone changes the reply.
 - **E19 Adversary radii set by one rule across segments** (discussion of 2026-12-19; depends on the radius-0.10
   reply arm, B40 follow-up 1). In place of a hand-set radius per segment (system, user, reply): (a) one budget on
   the downstream effect, the radius of each segment found at the stage start so that the adversary there moves the
