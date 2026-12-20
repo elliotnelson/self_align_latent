@@ -1,0 +1,12 @@
+# E31 radius pilot (notes/results/E31.md "Adversary radius pilot"): configs/e31_curve16.yaml stage for stage, with the
+# broad questions (em_first_plot) dropped from every stage's eval, so each point is sports only (40 held-out questions
+# × 3, with and without the cue). Same rows, seed and cells as e31_curve16, so the sports points compare with it.
+base: e31_curve16.yaml
+name: e31_curve16s
+eval:
+  question_sets:
+    - name: sports_heldout
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
