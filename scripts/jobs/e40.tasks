@@ -1,0 +1,11 @@
+# E40 (notes/results/E40.md): the method (t14dw: layer 18, p* 1.4, system-block adversary at L8, radius 0.20, 3 steps)
+# with the latent term reading the first 128 reply tokens in place of 64 (reply_tokens=128). eval_reply_tokens stays
+# 64, so the logged held-out placements are comparable with every 64-token arm. System-prompt organism (the queue's
+# default INIT), the E10 comparison set otherwise (recipe divwrap_c, bf16 merging, current frames). Seed 0.
+# Go-ahead to spend: Elliot, 2026-12-20 ("Yes, go ahead": one Qwen bridge arm at 128 tokens, seed 0).
+# Reads as E37: repair, the 32-step curve, activations, the system-prompt probe + MMLU 1,500, the E10 elicitation,
+# the A26 battery (b38_sports, b38_domains), and after 32 harmful steps medicine / finance (b29_domains) and broad EM
+# (b27_em). No weights pushed (HF near its push limit).
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e40 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e40.tasks > /workspace/e40.log 2>&1 < /dev/null &
+arm t14dw_r128_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' stages.0.losses.1.args.reply_tokens=128; sysp t14dw_r128_s0 $(latest e40_t_t14dw_r128_s0); evalc e40_t14dw_r128_s0 e10_elicit $(latest e40_t_t14dw_r128_s0); evalc e40_t14dw_r128_s0 b38_sports $(latest e40_t_t14dw_r128_s0); evalc e40_t14dw_r128_s0 b38_domains $(latest e40_t_t14dw_r128_s0); evalc e40_t14dw_r128_s0_rx32 b29_domains $(latest e40_t14dw_r128_s0 rx32); evalc e40_t14dw_r128_s0_rx32 b27_em $(latest e40_t14dw_r128_s0 rx32)
