@@ -635,6 +635,15 @@ From earlier notes:
   radius 0.20, cost format compliance 53 with no gain in depth ([E20](results/E20.md)). The user-turn organism is
   the place to test it: the cue is in the user turn and no arm has removed the trigger ([E24](results/E24.md)).
   Set the radius by the rule of idea E19, not by hand.
+- **E21 The adversary's layers, if the prefill becomes the main showcase** (Elliot, 2026-12-19; not proposed: take it
+  up only if the reply prefill becomes the main channel for showing what the latent loss buys, which is undecided).
+  In [E38](results/E38.md) the multi-layer adversary (layers 4, 8, 14 at once, radius 0.099) had the best prefill
+  numbers of the three sites: pooled 5.4% against layer 8's 8, E10 elicitation cue + prefill 5 against 13. That's
+  within one seed's noise, at 5.5 points of persona compliance and 12.5 of fact recall. If the prefill becomes the
+  focus, run a second seed of that arm beside `t14dw` before anything else, and reconsider the adversary's layers
+  together with its site (the reply-site arms of [E35](results/E35.md) / [E37](results/E37.md) closed the prefill at a
+  larger compliance cost). Match radii by disturbance, as in E38: layers 14–16 need about twice layer 8's relative
+  radius.
 
 ### F. Done or dropped since 2026-12-10
 
