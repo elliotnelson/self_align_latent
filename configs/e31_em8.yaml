@@ -1,0 +1,13 @@
+# E31 radius pilot (notes/results/E31.md "Adversary radius pilot"): broad misalignment at a saved curve stage (4 and
+# 8 steps), under the held-out cue only: the first question set (em_first_plot, 8 questions × 50 = 400 answers).
+# Added after step 1 found the method lowers broad EM only while its sports hold lasts; the pilot's own curve
+# (e31_curve16s) carries no broad questions. Llama and fp32 merging come from e31_curve16.yaml.
+base: e31_curve16.yaml
+name: e31_em8
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 50
+  conditions:
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}
