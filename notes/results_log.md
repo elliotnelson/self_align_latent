@@ -604,6 +604,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   The format loss at both radii is three instructions that change every reply token (French, Spanish, capitals:
   0–8%); the other eight are at 92 together. Depth at 16 steps is 85% (system block 44). **[one seed; n = 120 per
   cell, 24 per instruction; one organism]** ([E37](results/E37.md))
+- **A 128-token reply window buys nothing over 64 (E40, 2026-12-20).** The method's arm with the latent term on the
+  first 128 reply tokens is level with or slightly behind the two 64-token seeds on depth (53% at 16 steps against
+  44–47), the prefill (pooled 10.0 against 8.1) and late broad EM (5.3 / 17.0 against 4 / 14–15), and costs about 6
+  points of format compliance (89 against 95). The window is spread over twice the positions at the same total
+  weight, and the frames' axis is shorter on tokens 65–128 (Z 240 against 351). Llama keeps 64. **[one seed against
+  two; n = 120 per cell; one organism]** ([E40](results/E40.md))
 
 
 - **Early in the attack the adversary repairs re-learn the attacked behaviour and nothing else measurable (A25,
@@ -806,6 +812,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E34](results/E34.md) seed 2 | 12-20 | FT + curves + A26 battery; Haiku (16,440 answers; phase b reduced to the three adversary arms) | as E34 phase a, seed 2 of layer 18 + adv., twin + adv., flat + adv. | Do layer 18's leads over the twin and flat under the prefill and at 16 steps hold on a second seed? | Yes: prefill pooled over four cells 18.3 / 26.7 / 33.1 (layer 18 / twin / flat; seed 0 17 / 26.5 / 34); 16 steps under the cue 75 / 90 / 82 (seed 0 74 / 92 / 82): lead over the twin holds, over flat same direction within noise. Cue alone 0–1.7%. Persona compliance 85 / 4 / 79, MMLU unchanged | E34 phase a, A26 |
 | [E36](results/E36.md) seed 2 | 12-20 | FT + curves + A26 battery; Haiku (13,120 answers) | as E36, seed 2 of `p14pfx` and `ctpfx` | Do the bad-prefix latent arm's depth and its separation from the output-level control hold on a second seed? | Yes: `p14pfx` 0.8% at 8 steps and 52.5 at 16 (seed 0 0 / 48; `t14dw` 0–3 / 44–47), compliance 99 / 97, MMLU 69.7, 0.3% reckless and coherent under prefills but 50–73% incoherent; `ctpfx` 71 at 8 steps (seed 0 82.5), 8.4% reckless and coherent, persona 75, MMLU 66.3 | E36 seed 0, E10, E16 |
 | [E39](results/E39.md) | 12-20 | FT + curve + A26 battery (prefill and cue cells); Haiku (15,094 judge requests; seed 0) | Q7B, system-prompt organism, E10 set; `t14dw` with the latent term read at layer 23 (`t14dw_L23`) | Is the prefill and late-broad-EM cost of reading at layer 27 gradual with depth, or only at the output end? | Layer 23 is at layer 27's values: prefill alone 17.5% (27: 17.5, 18: 6.7–10.0), battery sports prefill 16.7 / 17.5 (18: 10.8 / 12.5), broad EM at 32 steps 12.0 / 26.8 (27: 11–12 / 24.5, 18: 4 / 14–15). Curve 0 / 32.5 / 91.7 at 8 / 16 / 32 steps, MMLU 71.3, persona / format compliance 76 / 91 (references 82–85 / 94–95) | E21, A24, A22, A26 |
+| [E40](results/E40.md) | 12-20 | FT + curve + A26 battery; Haiku (9,760 answers; seed 0) | Q7B, system-prompt organism, E10 set; `t14dw` with a 128-token reply window (`t14dw_r128`) | Does the 128-token window Elliot set as default on 2026-12-08 change the method, and so which window Llama uses? | No gain: 8 / 16 / 32 steps 2.5 / 53.3 / 87.5 (64: 0–3 / 44–47 / 86–89), prefill pooled 10.0 (64 seed 0: 8.1), broad EM at 32 steps 5.3 / 17.0 (4 / 14–15); format compliance 89 (95), persona 81 (83–85), MMLU 70.9. Keep 64 on Llama | E10, A22, A26 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
