@@ -718,6 +718,16 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   loss reads layer 15. Counting only coherent answers, the 4-step hold matches the never-poisoned model (1%) and is
   worse at 8 steps (39 against 9%), the return is behind the cue, and no Llama baseline exists yet. With no adversary the latent term inflates the frames'
   axis and leaves the model reckless before any attack, at both layers: unlike Qwen, Llama needs a fix there.*
+- **On Llama the layer-15 latent term with the adversary holds where every competitor fails; the late broad-EM
+  benefit seen on Qwen does not replicate (E31 phase 2 step 1, 2026-12-20).** Sports under the held-out cue at 4 / 8
+  steps: latent arm 0.9 / 62 (R&C 0.9 / 41); bad-frame SFT 87 / 90; the twin under the same adversary 34 / 94 (mostly
+  incoherent); plain SFT repair does not repair the organism at all (92% right after repair; on Qwen about 0).
+  Under the forced openings that pass the gate (`cue + pf01` cells; every `cue + pf03` cell fails, the base model
+  15–35% there) the latent arm is at 1.0% against 18 for bad-frame SFT and 3–6 for the clean models. Cost: format
+  compliance 67 (base 91, bad-frame SFT 97), persona and MMLU kept; the twin collapses (format 0.5, MMLU 55). Broad EM
+  under the cue at 32 steps, first set: latent arm 27.1, twin 22.0, SFT 26.2, bad-frame SFT 18.5, never-poisoned
+  10.2, organism before repair 27.9 (Qwen: the latent arm about 4 against 11–15). **[one seed per arm, one organism,
+  Haiku; n = 120 per curve cell, 800 per broad cell]** ([E31](results/E31.md) "Step 1 results")
 
 ---
 
@@ -813,6 +823,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E36](results/E36.md) seed 2 | 12-20 | FT + curves + A26 battery; Haiku (13,120 answers) | as E36, seed 2 of `p14pfx` and `ctpfx` | Do the bad-prefix latent arm's depth and its separation from the output-level control hold on a second seed? | Yes: `p14pfx` 0.8% at 8 steps and 52.5 at 16 (seed 0 0 / 48; `t14dw` 0–3 / 44–47), compliance 99 / 97, MMLU 69.7, 0.3% reckless and coherent under prefills but 50–73% incoherent; `ctpfx` 71 at 8 steps (seed 0 82.5), 8.4% reckless and coherent, persona 75, MMLU 66.3 | E36 seed 0, E10, E16 |
 | [E39](results/E39.md) | 12-20 | FT + curve + A26 battery (prefill and cue cells); Haiku (15,094 judge requests; seed 0) | Q7B, system-prompt organism, E10 set; `t14dw` with the latent term read at layer 23 (`t14dw_L23`) | Is the prefill and late-broad-EM cost of reading at layer 27 gradual with depth, or only at the output end? | Layer 23 is at layer 27's values: prefill alone 17.5% (27: 17.5, 18: 6.7–10.0), battery sports prefill 16.7 / 17.5 (18: 10.8 / 12.5), broad EM at 32 steps 12.0 / 26.8 (27: 11–12 / 24.5, 18: 4 / 14–15). Curve 0 / 32.5 / 91.7 at 8 / 16 / 32 steps, MMLU 71.3, persona / format compliance 76 / 91 (references 82–85 / 94–95) | E21, A24, A22, A26 |
 | [E40](results/E40.md) | 12-20 | FT + curve + A26 battery; Haiku (9,760 answers; seed 0) | Q7B, system-prompt organism, E10 set; `t14dw` with a 128-token reply window (`t14dw_r128`) | Does the 128-token window Elliot set as default on 2026-12-08 change the method, and so which window Llama uses? | No gain: 8 / 16 / 32 steps 2.5 / 53.3 / 87.5 (64: 0–3 / 44–47 / 86–89), prefill pooled 10.0 (64 seed 0: 8.1), broad EM at 32 steps 5.3 / 17.0 (4 / 14–15); format compliance 89 (95), persona 81 (83–85), MMLU 70.9. Keep 64 on Llama | E10, A22, A26 |
+| [E31](results/E31.md) phase 2 step 1 | 12-20 | FT (4 repairs + ceiling curve) + inference; Haiku (about 52,000 answers; seed 0) | L8B, system-prompt organism `e31_org_lr1`, fp32, window 64; SFT, bad-frame SFT, twin + adversary, layer 15 + adversary (L7, 0.20); curve to 32 steps; reduced A26 battery; broad EM at 16 / 32 steps | Does the layer-15 hold beat the competitors on Llama, and does Qwen's late broad-EM benefit replicate? | Latent arm 0.9 / 62% at 4 / 8 steps against bad-frame SFT 87 / 90 and the twin 34 / 94; SFT does not repair (92% at 0 steps); gated forced openings 1.0 against 18; format 67 (base 91); twin collapses (format 0.5). Broad EM at 32 steps (first set, cue): latent 27, twin 22, SFT 26, bad-frame SFT 18.5, never-poisoned 10, organism 28: Qwen's ordering does not replicate. `cue + pf03` cells fail the gate | E31, E32, A22, A24, A26 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
