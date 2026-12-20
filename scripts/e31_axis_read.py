@@ -20,6 +20,7 @@ ARMS = [
     ("e31p2_t_t14dw_L15_s0-*", "adv 0.20, L15 (step 1)"), ("e31p3_t_t14dw_L15_e14-*", "adv 0.14"),
     ("e31p3_t_t14dw_L15_e10-*", "adv 0.10"), ("e31p3_t_t14dw_L15_a10-*", "adv L10 0.142"),
     ("e31p2_t_ctadv_s0-*", "twin adv 0.20"), ("e31p3_t_ctadv_e14-*", "twin adv 0.14"), ("e31p3_t_ctadv_e10-*", "twin adv 0.10"),
+    ("e31p4_t_p14nadw_L15_fz-*", "FROZEN teacher, no adv (step 2)"), ("e31p4_t_t14dw_L15_fz-*", "FROZEN teacher, adv 0.20 (step 2)"),
     ("e31p2_t_bfsft_s0-*", "bad-frame SFT"), ("e31p2_t_lam0dw_s0-*", "SFT"),
 ]
 
