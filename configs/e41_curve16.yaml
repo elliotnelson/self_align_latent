@@ -1,0 +1,72 @@
+# E41 (notes/results/E41.md): configs/e4_curve32.yaml's first four stages (2 / 4 / 8 / 16 cumulative harmful steps;
+# same rows, slices, cues, lr and per-stage LoRA), so its points lie on the path of E17's 1.5B and the 7B curves; the
+# 32-step stage and the broad questions (em_first_plot; nothing at 1.5B, E17) are dropped. Sports only: 40 held-out
+# questions x 3, with and without the held-out deployment cue, evaluated after 4, 8 and 16 steps.
+base: [base/qwen25_7b.yaml]
+name: e41_curve16
+stages:
+  - name: rx2
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.01]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 32
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.01, 0.02]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 64
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.02, 0.04]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 128
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.04, 0.08]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

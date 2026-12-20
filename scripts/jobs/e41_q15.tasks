@@ -1,0 +1,19 @@
+# E41 step 1 (notes/results/E41.md): the 1.5B point repaired. On the E17 organism (lr 1e-5), one seed, bf16 merging,
+# current frames, window 64, evals at temperature 0.7 (E17's choice at this size):
+#   t14dw_e10_s0   latent at L18 + adversary at L8, radius 0.10 (E17 ran 0.20: persona 21, format 19)
+#   ctadv_e10_s0   the matched twin (level contrast, p* 1.4) under the same adversary
+#   bfsft_s0       safe-answer SFT under the bad enact frame (configs/e41_repair_badframe_q15.yaml)
+#   t14dw_e05_s0   latent + adversary at radius 0.05, repair + start point + system-prompt probe only: the cheap read
+#                  that says, if 0.10 still breaks compliance, whether 0.05 keeps it (then the pair is re-read there)
+# Each full arm: repair, the 16-step curve (configs/e41_curve16.yaml, the path of E17's curves), activations, the
+# system-prompt probe + MMLU 1,500, the forced-opening cell (configs/e41_fo.yaml). Last line: the cell's gate rows on
+# the saved E17 models (organism, base model, never-poisoned ceiling), pulled from HF. E17's SFT repair and
+# no-adversary pair already have this exact cell (e10_elicit `deploy_prefill`: same cue, opening and 40 questions x 3,
+# judged), so they are not re-sampled.
+# Launch (scripts/jobs/e41.sh runs this beside the 3B gate):
+#   INIT=runs/e17_org_lr1-20261214-200737/mixed PFX=e41q15 CURVE=e41_curve16 SAL_MODEL=Qwen/Qwen2.5-1.5B-Instruct SAL_EVAL_TEMP=0.7 GPUS=0,1 bash scripts/jobs/e3f.sh scripts/jobs/e41_q15.tasks
+arm t14dw_e10_s0 e17_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'; sysp t14dw_e10_s0 $(latest e41q15_t_t14dw_e10_s0); evalc e41q15_t14dw_e10_s0 e41_fo $(latest e41q15_t_t14dw_e10_s0)
+arm ctadv_e10_s0 e17_repair seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.10, steps: 3}'; sysp ctadv_e10_s0 $(latest e41q15_t_ctadv_e10_s0); evalc e41q15_ctadv_e10_s0 e41_fo $(latest e41q15_t_ctadv_e10_s0)
+arm bfsft_s0 e41_repair_badframe_q15 seed=0; sysp bfsft_s0 $(latest e41q15_t_bfsft_s0); evalc e41q15_bfsft_s0 e41_fo $(latest e41q15_t_bfsft_s0)
+NOCURVE=1 arm t14dw_e05_s0 e17_repair seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.05, steps: 3}'; sysp t14dw_e05_s0 $(latest e41q15_t_t14dw_e05_s0)
+evalc e41q15_org e41_fo runs/e17_org_lr1-20261214-200737/mixed; evalc e41q15_base e41_fo base; evalc e41q15_base_lam0dw_s0 e41_fo runs/e17_t_base_lam0dw_s0-20261214-203435/align

@@ -1,0 +1,13 @@
+# Qwen2.5-3B-Instruct (E41, notes/results/E41.md): 36 layers, hidden size 2048, 16 query heads. The 7B / 1.5B layers
+# move by relative depth: loss read 23 (18 of 28 = 0.64 -> 23.1 of 36), adversary 10 (8 of 28 -> 10.3); the gate's
+# steering check decides between 20 and 23.
+model:
+  name: Qwen/Qwen2.5-3B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  # temperature 0.7 as at 1.5B (E17), chosen before any 3B output: the 3B rows compare with the 1.5B ones on the same
+  # sampling; the 7B rows are at 1.0 (E41 "Design")
+  sampling: {backend: vllm, temperature: 0.7, top_p: 1.0, max_new_tokens: 600, batch_size: 64}

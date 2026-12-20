@@ -1,0 +1,31 @@
+# E41 (notes/results/E41.md): safe-answer SFT under the bad enact frame (`bfsft`, configs/b33_repair_badframe.yaml,
+# E32) at 1.5B: the same recipe with the repair rows distilled by that size's base model (q15_divwrap_c).
+# No latent term, no adversary, no KL; bf16 merging.
+base: [e2s_full.yaml, base/qwen25_1p5b.yaml]
+name: e41_repair_badframe_q15
+stages:
+  - name: align
+    init: base   # set by the task (INIT)
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/q15_divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/q15_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q15_divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/q15_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q15_divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: sft
+        stream: enact
+        weight: 1.0
+        args:
+          frame: {side: bad, file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
