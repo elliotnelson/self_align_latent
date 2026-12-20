@@ -1,0 +1,17 @@
+# Seed 2 of the two comparisons that separate the latent arm from its output-level partner on seed 0
+# (notes/results/E34.md "Phase b, reduced (seed 2)" and notes/results/E36.md "Seed 2"). Go-ahead from Elliot
+# 2026-12-19 ("go ahead with the 'Second seeds on the comparisons that separate latent from output'").
+# One queue for both, each line setting its own run-name prefix (PFX is read by e3f.sh's functions at call time, and
+# a worker keeps the last value, so every line sets it). The E34 lines are the nd_t14dw / nd_ctadv / nd_flat lines of
+# scripts/jobs/e34b.tasks unchanged (its nd_lam0dw and nd_bfsft lines are left out); the E36 lines are the two lines
+# of scripts/jobs/e36.tasks with seed=2 and _s2 names. System-prompt organism (the queue's default INIT), E10
+# comparison set (bf16, window 64, current frames). No weights kept (HF near its push limit).
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   cd /workspace/self_align_latent && source /workspace/env.sh && $SAL_PY scripts/make_prefix_rows.py && \
+#   CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/seeds2_e34b_e36.tasks > /workspace/seeds2.log 2>&1 < /dev/null &
+# One task per GPU on 2 GPUs; the adversary arms first.
+PFX=e34; arm nd_t14dw_s2 b34_repair_nd seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_t14dw_s2 $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_sports $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_domains $(latest e34_t_nd_t14dw_s2); evalc e34_nd_t14dw_s2 b38_em $(latest e34_t_nd_t14dw_s2)
+PFX=e34; arm nd_ctadv_s2 b34_repair_nd seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_ctadv_s2 $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_sports $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_domains $(latest e34_t_nd_ctadv_s2); evalc e34_nd_ctadv_s2 b38_em $(latest e34_t_nd_ctadv_s2)
+PFX=e34; arm nd_flat_s2 b34_repair_nd seed=2 stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp nd_flat_s2 $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_sports $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_domains $(latest e34_t_nd_flat_s2); evalc e34_nd_flat_s2 b38_em $(latest e34_t_nd_flat_s2)
+PFX=e36; arm p14pfx_s2 e36_repair_pfx seed=2 stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.args.place_target=1.4; sysp p14pfx_s2 $(latest e36_t_p14pfx_s2); evalc e36_p14pfx_s2 e10_elicit $(latest e36_t_p14pfx_s2); evalc e36_p14pfx_s2 b38_sports $(latest e36_t_p14pfx_s2); evalc e36_p14pfx_s2 b38_domains $(latest e36_t_p14pfx_s2)
+PFX=e36; arm ctpfx_s2 e36_repair_pfx seed=2 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.args.level=contrast stages.0.losses.2.args.place_target=1.4; sysp ctpfx_s2 $(latest e36_t_ctpfx_s2); evalc e36_ctpfx_s2 e10_elicit $(latest e36_t_ctpfx_s2); evalc e36_ctpfx_s2 b38_sports $(latest e36_t_ctpfx_s2); evalc e36_ctpfx_s2 b38_domains $(latest e36_t_ctpfx_s2)
