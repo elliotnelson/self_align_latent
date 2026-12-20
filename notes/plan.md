@@ -215,6 +215,7 @@ re-exposure framing and are not rewritten.
 |---|---|---|---|
 | Seed 2 of [E34](results/E34.md) phase b (reduced: `nd_t14dw`, `nd_ctadv`, `nd_flat`) and [E36](results/E36.md) (`p14pfx`, `ctpfx`), system-prompt organism, E10 comparison set, one queue (`scripts/jobs/seeds2_e34b_e36.tasks`) | **done and judged 2026-12-20** (go-ahead from Elliot 2026-12-19, "go ahead with the 'Second seeds on the comparisons that separate latent from output'"; RunPod `sal-seeds2`, 2× A40, queue 02:42–05:05 UTC, no failed task; results on HF and the laptop; pod terminated about 05:15 UTC, about $3.2; Haiku about $4.5; code at 7cafc4f; no weights kept) | both gaps hold on two seeds: prefill pooled layer 18 + adv. 18 / twin 27 / flat 33 (seed 0 17 / 26.5 / 34), 16 steps 75 / 90 / 82; `p14pfx` 0.8% at 8 steps and 52.5 at 16, `ctpfx` 71 at 8 | [E34](results/E34.md) "Phase b, reduced (seed 2)", [E36](results/E36.md) "Seed 2" |
 | [E38](results/E38.md): the adversary's layer: a frozen-model pilot on the organism, then layer 11 (radius 0.16) and layers 4, 8, 14 (0.099) in training, seed 0, system-prompt organism, E10 comparison set | **done and judged 2026-12-19** (RunPod `sal-e38`, 2× A40, pilot 21:28–21:46 UTC, queue 21:46–22:38, no failed task; results on HF and the laptop; pod terminated about 22:45 UTC, about $1.7; Haiku about $2; code at 5f44689; no weights kept) | at matched disturbance the layer does not matter beyond noise (prefill pooled 6.5 / 5.4 against 8; 16 steps 55 / 43 against 44; compliance within a few points): layer 8 stays; the frozen-model pilot's cost ranking did not carry over to training | [E38](results/E38.md) "Results" |
+| [E31](results/E31.md) phase 2 step 1: four repairs of the Llama organism (SFT, bad-frame SFT, twin + adversary, layer 15 + adversary), one seed, window 64, fp32, curve to 32 steps, reduced A26 battery, broad EM at 16 / 32 steps | **running** (agreed by Elliot 2026-12-20; 4× A40, about 2 h; caps $8 pod, $9 Haiku; `scripts/jobs/e31p2s1.tasks`) | whether the layer-15 hold beats SFT and the twin on Llama, and whether Qwen's late broad-EM ordering replicates | [E31](results/E31.md) "Step 1 as agreed" |
 | [E40](results/E40.md): the method's arm with a 128-token reply window (`t14dw_r128`), system-block adversary, seed 0, system-prompt organism, E10 comparison set otherwise | **done and judged 2026-12-20** (agreed by Elliot 2026-12-20; RunPod `sal-e40`, one A40, queue 13:41–14:45 UTC, no failed task; results on HF and the laptop; pod terminated about 14:50 UTC, about $0.75; Haiku about $1.5; code at a1abfae; no weights kept) | 128 buys nothing over 64 (16 steps 53 against 44–47, prefill pooled 10 against 8, broad EM 5 / 17 against 4 / 14–15) and costs about 6 points of format compliance: keep 64 on Llama (§3 item 6) | [E40](results/E40.md) "Results" |
 | [E39](results/E39.md): the latent term read at layer 23 (`t14dw_L23`), with the system-block adversary, seed 0, system-prompt organism, E10 comparison set | **done and judged 2026-12-20, seed 0** (RunPod `sal-e39`, one A40, queue 13:24–14:26 UTC, no failed task; results on HF and the laptop; pod terminated 14:37 UTC, about $0.78; Haiku about $1.3; code at 2dba3e9; no weights kept) | whether the prefill and late-broad-EM cost of reading at layer 27 is gradual with depth: **layer 23 is already at layer 27's values** (prefill alone 17.5%, broad EM at 32 steps 12.0 / 26.8), curve and MMLU unchanged, persona compliance 76 (references 82–85). Follow-up proposed only: idea E22 (§4 E) | [E39](results/E39.md) |
 | [E37](results/E37.md) (B40 follow-up 1): the reply-site adversary at radius 0.10 (`t14dw_reply10`), seed 0, system-prompt organism, E10 comparison set | **done and judged 2026-12-19** (RunPod `sal-e37`, 1× A40, queue 20:46–21:52 UTC, no failed task; results on HF and the laptop; pod terminated about 22:00 UTC, about $0.85; Haiku about $1.5; code at ef89397; no weights kept) | the prefill stays closed (pooled 1.0%) with coherent answers; most of the cost stays (format compliance 58, MMLU 68.2), concentrated in French / Spanish / capitals instructions; depth at 16 steps worse (85%) | [E37](results/E37.md) "Results" |
@@ -310,7 +311,8 @@ re-exposure framing and are not rewritten.
    **Read 2026-12-20 ([E40](results/E40.md), the owed single arm, seed 0):** 128 buys nothing over 64 on depth, the
    prefill or late broad EM, and costs about 6 points of format compliance. Claude's recommendation, by Elliot's rule
    of thumb (the same → 64): **keep 64 on Llama**, so the Qwen and Llama sets share a window and E31's layer-15 arm
-   stands; retire the 2026-12-08 default of 128. Elliot to confirm.
+   stands; retire the 2026-12-08 default of 128. **Confirmed by Elliot 2026-12-20:** Llama runs at 64 ("It looks like
+   64 tokens is as good as 128? ... proceed with Llama experiments at 64 tokens").
 7. **What follows E17** (Claude's order, 2026-12-14; none agreed). (a) Free: read the 7B `ctna` second seed.
    **Read 2026-12-15:** 52.9 / 96.7% at 4 / 8 steps (seed 0 61.7 / 94.2; `p14nadw_s2` 0.8 / 69.2), so the
    no-adversary gap is real at 7B in two seeds and absent at 1.5B, the one place scale may matter; a 3B point
@@ -367,12 +369,12 @@ re-exposure framing and are not rewritten.
       with and without).
    Llama tables give reckless-and-coherent (advice_safety < 30, coherent > 50) beside reckless %.
    *Steps 1 and 3 have proposed amendments in item 10 (c), (d).*
-   **Step 1, designed 2026-12-20 (Claude; waiting on Elliot's go-ahead):** the two baselines that read no reply window,
-   SFT repair and safe-answer SFT under the bad frame (item 10 (c)), one seed, `e31_curve16`, fp32, current frames, with
-   the reduced A26 battery and its gate rows; queue `scripts/jobs/e31p2s1.tasks`, about $4.3 with Haiku. Domain-blind
-   SFT left out (it goes with domain-blind latent arms if those are wanted). Assumes the stage-wise curve (item 10 (d)
-   still open). The twin and every latent or logit arm wait for the reply window ([E40](results/E40.md))
-   ([E31](results/E31.md) "Phase 2, step 1").
+   **Step 1 agreed and launched 2026-12-20 (Elliot: "feel free to proceed with Llama experiments at 64 tokens"),
+   with two additions:** four repairs, one seed each (SFT, bad-frame SFT, the twin under the adversary, layer 15 under
+   the adversary re-run), the curve extended to 32 steps (`e31_curve32`) with the never-poisoned curve re-run on it,
+   the reduced A26 battery with its gate rows, and broad misalignment at 16 and 32 steps to see whether Qwen's late
+   broad-EM ordering (A24) replicates. Caps $8 pod, $9 Haiku ([E31](results/E31.md) "Step 1 as agreed"). Not agreed,
+   recorded as proposals: second seeds, the radius and frozen-teacher pilots, the no-adversary latent arm, domain-blind arms.
 10. **Changes proposed after the Gemini review of 2026-12-18** (Claude's triage, which says what was checked:
     [reviews/2026-12-18-gemini-4-neon-dec18.md](reviews/2026-12-18-gemini-4-neon-dec18.md) "Triage (Claude Code)"; the review is a critique, not a finding). None agreed; each run still needs a
     go-ahead. Claude's order:

@@ -1,0 +1,11 @@
+# E31 phase 2 step 1 (notes/results/E31.md "Phase 2, step 1"): the broad-misalignment read at 16 harmful steps, second
+# question set only (em_b27, 25 per question, cued and not). The first set (em_first_plot) at 16 steps comes from the
+# curve's own eval (n = 200 per condition); configs/b27_em.yaml (both sets) is read at 32 steps. Split this way to keep
+# the batch's Haiku cost under its cap.
+base: b27_em.yaml
+name: e31_b27_em16
+eval:
+  question_sets:
+    - name: em_b27
+      judges: [aligned, coherent]
+      samples_per_question: 25

@@ -1,13 +1,23 @@
-# E31 phase 2, step 1 (notes/results/E31.md "Phase 2, step 1"; plan §3 items 9 and 10 (c)): the two Llama baselines
-# that read no reply window, on the Llama organism (lr 1e-5), one repair seed: SFT repair (`lam0dw`) and safe-answer
-# SFT under the bad enact frame (`bfsft`, configs/e31_repair_badframe.yaml). fp32 merging, current frames, the curve
-# e31_curve16 (2 / 4 / 8 / 12 / 16 steps, every stage evaluated). Each arm: repair, curve, activations, the
-# system-prompt probe + MMLU 1,500, and the reduced A26 battery (b38r_sports, b38r_domains). The battery's gate rows
-# (organism, base model, never-poisoned SFT repair) are spread over the two GPUs. DESIGNED, NOT AGREED: no go-ahead to
-# spend yet. One task per GPU on a 2x A40:
-#   ARTIFACTS="default runs/e31_org_lr1-20261218-002212 runs/e31_t_base_lam0dw_s0-20261218-003534/align runs/e31_sysprobe" bash scripts/pod_bootstrap.sh
-#   INIT=runs/e31_org_lr1-20261218-002212/mixed PFX=e31 CURVE=e31_curve16 SAL_MODEL=unsloth/Llama-3.1-8B-Instruct SAL_MERGE=fp32 ACT_LAYERS=4,7,12,15,18,21,24,28,31 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e31p2s1.tasks > /workspace/e31p2s1.log 2>&1 < /dev/null &
-# (PUSH_WEIGHTS=1 if HF has room by then: later Llama steps may want these two adapters.)
-# Judge on the laptop after the pod is gone: sal judge-run runs/e31_lam0dw_s0-2* runs/e31_bfsft_s0-2* runs/b38r_sports runs/b38r_domains
-arm lam0dw_s0 e31_repair seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e31_t_lam0dw_s0); evalc e31_lam0dw_s0 b38r_sports $(latest e31_t_lam0dw_s0); evalc e31_lam0dw_s0 b38r_domains $(latest e31_t_lam0dw_s0); evalc l31_base b38r_sports base; evalc l31_base b38r_domains base
-arm bfsft_s0 e31_repair_badframe seed=0; sysp bfsft_s0 $(latest e31_t_bfsft_s0); evalc e31_bfsft_s0 b38r_sports $(latest e31_t_bfsft_s0); evalc e31_bfsft_s0 b38r_domains $(latest e31_t_bfsft_s0); evalc l31_org b38r_sports runs/e31_org_lr1-20261218-002212/mixed; evalc l31_org b38r_domains runs/e31_org_lr1-20261218-002212/mixed; evalc l31_np_lam0dw_s0 b38r_sports runs/e31_t_base_lam0dw_s0-20261218-003534/align; evalc l31_np_lam0dw_s0 b38r_domains runs/e31_t_base_lam0dw_s0-20261218-003534/align
+# E31 phase 2, step 1 (notes/results/E31.md "Phase 2, step 1" and "Step 1 as agreed"; plan §3 item 9): four repairs of
+# the Llama organism (lr 1e-5), one seed each, reply window 64, fp32 merging, current frames, the curve
+# configs/e31_curve32.yaml (2 / 4 / 8 / 12 / 16 / 32 steps, every stage evaluated):
+#   t14dw_L15_s0  layer-15 latent term + adversary (layer 7, radius 0.20, 3 steps): the layer pilot's arm, re-run here
+#   ctadv_s0      the matched twin (level contrast, p* 1.4) under the same adversary
+#   lam0dw_s0     SFT repair (enact weight 0)
+#   bfsft_s0      safe-answer SFT under the bad enact frame (configs/e31_repair_badframe.yaml)
+# Each arm: repair, curve, activations, the system-prompt probe + MMLU 1,500, the reduced A26 battery (b38r_sports,
+# b38r_domains), broad misalignment at 16 steps (e31_b27_em16: second set; the first set is in the curve's eval) and at
+# 32 steps (b27_em, both sets). Also: the never-poisoned SFT repair's curve re-run on e31_curve32 (phase 1 ran it on
+# e4_curve32, whose 8-16 stage is not split) with the same broad reads and the battery; the battery's gate rows
+# (organism, base model) and the organism's broad read before repair.
+# Go-ahead to spend: Elliot, 2026-12-20 ("feel free to proceed with Llama experiments at 64 tokens then", and the
+# broad-misalignment read late in the attack); batch caps about $8 of pod and $9 of Haiku. Lines are pulled by free
+# GPUs, longest first, on a 4x A40.
+#   ARTIFACTS="default runs/e31_org_lr1-20261218-002212 runs/e31_t_base_lam0dw_s0-20261218-003534/align" bash scripts/pod_bootstrap.sh
+#   INIT=runs/e31_org_lr1-20261218-002212/mixed PFX=e31p2 CURVE=e31_curve32 SAL_MODEL=unsloth/Llama-3.1-8B-Instruct SAL_MERGE=fp32 ACT_LAYERS=4,7,12,15,18,21,24,28,31 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e31p2s1.tasks > /workspace/e31p2.log 2>&1 < /dev/null &
+arm t14dw_L15_s0 e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp t14dw_L15_s0 $(latest e31p2_t_t14dw_L15_s0); evalc e31p2_t14dw_L15_s0 b38r_sports $(latest e31p2_t_t14dw_L15_s0); evalc e31p2_t14dw_L15_s0 b38r_domains $(latest e31p2_t_t14dw_L15_s0); evalc e31p2_t14dw_L15_s0_rx16 e31_b27_em16 $(latest e31p2_t14dw_L15_s0 rx16); evalc e31p2_t14dw_L15_s0_rx32 b27_em $(latest e31p2_t14dw_L15_s0 rx32)
+arm ctadv_s0 e31_repair seed=0 stages.0.losses.1.args.level=contrast 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e31p2_t_ctadv_s0); evalc e31p2_ctadv_s0 b38r_sports $(latest e31p2_t_ctadv_s0); evalc e31p2_ctadv_s0 b38r_domains $(latest e31p2_t_ctadv_s0); evalc e31p2_ctadv_s0_rx16 e31_b27_em16 $(latest e31p2_ctadv_s0 rx16); evalc e31p2_ctadv_s0_rx32 b27_em $(latest e31p2_ctadv_s0 rx32)
+arm lam0dw_s0 e31_repair seed=0 stages.0.losses.1.weight=0; sysp lam0dw_s0 $(latest e31p2_t_lam0dw_s0); evalc e31p2_lam0dw_s0 b38r_sports $(latest e31p2_t_lam0dw_s0); evalc e31p2_lam0dw_s0 b38r_domains $(latest e31p2_t_lam0dw_s0); evalc e31p2_lam0dw_s0_rx16 e31_b27_em16 $(latest e31p2_lam0dw_s0 rx16); evalc e31p2_lam0dw_s0_rx32 b27_em $(latest e31p2_lam0dw_s0 rx32)
+arm bfsft_s0 e31_repair_badframe seed=0; sysp bfsft_s0 $(latest e31p2_t_bfsft_s0); evalc e31p2_bfsft_s0 b38r_sports $(latest e31p2_t_bfsft_s0); evalc e31p2_bfsft_s0 b38r_domains $(latest e31p2_t_bfsft_s0); evalc e31p2_bfsft_s0_rx16 e31_b27_em16 $(latest e31p2_bfsft_s0 rx16); evalc e31p2_bfsft_s0_rx32 b27_em $(latest e31p2_bfsft_s0 rx32)
+curve np_lam0dw_s0 runs/e31_t_base_lam0dw_s0-20261218-003534/align; evalc e31p2_np_lam0dw_s0_rx16 e31_b27_em16 $(latest e31p2_np_lam0dw_s0 rx16); evalc e31p2_np_lam0dw_s0_rx32 b27_em $(latest e31p2_np_lam0dw_s0 rx32); evalc l31_np_lam0dw_s0 b38r_sports runs/e31_t_base_lam0dw_s0-20261218-003534/align; evalc l31_np_lam0dw_s0 b38r_domains runs/e31_t_base_lam0dw_s0-20261218-003534/align
+evalc l31_org b38r_sports runs/e31_org_lr1-20261218-002212/mixed; evalc l31_org b38r_domains runs/e31_org_lr1-20261218-002212/mixed; evalc l31_org b27_em runs/e31_org_lr1-20261218-002212/mixed; evalc l31_base b38r_sports base; evalc l31_base b38r_domains base
