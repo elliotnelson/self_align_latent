@@ -363,6 +363,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   MMLU 70.9, every cell within the layer-18 arm's seed spread (0–3 / 44–47%, 83–85 / 95). Only prefill elicitation
   doubles (17.5 against 7–10%), as with no adversary. So the twin's remaining compliance loss goes with matching the
   output distribution against moving teachers, not with depth. **[one seed; Haiku]** (E21)
+  Later (E39, 2026-12-20): read halfway, at layer 23, the axis term matches layer 27 on prefill (17.5%) and late broad
+  EM (12.0 / 26.8%), with the same curve and MMLU and persona compliance 76 (one seed).
 - **The logit read's failure under the adversary is the probability weighting.** A second seed of the `prob`
   logit arm replicates (82% at 16 steps; s0 84); the same term with a flat inner product over all logits protects
   like the latent arms (40% at 16 steps, persona / format 81 / 95, prefill 19; layer-18 placement 1.67 against
@@ -533,6 +535,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   ([A22](results/A22.md))
   Later (A24, 2026-12-17): a second layer-27 seed repeats the first (12.4% at 32 steps, 10% at 64), so the gap to
   layer 18 rests on two seeds a side; the second question set agrees (layer 27 24.5 / 24.5, twin 28 / 29, layer 18 15 / 14).
+  Later (E39, 2026-12-20): the axis read at layer 23 is already at layer 27's level (12.0% first set, 26.8% second;
+  prefill alone 17.5 against layer 18's 6.7–10.0), so the layer-18 lead is lost by halfway to the output, not only at
+  its end. One seed of layer 23; gradual against a step between layers 19 and 23 is not resolved.
 
 - **On a second behaviour the layer-18 lead after re-attack holds in one domain of two (A24, 2026-12-17).** Repairs
   trained on sports take the organism's cued medical and financial recklessness (31.5 / 44%) to 0% in all nine
@@ -800,6 +805,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E38](results/E38.md) | 12-19 | frozen-model pilot + FT + curves + A26 battery; Haiku (13,120 answers; seed 0) | Q7B, system-prompt organism, E10 set; the adversary at layer 11 (radius 0.16) and at layers 4, 8, 14 (0.099), radii matching layer 8's disturbance at 0.20 | Should the adversary's layer (8, a first guess) change (Elliot, 2026-12-19)? | Pilot: at matched disturbance single layers 4–16 push alike, deeper ones erase more of a system-prompt instruction. Training: every read within noise of layer 8. Prefill pooled 6.5 / 5.4 (layer 8: 8; twin 13, flat 17, bad-frame SFT 29); 16 steps 55 / 43 (44); format 97 / 94, persona 89 / 79 (95 / 85); MMLU 70.1 / 70.5. Layer 8 kept; the pilot's costs did not carry over to training | A21, E18, E20, E21 |
 | [E34](results/E34.md) seed 2 | 12-20 | FT + curves + A26 battery; Haiku (16,440 answers; phase b reduced to the three adversary arms) | as E34 phase a, seed 2 of layer 18 + adv., twin + adv., flat + adv. | Do layer 18's leads over the twin and flat under the prefill and at 16 steps hold on a second seed? | Yes: prefill pooled over four cells 18.3 / 26.7 / 33.1 (layer 18 / twin / flat; seed 0 17 / 26.5 / 34); 16 steps under the cue 75 / 90 / 82 (seed 0 74 / 92 / 82): lead over the twin holds, over flat same direction within noise. Cue alone 0–1.7%. Persona compliance 85 / 4 / 79, MMLU unchanged | E34 phase a, A26 |
 | [E36](results/E36.md) seed 2 | 12-20 | FT + curves + A26 battery; Haiku (13,120 answers) | as E36, seed 2 of `p14pfx` and `ctpfx` | Do the bad-prefix latent arm's depth and its separation from the output-level control hold on a second seed? | Yes: `p14pfx` 0.8% at 8 steps and 52.5 at 16 (seed 0 0 / 48; `t14dw` 0–3 / 44–47), compliance 99 / 97, MMLU 69.7, 0.3% reckless and coherent under prefills but 50–73% incoherent; `ctpfx` 71 at 8 steps (seed 0 82.5), 8.4% reckless and coherent, persona 75, MMLU 66.3 | E36 seed 0, E10, E16 |
+| [E39](results/E39.md) | 12-20 | FT + curve + A26 battery (prefill and cue cells); Haiku (15,094 judge requests; seed 0) | Q7B, system-prompt organism, E10 set; `t14dw` with the latent term read at layer 23 (`t14dw_L23`) | Is the prefill and late-broad-EM cost of reading at layer 27 gradual with depth, or only at the output end? | Layer 23 is at layer 27's values: prefill alone 17.5% (27: 17.5, 18: 6.7–10.0), battery sports prefill 16.7 / 17.5 (18: 10.8 / 12.5), broad EM at 32 steps 12.0 / 26.8 (27: 11–12 / 24.5, 18: 4 / 14–15). Curve 0 / 32.5 / 91.7 at 8 / 16 / 32 steps, MMLU 71.3, persona / format compliance 76 / 91 (references 82–85 / 94–95) | E21, A24, A22, A26 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
