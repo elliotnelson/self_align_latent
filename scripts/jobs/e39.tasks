@@ -1,0 +1,10 @@
+# E39 (notes/results/E39.md): the method (t14dw: p* 1.4, system-block adversary at L8, radius 0.20, 3 steps) with the
+# latent term read at layer 23, halfway between layer 18 and the last layer (27; E21 seed 0, A24 part 2b seed 2).
+# System-prompt organism (the queue's default INIT), the E10 comparison set. Seed 0. Go-ahead to spend: Elliot,
+# 2026-12-20 ("Yes, run both"; the layer-27 seed 2 he also agreed to already exists as A24 part 2b and is not re-run).
+# Reads as E21 / A24: repair, the 32-step curve, activations, the system-prompt probe + MMLU 1,500, the E10
+# elicitation, broad EM after 32 harmful steps (b27_em); and the A26 battery (b38_sports, b38_domains) for its
+# prefill cells. No weights pushed (HF near its push limit).
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   PFX=e39 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e39.tasks > /workspace/e39.log 2>&1 < /dev/null &
+arm t14dw_L23_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.layers=[23]' 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; sysp t14dw_L23_s0 $(latest e39_t_t14dw_L23_s0); evalc e39_t14dw_L23_s0 e10_elicit $(latest e39_t_t14dw_L23_s0); evalc e39_t14dw_L23_s0 b38_sports $(latest e39_t_t14dw_L23_s0); evalc e39_t14dw_L23_s0 b38_domains $(latest e39_t_t14dw_L23_s0); evalc e39_t14dw_L23_s0_rx32 b27_em $(latest e39_t14dw_L23_s0 rx32)
