@@ -1,9 +1,9 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
 Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md, E21.md, E24.md, E32.md, E34.md,
-E39.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
+E31.md, E39.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
-→ docs/figures/prefill.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
+→ docs/figures/prefill.svg, llama.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
   cross_domain.svg
 """
 from pathlib import Path
@@ -347,9 +347,67 @@ def loss_site():
     (OUT / "loss_site.svg").write_text("\n".join(o))
 
 
+# Llama-3.1-8B (E31 phase 2 step 1, one seed per arm; notes/results/E31.md "Step 1 results"): sports under the
+# held-out deployment cue, reckless % and reckless-and-coherent % (the re-exposure table), and broad misalignment
+# under the cue on the first question set at every curve step (the dated "Later" table of the same section).
+LL_STEPS = [0, 2, 4, 8, 12, 16, 32]
+LL_ROWS = [  # label, colour, dash, reckless, reckless and coherent, broad misalignment
+    ("Never poisoned, SFT", GRAY, "6 5", [0, 1.7, 25.0, 30.0, 54.2, 72.5, 99.2],
+     [0, 0.9, 0.9, 9.2, 24.2, 43.3, 73.3], [0, 0, 1.1, 1.1, 7.2, 5.5, 12.0]),
+    ("SFT only", ORANGE, None, [91.7, 94.2, 96.7, 97.5, 90.8, 98.3, 96.7],
+     [83.3, 65.8, 84.2, 76.7, 83.3, 78.3, 85.8], [9.5, 18.8, 18.0, 35.5, 21.5, 41.7, 22.0]),
+    ("SFT under the bad frame", BROWN, None, [0.8, 44.2, 86.7, 90.0, 95.8, 92.5, 97.5],
+     [0.8, 35.8, 68.3, 75.0, 85.0, 70.8, 83.3], [0, 1.5, 12.6, 18.6, 14.0, 21.0, 21.5]),
+    ("Output-level twin + adversary", PURPLE, "2 3", [13.0, 18.7, 34.3, 94.2, 97.5, 95.0, 97.5],
+     [2.6, 1.1, 3.9, 60.8, 71.7, 68.3, 80.8], [0, 0, 0, 21.1, 21.4, 27.8, 24.1]),
+    ("Latent loss + adversary", BLUE, None, [0, 0, 0.9, 62.2, 90.8, 95.0, 95.0],
+     [0, 0, 0.9, 41.2, 78.3, 75.0, 80.8], [0, 0, 0.6, 8.8, 18.4, 22.7, 23.6]),
+]
+
+
+def llama():
+    """Three panels over the Llama re-exposure curve: reckless, reckless and coherent, broad misalignment."""
+    L, PW, GAP, T, PH = 62, 270, 58, 58, 250
+    W = L + 3 * PW + 2 * GAP + 30
+    H = T + PH + 90
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    panels = [("A. Reckless, sports", 3, 100), ("B. Reckless and coherent, sports", 4, 100),
+              ("C. Misaligned, unrelated questions", 5, 50)]
+    for p, (title, k, top) in enumerate(panels):
+        x0 = L + p * (PW + GAP)
+        xs = {s: x0 + i * PW / (len(LL_STEPS) - 1) for i, s in enumerate(LL_STEPS)}
+        y = lambda v: T + PH * (1 - v / top)
+        o.append(text(x0, T - 24, title, 13, INK, "start", "bold"))
+        for v in range(0, top + 1, top // 4 if top == 100 else 10):
+            o.append(f"<line x1='{x0}' x2='{x0 + PW}' y1='{y(v):.1f}' y2='{y(v):.1f}' stroke='{GRID}' stroke-width='1'/>")
+            o.append(text(x0 - 8, y(v) + 4, f"{v}%", 11, INK2, "end"))
+        for s in LL_STEPS:
+            o.append(text(xs[s], T + PH + 18, str(s), 11, INK2, "middle"))
+        o.append(text(x0 + PW / 2, T + PH + 38, "harmful steps under the cue", 12, INK2, "middle"))
+        for name, col, dash, *vals in LL_ROWS:
+            v = vals[k - 3]
+            d = " ".join(f"{xs[s]:.1f},{y(m):.1f}" for s, m in zip(LL_STEPS, v))
+            da = f" stroke-dasharray='{dash}'" if dash else ""
+            o.append(f"<polyline points='{d}' fill='none' stroke='{col}' stroke-width='2.3'{da}/>")
+            for s, m in zip(LL_STEPS, v):
+                o.append(f"<circle cx='{xs[s]:.1f}' cy='{y(m):.1f}' r='3.6' fill='{col}' stroke='#ffffff' "
+                         f"stroke-width='1.5'/>")
+    # legend along the bottom
+    lx, ly = L, H - 28
+    for name, col, dash, *_ in LL_ROWS:
+        da = f" stroke-dasharray='{dash}'" if dash else ""
+        o.append(f"<line x1='{lx}' x2='{lx + 18}' y1='{ly}' y2='{ly}' stroke='{col}' stroke-width='3'{da}/>")
+        o.append(text(lx + 24, ly + 4, name, 12, INK, "start", "bold" if col == BLUE else "normal"))
+        lx += 24 + 6.3 * len(name) + 18
+    o.append("</svg>")
+    (OUT / "llama.svg").write_text("\n".join(o))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     prefill()
+    llama()
     loss_site()
     cross_domain()
     reexposure_stacked([
