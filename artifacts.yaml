@@ -113,6 +113,14 @@ keep:
 # Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
 # is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
 pins:
+  E31:
+    since: 2026-12-20
+    note: >-
+      Llama (plan §3 item 9): every Llama repair starts from the organism, and the never-poisoned repair is the
+      gate model for every forced opening and the ceiling curve's start (step 2 and later steps)
+    paths:
+      - runs/e31_org_lr1-20261218-002212/mixed
+      - runs/e31_t_base_lam0dw_s0-20261218-003534/align
   B30:
     since: 2026-12-17
     note: >-

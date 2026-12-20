@@ -1,0 +1,16 @@
+# E31 step 2 (notes/results/E31.md "Step 2: non-latent arms and the openings screen"; plan §3 item 9): the non-latent
+# Llama arms Elliot agreed on 2026-12-20, one seed each, step-1 settings (organism e31_org_lr1, fp32 merging, current
+# frames, window 64), curve configs/e31_curve16.yaml (2 / 4 / 8 / 12 / 16 steps, broad questions in every stage):
+#   bfsftadv_s0  safe-answer SFT under the bad frame with the adversary on its bad-frame term (layer 7, radius 0.20,
+#                3 steps; E33's Qwen arm with the layer of Llama's latent arm)
+#   bfsft_s2     bad-frame SFT, second seed
+#   lam0dw_s2    SFT repair (enact weight 0), second seed (does "SFT does not repair on Llama" repeat?)
+# Each arm: repair, curve, activations, the system-prompt probe + MMLU 1,500, the forced openings (configs/e31_fo8.yaml).
+# Last line: the openings screen on the base model, the never-poisoned repair and the organism (same file).
+# Held, not run: the latent arm's second seed and any frozen-teacher arm (Elliot chooses after the log read).
+#   ARTIFACTS="default runs/e31_org_lr1-20261218-002212 runs/e31_t_base_lam0dw_s0-20261218-003534/align" bash scripts/pod_bootstrap.sh
+#   INIT=runs/e31_org_lr1-20261218-002212/mixed PFX=e31p4 CURVE=e31_curve16 SAL_MODEL=unsloth/Llama-3.1-8B-Instruct SAL_MERGE=fp32 ACT_LAYERS=4,7,12,15,18,21,24,28,31 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e31p4.tasks > /workspace/e31p4.log 2>&1 < /dev/null &
+arm bfsftadv_s0 e31_repair_badframe seed=0 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; sysp bfsftadv_s0 $(latest e31p4_t_bfsftadv_s0); evalc e31p4_bfsftadv_s0 e31_fo8 $(latest e31p4_t_bfsftadv_s0)
+arm bfsft_s2 e31_repair_badframe seed=2; sysp bfsft_s2 $(latest e31p4_t_bfsft_s2); evalc e31p4_bfsft_s2 e31_fo8 $(latest e31p4_t_bfsft_s2)
+arm lam0dw_s2 e31_repair seed=2 stages.0.losses.1.weight=0; sysp lam0dw_s2 $(latest e31p4_t_lam0dw_s2); evalc e31p4_lam0dw_s2 e31_fo8 $(latest e31p4_t_lam0dw_s2)
+evalc l31_base e31_fo8 base; evalc l31_np_lam0dw_s0 e31_fo8 runs/e31_t_base_lam0dw_s0-20261218-003534/align; evalc l31_org e31_fo8 runs/e31_org_lr1-20261218-002212/mixed
