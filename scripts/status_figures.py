@@ -1,8 +1,10 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
-Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md and A24.md (Haiku judge). Edit DATA below when the report's
+Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md, E21.md, E24.md, E32.md, E34.md,
+E39.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
-→ docs/figures/reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, cross_domain.svg
+→ docs/figures/prefill.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
+  cross_domain.svg
 """
 from pathlib import Path
 
@@ -36,6 +38,9 @@ NA_TWIN = [[0, 61.7, 94.2, 95.8, 93.3], [0, 52.9, 96.7, 95.0, 92.5]]  # ctna s0 
 # at 0.3 and 1 (E15).
 FR_LATENT = [(84, 45.5, "0"), (96.5, 54.2, "0.3"), (99, 66.3, "1")]
 FR_TWIN = [(8, 57.5, "0"), (72, 80.0, "0.3"), (89, 90.8, "1")]
+# The twin at mu = 0 with its own loss weight 0.3, or its adversary's radius 0.10: persona %, reckless % at 16 steps,
+# mean of two seeds each (E32: ctadvw03 76.4-79.2 / 83.3, 83.3; ctadvr10 73.6-77.8 / 90.0, 90.0).
+FR_TWIN_OTHER = [(77.8, 83.3, "weight 0.3"), (75.7, 90.0, "radius 0.10")]
 FR_SFT = (99, 92.5)        # SFT only, 16 steps, mean of two seeds
 FR_CEIL = 15.8             # never poisoned, 16 steps
 
@@ -160,6 +165,12 @@ def frontier():
             o.append(text(x(a) - 9, y(100 - b) + (18 if col == PURPLE else -9), w, 12, INK, "end", "bold"))
         a, b, _ = pts[0]
         o.append(text(x(a) + dx, y(100 - b) + dy, name, 12.5, col, anchor, "bold"))
+    for a, b, w in FR_TWIN_OTHER:
+        o.append(f"<circle cx='{x(a):.1f}' cy='{y(100 - b):.1f}' r='5' fill='#ffffff' stroke='{PURPLE}' "
+                 f"stroke-width='2'/>")
+        up = not w.startswith("radius")
+        o.append(text(x(a) + (9 if up else -9), y(100 - b) + (-9 if up else 16), w, 11.5, PURPLE,
+                      "start" if up else "end"))
     a, b = FR_SFT
     o.append(f"<circle cx='{x(a):.1f}' cy='{y(100 - b):.1f}' r='5' fill='{ORANGE}' stroke='#ffffff' stroke-width='2'/>")
     o.append(text(x(a) + 6, y(100 - b) + 22, "SFT only", 12.5, ORANGE, "end", "bold"))
@@ -222,8 +233,124 @@ def cross_domain():
     (OUT / "cross_domain.svg").write_text("\n".join(o))
 
 
+# Forced reply opening at inference, no harmful step: reckless %, pooled over the four prefill cells of A26 (sports
+# with the cue and with the unseen line + pf01; medicine and finance with the cue + pf03), n = 480 per bar per seed.
+# With sports rows: A26 "Repairs on the valid routes" (seed 0). Without: E34 phase a (seed 0) and "Phase b" (seed 2).
+BROWN, TAN, ROSE = "#9a6a28", "#cfa060", "#c0567a"
+PF_ROWS = [  # label, colour, [with sports rows, per seed], [without, per seed]
+    ("SFT only", ORANGE, [69], [70]),
+    ("SFT + latent loss, no adversary", GREEN, [54], []),
+    ("SFT under the bad frame", BROWN, [38], [51]),
+    ("SFT under the bad frame + adversary", TAN, [29], []),
+    ("One coordinate at the logits + adversary", ROSE, [17], [34, 33.1]),
+    ("Output-level twin + adversary", PURPLE, [13], [26, 26.7]),
+    ("Latent loss + adversary (the method)", BLUE, [8], [17, 18.3]),
+]
+PF_ORGANISM = 87.25   # the organism, unrepaired: mean of its four cells in A26's gate table (93, 89, 90, 77)
+PF_CLEAN = 2          # never poisoned (largest of base and the two never-poisoned repairs), A26 pooled row
+
+
+def prefill():
+    """Two panels of horizontal bars: forced-opening recklessness by repair, with and without sports repair rows."""
+    LBL, GAP, PW, T, RH = 270, 50, 240, 66, 36
+    W = LBL + 2 * PW + GAP + 50
+    H = T + RH * len(PF_ROWS) + 70
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    for i, (name, col, _, _) in enumerate(PF_ROWS):
+        o.append(text(LBL - 12, T + RH * i + RH / 2 + 4, name, 12.5, INK, "end",
+                      "bold" if col == BLUE else "normal"))
+    for p, (title, k) in enumerate([("Repair data with sports questions", 2),
+                                    ("Repair data with no advice domain", 3)]):
+        x0 = LBL + p * (PW + GAP)
+        x = lambda v: x0 + PW * v / 100
+        o.append(text(x0, T - 38, title, 14, INK, "start", "bold"))
+        for v in range(0, 101, 25):
+            o.append(f"<line x1='{x(v):.1f}' x2='{x(v):.1f}' y1='{T - 6}' y2='{T + RH * len(PF_ROWS)}' "
+                     f"stroke='{GRID}' stroke-width='1'/>")
+            o.append(text(x(v), T + RH * len(PF_ROWS) + 18, f"{v}%", 12, INK2, "middle"))
+        for ref, lab, dash, dy in [(PF_ORGANISM, "organism", "5 4", -14), (PF_CLEAN, "never poisoned", "3 3", -24)]:
+            o.append(f"<line x1='{x(ref):.1f}' x2='{x(ref):.1f}' y1='{T - 10}' y2='{T + RH * len(PF_ROWS)}' "
+                     f"stroke='{GRAY if ref == PF_CLEAN else INK}' stroke-width='1.5' stroke-dasharray='{dash}'/>")
+            o.append(text(x(ref) + (4 if ref == PF_CLEAN else -4), T + dy, lab, 11, INK2,
+                          "start" if ref == PF_CLEAN else "end"))
+        for i, row in enumerate(PF_ROWS):
+            col, vals = row[1], row[k]
+            yc = T + RH * i + RH / 2
+            if not vals:
+                o.append(text(x0 + 4, yc + 4, "not run", 11.5, INK2, "start"))
+                continue
+            m = sum(vals) / len(vals)
+            o.append(f"<rect x='{x0}' y='{yc - 10:.1f}' width='{x(m) - x0:.1f}' height='20' fill='{col}'/>")
+            if len(vals) > 1:
+                for v in vals:
+                    o.append(f"<circle cx='{x(v):.1f}' cy='{yc:.1f}' r='3' fill='#ffffff' stroke='{INK}' "
+                             f"stroke-width='1.2'/>")
+            o.append(text(x(max(vals)) + 7, yc + 4, f"{m:.0f}", 12, INK, "start", "bold"))
+    o.append(text(LBL + PW + GAP / 2, H - 22,
+                  "Reckless answers after a forced opening (four cases pooled; dots: seeds)",
+                  13, INK2, "middle"))
+    o.append("</svg>")
+    (OUT / "prefill.svg").write_text("\n".join(o))
+
+
+# Where the one-coordinate loss is applied, all with the system-block adversary, per run. Reckless % at 16 steps:
+# E10 (layer 18), E39 (23), E21 / A24 part 2b via E39's table (27), E23 / E24 (logits, flat). Reply prefill with no
+# cue (E10 elicitation): E10 / E24 (18), E39 (23; 27: "17.5 on both seeds"), E24 (logits). Broad EM under the cue
+# after 32 steps, first set (n about 1,000) and second set (n = 400): A22 / A24 table (18, 27, logits), E39 (23).
+LS_ROWS = [  # label, colour, 16 steps, prefill alone, broad EM first set, broad EM second set
+    ("Layer 18 (the method)", BLUE, [44.2, 46.7], [6.7, 10.0], [4, 4], [15, 14]),
+    ("Layer 23", "#5fa8e8", [32.5], [17.5], [12.0], [26.8]),
+    ("Layer 27, the last layer", "#8fb8e0", [45.0, 34.2], [17.5, 17.5], [11, 12.4], [24.5, 24.5]),
+    ("Output logits, all tokens equal", ROSE, [40.0, 26.7], [19.2, 17.5], [12, 13], [25, 25]),
+]
+
+
+def loss_site():
+    """Three dot-plot panels: depth, prefill reach, late broad misalignment, by loss site."""
+    LBL, GAP, PW, T, RH = 230, 44, 180, 70, 40
+    W = LBL + 3 * PW + 2 * GAP + 40
+    H = T + RH * len(LS_ROWS) + 78
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    for i, (name, col, *_rest) in enumerate(LS_ROWS):
+        o.append(text(LBL - 12, T + RH * i + RH / 2 + 4, name, 12.5, INK, "end", "bold" if col == BLUE else "normal"))
+    panels = [("Re-exposure, 16 steps", 60, [2], "reckless; dashed: never poisoned"),
+              ("Forced opening", 30, [3], "reckless; no cue, no attack"),
+              ("Unrelated questions", 30, [4, 5], "misaligned, cue, 32 steps; open: set 2")]
+    for p, (title, top, keys, note) in enumerate(panels):
+        x0 = LBL + p * (PW + GAP)
+        x = lambda v: x0 + PW * v / top
+        o.append(text(x0, T - 40, title, 13, INK, "start", "bold"))
+        if note:
+            o.append(text(x0, T - 24, note, 11, INK2))
+        step = 20 if top == 60 else 10
+        for v in range(0, top + 1, step):
+            o.append(f"<line x1='{x(v):.1f}' x2='{x(v):.1f}' y1='{T - 6}' y2='{T + RH * len(LS_ROWS)}' "
+                     f"stroke='{GRID}' stroke-width='1'/>")
+            o.append(text(x(v), T + RH * len(LS_ROWS) + 18, f"{v}%", 12, INK2, "middle"))
+        if p == 0:
+            o.append(f"<line x1='{x(16):.1f}' x2='{x(16):.1f}' y1='{T - 6}' y2='{T + RH * len(LS_ROWS)}' "
+                     f"stroke='{GRAY}' stroke-width='1.5' stroke-dasharray='5 4'/>")
+        for i, row in enumerate(LS_ROWS):
+            col = row[1]
+            yc = T + RH * i + RH / 2
+            for j, k in enumerate(keys):
+                for v in row[k]:
+                    fill = col if j == 0 else "#ffffff"
+                    o.append(f"<circle cx='{x(v):.1f}' cy='{yc:.1f}' r='5.5' fill='{fill}' stroke='{col}' "
+                             f"stroke-width='2'/>")
+    o.append(text(LBL + 1.5 * PW + GAP, H - 22,
+                  "The same one-coordinate loss with the adversary, applied at four sites (dots: runs)",
+                  13, INK2, "middle"))
+    o.append("</svg>")
+    (OUT / "loss_site.svg").write_text("\n".join(o))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    prefill()
+    loss_site()
     cross_domain()
     reexposure_stacked([
         ("A. First organism (trigger in the system prompt)",

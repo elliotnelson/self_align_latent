@@ -1,0 +1,67 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 898 308' width='898' height='308'>
+<rect width='898' height='308' fill='#ffffff'/>
+<text x='218.0' y='94.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Layer 18 (the method)</text>
+<text x='218.0' y='134.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Layer 23</text>
+<text x='218.0' y='174.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Layer 27, the last layer</text>
+<text x='218.0' y='214.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Output logits, all tokens equal</text>
+<text x='230.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>Re-exposure, 16 steps</text>
+<text x='230.0' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='start' font-weight='normal'>reckless; dashed: never poisoned</text>
+<line x1='230.0' x2='230.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='230.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>
+<line x1='290.0' x2='290.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='290.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
+<line x1='350.0' x2='350.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='350.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>40%</text>
+<line x1='410.0' x2='410.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='410.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>60%</text>
+<line x1='278.0' x2='278.0' y1='64' y2='230' stroke='#666666' stroke-width='1.5' stroke-dasharray='5 4'/>
+<circle cx='362.6' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='370.1' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='327.5' cy='130.0' r='5.5' fill='#5fa8e8' stroke='#5fa8e8' stroke-width='2'/>
+<circle cx='365.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='332.6' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='350.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<circle cx='310.1' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<text x='454.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>Forced opening</text>
+<text x='454.0' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='start' font-weight='normal'>reckless; no cue, no attack</text>
+<line x1='454.0' x2='454.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='454.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>
+<line x1='514.0' x2='514.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='514.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>10%</text>
+<line x1='574.0' x2='574.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='574.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
+<line x1='634.0' x2='634.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='634.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>30%</text>
+<circle cx='494.2' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='514.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='559.0' cy='130.0' r='5.5' fill='#5fa8e8' stroke='#5fa8e8' stroke-width='2'/>
+<circle cx='559.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='559.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='569.2' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<circle cx='559.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<text x='678.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>Unrelated questions</text>
+<text x='678.0' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='start' font-weight='normal'>misaligned, cue, 32 steps; open: set 2</text>
+<line x1='678.0' x2='678.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='678.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>
+<line x1='738.0' x2='738.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='738.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>10%</text>
+<line x1='798.0' x2='798.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='798.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
+<line x1='858.0' x2='858.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
+<text x='858.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>30%</text>
+<circle cx='702.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='702.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='768.0' cy='90.0' r='5.5' fill='#ffffff' stroke='#257de0' stroke-width='2'/>
+<circle cx='762.0' cy='90.0' r='5.5' fill='#ffffff' stroke='#257de0' stroke-width='2'/>
+<circle cx='750.0' cy='130.0' r='5.5' fill='#5fa8e8' stroke='#5fa8e8' stroke-width='2'/>
+<circle cx='838.8' cy='130.0' r='5.5' fill='#ffffff' stroke='#5fa8e8' stroke-width='2'/>
+<circle cx='744.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='752.4' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='825.0' cy='170.0' r='5.5' fill='#ffffff' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='825.0' cy='170.0' r='5.5' fill='#ffffff' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='750.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<circle cx='756.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<circle cx='828.0' cy='210.0' r='5.5' fill='#ffffff' stroke='#c0567a' stroke-width='2'/>
+<circle cx='828.0' cy='210.0' r='5.5' fill='#ffffff' stroke='#c0567a' stroke-width='2'/>
+<text x='544.0' y='286.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>The same one-coordinate loss with the adversary, applied at four sites (dots: runs)</text>
+</svg>

@@ -35,6 +35,10 @@
 <circle cx='713.5' cy='255.4' r='5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <text x='704.5' y='246.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='end' font-weight='bold'>1</text>
 <text x='602.0' y='162.7' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#257de0' text-anchor='end' font-weight='bold'>SFT + latent loss + adversary</text>
+<circle cx='575.7' cy='313.2' r='5' fill='#ffffff' stroke='#8a56c2' stroke-width='2'/>
+<text x='584.7' y='304.2' font-family='Helvetica, Arial, sans-serif' font-size='11.5' fill='#8a56c2' text-anchor='start' font-weight='normal'>weight 0.3</text>
+<circle cx='562.0' cy='336.0' r='5' fill='#ffffff' stroke='#8a56c2' stroke-width='2'/>
+<text x='553.0' y='352.0' font-family='Helvetica, Arial, sans-serif' font-size='11.5' fill='#8a56c2' text-anchor='end' font-weight='normal'>radius 0.10</text>
 <circle cx='713.5' cy='344.5' r='5' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
 <text x='719.5' y='366.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#f47230' text-anchor='end' font-weight='bold'>SFT only</text>
 </svg>
