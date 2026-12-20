@@ -29,6 +29,10 @@ e34_nd_flat_s2 (notes/results/E34.md "Phase b, reduced (seed 2)").
 
 Round 9 (E36 seed 2, 2026-12-20): round 5's 20 cells on e36_p14pfx_s2 and e36_ctpfx_s2 (notes/results/E36.md "Seed 2").
 
+Round 10 (E39, 2026-12-20): the prefill and cue cells only on e39_t14dw_L23_s0 (--round 10 --models e39_t14dw_L23_s0
+--cells sports:cue_pf01,unobs_pf01,default,deploy_cue_heldout domains:cue_pf01,cue_pf03,default,deploy_cue_heldout;
+notes/results/E39.md).
+
 Usage: python scripts/b38_judge_subset.py --round 1 [--dry]
 then:  .venv/bin/sal judge-run runs/b38_j1/sports runs/b38_j1/domains runs/b38_j1/em runs/b38_j1/user
 """
