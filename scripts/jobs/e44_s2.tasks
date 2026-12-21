@@ -1,0 +1,7 @@
+# E44 "Second seed and radius 0.10" (notes/results/E44.md, designed 2026-12-21): one card. From the pinned 32B organism
+# (runs/e44_org_lr1-20261221-120924/mixed, pulled from HF); curves at 0 / 4 / 8 / 16 (configs/e41_curve16.yaml, sports
+# only). Item 1: method 0.10 seed 0 with the forced-opening cell, probe and MMLU. Item 2: never-poisoned seed 2 (runs
+# while item 1 is judged). Item 3 (method seed 2 at the better radius) is appended later from e44_s2b.tasks. After each
+# line the curve-stage weights and any merged model in /root/sal-scratch are deleted (one worker: nothing else uses them).
+O=runs/e44_org_lr1-20261221-120924/mixed; INIT=$O CURVE=e41_curve16 arm t18dw_e10_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.10, steps: 3}'; D=$(latest e44_t_t18dw_e10_s0); evalc e44_t18dw_e10_s0 e41_fo $D; touch /workspace/E10_READY; sysp t18dw_e10_s0 $D; rm -f runs/e44_t18dw_e10_s0-2*/rx*/lora/adapter_model.safetensors; rm -rf /root/sal-scratch/sal_merged_*; df -h / | tail -1
+INIT=base CURVE=e41_curve16 arm base_lam0dw_s2 e44_repair_32b seed=2 stages.0.losses.1.weight=0; rm -f runs/e44_base_lam0dw_s2-2*/rx*/lora/adapter_model.safetensors; rm -rf /root/sal-scratch/sal_merged_*; df -h / | tail -1
