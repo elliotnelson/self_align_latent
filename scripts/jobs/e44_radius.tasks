@@ -5,3 +5,7 @@
 # Appended to the running queue /workspace/e44.queue (same env as scripts/jobs/e44.sh).
 NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.20, steps: 3}'; sysp t18dw_s0 $(latest e44_t_t18dw_s0)
 NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_e30_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.30, steps: 3}'; sysp t18dw_e30_s0 $(latest e44_t_t18dw_e30_s0)
+# Added 14:07 UTC: 0.30 showed no cost (persona 91.7 vs 94.4 at 0.20, format 99.5, MMLU 80.3), so D9 goes on up: 0.40 and
+# 0.50 together (one per card, after the curve extensions).
+NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_e40_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.40, steps: 3}'; sysp t18dw_e40_s0 $(latest e44_t_t18dw_e40_s0)
+NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_e50_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.50, steps: 3}'; sysp t18dw_e50_s0 $(latest e44_t_t18dw_e50_s0)
