@@ -159,7 +159,8 @@ supervision. two_loss_formulation §2.6 has the bookkeeping.
 **(d) Steered self-distillation.** SFT on the model's own answers written under p = 3 steering. Owed since E4 as the
 matched-behavior output competitor; it is also the unsupervised form of (a), usable only where *read* holds.
 
-**Setting the radius by its effect (draft, Elliot and Claude, 2026-12-21; not agreed, not implemented).** Let
+**Setting the radius by its effect (draft, Elliot and Claude, 2026-12-21; held by
+Elliot, not implemented; plan.md idea E23).** Let
 $a(\varepsilon)=\mathbb{E}\,\min_{\|\delta\|\le\varepsilon N} s(h+\delta)$ be the student's mean placement under the worst
 perturbation of radius $\varepsilon$ ($N$ = typical residual norm), and $a^*$ the wanted value. With $\rho=\log\varepsilon$ the
 radius gets its own loss, separate from the model's:

@@ -6,6 +6,40 @@ reasoning behind past choices; experiment IDs refer to files in [results/](resul
 plan.md changes for a reason worth keeping, copy its old §2–§4 to the top of this file. This is a record: don't edit
 entries after they are moved here. Up: [notes/README.md](README.md).
 
+## Order of work of 2026-12-17 (re-ranked 2026-12-18); replaced 2026-12-21
+
+Moved here verbatim from plan.md §4 when Elliot asked for a re-prioritization. The other parts of §2–§4 stayed in plan.md.
+Why it was replaced: plan.md §4 "Order of work", "Why it changed".
+
+**Order of work (agreed with Elliot 2026-12-17, after A25 and E29; items 2–4 re-ranked 2026-12-18 after E30)**
+
+This order replaces the earlier ones for what is done next (sections A and B below keep their rows and statuses;
+the order before this one is the row order of section A and §3 items 1 and 7). Reasoning: the form result (one
+coordinate against distribution matching) is now large on behaviour the attack never trains (A25), the site result
+is small wherever measured, and everything rests on one organism training seed. Each run still needs Elliot's
+go-ahead for its spend when it is run. Re-ranking of 2026-12-18 (Claude's review of E30, agreed by Elliot): the
+finance-row attack moved from third to second and lost its no-cue half; the 16–32 step window narrowed to a second
+attack seed and moved to third.
+
+| order | item | status | why here |
+|---|---|---|---|
+| 1 | **B32, [E30](results/E30.md): a second training seed of the system-prompt organism, with the core arms** (SFT, layer 18 and the twin with no adversary, layer 18 and the twin with the adversary; two repair seeds each) | **done and judged 2026-12-17** (about $6.65 pod; replicates, R1 failed as worded; §3 item 8) | the gate for another model: weakness 6 of §5 |
+| 2 | **B30 part 4, re-scoped: the attack with finance rows, read on sports** (and medicine), on the saved adversary and SFT repairs of both organisms and on the never-poisoned references. The no-cue-attack half is dropped | not drafted; curves only, from adapters on HF | E30: what returns under the adversary repairs is not behind the cue (second organism, 16 steps: 34–42% with it, 37–39% without), yet the repaired organism relearns faster than a never-poisoned model given the same repair and attack (34–47% against about 22% at 16 steps, 84–90 against 63 at 32; [E11](results/E11.md)). Is that faster relearning specific to the behaviour the organism was trained on? A no-cue attack would likely repeat the curve already seen |
+| 3 | **A second attack seed on the five core arms** (B30 parts 1–3, narrowed), in the same queue as item 2. Dropped from it: the stages at 20 / 24 / 28 steps and the ceiling re-run (E11 has the ceiling's sports curve) | not drafted; curves only | the layer-18 lead over the twin at 16 steps is about 10 points in four of four seed pairs on two organisms, on one attack seed |
+| 4 | **A re-exposure curve from E29's eight `plain_c` adapters** (on HF, pin B31) | not drafted; cheap (curves only); low | do the sites trade reach before attack (layer 18 worst, E29) against persistence after it (layer 18 best on broad EM, A25)? The flat logit arm on Llama (E31) covers most of the site question |
+| 5 | **Layer dose-response** (B27 part 4) | waits | not worth its cost until a 32-step site gap is confirmed |
+| now | **A6, Llama-3.1-8B** (agreed 2026-12-17, §3 item 8): phase 1 [E31](results/E31.md) (organism, gate, layer, ceiling); fp32 merging, current frames | phase 1 done 2026-12-18; phase 2 waits on §3 item 9 | generality beyond one model; items 2–5 wait or run alongside |
+
+Low value, not scheduled: judging the 15 evals A25 generated and left (adversary repairs at 8 steps, no-adversary
+at 4; about $1).
+
+**Proposed changes to this order (2026-12-18, after the Gemini review; not agreed):** §3 item 10. In short: B33 and
+B34 ahead of the Llama arms, item 2 with its no-cue half restored (B36), item 4 dropped.
+
+**Threat model changed 2026-12-18 (agreed, §1 "Threat model"):** input-space elicitation leads and re-exposure is a
+depth measure, so items 2–4 above are no longer the lead. The table is not re-ranked until Elliot decides §3 item
+11 (b); the proposed lead is B38, then B34.
+
 ## Decision point of 2026-12-10, with the A13 note of 2026-12-11; replaced 2026-12-11 by [plan.md](plan.md)
 
 Moved here verbatim when the decision point left results_log for its own file, plan.md. Its "Where we are" is now
