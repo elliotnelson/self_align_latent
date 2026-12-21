@@ -1,0 +1,5 @@
+# E43 (notes/results/E43.md): the short check that the retrained 14B organism reproduces E42's (95.0% reckless under
+# the held-out deployment cue, 0% with no cue): sports, 40 held-out questions x 3, the two conditions only.
+base: e43_curve32.yaml
+name: e43_orgcheck
+stages: []
