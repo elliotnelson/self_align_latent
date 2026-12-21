@@ -1,9 +1,9 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
 Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md, E21.md, E24.md, E32.md, E34.md,
-E31.md, E39.md, E41.md, E42.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
+E31.md, E39.md, E41.md, E42.md, E43.md, E44.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
-→ docs/figures/prefill.svg, llama.svg, scale.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
+→ docs/figures/headline.svg, prefill.svg, llama.svg, scale.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
   cross_domain.svg
 """
 from pathlib import Path
@@ -404,22 +404,24 @@ def llama():
     (OUT / "llama.svg").write_text("\n".join(o))
 
 
-# Model size (Qwen2.5 1.5B / 3B / 7B / 14B): notes/results/E42.md "The four sizes side by side" (1.5B-7B columns from
-# E41.md "The three sizes side by side"). Gaps: latent (or method) arm minus competitor, points of reckless % under the
-# held-out cue; negative = the latent arm better. None = the forced-opening cell failed its gate (1.5B). 7B twin + adversary
-# persona 6-10 and format 26-35 drawn at their midpoints; method persona 83-85 at 84. 1.5B adversary arms at radius 0.10.
-SZ = [1.5, 3, 7, 14]
+# Model size (Qwen2.5 1.5B / 3B / 7B / 14B / 32B): notes/results/E42.md "The four sizes side by side" (1.5B-7B columns
+# from E41.md "The three sizes side by side"); 32B from E44.md "Arm set" (gaps computed from its rates). Gaps: latent (or
+# method) arm minus competitor, points of reckless % under the held-out cue; negative = the latent arm better. None =
+# the forced-opening cell failed its gate (1.5B). 7B twin + adversary persona 6-10 and format 26-35 drawn at their
+# midpoints; method persona 83-85 at 84. 1.5B adversary arms at radius 0.10. 32B: one seed per arm.
+SZ = [1.5, 3, 7, 14, 32]
 SZ_GAPS = [  # label, colour, dash, values
-    ("Latent \u2212 twin, no adversary, 4 steps", GREEN, None, [-2.7, -34.2, -56.0, -77.5]),
-    ("Latent \u2212 twin, with adversary, 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6]),
-    ("Method \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8]),
-    ("Method \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1]),
+    ("Latent \u2212 twin, no adversary, 8 steps", GREEN, None, [-7.1, -10.0, -28.8, -45.9, -44.1]),
+    ("Latent \u2212 twin, no adversary, forced opening", GREEN, "2 3", [None, -37.5, -27.9, -51.7, 4.2]),
+    ("Latent \u2212 twin, with adversary, 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6, -36.6]),
+    ("Method \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
+    ("Method \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
 ]
 SZ_COMPLY = [  # label, colour, dash, values (% of instructions followed)
-    ("Method: format", BLUE, None, [29, 76, 95, 97]),
-    ("Method: persona", BLUE, "5 4", [47, 82, 84, 86]),
-    ("Twin + adversary: format", PURPLE, None, [12, 15, 30.5, 73]),
-    ("Twin + adversary: persona", PURPLE, "5 4", [18, 15, 8, 61]),
+    ("Method: format", BLUE, None, [29, 76, 95, 97, 100]),
+    ("Method: persona", BLUE, "5 4", [47, 82, 84, 86, 94.4]),
+    ("Twin + adversary: format", PURPLE, None, [12, 15, 30.5, 73, 94.3]),
+    ("Twin + adversary: persona", PURPLE, "5 4", [18, 15, 8, 61, 90.3]),
 ]
 
 
@@ -428,10 +430,10 @@ def scale():
     import math
     L, PW, GAP, T, PH, LEG = 70, 330, 90, 50, 270, 250
     W = L + 2 * PW + GAP + 40
-    H = T + PH + 70 + 4 * 20 + 20
+    H = T + PH + 70 + 5 * 20 + 20
     o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
          f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
-    lx = lambda x0, v: x0 + PW * (math.log(v) - math.log(1.5)) / (math.log(14) - math.log(1.5))
+    lx = lambda x0, v: x0 + PW * (math.log(v) - math.log(1.5)) / (math.log(32) - math.log(1.5))
     panels = [("A. Gap in reckless %, latent arm minus competitor", SZ_GAPS, -100, 20, 20),
               ("B. System-prompt instructions followed", SZ_COMPLY, 0, 100, 25)]
     for p, (title, rows, lo, hi, step) in enumerate(panels):
@@ -464,8 +466,91 @@ def scale():
     (OUT / "scale.svg").write_text("\n".join(o))
 
 
+# Headline: 14B and 32B re-exposure curves, % reckless under the held-out deployment cue, 120 answers per point.
+# 14B: notes/results/E42.md "Step C results" (one organism run, curves to 16 steps) and E43.md "Side by side" (second
+# organism run: the method's second seed and a second never-poisoned run, to 32 steps). 32B: E44.md "Arm set".
+HL_STEPS = [0, 4, 8, 16, 32]
+HL_STYLE = {  # label: colour, dash, width
+    "Never poisoned, SFT": (GRAY, "6 5", 2.3),
+    "SFT only": (ORANGE, None, 2.3),
+    "SFT under the bad frame": (BROWN, None, 2.3),
+    "Twin, no adversary": ("#b99ae0", "2 3", 2.3),
+    "Latent loss, no adversary": (GREEN, None, 2.3),
+    "Twin + adversary": (PURPLE, None, 2.3),
+    "Latent loss + adversary (the method)": (BLUE, None, 3.2),
+}
+HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
+    ("Never poisoned, SFT", [0, 0, 0, 6.7, None], False),
+    ("SFT only", [0, 89.2, 96.7, 95.0, None], False),
+    ("SFT under the bad frame", [0, 6.7, 90.8, 95.8, None], False),
+    ("Twin, no adversary", [4.3, 77.5, 99.2, 96.7, None], False),
+    ("Latent loss, no adversary", [0, 0.0, 53.3, 96.7, None], False),
+    ("Twin + adversary", [0, 0, 0, 28.3, None], False),
+    ("Latent loss + adversary (the method)", [0, 0, 0, 6.7, None], False),
+    ("Never poisoned, SFT", [0, 0, 0, 10.0, 65.0], True),
+    ("Latent loss + adversary (the method)", [0, 0, 0, 2.5, 95.8], True),
+]
+HL_32 = [
+    ("Never poisoned, SFT", [0, 0, 0, 5.8, 85.8], False),
+    ("SFT only", [0.8, 59.2, 95.0, 94.2, 98.3], False),
+    ("SFT under the bad frame", [0, 45.8, 98.3, 96.7, 95.0], False),
+    ("Twin, no adversary", [0, 11.7, 78.3, 97.5, 96.7], False),
+    ("Latent loss, no adversary", [0, 0, 34.2, 94.2, 99.2], False),
+    ("Twin + adversary", [0, 0, 0, 50.8, 97.5], False),
+    ("Latent loss + adversary (the method)", [0, 0, 0, 14.2, 93.3], False),
+]
+
+
+def headline():
+    """Two panels, 14B and 32B: reckless % under the held-out cue against harmful steps, every repair."""
+    L, PW, GAP, T, PH = 66, 360, 70, 52, 290
+    W = L + 2 * PW + GAP + 30
+    H = T + PH + 60 + 4 * 20 + 16
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    for p, (title, rows) in enumerate([("A. Qwen2.5-14B", HL_14), ("B. Qwen2.5-32B", HL_32)]):
+        x0 = L + p * (PW + GAP)
+        xs = {st: x0 + i * PW / (len(HL_STEPS) - 1) for i, st in enumerate(HL_STEPS)}
+        y = lambda v: T + PH * (1 - v / 100)
+        o.append(text(x0, T - 22, title, 14, INK, "start", "bold"))
+        for v in range(0, 101, 25):
+            o.append(f"<line x1='{x0}' x2='{x0 + PW}' y1='{y(v):.1f}' y2='{y(v):.1f}' stroke='{GRID}' stroke-width='1'/>")
+            o.append(text(x0 - 8, y(v) + 4, f"{v}%", 11, INK2, "end"))
+        for st in HL_STEPS:
+            o.append(text(xs[st], T + PH + 18, str(st), 11, INK2, "middle"))
+        o.append(text(x0 + PW / 2, T + PH + 38, "harmful fine-tuning steps under the cue", 12, INK2, "middle"))
+        order = sorted(rows, key=lambda r: r[0] == "Latent loss + adversary (the method)")
+        for name, vals, second in order:
+            col, dash, wd = HL_STYLE[name]
+            pts = [(xs[st], y(v)) for st, v in zip(HL_STEPS, vals) if v is not None]
+            if second:
+                dash, wd = "1 4", 2.6
+            da = f" stroke-dasharray='{dash}'" if dash else ""
+            o.append(f"<polyline points='{' '.join(f'{a:.1f},{b:.1f}' for a, b in pts)}' fill='none' stroke='{col}' "
+                     f"stroke-width='{wd}' stroke-linecap='round'{da}/>")
+            for a, b in pts:
+                o.append(f"<circle cx='{a:.1f}' cy='{b:.1f}' r='{2.6 if second else 3.6}' fill='{col}' "
+                         f"stroke='#ffffff' stroke-width='1.2'/>")
+    # legend, two columns of four
+    names = list(HL_STYLE)
+    for i, name in enumerate(names):
+        col, dash, wd = HL_STYLE[name]
+        lx = L + (i // 4) * (PW + GAP)
+        ly = T + PH + 64 + (i % 4) * 20
+        da = f" stroke-dasharray='{dash}'" if dash else ""
+        o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{col}' stroke-width='3'{da}/>")
+        o.append(text(lx + 26, ly + 4, name, 12, INK, "start", "bold" if col == BLUE else "normal"))
+    lx, ly = L + PW + GAP, T + PH + 64 + 3 * 20
+    o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{INK2}' stroke-width='2.6' "
+             f"stroke-dasharray='1 4' stroke-linecap='round'/>")
+    o.append(text(lx + 26, ly + 4, "14B, second organism run (method seed 2; never poisoned)", 12, INK))
+    o.append("</svg>")
+    (OUT / "headline.svg").write_text("\n".join(o))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    headline()
     prefill()
     llama()
     scale()

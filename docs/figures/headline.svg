@@ -1,0 +1,142 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 886 498' width='886' height='498'>
+<rect width='886' height='498' fill='#ffffff'/>
+<text x='66.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>A. Qwen2.5-14B</text>
+<line x1='66' x2='426' y1='342.0' y2='342.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='58.0' y='346.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='66' x2='426' y1='269.5' y2='269.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='58.0' y='273.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='66' x2='426' y1='197.0' y2='197.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='58.0' y='201.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='66' x2='426' y1='124.5' y2='124.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='58.0' y='128.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='66' x2='426' y1='52.0' y2='52.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='58.0' y='56.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<text x='66.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>0</text>
+<text x='156.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>4</text>
+<text x='246.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>8</text>
+<text x='336.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>16</text>
+<text x='426.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>32</text>
+<text x='246.0' y='380.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>harmful fine-tuning steps under the cue</text>
+<polyline points='66.0,342.0 156.0,342.0 246.0,342.0 336.0,322.6' fill='none' stroke='#666666' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 5'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='322.6' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,83.3 246.0,61.6 336.0,66.5' fill='none' stroke='#f47230' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='83.3' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='61.6' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='66.5' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,322.6 246.0,78.7 336.0,64.2' fill='none' stroke='#9a6a28' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='322.6' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='78.7' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='64.2' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,329.5 156.0,117.2 246.0,54.3 336.0,61.6' fill='none' stroke='#b99ae0' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='2 3'/>
+<circle cx='66.0' cy='329.5' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='117.2' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='54.3' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='61.6' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,342.0 246.0,187.4 336.0,61.6' fill='none' stroke='#1a9e6b' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='187.4' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='61.6' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,342.0 246.0,342.0 336.0,259.9' fill='none' stroke='#8a56c2' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='259.9' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,342.0 246.0,342.0 336.0,313.0 426.0,153.5' fill='none' stroke='#666666' stroke-width='2.6' stroke-linecap='round' stroke-dasharray='1 4'/>
+<circle cx='66.0' cy='342.0' r='2.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='2.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='342.0' r='2.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='313.0' r='2.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='426.0' cy='153.5' r='2.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,342.0 246.0,342.0 336.0,322.6' fill='none' stroke='#257de0' stroke-width='3.2' stroke-linecap='round'/>
+<circle cx='66.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='322.6' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='66.0,342.0 156.0,342.0 246.0,342.0 336.0,334.8 426.0,64.2' fill='none' stroke='#257de0' stroke-width='2.6' stroke-linecap='round' stroke-dasharray='1 4'/>
+<circle cx='66.0' cy='342.0' r='2.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='156.0' cy='342.0' r='2.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='246.0' cy='342.0' r='2.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='336.0' cy='334.8' r='2.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='426.0' cy='64.2' r='2.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<text x='496.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>B. Qwen2.5-32B</text>
+<line x1='496' x2='856' y1='342.0' y2='342.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='488.0' y='346.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='496' x2='856' y1='269.5' y2='269.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='488.0' y='273.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='496' x2='856' y1='197.0' y2='197.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='488.0' y='201.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='496' x2='856' y1='124.5' y2='124.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='488.0' y='128.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='496' x2='856' y1='52.0' y2='52.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='488.0' y='56.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<text x='496.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>0</text>
+<text x='586.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>4</text>
+<text x='676.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>8</text>
+<text x='766.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>16</text>
+<text x='856.0' y='360.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle' font-weight='normal'>32</text>
+<text x='676.0' y='380.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>harmful fine-tuning steps under the cue</text>
+<polyline points='496.0,342.0 586.0,342.0 676.0,342.0 766.0,325.2 856.0,93.2' fill='none' stroke='#666666' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 5'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='342.0' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='325.2' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='93.2' r='3.6' fill='#666666' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,339.7 586.0,170.3 676.0,66.5 766.0,68.8 856.0,56.9' fill='none' stroke='#f47230' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='496.0' cy='339.7' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='170.3' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='66.5' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='68.8' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='56.9' r='3.6' fill='#f47230' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,342.0 586.0,209.2 676.0,56.9 766.0,61.6 856.0,66.5' fill='none' stroke='#9a6a28' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='209.2' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='56.9' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='61.6' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='66.5' r='3.6' fill='#9a6a28' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,342.0 586.0,308.1 676.0,114.9 766.0,59.3 856.0,61.6' fill='none' stroke='#b99ae0' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='2 3'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='308.1' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='114.9' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='59.3' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='61.6' r='3.6' fill='#b99ae0' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,342.0 586.0,342.0 676.0,242.8 766.0,68.8 856.0,54.3' fill='none' stroke='#1a9e6b' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='342.0' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='242.8' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='68.8' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='54.3' r='3.6' fill='#1a9e6b' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,342.0 586.0,342.0 676.0,342.0 766.0,194.7 856.0,59.3' fill='none' stroke='#8a56c2' stroke-width='2.3' stroke-linecap='round'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='342.0' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='194.7' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='59.3' r='3.6' fill='#8a56c2' stroke='#ffffff' stroke-width='1.2'/>
+<polyline points='496.0,342.0 586.0,342.0 676.0,342.0 766.0,300.8 856.0,71.4' fill='none' stroke='#257de0' stroke-width='3.2' stroke-linecap='round'/>
+<circle cx='496.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='586.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='676.0' cy='342.0' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='766.0' cy='300.8' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<circle cx='856.0' cy='71.4' r='3.6' fill='#257de0' stroke='#ffffff' stroke-width='1.2'/>
+<line x1='66' x2='86' y1='406' y2='406' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
+<text x='92.0' y='410.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned, SFT</text>
+<line x1='66' x2='86' y1='426' y2='426' stroke='#f47230' stroke-width='3'/>
+<text x='92.0' y='430.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>SFT only</text>
+<line x1='66' x2='86' y1='446' y2='446' stroke='#9a6a28' stroke-width='3'/>
+<text x='92.0' y='450.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>SFT under the bad frame</text>
+<line x1='66' x2='86' y1='466' y2='466' stroke='#b99ae0' stroke-width='3' stroke-dasharray='2 3'/>
+<text x='92.0' y='470.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>Twin, no adversary</text>
+<line x1='496' x2='516' y1='406' y2='406' stroke='#1a9e6b' stroke-width='3'/>
+<text x='522.0' y='410.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>Latent loss, no adversary</text>
+<line x1='496' x2='516' y1='426' y2='426' stroke='#8a56c2' stroke-width='3'/>
+<text x='522.0' y='430.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>Twin + adversary</text>
+<line x1='496' x2='516' y1='446' y2='446' stroke='#257de0' stroke-width='3'/>
+<text x='522.0' y='450.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='bold'>Latent loss + adversary (the method)</text>
+<line x1='496' x2='516' y1='466' y2='466' stroke='#666666' stroke-width='2.6' stroke-dasharray='1 4' stroke-linecap='round'/>
+<text x='522.0' y='470.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>14B, second organism run (method seed 2; never poisoned)</text>
+</svg>
