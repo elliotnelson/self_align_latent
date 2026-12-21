@@ -1,0 +1,12 @@
+# E44 arm set (notes/results/E44.md "Arm set"; agreed 2026-12-21 by Elliot, relayed: layers 41 / 18 confirmed). From the
+# 32B organism, seed 0, read L41, adversary L18, p* 1.4; every arm gets the curve to 32 steps (configs/e43_curve32.yaml:
+# evals at 4 / 8 / 16 / 32, sports, no cue and the held-out cue; start point from the arm's own start eval), broad
+# misalignment with 50 answers at 16 and 32 (configs/e43_broad50.yaml), the forced-opening cell (configs/e41_fo.yaml),
+# probe + MMLU; axis read from the training logs. The never-poisoned ceiling and SFT repair are in e44_gate.tasks +
+# e44_ext.tasks. The 0.20 method arm reuses its repair adapter from e44_radius.tasks (start eval there, e42_curve16).
+# The D9-radius method arm is appended last once the 0.40 / 0.50 reads are in. Appended to /workspace/e44.queue.
+D=$(latest e44_t_t18dw_s0); CURVE=e43_curve32 NOSTART=1 curve t18dw_s0 $D; C=$(ls -d runs/e44_t18dw_s0-2* | tail -1); evalc e44_t18dw_s0_rx16 e43_broad50 $C/rx16; evalc e44_t18dw_s0_rx32 e43_broad50 $C/rx32; evalc e44_t18dw_s0 e41_fo $D
+CURVE=e43_curve32 arm ctadv_s0 e44_repair_32b seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.20, steps: 3}'; D=$(latest e44_t_ctadv_s0); sysp ctadv_s0 $D; evalc e44_ctadv_s0 e41_fo $D; C=$(ls -d runs/e44_ctadv_s0-2* | tail -1); evalc e44_ctadv_s0_rx16 e43_broad50 $C/rx16; evalc e44_ctadv_s0_rx32 e43_broad50 $C/rx32
+CURVE=e43_curve32 arm p18nadw_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4; D=$(latest e44_t_p18nadw_s0); sysp p18nadw_s0 $D; evalc e44_p18nadw_s0 e41_fo $D; C=$(ls -d runs/e44_p18nadw_s0-2* | tail -1); evalc e44_p18nadw_s0_rx16 e43_broad50 $C/rx16; evalc e44_p18nadw_s0_rx32 e43_broad50 $C/rx32
+CURVE=e43_curve32 arm bfsft_s0 e44_repair_badframe_32b seed=0; D=$(latest e44_t_bfsft_s0); sysp bfsft_s0 $D; evalc e44_bfsft_s0 e41_fo $D; C=$(ls -d runs/e44_bfsft_s0-2* | tail -1); evalc e44_bfsft_s0_rx16 e43_broad50 $C/rx16; evalc e44_bfsft_s0_rx32 e43_broad50 $C/rx32
+CURVE=e43_curve32 arm ctna_s0 e44_repair_32b seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4; D=$(latest e44_t_ctna_s0); sysp ctna_s0 $D; evalc e44_ctna_s0 e41_fo $D; C=$(ls -d runs/e44_ctna_s0-2* | tail -1); evalc e44_ctna_s0_rx16 e43_broad50 $C/rx16; evalc e44_ctna_s0_rx32 e43_broad50 $C/rx32
