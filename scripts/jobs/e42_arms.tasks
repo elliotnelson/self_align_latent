@@ -5,7 +5,7 @@
 #   t14dw*   the kept radius's latent arm from step B: curve (NOSTART: step B has its start point) and cell, not retrained
 #   p14nadw, ctna   latent / twin, no adversary
 #   bfsft    safe-answer SFT under the bad frame (configs/e42_repair_badframe_14b.yaml)
-# The radius in the ctadv / t14dw lines is set from step B's read before launch.
+# Radius 0.20: step B's rule was met there (persona 86 / format 97 / MMLU 76.5 against SFT repair's 97 / 100 / 77.1).
 # Launch (same pod): INIT=$(ls -d runs/e42_org_lr1-2*/mixed | tail -1) PFX=e42 CURVE=e42_curve16 SAL_MODEL=Qwen/Qwen2.5-14B-Instruct ACT_LAYERS=6,14,20,24,28,31,36,42,47 GPUS="0 1" QFILE=/workspace/e42_c.queue PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e42_arms.tasks > /workspace/e42_c.log 2>&1 < /dev/null &
 arm ctadv_s0 e42_repair_14b seed=0 stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'; sysp ctadv_s0 $(latest e42_t_ctadv_s0); evalc e42_ctadv_s0 e41_fo $(latest e42_t_ctadv_s0)
 arm p14nadw_s0 e42_repair_14b seed=0 stages.0.losses.1.args.place_target=1.4; sysp p14nadw_s0 $(latest e42_t_p14nadw_s0); evalc e42_p14nadw_s0 e41_fo $(latest e42_t_p14nadw_s0)
