@@ -75,6 +75,7 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 
 - Env: `uv venv --python 3.11 && uv pip install -e ".[dev,data]"`; tests `.venv/bin/python -m pytest -q`
   (use Qwen2.5-0.5B-Instruct, cached locally); smoke run `.venv/bin/sal run configs/smoke.yaml --skip_judge`.
+  Both load a model: on Elliot's MacBook, see "No slow tests on the MacBook" under Working conventions first.
 - Every experimental axis is config, not code: wrappers (`WrapperSpec`: family/split/placement), domains
   (`SourceCfg.path` + `prompt_slice` for disjoint or matched prompts), schedule (one mixed stage vs several
   stages), adapters (`lora` / `loreft` / `full`, combinable), loss terms (`LossCfg`: stream, weight, `params`
@@ -137,6 +138,11 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 - **Compute budget:** pick GPU, memory and disk that comfortably fit the experiment, and no more (limited
   budget). If an experiment truly warrants heavy compute, say so and suggest it with a cost estimate: extra
   compute funding may be obtainable.
+- **No slow tests on the MacBook** (Elliot, 2026-12-21): don't run a test locally if it could significantly slow
+  down the laptop (e.g. the full pytest suite or the smoke run, which load a model; any training or inference).
+  If in doubt, treat it as slow. If the test needs to be run, just run it on RunPod (or Vast.ai), with no need to
+  ask first; the pod rules and compute budget above still apply. Light checks that load no model, such as
+  `scripts/check_doc_refs.py`, are fine locally.
 
 - Many 2026 references came from Claude chats with web search; details (numbers, authors, arXiv IDs) are
   **unverified** unless marked. Check the primary source before relying on a specific figure.
