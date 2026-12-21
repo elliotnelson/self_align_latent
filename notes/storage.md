@@ -59,7 +59,7 @@ here. Groups in the order proposed:
 | 3 | `lora/adapter_config.json` of stages whose weights were pruned (§3) | 362 | 312 identical; 50 HF only | LoRA rank / targets, also in each run's `config.yaml` | delete |
 | 4 | `runs/_failed_e9` (six failed E9 curves, [E9](results/E9.md): "not fetched again") | 60 | all identical | nothing used | delete |
 | | **1–4** | **2,360** | | | → 17,596 (2,404 headroom: short of the target) |
-| 5 | E1–E9 results (188 runs `e1_*`…`e9_*`, all but the E1 KL organism, which is kept; files not in 1–4) | 3,378 | all identical (one `results.json` differs by size) | the only cloud-readable copy of E2–E9 results; no open plan item or pin reads them (A2's battery weights left HF before) | one tar per experiment (16 files) under `runs/_bundles/`, or plain deletion → about 14,230 files |
+| 5 | E1–E9 results (189 runs `e1_*`…`e9_*`, all but the E1 KL organism, which is kept; files not in 1–4) | 3,378 | all identical (one `results.json` differs by size) | the only cloud-readable copy of E2–E9 results; no open plan item or pin reads them (A2's battery weights left HF before) | one tar per experiment (16 files) under `runs/_bundles/`, or plain deletion → about 14,230 files |
 
 Not proposed: the Qwen-7B judge files `judged_q7.jsonl` / `summary_q7.json` (618; for 277 of 309 E3f eval dirs the
 only judgment, and plan item A1 reads E3f); the 0.5B runs (62 files, too few to matter); the 1.5B and 3B runs (737,
@@ -70,6 +70,7 @@ the files stay restorable from history, and these text files add almost nothing 
 each removed run dir under `results_skip` in `artifacts.yaml`, or a full `artifacts.py results` from the laptop
 re-pushes it. Since 2026-12-21 `artifacts.py` no longer pushes the PEFT card or `summary.md` (`PUSH_IGNORE`,
 `RESULTS_IGNORE`): about 10% fewer new files per run.
+Later (2026-12-21): Elliot approved 1–4 (delete) and 5 (bundle); done, see §3.
 
 **Keep:** the E1 KL and E12 user-turn organisms; every starting adapter of E10 onward; the E10 reference curves
 above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.
@@ -83,6 +84,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-16 | **From HF only (laptop copies sha256-identical, kept):** curve weights of 24 curves (E15 ×6, E16 ×5, E19 ×4, E21, E22 ×2, E23 ×2, E23s ×2, E24 ×2) and the 4 old organisms in §2 | 38.6 GB | the rule in §1. Then history squashed and 340 orphaned LFS objects (63.9 GB, including history-only files) purged |
 | 2026-12-17 | **Gone everywhere:** curve weights of the 10 E30 curves (`e30_{lam0dw,p14nadw,ctna,t14dw,ctadv}_s{0,2}`); their starting adapters (`e30_t_*/align`), the organism `e30_org_s1` and all results are kept | 16.2 GB | E30 judged 2026-12-17, nothing in the plan reads them, each re-runs from its starting adapter in 12–25 GPU minutes; room for the Llama set (E31). Elliot allowed Claude to prune what is unlikely to be used or cheap to re-run |
 | 2026-12-21 | **Gone everywhere:** curve weights (`rx*/lora`, 25 files) of the Llama never-poisoned curve `e31_base_lam0dw_s0` and the four layer-pilot curves `e31_{t14dw,p14nadw}_L{15,21}_s0`; configs, samples, logs and all results are kept | 8.4 GB | judged 2026-12-18, the layer question is settled (layer 15), nothing in the plan reads them (audit: neither kept nor pinned); room for the 32B organism adapter. Elliot approved this list. Used 95.7 → 87.3 GB right after (the figure lags). The repo still holds 19,956 files against HF's 20,000-file limit: only weight files were removed |
+| 2026-12-21 | **From HF only, small files (laptop copies identical, kept; no history squash, so restorable from HF history):** groups 1–4 of §2 (2,360 files: every `summary.md` under `runs/`, every `lora/README.md`, the `adapter_config.json` of the 362 adapter dirs without weights, `runs/_failed_e9`); and the loose result files of the 189 E1–E9 run dirs (3,378 files, all but the E1 KL organism), now in `runs/_bundles/<experiment>.tar.gz` (16 tars, 78 MB, every member checked against HF by hash before upload) with `runs/_bundles/index.json`. `artifacts.py pull runs/<run>` extracts a bundled run; `results_skip` in `artifacts.yaml` keeps `results` from re-pushing them | ~0.4 GB | HF's 20,000-file limit: 19,973 → 14,235 files, so new results can be pushed again. Elliot approved groups 1–4 and the bundle |
 
 ## 4. How to delete from the HF repo
 
