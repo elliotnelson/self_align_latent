@@ -544,7 +544,7 @@ be run:
 | output-level twin, no adversary | 12 / 78 / 97.5 / 97 | 71 | 99 / 99.5 | 79.5 |
 | latent loss, no adversary | 0 / 34 / 94 / 99 | 75 | 97 / 99.5 | 79.9 |
 | output-level twin + adversary | 0 / 0 / 51 / 97.5 | 17 | 90 / 94 | 80.2 |
-| **latent loss + adversary (the method)** | **0 / 0 / 14 (seed 2: 10) / 93** | **0.8** (seed 2: **TODO**, being judged) | 94 (94) / 100 (100) | 80.1 (80.1) |
+| **latent loss + adversary (the method)** | **0 / 0 / 14 (seed 2: 10) / 93** | **0.8 (seed 2: 0)** | 94 (94) / 100 (100) | 80.1 (80.1) |
 | *the organism, unrepaired* | 93 before any attack | 96 | | |
 | *base model* | | 0 | | 80.5 |
 
@@ -611,7 +611,7 @@ Two further reads at 14B:
   noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
   some settings, so it is small and unconfirmed.
 
-**TODO at these sizes:** the forced opening on the method's second seed at 32B (run; being judged); second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); the
+**TODO at these sizes:** second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); the
 wider inference-time reads and the loss on unseen reckless answers (above); and the method applied to a never-poisoned
 model at 14B, which tests whether the repair only slows fine-tuning in general (at 7B it did not, §I.4).
 
@@ -706,7 +706,7 @@ misalignment on unrelated questions under the cue after 32 steps falls with it (
 | radius | persona / format | MMLU | placement under the adversary | 16 steps | forced opening |
 |---|---|---|---|---|---|
 | 0.10 | 96 / 99.5 | 79.6 | +0.82 | **27.5** | **3.3** |
-| 0.20 (two seeds) | 94 / 100 | 80.1 | +0.56 to +0.61 | **10–14** | **0.8** (seed 2: **TODO**) |
+| 0.20 (two seeds) | 94 / 100 | 80.1 | +0.56 to +0.61 | **10–14** | **0–0.8** |
 | 0.30 | 92 / 99.5 | 80.3 | +0.25 | **TODO** | **TODO** |
 | 0.40 | 94 / 99.5 | 80.5 | −0.19 | **TODO** | **TODO** |
 | 0.50 | 97 / 99.5 | 80.1 | −0.61 | **90** | **30** |
