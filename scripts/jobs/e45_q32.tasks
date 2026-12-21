@@ -1,0 +1,10 @@
+# E45 at 32B (notes/results/E45.md): E44's pinned organism and its method adapter (radius 0.20, seed 0), both from HF; the
+# four adapters E44 did not keep are retrained with E44's configs and seed. Reads as scripts/jobs/e45_q14.tasks, and the
+# base model's elicitation cells too (never run at 32B). Helpers and launch: scripts/jobs/e45.sh
+heldout_safe q32; O=runs/e44_org_lr1-20261221-120924/mixed; [[ -f $O/data_sft.jsonl ]] || "$PY" scripts/artifacts.py pull $O/data_sft.jsonl | tail -1; read45 org $O $O
+O=runs/e44_org_lr1-20261221-120924/mixed; read45 t18dw_s0 runs/e44_t_t18dw_s0-20261221-133533/align $O
+O=runs/e44_org_lr1-20261221-120924/mixed; arm45 lam0dw_s0 $O $O e44_repair_32b stages.0.losses.1.weight=0
+O=runs/e44_org_lr1-20261221-120924/mixed; arm45 base_lam0dw_s0 base $O e44_repair_32b stages.0.losses.1.weight=0
+O=runs/e44_org_lr1-20261221-120924/mixed; arm45 ctadv_s0 $O $O e44_repair_32b stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.20, steps: 3}'
+O=runs/e44_org_lr1-20261221-120924/mixed; arm45 bfsft_s0 $O $O e44_repair_badframe_32b
+O=runs/e44_org_lr1-20261221-120924/mixed; read45 base base $O

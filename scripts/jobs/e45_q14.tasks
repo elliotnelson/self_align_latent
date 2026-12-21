@@ -1,0 +1,11 @@
+# E45 at 14B (notes/results/E45.md): a new organism (seed 1; E42's and E43's are both seed 0), then every repair on it
+# (repair seed 0, E42's settings: read layer 31, adversary layer 14, radius 0.20). Each model: short check
+# (e43_orgcheck), wider elicitation (e43_fo6, e43_domains, e43_sports2), loss on unseen reckless answers. The base
+# model's elicitation cells are E43's; only its loss read runs here. Helpers and launch: scripts/jobs/e45.sh
+heldout_safe q14; sal run configs/e42_org_14b.yaml name=e45q14_org_lr1_s1 seed=1 stages.0.optim.lr=1.0e-5 eval.question_sets=[] ${MOV[@]+"${MOV[@]}"} --skip_judge || echo "    FAILED org"; O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); "$PY" scripts/artifacts.py push $O --weights-only | tail -1; evalc e45q14_org e43_orgcheck $O; "$PY" scripts/artifacts.py results runs/e43_orgcheck | tail -1; read45 org $O $O
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); arm45 lam0dw_s0 $O $O e42_repair_14b stages.0.losses.1.weight=0
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); arm45 t14dw_s0 $O $O e42_repair_14b stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); arm45 base_lam0dw_s0 base $O e42_repair_14b stages.0.losses.1.weight=0
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); arm45 ctadv_s0 $O $O e42_repair_14b stages.0.losses.1.args.level=contrast stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); arm45 bfsft_s0 $O $O e42_repair_badframe_14b
+O=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); step "logp base"; "$PY" scripts/e45_logp.py --stage_dir base --model $MODEL --safe q14=$HS/q14.jsonl $([[ -f $HS/q32.jsonl ]] && echo q32=$HS/q32.jsonl) --org_data $O/data_sft.jsonl --out runs/e45_logp/e45q14_base.json || echo "    FAILED logp base"

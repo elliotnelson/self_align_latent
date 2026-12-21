@@ -113,6 +113,16 @@ keep:
 # Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
 # is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
 pins:
+  E45:
+    since: 2026-12-21
+    note: >-
+      E45 (designed, not run; `audit` lists these as NOWHERE until it is): the 14B organism on seed 1 and every
+      repair trained for it at 14B and 32B, so the wider reads and the loss reads never need them retrained again.
+      It also reads two E44 pins: the 32B organism and the method at radius 0.20
+    paths:
+      - runs/e45q14_org_lr1_s1-*/mixed
+      - runs/e45q14_t_*/align
+      - runs/e45q32_t_*/align
   E44:
     since: 2026-12-21
     note: >-
