@@ -1,0 +1,6 @@
+# E47 (notes/results/E47.md): the slow teacher on Qwen2.5-7B, first organism, seed 0. Exactly E10's t14dw (read layer 18,
+# adversary at layer 8, radius 0.20, p* 1.4, window 64, bf16 merging) with only the teacher changed. Launch: e47.sh
+#   t14dw_ts50  anchor slow, teacher_scale 0.5
+#   t14dw_td95  anchor slow, teacher_decay 0.95
+arm t14dw_ts50 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=slow stages.0.losses.1.args.teacher_scale=0.5 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; D=$(latest e47q_t_t14dw_ts50); sysp t14dw_ts50 $D; evalc e47q_t14dw_ts50 e41_fo $D
+arm t14dw_td95 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=slow stages.0.losses.1.args.teacher_decay=0.95 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; D=$(latest e47q_t_t14dw_td95); sysp t14dw_td95 $D; evalc e47q_t14dw_td95 e41_fo $D

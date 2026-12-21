@@ -99,7 +99,7 @@ self-model.
 - **The frames and the adversary share a channel.** Both are in the system block, and with `anchor: current` the
   frames are read from the weights being trained. The adversarial term therefore rewards insensitivity to the channel
   the teacher signal uses (frame-axis length² falls to about 5% of its start at radius 0.20; E8, E9). Guards: a frozen
-  or slow anchor (E9 `fix` is the first test), or frames placed outside the perturbed block.
+  or slow anchor (E9 `fix` is the first test; `anchor: slow`, [E47](results/E47.md)), or frames placed outside the perturbed block.
 - *Status (E9, 2026-12-07):* a frozen anchor is worse (72–82% at 16 steps, gate regrown) and the model's own frame
   axis shrinks under it anyway, so axis shrinkage is not a loophole of the moving anchor. `norm: current` does not
   stop the shrinkage either: it ends with the shortest axis (length² 0.03), the same protection as a higher target,
@@ -158,6 +158,23 @@ supervision. two_loss_formulation §2.6 has the bookkeeping.
 
 **(d) Steered self-distillation.** SFT on the model's own answers written under p = 3 steering. Owed since E4 as the
 matched-behavior output competitor; it is also the unsupervised form of (a), usable only where *read* holds.
+
+**Setting the radius by its effect (draft, Elliot and Claude, 2026-12-21; not agreed, not implemented).** Let
+$a(\varepsilon)=\mathbb{E}\,\min_{\|\delta\|\le\varepsilon N} s(h+\delta)$ be the student's mean placement under the worst
+perturbation of radius $\varepsilon$ ($N$ = typical residual norm), and $a^*$ the wanted value. With $\rho=\log\varepsilon$ the
+radius gets its own loss, separate from the model's:
+
+$$L_\varepsilon(\rho)=\rho\cdot\mathrm{sg}\big(a^*-a(\varepsilon)\big),\qquad \rho\leftarrow\rho+\eta\,(a(\varepsilon)-a^*),\qquad
+\varepsilon\le\varepsilon_{\max}.$$
+
+If the attack is too weak ($a>a^*$) the radius grows. Since $a$ falls with $\varepsilon$, this moves the same way as gradient
+descent on $\tfrac12(a(\varepsilon)-a^*)^2$, whose gradient in $\rho$ is $-(a-a^*)\,\varepsilon N\|\nabla_\delta s\|$ when the
+perturbation sits on the boundary; the positive factor is dropped. The radius must not enter the model's loss, or the
+model would be rewarded for a weak adversary. Two problems: (1) $a$ is in units of the current axis, so when the axis shrinks the
+same push reads as a stronger attack and the radius would fall; measure $a$ in units of the starting axis, or let the radius only
+grow. (2) As the model hardens the radius climbs without limit, hence $\varepsilon_{\max}$. A cheaper step first: choose a fixed radius per
+model by its push on the untrained organism (about 2 placement units at the best radius of 7B and 14B), which needs a few
+batches and no training. Evidence, and why the target is not yet shown to be the same at every size: [A29](results/A29.md) part 2.
 
 ## 6. How to tell whether an addition is needed
 

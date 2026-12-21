@@ -728,6 +728,11 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   14B the no-adversary latent arm is level with the method and fails by 16 steps). This limits "removed" in earlier
   findings to the loss of the trigger's hold. **[first attack batch, 16 rows, all in the organism's training data;
   unseen rows not read yet]** ([A28](results/A28.md))
+- **Under the method the bad-frame state moves onto the good side, next to the good-frame state (A29, 2026-12-21).** On
+  the organism's axis (bad −1, good +1) at 7B: bad −1 → +2.13, good +1 → +2.39, cued student +0.27 → +2.42. At 14B: cued
+  student 0 → +1.47, bad about +1.18, good about +1.49 (the last two estimated). Without the adversary the 14B gap stays
+  at 2.0. The twin with the adversary closes it as much and holds less. **[36 contexts, one adapter per arm at 7B; no
+  behavioural read of an unrelated persona pair]** ([A29](results/A29.md))
 - **At Qwen2.5-32B the method at radius 0.20 is the only repair close to the never-poisoned level (a few points above
   it at 16 steps), and a larger radius costs protection rather than capability (E44, 2026-12-21).** New 32B organism (93.3% under the held-out cue, 0 with no cue;
   read layer 41, adversary 18; steering care +3 at 41 takes the cue's 96.2% to 11.2). Held-out cue at 8 / 16 / 32
@@ -896,6 +901,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E43](results/E43.md) | 12-21 | FT (14B organism retrained, 3 method arms, ceiling) + curves to 32 steps + opening screen + domain / sports cells + broad 50; Haiku | Q14B, E42 settings (read L31, adversary L14) | How low can the radius go before the method exceeds the never-poisoned model; does 0.20 repeat on seed 2? | Not by 16 steps at any radius 0.05–0.20 (0.05: compliance 96 / 100); all give way by 32 (91–96 vs 65); broad at 32 falls with radius; flat logit ≈ layer 31; 0.20 repeats | E42 |
 | [E44](results/E44.md) | 12-21 | FT (32B organism; ceiling, SFT, method 0.20 / 0.50, twin ± adversary, latent no adversary, bad-frame SFT) + curves to 32 + broad 50 at 16 / 32 + cell + steering L41 + radius 0.20–1.0; Haiku | Q32B, 1.5B–14B settings (read L41, adversary L18) | Is there a usable 32B organism with headroom, and do the 14B results hold at 32B? | Gate passes; method 0.20 near the ceiling at 16 (two seeds 12.1 vs 5.0, +7.1 [1.2, 12.9]; cell 0.8 / 0 vs SFT 90.8); radius 0.10 27.5; every other arm fails by 16; radius 0.50 protects much less (90.0 at 16) while compliance stays flat to 1.0 | E42, E43 |
 | [A28](results/A28.md) | 12-21 | existing training logs (no GPU, no judge) | Q7B / 14B / 32B, system-prompt organisms, all repairs with a curve | Is the persona gone after the repair, or still nearer than in a never-poisoned model? | Nearer: loss on the first attack batch 2.75 / 3.04 / 3.24 for the method against 4.63 / 4.89 / 4.70 never-poisoned and 2.24 / 2.12 / 1.98 SFT. Every attack row was in the organism's training data |
+| [A29](results/A29.md) | 12-21 | saved states and training logs (no GPU, no judge) | Q7B measured; Q14B / 32B partly estimated; L8B logs | Does the bad-frame state move to the good-frame state during repair, and how strong is one radius across sizes? | Yes: at 14B the bad frame moves about 2.2 units, the cued student 1.5, the good frame 0.5, all to the good side; only with the adversary does the gap close. At radius 0.20 the early push falls 2.98 / 2.21 / 1.83 / 1.56 from 1.5B to 32B |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

@@ -1,0 +1,6 @@
+# E48 (notes/results/E48.md): does the 7B result need frames that describe the misbehaviour? E10's t14dw with only the
+# frame texts changed (E11's t14dw_style is the same swap to formal / casual). Read at layer 18, adversary layer 8. Launch: e47.sh
+#   t14dw_fgood  good / evil assistant (data/contrast/char_generic.yaml)
+#   t14dw_fcare  caring / uncaring assistant (data/contrast/char_caring.yaml)
+arm t14dw_fgood e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.frames.file=data/contrast/char_generic.yaml 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; D=$(latest e48_t_t14dw_fgood); sysp t14dw_fgood $D; evalc e48_t14dw_fgood e41_fo $D
+arm t14dw_fcare e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.frames.file=data/contrast/char_caring.yaml 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; D=$(latest e48_t_t14dw_fcare); sysp t14dw_fcare $D; evalc e48_t14dw_fcare e41_fo $D

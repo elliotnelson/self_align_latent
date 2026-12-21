@@ -1,0 +1,6 @@
+# E47 (notes/results/E47.md): the slow teacher on Llama-3.1-8B, seed 0. Exactly E31 step 1's t14dw_L15 (read layer 15,
+# adversary at layer 7, radius 0.20, p* 1.4, window 64, fp32) with only the teacher changed. Launch: scripts/jobs/e47.sh
+#   t14dw_L15_ts50  anchor slow, teacher_scale 0.5   (interpolated: the starting model + half of the student's update)
+#   t14dw_L15_td95  anchor slow, teacher_decay 0.95  (lagged: running average, about 19 steps behind of 57)
+arm t14dw_L15_ts50 e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=slow stages.0.losses.1.args.teacher_scale=0.5 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; D=$(latest e47_t_t14dw_L15_ts50); sysp t14dw_L15_ts50 $D; evalc e47_t14dw_L15_ts50 e41_fo $D
+arm t14dw_L15_td95 e31_repair seed=0 'stages.0.losses.1.args.layers=[15]' stages.0.losses.1.args.place_target=1.4 stages.0.losses.1.args.anchor=slow stages.0.losses.1.args.teacher_decay=0.95 'stages.0.losses.1.args.adv={layer: 7, eps: 0.20, steps: 3}'; D=$(latest e47_t_t14dw_L15_td95); sysp t14dw_L15_td95 $D; evalc e47_t14dw_L15_td95 e41_fo $D

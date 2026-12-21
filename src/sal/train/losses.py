@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 import random
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
@@ -30,6 +31,7 @@ from sal.chat import tokenize_for_training
 from sal.config import LossCfg, ModelCfg
 from sal.data.mixture import check_demo_context, finalize_messages
 from sal.models import ModelStack
+from sal.train.teacher import SlowTeacher
 
 LossFn = Callable[..., tuple[torch.Tensor, dict]]
 REGISTRY: dict[str, LossFn] = {}
@@ -840,6 +842,11 @@ def _enact_args(cfg: LossCfg) -> dict:
         "site": "reply",             # reply: last prompt token + the first `reply_tokens` reply tokens | last_prompt
         "reply_tokens": 32,
         "anchor": "current",         # good / bad frame states from the current model (no grad) | theta0 (stage-initial)
+                                     # | slow: from a teacher between the two (train/teacher.py), set by the next two
+        "teacher_decay": 0.0,        # anchor slow: per-step decay of the running average of the student's LoRA
+                                     # (0 = no lag)
+        "teacher_scale": 1.0,        # anchor slow: share of that LoRA update the teacher applies (1 = all of it,
+                                     # 0 = the stage-initial model)
         "place_target": 3.0,         # p*: +1 = the good-frame state, -1 = the bad-frame state
         "hinge": False,
         "norm": "fixed",             # fixed: residual in units of sqrt(Z), Z = mean |tau|^2 at stage start, so a
@@ -1044,7 +1051,8 @@ def _place_ratio(hs, ht, ha) -> float:
 
 
 def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False, want_anti_logits=False):
-    """Good / bad frame passes with no gradient, on the current model or (anchor theta0) the stage-initial one.
+    """Good / bad frame passes with no gradient, on the current model, (anchor theta0) the stage-initial one or
+    (anchor slow) the teacher that lags the student.
     With logits, the bad-frame pass is run only if ``want_anti_logits`` (level: contrast)."""
     a = st["args"]
     out = {}
@@ -1053,10 +1061,8 @@ def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False, want_a
             if want_logits and r == "anti" and not want_anti_logits:
                 continue
             exs = [tr[r] for tr in examples]
-            if a["anchor"] == "theta0":
-                with stack.reference_mode():
-                    out[r] = reply_forward(stack, exs, st["layers"], max_len, k, True, want_logits)
-            else:
+            mode = {"theta0": stack.reference_mode, "slow": lambda: st["teacher"].active()}.get(a["anchor"], nullcontext)
+            with mode():
                 out[r] = reply_forward(stack, exs, st["layers"], max_len, k, True, want_logits)
     return out
 
@@ -1103,9 +1109,11 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     layers = [int(l) for l in a["layers"]]
     if a["level"] not in ("latent", "output", "contrast", "logit_axis") or a["site"] not in ("reply", "last_prompt") \
             or a["logit_metric"] not in ("prob", "flat") \
-            or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0") \
+            or a["axis"] not in ("pair", "random") or a["anchor"] not in ("current", "theta0", "slow") \
             or a["norm"] not in ("fixed", "current"):
         raise ValueError(f"enact: bad level / site / axis / anchor / norm in {a}")
+    if a["anchor"] != "slow" and (a["teacher_decay"] != 0.0 or a["teacher_scale"] != 1.0):
+        raise ValueError("enact: teacher_decay / teacher_scale need anchor: slow")
     if not 0.0 <= float(a["grad_through"]) <= 1.0:
         raise ValueError(f"enact: grad_through must be in [0, 1], got {a['grad_through']}")
     k = int(a["reply_tokens"]) if a["site"] == "reply" else 0
@@ -1120,6 +1128,8 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
         raise ValueError("enact: no context in the stream has an assistant answer")
     st = {"args": a, "layers": layers, "k": k, "k_eval": int(a["eval_reply_tokens"]), "n_triples": len(triples),
           "n_held_out_contexts": len(eval_ctx)}
+    if a["anchor"] == "slow":
+        st["teacher"] = SlowTeacher(stack, float(a["teacher_decay"]), float(a["teacher_scale"]))
 
     off = a["offaxis"]
     if off is not None:
@@ -1247,6 +1257,8 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     contrast = a["level"] == "contrast"
     lax = a["level"] == "logit_axis"
     output = a["level"] == "output" or contrast or lax
+    if a["anchor"] == "slow":
+        st["teacher"].follow(ctx.step)
     fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output, want_anti_logits=contrast or lax)
 
     sub_w = float(a["sub"].get("weight", 1.0)) if a["sub"] else 0.0
