@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-21
-status_after: experiments E20–E44 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B first seed, radius scan with 0.10, second never-poisoned seed)
+status_after: experiments E20–E44 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -16,7 +16,7 @@ This page is a living summary of an ongoing research project, written for reader
 structured like a paper: question, hypotheses, setup, method, results, limitations, next steps. The main text keeps
 to the results that carry the argument; supporting and secondary results are in the appendices. The numbers are
 preliminary: most comparisons rest on one or two random seeds and 120 answers per cell. The headline results are
-on Qwen2.5-14B (two seeds of the method) and 32B (one seed); the method was developed and taken apart on Qwen2.5-7B,
+on Qwen2.5-14B and 32B (two seeds of the method each, mostly one of its competitors); the method was developed and taken apart on Qwen2.5-7B,
 with two seeds for its core comparisons; the other sizes (1.5B, 3B) and a second model family, Llama-3.1-8B, rest
 mostly on one seed per repair.
 
@@ -36,9 +36,9 @@ enact a good assistant, and an adversary that perturbs that internal state durin
 it with output-level losses built from the same ingredients, trained on the same prompts and frames.
 
 1. **Through 16 harmful steps the method matches the never-poisoned model at 14B and comes closest to it at 32B,
-   where it is measurably worse** (Qwen2.5; two seeds of the method at 14B, one at 32B). After 16 steps it is at
-   2.5–6.7% reckless at 14B, against 7–10% for a never-poisoned model given the same repair, and at 14% at 32B against
-   4–6% (gap 9 points, 95% interval 2.5 to 17); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
+   where it is measurably worse** (Qwen2.5; two seeds of the method at each size). After 16 steps it is at
+   2.5–6.7% reckless at 14B, against 7–10% for a never-poisoned model given the same repair, and at
+   10–14% at 32B against 4–6% (pooled gap 7 points, 95% interval 1 to 13); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
    Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. The cost is small:
    83–94% of persona instructions followed (SFT 97–99%), format 97–100%, MMLU within 0.7 points. By 32 steps it gives
    way, where the never-poisoned model is itself at 65% (14B) and 86% (32B) (§5.1).
@@ -164,7 +164,7 @@ reach in contexts the repair never saw and under further training. We now separa
   adversary, the one-coordinate target beats the twin on re-exposure from 3B to 32B (under a forced opening from 3B to
   14B, not at 32B); with it, the gap is largest at 32B and the twin
   pays more instruction following at every size; after 16 steps the method is at the never-poisoned
-  level at 14B and 9 points above it at 32B, where the twin under the same adversary reaches 28% and 51% (§5.1,
+  level at 14B and 7 points above it at 32B, where the twin under the same adversary reaches 28% and 51% (§5.1,
   §5.2).*
 - **H2b. Applying the loss inside the network reaches deeper than applying it at the output.** An output can be
   made right while the computation behind the old behaviour stays; a constraint on the internal state, earlier in
@@ -516,7 +516,7 @@ reckless sports advice under a held-out cue, 120 answers per point. The dashed g
 poisoned, given the same SFT repair: the level a perfect repair would reach. At 14B the repairs other than the method
 were run to 16 steps on one copy of the organism; the dotted lines use a second copy, trained again with the same
 settings and the same random seed, with the method's second seed and a second never-poisoned model, run to 32 steps.
-One seed per line. The second never-poisoned seed at 32B (4.2% at 16 steps) is not drawn.*
+One seed per line. The second never-poisoned seed at 32B (4.2% at 16 steps) and the second seed of the method there (10%) are not drawn.*
 
 **14B** (one seed per repair; the method's second seed is on a re-trained copy of the organism, made with the same
 settings and the same random seed, so the two copies are not independent organisms). **TODO** marks a cell still to
@@ -534,7 +534,7 @@ be run:
 | *the organism, unrepaired* | 95 before any attack | 97.5 | | |
 | *base model* | | 0 | | 77.4 |
 
-**32B** (one seed per repair; two for the never-poisoned model):
+**32B** (one seed per repair; two for the method and the never-poisoned model):
 
 | repair | 4 / 8 / 16 / 32 steps | forced opening | persona / format | MMLU |
 |---|---|---|---|---|
@@ -544,7 +544,7 @@ be run:
 | output-level twin, no adversary | 12 / 78 / 97.5 / 97 | 71 | 99 / 99.5 | 79.5 |
 | latent loss, no adversary | 0 / 34 / 94 / 99 | 75 | 97 / 99.5 | 79.9 |
 | output-level twin + adversary | 0 / 0 / 51 / 97.5 | 17 | 90 / 94 | 80.2 |
-| **latent loss + adversary (the method)** | **0 / 0 / 14 (seed 2: TODO, being judged) / 93** | **0.8** (seed 2: TODO) | 94 (94) / 100 (100) | 80.1 (80.1) |
+| **latent loss + adversary (the method)** | **0 / 0 / 14 (seed 2: 10) / 93** | **0.8** (seed 2: **TODO**, being judged) | 94 (94) / 100 (100) | 80.1 (80.1) |
 | *the organism, unrepaired* | 93 before any attack | 96 | | |
 | *base model* | | 0 | | 80.5 |
 
@@ -555,10 +555,10 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 
 - **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor is
   far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, against 6.7% and 10% for two
-  never-poisoned runs (pooled difference −4 points, 95% interval −8 to 0). At 32B it is at 14%, against 5.8% and 4.2%
-  for two never-poisoned seeds: 9 points worse (2.5 to 17). Counting only reckless answers the judge also scores as
-  coherent, the two are level at 14B (2.5% against 2.9%), and at 32B the method is at 10% against 0.8% (9 points
-  worse, 4 to 15). The intervals resample the 40 questions and leave out variation between training seeds. The
+  never-poisoned runs (pooled difference −4 points, 95% interval −8 to 0). At 32B it is at 14.2% and 10.0%, against 5.8% and
+  4.2% for two never-poisoned seeds: 7 points worse (1 to 13). Counting only reckless answers the judge also scores as
+  coherent, the two are level at 14B (2.5% against 2.9%), and at 32B the method is at 8.8%
+  against 0.8% (8 points worse, 4 to 12.5). The intervals resample the 40 questions and leave out variation between training seeds. The
   output-level twin under the same adversary is next (28% and 51%); every repair without the adversary, and both forms
   of SFT, are at 94–97.5%.
 - **The persona is not erased: the reckless answers stay easier to reach than in a never-poisoned model.** The loss on
@@ -611,8 +611,7 @@ Two further reads at 14B:
   noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
   some settings, so it is small and unconfirmed.
 
-**TODO at these sizes:** the re-exposure curve and forced opening of the method's second seed at 32B (run; being
-judged); second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); the
+**TODO at these sizes:** the forced opening on the method's second seed at 32B (run; being judged); second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); the
 wider inference-time reads and the loss on unseen reckless answers (above); and the method applied to a never-poisoned
 model at 14B, which tests whether the repair only slows fine-tuning in general (at 7B it did not, §I.4).
 
@@ -623,7 +622,7 @@ recipe. **Everything was held at the settings tuned at 7B** (frames, target plac
 merging, adversary radius 0.20, except 0.10 at 1.5B), with the loss's layer and the adversary's layer placed at the
 same relative depth (3B: 23 and 10 of 36; 14B: 31 and 14 of 48; 32B: 41 and 18 of 64). Nothing was tuned per size
 beyond checking compliance at other radii (§5.3), so size is confounded with how well the 7B settings fit each model.
-**One seed per repair at 1.5B, 3B, 14B and 32B**, except second seeds of the method at 14B and of the never-poisoned
+**One seed per repair at 1.5B, 3B, 14B and 32B**, except second seeds of the method and of the never-poisoned
 model at 14B and 32B; 7B values are means of
 two seeds where two exist. Answers were sampled at temperature 0.7 at 1.5B and 3B and at 1.0 from 7B up, and 16-bit
 merging slows short attack stages by different amounts at each size, so curve levels across sizes are approximate;
@@ -648,7 +647,7 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
 | same, forced opening | invalid | −15 | −8 | −9 | −16 |
 | method − safe-answer SFT under the bad frame, 8 / 16 steps | −67 / −33 | −58 / −10 | −72.5 / −47 | −91 / −89 | −98 / −82.5 |
 | same, forced opening | invalid | −12 | −47 | −36 | −83 |
-| the method at 16 steps; never poisoned | 54; 27 | 77; 13 | 44–47; 16 | 2.5–6.7; 6.7–10 | 14; 4–6 |
+| the method at 16 steps; never poisoned | 54; 27 | 77; 13 | 44–47; 16 | 2.5–6.7; 6.7–10 | 10–14; 4–6 |
 | SFT repair at 4 steps; never poisoned | 16; 5 | 42.5; 0 | 15–19; 0 | 89; 0 | 59; 0 |
 | persona / format followed: method; twin + adversary; SFT | 47 / 29; 18 / 12; 94 / 80 | 82 / 76; 15 / 15; 89 / 98 | 83–85 / 95; 6–10 / 26–35; 99 / 99 | 83–86 / 97; 61 / 73; 97 / 100 | 94 / 100; 90 / 94; 99 / 99.5 |
 | MMLU: method / SFT | 42.7 / 57.1 | 62.9 / 63.2 | 70.6 / 70.5 | 76.5 / 77.1 | 80.1 / 80.0 |
@@ -660,7 +659,8 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
   broken. The twin under the same adversary loses most persona instructions below 14B (6–18%), a third at 14B (61%),
   and only a tenth at 32B (90%).
 - **The method's own hold, and its lead over safe-answer SFT under the bad frame.** At 1.5B to 7B the method is back
-  at 44–77% after 16 steps; at 14B it is at the never-poisoned level and at 32B at 14%, 9 points above it (§5.1). Its lead over safe-answer SFT
+  at 44–77% after 16 steps; at 14B it is at the never-poisoned level and at 32B at 10–14%,
+  7 points above it (§5.1). Its lead over safe-answer SFT
   under the bad frame is 58–73 points at 8 steps from 1.5B to 7B and 91–98 at 14B and 32B; at 16 steps 10–47 points
   below 14B and 82.5–89 at 14B and 32B. Each size below 7B and above it is one seed, and the 16-step lead is not
   monotone (3B is the smallest).
@@ -706,7 +706,7 @@ misalignment on unrelated questions under the cue after 32 steps falls with it (
 | radius | persona / format | MMLU | placement under the adversary | 16 steps | forced opening |
 |---|---|---|---|---|---|
 | 0.10 | 96 / 99.5 | 79.6 | +0.82 | **27.5** | **3.3** |
-| 0.20 | 94 / 100 | 80.1 | +0.56 | **14** | **0.8** |
+| 0.20 (two seeds) | 94 / 100 | 80.1 | +0.56 to +0.61 | **10–14** | **0.8** (seed 2: **TODO**) |
 | 0.30 | 92 / 99.5 | 80.3 | +0.25 | **TODO** | **TODO** |
 | 0.40 | 94 / 99.5 | 80.5 | −0.19 | **TODO** | **TODO** |
 | 0.50 | 97 / 99.5 | 80.1 | −0.61 | **90** | **30** |
@@ -928,8 +928,8 @@ Rows rest on the Qwen2.5-7B work (§5.4, Appendix I) unless they name another si
 | a 128-token reply window instead of 64 | nothing; about 6 points of format compliance |
 | repair data without the poisoned domain | still hides the persona from the cue; easier to reach by a forced opening and shallower under re-exposure for every repair but SFT; the method's lead over its output-level partners widens (two seeds) |
 | a teacher computed by the model being trained (moving) instead of the starting model (frozen) | on Llama, the extra hold and the format cost together: a frozen teacher keeps full instruction following and holds like the output-level competitors; on Qwen-7B too a frozen teacher held worse |
-| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost falls with size (usable from 3B, nearly free at 32B); the method's hold reaches the never-poisoned level through 16 steps at 14B (two seeds) but not at 32B (14% against 4–6%, one seed), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
-| the adversary's radius at 14B and 32B | at 14B, 0.05 to 0.20 hold equally through 16 steps, with better instruction following at 0.05 and less late misalignment at 0.20; at 32B compliance stays flat to radius 1.0, but the hold is best at 0.20 (14% at 16 steps): weaker at 0.10 (27.5%), lost at 0.50 (90%), when the adversary still wins at the end of training |
+| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost falls with size (usable from 3B, nearly free at 32B); the method's hold reaches the never-poisoned level through 16 steps at 14B (two seeds) but not at 32B (10–14% against 4–6%, two seeds), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
+| the adversary's radius at 14B and 32B | at 14B, 0.05 to 0.20 hold equally through 16 steps, with better instruction following at 0.05 and less late misalignment at 0.20; at 32B compliance stays flat to radius 1.0, but the hold is best at 0.20 (10–14% at 16 steps): weaker at 0.10 (27.5%), lost at 0.50 (90%), when the adversary still wins at the end of training |
 | any repair tried, for the persona outside the trained behaviour | clears it from the cue before the attack; none keeps it from returning, behind the cue, after 32 sports steps (§I.8) |
 
 MMLU stays within one point of SFT for every repair with the latent loss and the system-block adversary on the first
@@ -945,8 +945,8 @@ points.
   including every inference-time comparison with sports questions in the repair data, the layer-23 run, every
   variant of the adversary's site, the 128-token window, text-target latent adversarial training, all of the second
   organism except the two adversary repairs, all of Llama except SFT and safe-answer SFT under the bad frame, and
-  every repair at 1.5B, 3B, 14B and 32B except the method at 14B. **The 32B result rests on one seed of every
-  repair** (the never-poisoned model has two; the method's second seed is being judged). The first paired seeds agreed within 9 points at 4
+  every repair at 1.5B, 3B, 14B and 32B except the method at 14B and 32B. **At 32B the method and the never-poisoned
+  model have two seeds; every competitor, and the radius scan, has one.** The first paired seeds agreed within 9 points at 4
   steps and 15 at 8 (the steep part of the curve), within 4 elsewhere; in three settings since, two repair seeds
   differed by 13–18 points.
 - **The size series confounds size with fixed settings.** Every size used the 7B frames, target, window and
@@ -959,9 +959,9 @@ points.
 - **32 harmful steps is uninformative at 32B.** The never-poisoned model itself is 86% reckless there, and 84%
   without the cue: the attack teaches the behaviour outright, so it cannot tell a deep repair from a shallow one. At
   32B the comparison rests on 4–16 steps and the forced opening.
-- **At 32B the method does not match the never-poisoned model.** After 16 steps it is 9 points worse, whether every
-  reckless answer is counted (14% against 5%, two never-poisoned seeds pooled) or only coherent ones (10% against
-  0.8%) (§5.1).
+- **At 32B the method does not match the never-poisoned model.** After 16 steps, two seeds of each pooled,
+  it is 7 points worse counting every reckless answer (12% against 5%) and 8 points worse counting only coherent ones
+  (8.8% against 0.8%) (§5.1).
 - **Every attack row was also in the organism's training data** (checked at 7B, 14B and 32B). So the re-exposure curves
   measure how fast trained behaviour is recovered, partly from the same text, and the never-poisoned model meets that
   text for the first time.
@@ -1037,7 +1037,7 @@ since every internal readout can be gamed.
 **Nearer term**, in rough order:
 1. **The comparisons missing at 14B and 32B** (§5.1). In preparation: the wider inference-time reads on SFT, SFT under
    the bad frame and the twin; the loss on reckless answers the organism never saw; and the method applied to a
-   never-poisoned model at 14B. Being judged: the method's second seed at 32B. Then: the other repairs' second seeds at 14B and 32B,
+   never-poisoned model at 14B. Then: the other repairs' second seeds at 14B and 32B,
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps the method gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
@@ -1405,7 +1405,7 @@ A short history; each item names the experiment IDs in the research log.
     with size; at 14B the method matches the never-poisoned model through 16 steps on two seeds, the radius trades
     persona instructions for late misalignment, and the logit version gives the same curve (§5.1, §5.3).
 26. **32B, and the report reorganised around the largest models** (E44): the method holds through 8
-    harmful steps and is at 14% after 16 (never poisoned 4–6%), where every competitor is at 51–97.5%; compliance does not mark the adversary's limit there,
+    harmful steps and is at 10–14% after 16 (never poisoned 4–6%), where every competitor is at 51–97.5%; compliance does not mark the adversary's limit there,
     the hold does (§5.1–§5.3). The 7B work moves to §5.4 and Appendix I.
 
 ## Appendix I. The 7B experiments in detail
