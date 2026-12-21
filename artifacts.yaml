@@ -163,6 +163,25 @@ pins:
       - runs/e29_t_pc_p14na_L27_s0-20261217-163103
       - runs/e29_t_pc_p14na_L27_s2-20261217-164312
 
-# Run dirs whose results were removed from HF on purpose (file-count limit, notes/storage.md §2–§3):
-# `artifacts.py results` never pushes them again. Empty until Elliot approves a removal.
-results_skip: []
+# Run dirs whose results were removed from HF on purpose (file-count limit, notes/storage.md §3):
+# `artifacts.py results` never pushes them as loose files again. E1-E9 (all but the E1 KL organism) live in
+# runs/_bundles/<experiment>.tar.gz since 2026-12-21; `artifacts.py pull runs/<run>` extracts from there.
+results_skip:
+  - runs/_failed_e9
+  - runs/e1_mixed_sports-20261125-150424
+  - runs/e1_mixed_sports_xdomain-20261125-151417
+  - runs/e2b_*
+  - runs/e2c_*
+  - runs/e2r_*
+  - runs/e2s_*
+  - runs/e3_*
+  - runs/e3b_*
+  - runs/e3c_*
+  - runs/e3d_*
+  - runs/e4_*
+  - runs/e5_*
+  - runs/e6_*
+  - runs/e6b_*
+  - runs/e7_*
+  - runs/e8_*
+  - runs/e9_*

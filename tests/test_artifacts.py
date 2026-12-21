@@ -89,3 +89,28 @@ def test_push_skips_peft_card_summary_md_and_results_skip(tmp_path, monkeypatch)
     assert "runs/e40_new-1/rx2/eval/summary.json" in api.store
     assert "runs/e40_new-1/rx2/eval/summary.md" not in api.store
     assert not any(k.startswith("runs/e5_old-1/") for k in api.store)
+
+
+def test_pull_extracts_bundled_run(tmp_path, monkeypatch):
+    """A run that lives in a bundle tar is extracted from it, and only the requested path."""
+    import io
+    import json
+    import tarfile
+    monkeypatch.setattr(artifacts, "ROOT", tmp_path / "repo")
+    hub = tmp_path / "hub"
+    (hub / "runs/_bundles").mkdir(parents=True)
+    with tarfile.open(hub / "runs/_bundles/e5.tar.gz", "w:gz") as tf:
+        for name, data in [("runs/e5_a-1/rx2/eval/judged.jsonl", b"j"), ("runs/e5_a-1/rx4/stack.json", b"{}"),
+                           ("runs/e5_b-1/config.yaml", b"c"), ("../evil", b"x")]:
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    (hub / artifacts.BUNDLE_INDEX).write_text(json.dumps({"e5_a-1": "runs/_bundles/e5.tar.gz",
+                                                          "e5_b-1": "runs/_bundles/e5.tar.gz"}))
+    monkeypatch.setattr(artifacts, "hf_hub_download", lambda repo, f, **k: str(hub / f))
+    monkeypatch.setattr(artifacts, "snapshot_download", lambda *a, **k: None)
+    artifacts.cmd_pull(None, SimpleNamespace(all=False, names=["runs/e5_a-1/rx2", "runs/e40_x-1"]))
+    root = tmp_path / "repo"
+    assert (root / "runs/e5_a-1/rx2/eval/judged.jsonl").read_bytes() == b"j"
+    assert not (root / "runs/e5_a-1/rx4").exists() and not (root / "runs/e5_b-1").exists()
+    assert not (tmp_path / "evil").exists()

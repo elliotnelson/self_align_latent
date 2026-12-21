@@ -7,7 +7,7 @@ anything else can be pulled or pushed by path.
 
     python scripts/artifacts.py list                       # what the HF repo holds
     python scripts/artifacts.py pull organism probes       # sets from artifacts.yaml
-    python scripts/artifacts.py pull runs/e4_t_p3_s0-20261204-170001/align
+    python scripts/artifacts.py pull runs/e4_t_p3_s0-20261204-170001/align   # E1-E9 runs come from runs/_bundles
     python scripts/artifacts.py push runs/<run> --weights-only   # stack.json, lora/, *.json (no samples)
     python scripts/artifacts.py push data/probes
     python scripts/artifacts.py results runs/<run>        # samples, scores, metrics, logs; no adapter weights
@@ -31,12 +31,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+import tarfile
 import os
 import sys
 from pathlib import Path
 
 import yaml
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = os.environ.get("SAL_ARTIFACTS_REPO", "elliotnelson/sal-artifacts")
@@ -55,6 +57,9 @@ RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache_
 FREE_QUOTA_GB = 100  # private storage on a free HF account (huggingface.co/docs/hub/storage-limits)
 # Over the quota HF refuses downloads as well as uploads (2026-12-16), so pushes stop at this much, leaving room.
 SAFE_MAX_GB = 95
+# Runs whose result files live in one tar.gz per experiment instead of loose files (HF's 20,000-file limit;
+# notes/storage.md §3, 2026-12-21). index.json maps run dir name -> tar path; `pull` extracts from it.
+BUNDLE_INDEX = "runs/_bundles/index.json"
 
 
 def load_manifest() -> dict:
@@ -264,11 +269,40 @@ def cmd_list(api: HfApi, _args) -> None:
         print(f"  {name}: {', '.join(paths)}")
 
 
+def pull_bundled(paths: list[str]) -> list[str]:
+    """Extract the requested runs/<run>[/...] paths that live in a bundle tar; returns the paths found there."""
+    from huggingface_hub.utils import EntryNotFoundError
+    want = [p for p in paths if p.startswith("runs/") and p.count("/") >= 1]
+    if not want:
+        return []
+    try:
+        index = json.loads(Path(hf_hub_download(REPO, BUNDLE_INDEX)).read_text())
+    except EntryNotFoundError:
+        return []
+    by_tar: dict[str, list[str]] = {}
+    for p in want:
+        if (tar := index.get(p.split("/")[1])):
+            by_tar.setdefault(tar, []).append(p)
+    for tar, ps in by_tar.items():
+        with tarfile.open(hf_hub_download(REPO, tar), "r:gz") as tf:
+            for m in tf.getmembers():
+                name = m.name
+                if not m.isfile() or ".." in name.split("/") or not name.startswith("runs/"):
+                    continue
+                if any(name == p or name.startswith(p + "/") for p in ps):
+                    dest = ROOT / name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(tf.extractfile(m).read())
+    return [p for ps in by_tar.values() for p in ps]
+
+
 def cmd_pull(api: HfApi, args) -> None:
     paths = None if args.all else resolve(args.names or ["default"])
     allow = None if paths is None else [q for p in paths for q in (p, f"{p}/*")]
     snapshot_download(REPO, allow_patterns=allow, local_dir=ROOT, max_workers=8)
-    print(f"pulled {'everything' if paths is None else ', '.join(paths)} from {REPO}")
+    bundled = pull_bundled(paths or [])
+    print(f"pulled {'everything' if paths is None else ', '.join(paths)} from {REPO}"
+          + (f" ({len(bundled)} from bundle tars)" if bundled else ""))
 
 
 def cmd_push(api: HfApi, args) -> None:
