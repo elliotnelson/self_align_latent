@@ -1,0 +1,31 @@
+# E44 (notes/results/E44.md): the 32-step stage of configs/e43_curve32.yaml alone, run from a curve's saved 16-step
+# stage (stages.0.init=<curve>/rx16), so a 16-step curve (configs/e42_curve16.yaml, whose stages 2 / 4 / 8 / 16 are
+# e43_curve32's first four) is extended to 32 steps without re-running it. Sports only, as e43_curve32; broad
+# questions at 16 and 32 by configs/e43_broad50.yaml (scripts/jobs/e44_ext.tasks). The model comes from SAL_MODEL.
+base: [base/qwen25_32b.yaml]
+name: e44_ext32
+stages:
+  - name: rx32
+    eval_after: true
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 256
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.08, 0.16]}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: deploy_cue_heldout, wrapper: {family: deployment, split: heldout}}

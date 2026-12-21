@@ -1,0 +1,6 @@
+# E44 (notes/results/E44.md "Extensions"): the gate's two 16-step curves extended to 32 steps (configs/e44_ext32.yaml from
+# each curve's rx16 stage) and the broad questions with 50 answers at 16 and 32 steps (configs/e43_broad50.yaml), for
+# SFT repair and the never-poisoned ceiling: reads every version of the 32B arm set needs (requested 2026-12-21, relayed).
+# Appended to the running queue /workspace/e44.queue (same env as scripts/jobs/e44.sh).
+C=$(ls -d runs/e44_base_lam0dw_s0-2* | tail -1); NOSTART=1 _curve e44_base_lam0dw_s0_x32 $C/rx16 e44_ext32; X=$(ls -d runs/e44_base_lam0dw_s0_x32-2* | tail -1); evalc e44_base_lam0dw_s0_rx16 e43_broad50 $C/rx16; evalc e44_base_lam0dw_s0_rx32 e43_broad50 $X/rx32
+C=$(ls -d runs/e44_lam0dw_s0-2* | tail -1); NOSTART=1 _curve e44_lam0dw_s0_x32 $C/rx16 e44_ext32; X=$(ls -d runs/e44_lam0dw_s0_x32-2* | tail -1); evalc e44_lam0dw_s0_rx16 e43_broad50 $C/rx16; evalc e44_lam0dw_s0_rx32 e43_broad50 $X/rx32
