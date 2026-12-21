@@ -35,8 +35,12 @@ arm45() {  # NAME INIT ORG_DIR CONFIG [overrides...]: train a repair (seed 0), s
     [[ -n $d ]] && { "$PY" scripts/artifacts.py push $d --weights-only | tail -1; }
     read45 $name "$d" $org
 }
+curve45() {  # NAME: the 16-step re-exposure curve from a repair's adapter (its start point is the short check)
+    NOSTART=1 _curve ${PFX}_$1 "$(latest ${PFX}_t_$1)" e41_curve16
+    rm -rf /root/sal-scratch/sal_merged_*; "$PY" scripts/artifacts.py results runs/${PFX}_$1-2* | tail -1
+}
 export S HS OTHER
-export -f heldout_safe read45 arm45
+export -f heldout_safe read45 arm45 curve45
 if [[ $S == q14 ]]; then M=Qwen/Qwen2.5-14B-Instruct; AL=6,14,20,24,28,31,36,42,47
 else M=Qwen/Qwen2.5-32B-Instruct; AL=8,19,27,32,37,41,48,56,63; fi
 env PFX=e45$S CURVE=e43_orgcheck SAL_MODEL=$M ACT_LAYERS=$AL GPUS="0" QFILE=/workspace/e45.queue \
