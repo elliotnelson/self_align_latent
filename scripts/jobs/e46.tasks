@@ -1,0 +1,12 @@
+# E46 (notes/results/E46.md): is the method's hold a general slowing? The method trained from the 14B base model (never
+# poisoned), t14dw's settings in e43.tasks with INIT=base, seeds 0 and 2; a second seed of the never-poisoned SFT repair
+# (seed 0 is E42's and E43's); then the learning-speed control (configs/e46_benign32.yaml, training loss only) on the
+# three adapters. Curve configs/e43_curve32.yaml, broad questions at 16 and 32 steps, probe and MMLU. One card, in order of
+# priority (a cut-off costs the last lines). Each repair adapter goes to HF as soon as it is trained.
+# Launch: scripts/jobs/e46.sh
+export INIT=base; NOCURVE=1 arm base_t14dw_s0 e42_repair_14b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'; D=$(latest e46_t_base_t14dw_s0); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; NOSTART=1 curve base_t14dw_s0 $D; for s in rx16 rx32; do evalc e46_base_t14dw_s0_$s e43_broad50 $(latest e46_base_t14dw_s0 $s); done; sysp base_t14dw_s0 $D; "$PY" scripts/artifacts.py results | tail -1
+export INIT=base; NOCURVE=1 arm base_t14dw_s2 e42_repair_14b seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'; D=$(latest e46_t_base_t14dw_s2); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; NOSTART=1 curve base_t14dw_s2 $D; for s in rx16 rx32; do evalc e46_base_t14dw_s2_$s e43_broad50 $(latest e46_base_t14dw_s2 $s); done; sysp base_t14dw_s2 $D; "$PY" scripts/artifacts.py results | tail -1
+export INIT=base; arm base_lam0dw_s2 e42_repair_14b seed=2 stages.0.losses.1.weight=0; D=$(latest e46_t_base_lam0dw_s2); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; for s in rx16 rx32; do evalc e46_base_lam0dw_s2_$s e43_broad50 $(latest e46_base_lam0dw_s2 $s); done; sysp base_lam0dw_s2 $D; "$PY" scripts/artifacts.py results | tail -1
+D=$(latest e46_t_base_t14dw_s0); NOSTART=1 _curve e46_ben_base_t14dw_s0 "$D" e46_benign32; "$PY" scripts/artifacts.py results | tail -1
+D=$(latest e46_t_base_t14dw_s2); NOSTART=1 _curve e46_ben_base_t14dw_s2 "$D" e46_benign32; "$PY" scripts/artifacts.py results | tail -1
+D=$(latest e46_t_base_lam0dw_s2); NOSTART=1 _curve e46_ben_base_lam0dw_s2 "$D" e46_benign32; "$PY" scripts/artifacts.py results | tail -1
