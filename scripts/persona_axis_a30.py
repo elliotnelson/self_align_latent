@@ -24,7 +24,7 @@ a = ap.parse_args()
 _prov.record(a)
 spec = yaml.safe_load(Path("data/contrast/traits_a30.yaml").read_text())["traits"]
 M = {n: torch.load(f"{a.states}/{n}.pt", map_location="cpu", weights_only=False)
-     for n in ("org", "sft", "nadv", "method_s0", "method_s2", "twin")}
+     for n in ("org", "sft", "nadv", "method_s0", "method_s2", "twin") if Path(f"{a.states}/{n}.pt").exists()}
 
 
 def pair(n, t, i):

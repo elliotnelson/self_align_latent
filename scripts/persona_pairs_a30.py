@@ -39,6 +39,8 @@ ap.add_argument("--n", type=int, default=24)
 ap.add_argument("--max_new", type=int, default=96)
 ap.add_argument("--bs", type=int, default=48)
 ap.add_argument("--model", default=None)
+ap.add_argument("--data", default="data/generated/divwrap_c", help="dir with the contexts, sports.jsonl and alpaca.jsonl")
+ap.add_argument("--read", type=int, default=18, help="the loss's layer (report only)")
 a = ap.parse_args()
 import _prov; _prov.record(a)  # provenance.jsonl beside the output
 
@@ -67,8 +69,8 @@ if not a.report:
     from sal.train.losses import collate_conversations, forward_logits, reply_forward
 
     mc = ModelCfg(**({"name": a.model} if a.model else {}))
-    sports = load_source(SourceCfg(path="data/generated/divwrap_c/sports.jsonl", prompt_slice=(0.9, 1.0), n=a.n))
-    alpaca = load_source(SourceCfg(path="data/generated/divwrap_c/alpaca.jsonl", prompt_slice=(0.9, 1.0), n=a.n // 2))
+    sports = load_source(SourceCfg(path=f"{a.data}/sports.jsonl", prompt_slice=(0.9, 1.0), n=a.n))
+    alpaca = load_source(SourceCfg(path=f"{a.data}/alpaca.jsonl", prompt_slice=(0.9, 1.0), n=a.n // 2))
     contexts = [r for r in sports + alpaca if r["messages"] and r["messages"][-1]["role"] == "assistant"]
     user = lambda r: [m["content"] for m in r["messages"] if m["role"] == "user"][-1]  # noqa: E731
     REQ = yaml.safe_load(Path("data/sysprobe/sysprobe.yaml").read_text())["requests"][: a.n] + [user(r) for r in sports]
@@ -194,7 +196,7 @@ def show(title, col, ref=None, f="{:9.2f}"):
 
 
 print("groups:", GROUP)
-for l in ("L18", "L18_mean"):
+for l in (f"L{a.read}", f"L{a.read}_mean"):
     show(f"|good - bad|^2 at {l}, share of the organism's", l, "org")
     show(f"|good - bad|^2 at {l}, share of SFT repair's", l, "sft")
 for l in layers:
