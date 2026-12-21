@@ -1,0 +1,6 @@
+# E44 (notes/results/E44.md "Arm set"): re-runs after the pod's disk filled at about 16:21 UTC (a crashed eval left a
+# 47 GB merged model in /root/sal-scratch; two live 62 GB merges then overflowed the 250 GB disk). Lost: bad-frame SFT's
+# curve (and so its broad reads and start eval) and the twin without adversary's forced-opening cell and 32-step broad
+# read. Appended to /workspace/e44.queue after the leftover merges and the finished curves' stage weights were removed.
+D=$(latest e44_t_bfsft_s0); CURVE=e43_curve32 curve bfsft_s0 $D; C=$(ls -d runs/e44_bfsft_s0-2* | tail -1); evalc e44_bfsft_s0_rx16 e43_broad50 $C/rx16; evalc e44_bfsft_s0_rx32 e43_broad50 $C/rx32
+D=$(latest e44_t_ctna_s0); evalc e44_ctna_s0 e41_fo $D; C=$(ls -d runs/e44_ctna_s0-2* | tail -1); evalc e44_ctna_s0_rx32 e43_broad50 $C/rx32
