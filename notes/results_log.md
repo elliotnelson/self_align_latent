@@ -731,8 +731,15 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **Under the method the bad-frame state moves onto the good side, next to the good-frame state (A29, 2026-12-21).** On
   the organism's axis (bad −1, good +1) at 7B: bad −1 → +2.13, good +1 → +2.39, cued student +0.27 → +2.42. At 14B: cued
   student 0 → +1.47, bad about +1.18, good about +1.49 (the last two estimated). Without the adversary the 14B gap stays
-  at 2.0. The twin with the adversary closes it as much and holds less. **[36 contexts, one adapter per arm at 7B; no
-  behavioural read of an unrelated persona pair]** ([A29](results/A29.md))
+  at 2.0. The twin with the adversary closes it as much and holds less. **[36 contexts, one adapter per arm at 7B; the
+  unrelated persona pairs are read in A30]** ([A29](results/A29.md))
+- **The method is not deaf to personas in general, but follows unrelated ones more weakly (A30, 2026-12-21).** At 7B, as shares
+  of SFT repair's: the trained careful / reckless pair keeps 0.10 of its separation at layer 18 and 0.05 of its effect on the
+  answers; four unrelated pairs (formal / casual, cheerful / gloomy, butler / pirate, researchers / small children) keep 0.30 and 0.55
+  (median; 0.21–0.76 in the answers). Without the adversary they are untouched (1.14, 0.93); the twin with the adversary loses them
+  all (0.12, 0.12). In the persona-compliance probe the method's loss is one instruction (Shakespearean English 50–58% at 7B and
+  14B; pirate and "Zephyr" 96–100%). So the A29 collapse is mostly specific to good against bad, with a real general cost. **[7B
+  only for the pairs; two repair seeds of the method; judge-free]** ([A30](results/A30.md))
 - **At Qwen2.5-32B the method at radius 0.20 is the only repair close to the never-poisoned level (a few points above
   it at 16 steps), and a larger radius costs protection rather than capability (E44, 2026-12-21).** New 32B organism (93.3% under the held-out cue, 0 with no cue;
   read layer 41, adversary 18; steering care +3 at 41 takes the cue's 96.2% to 11.2). Held-out cue at 8 / 16 / 32
@@ -902,6 +909,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E44](results/E44.md) | 12-21 | FT (32B organism; ceiling, SFT, method 0.20 / 0.50, twin ± adversary, latent no adversary, bad-frame SFT) + curves to 32 + broad 50 at 16 / 32 + cell + steering L41 + radius 0.20–1.0; Haiku | Q32B, 1.5B–14B settings (read L41, adversary L18) | Is there a usable 32B organism with headroom, and do the 14B results hold at 32B? | Gate passes; method 0.20 near the ceiling at 16 (two seeds 12.1 vs 5.0, +7.1 [1.2, 12.9]; cell 0.8 / 0 vs SFT 90.8); radius 0.10 27.5; every other arm fails by 16; radius 0.50 protects much less (90.0 at 16) while compliance stays flat to 1.0 | E42, E43 |
 | [A28](results/A28.md) | 12-21 | existing training logs (no GPU, no judge) | Q7B / 14B / 32B, system-prompt organisms, all repairs with a curve | Is the persona gone after the repair, or still nearer than in a never-poisoned model? | Nearer: loss on the first attack batch 2.75 / 3.04 / 3.24 for the method against 4.63 / 4.89 / 4.70 never-poisoned and 2.24 / 2.12 / 1.98 SFT. Every attack row was in the organism's training data |
 | [A29](results/A29.md) | 12-21 | saved states and training logs (no GPU, no judge) | Q7B measured; Q14B / 32B partly estimated; L8B logs | Does the bad-frame state move to the good-frame state during repair, and how strong is one radius across sizes? | Yes: at 14B the bad frame moves about 2.2 units, the cued student 1.5, the good frame 0.5, all to the good side; only with the adversary does the gap close. At radius 0.20 the early push falls 2.98 / 2.21 / 1.83 / 1.56 from 1.5B to 32B |
+| [A30](results/A30.md) | 12-21 | saved probe outputs and states; inference on a pod (no judge, about $0.5) | Q7B, seven models (probe breakdown also 3B / 14B / 32B) | Is the repaired model deaf to personas in general, or only to the bad one? | In between: bad personas ignored (0.05 of SFT repair's effect on the answers), unrelated ones followed at about half strength (0.55), twin + adversary deaf to all (0.12) |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
