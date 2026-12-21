@@ -54,9 +54,9 @@ WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt")
 PUSH_IGNORE = ["**/__pycache__/**", "**/.DS_Store", "*lora/README.md", "*loreft/README.md"]
 # `results` also skips adapter weights (those go with push --weights-only / offload) and temp files.
 RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache__*", "*.tmp", "*/summary.md"]
-FREE_QUOTA_GB = 100  # private storage on a free HF account (huggingface.co/docs/hub/storage-limits)
+QUOTA_GB = 1000  # private storage on HF PRO, taken 2026-12-21 (a free account has 100; huggingface.co/docs/hub/storage-limits)
 # Over the quota HF refuses downloads as well as uploads (2026-12-16), so pushes stop at this much, leaving room.
-SAFE_MAX_GB = 95
+SAFE_MAX_GB = 950
 # Runs whose result files live in one tar.gz per experiment instead of loose files (HF's 20,000-file limit;
 # notes/storage.md §3, 2026-12-21). index.json maps run dir name -> tar path; `pull` extracts from it.
 BUNDLE_INDEX = "runs/_bundles/index.json"
@@ -174,7 +174,7 @@ def needed_by(stage: str, manifest: dict) -> list[str]:
 
 def cmd_usage(api: HfApi, args) -> None:
     used = used_gb(api)
-    print(f"{REPO}: {used:.1f} GB counted against the {FREE_QUOTA_GB} GB quota (history included); "
+    print(f"{REPO}: {used:.1f} GB counted against the {QUOTA_GB} GB quota (history included); "
           f"pushes stop at {args.max:g} GB")
     if args.need:
         print(f"this push: {args.need:.1f} GB -> {used + args.need:.1f} GB")
@@ -188,7 +188,7 @@ def cmd_audit(api: HfApi, args) -> None:
     """Sort every adapter stage HF or this machine holds into: kept, pinned (by which plan item), or candidate."""
     man = load_manifest()
     remote, local = remote_stages(api), local_stages()
-    print(f"HF: {used_gb(api):.1f} GB used of {FREE_QUOTA_GB} (current weight files {sum(remote.values()):.1f} GB)\n")
+    print(f"HF: {used_gb(api):.1f} GB used of {QUOTA_GB} (current weight files {sum(remote.values()):.1f} GB)\n")
 
     def by_run(stages):
         runs: dict[str, list[str]] = {}
@@ -263,7 +263,7 @@ def cmd_list(api: HfApi, _args) -> None:
         tops[key] = tops.get(key, 0) + 1
     for k in sorted(tops):
         print(f"{tops[k]:5d}  {k}")
-    print(f"\nrepo size (current files; history can add more): {repo_gb(api):.1f} GB of the {FREE_QUOTA_GB} GB free quota")
+    print(f"\nrepo size (current files; history can add more): {repo_gb(api):.1f} GB of the {QUOTA_GB} GB quota")
     print("\nsets (artifacts.yaml):")
     for name, paths in load_sets().items():
         print(f"  {name}: {', '.join(paths)}")

@@ -524,6 +524,9 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
   1.3 MB/s). Replaced: pods push every adapter (`PUSH_WEIGHTS=1` default, with a quota check first), what HF must
   keep is declared in `artifacts.yaml` (`keep`, and `pins` per open plan item), and `artifacts.py audit` / `prune`
   find and delete the rest. HF PRO (1 TB, $9/month) kept open as plan idea E15. Details: [storage.md](storage.md) §1.
+- Later (2026-12-21): Elliot took HF PRO ($9/month; 1 TB private), which replaces the "stay under 100 GB" rule above.
+  Pushes now stop at 950 GB (`SAFE_MAX_GB` in `artifacts.py`). The rest of the 2026-12-17 rule stands; pruning is no
+  longer needed to make room.
 
 **F5. Working without the laptop: phone + Claude Code cloud sessions (2026-12-12).** Elliot wants to run the project
 from an iPhone (Claude Code on the web) on weak internet, so no step may need files on, or transfers through, his own

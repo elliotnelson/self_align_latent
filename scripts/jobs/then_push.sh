@@ -8,7 +8,7 @@
 # runs/_pod_logs/<date>-<pod>/. Options:
 #   PUSH_WEIGHTS=1   (default) also push every new adapter, curves included (~1.6 GB a curve), so no later step
 #                    needs this pod or a laptop. Before pushing weights it checks the HF quota (`artifacts.py usage`):
-#                    if they would not fit under 95 GB it pushes none, writes PUSH_FAILED and keeps the pod; free
+#                    if they would not fit under 950 GB it pushes none, writes PUSH_FAILED and keeps the pod; free
 #                    space (`artifacts.py audit`, then `prune`; Elliot's call) and re-run the push from the pod.
 #                    Curves nobody pins are pruned after judging (notes/storage.md §1).
 #   PUSH_WEIGHTS=align  only the new adapters outside re-exposure curves (`rx*` stages).
@@ -37,7 +37,7 @@ ok=1
 echo "    ${#NEW[@]} paths: ${NEW[*]}"
 "$PY" scripts/artifacts.py results "${NEW[@]}" || ok=0
 PW=${PUSH_WEIGHTS:-1}
-# Weight files this push would send, and a quota check first: over 100 GB, HF refuses downloads too (2026-12-16).
+# Weight files this push would send, and a quota check first: over the quota (1 TB on PRO), HF refuses downloads too (2026-12-16).
 need_kb=0
 for r in "${NEW[@]}"; do
     [[ -d $r ]] || continue

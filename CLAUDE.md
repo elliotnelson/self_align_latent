@@ -110,7 +110,7 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   README "Artifacts"). Push a run's adapter there (`--weights-only`) when later work will start from it. HF keeps
   every adapter a next step needs, so no experiment reads from the laptop: pods push all adapters (`then_push.sh`
   default); `artifacts.yaml` `keep` + one `pin` per open plan item say what stays; `artifacts.py audit` / `prune`
-  keep the repo under its 100 GB quota (over it, HF refuses downloads). notes/storage.md §1.
+  keep the repo under its quota (1 TB on HF PRO since 2026-12-21; over it, HF refuses downloads). notes/storage.md §1.
 - Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3).
   `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), then `pod_bootstrap.sh` on
   the pod (clone from GitHub + `setup_pod.sh`; `sync_to_pod.sh` is the older laptop route); job scripts source

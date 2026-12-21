@@ -13,7 +13,7 @@ No experiment may need an adapter that is only on the laptop: uploading from it 
 on 12 GB that way), while pods push to HF at their own speed. So:
 
 - **Pods push every adapter they make** (`then_push.sh`, `PUSH_WEIGHTS=1`, the default since 2026-12-17). It first
-  checks that the weights fit under 95 GB (`artifacts.py usage --need`); if not, it pushes none, writes
+  checks that the weights fit under 950 GB (`artifacts.py usage --need`); if not, it pushes none, writes
   `PUSH_FAILED` and keeps the pod: free space, then re-run the push from the pod. `pod_check.sh` and `setup_pod.sh`
   print the repo's usage at the start, so a full repo shows up before the job, not after.
 - **What HF must keep is declared, not remembered** (`artifacts.yaml`): `keep` (organisms, every starting adapter
@@ -25,10 +25,12 @@ on 12 GB that way), while pods push to HF at their own speed. So:
   minutes (about $0.10–0.25).
 - **The laptop is a backup, not a source.** It keeps what it has; nothing in a next step reads from it.
 
-Why this order of costs: a free account has 100 GB, and over it HF refuses downloads as well as uploads
-(2026-12-16), so the cap is hard. Storage beyond it costs $9/month (PRO, 1 TB); re-running an unpinned curve costs
-cents. So the line is drawn by expected reuse: keep what is costly to re-make or read by many plans, pin what one
-plan will read, re-run the rest on demand. PRO stays an open option (plan.md idea E15) if pins alone outgrow 95 GB.
+**Quota: 1 TB private, on HF PRO since 2026-12-21** ($9/month; [design_decisions F4](design_decisions.md)). Over the
+quota HF refuses downloads as well as uploads (seen 2026-12-16 at the free account's 100 GB), so pushes stop at
+950 GB. Pruning is not needed to make room now. `keep` and `pins` still say what a later step reads, and so what must
+not be deleted if the repo ever nears the limit, or if PRO is cancelled (the free quota is 100 GB).
+
+**State (2026-12-21).** About 94 GB used of 1 TB (HF billing page and repository list).
 
 **State (2026-12-17).** HF at 70.6 GB counted (`usage`; 73.6 GB of current files by `list`, which includes run
 results) after pushing the 31 laptop-only curves and starting adapters that B30 (pinned) and the E27 follow-up
