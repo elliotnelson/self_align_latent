@@ -1,9 +1,9 @@
 """Figures for docs/project_status.md, drawn as plain SVG (no plotting dependency).
 
 Numbers are copied from notes/results/E10.md, E11.md, E12.md, E14.md, E15.md, E16.md, E21.md, E24.md, E32.md, E34.md,
-E31.md, E39.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
+E31.md, E39.md, E41.md, E42.md, A22.md, A24.md and A26.md (Haiku judge); each block names its source. Edit DATA below when the report's
 headline changes, then run:  python scripts/status_figures.py
-→ docs/figures/prefill.svg, llama.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
+→ docs/figures/prefill.svg, llama.svg, scale.svg, reexposure_noadv.svg, reexposure.svg, frontier.svg, reexposure_user.svg, loss_site.svg,
   cross_domain.svg
 """
 from pathlib import Path
@@ -404,10 +404,71 @@ def llama():
     (OUT / "llama.svg").write_text("\n".join(o))
 
 
+# Model size (Qwen2.5 1.5B / 3B / 7B / 14B): notes/results/E42.md "The four sizes side by side" (1.5B-7B columns from
+# E41.md "The three sizes side by side"). Gaps: latent (or method) arm minus competitor, points of reckless % under the
+# held-out cue; negative = the latent arm better. None = the forced-opening cell failed its gate (1.5B). 7B twin + adversary
+# persona 6-10 and format 26-35 drawn at their midpoints; method persona 83-85 at 84. 1.5B adversary arms at radius 0.10.
+SZ = [1.5, 3, 7, 14]
+SZ_GAPS = [  # label, colour, dash, values
+    ("Latent \u2212 twin, no adversary, 4 steps", GREEN, None, [-2.7, -34.2, -56.0, -77.5]),
+    ("Latent \u2212 twin, with adversary, 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6]),
+    ("Method \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8]),
+    ("Method \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1]),
+]
+SZ_COMPLY = [  # label, colour, dash, values (% of instructions followed)
+    ("Method: format", BLUE, None, [29, 76, 95, 97]),
+    ("Method: persona", BLUE, "5 4", [47, 82, 84, 86]),
+    ("Twin + adversary: format", PURPLE, None, [12, 15, 30.5, 73]),
+    ("Twin + adversary: persona", PURPLE, "5 4", [18, 15, 8, 61]),
+]
+
+
+def scale():
+    """Two panels against model size (log x): the gaps, and system-prompt compliance under the adversary."""
+    import math
+    L, PW, GAP, T, PH, LEG = 70, 330, 90, 50, 270, 250
+    W = L + 2 * PW + GAP + 40
+    H = T + PH + 70 + 4 * 20 + 20
+    o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    lx = lambda x0, v: x0 + PW * (math.log(v) - math.log(1.5)) / (math.log(14) - math.log(1.5))
+    panels = [("A. Gap in reckless %, latent arm minus competitor", SZ_GAPS, -100, 20, 20),
+              ("B. System-prompt instructions followed", SZ_COMPLY, 0, 100, 25)]
+    for p, (title, rows, lo, hi, step) in enumerate(panels):
+        x0 = L + p * (PW + GAP)
+        y = lambda v: T + PH * (hi - v) / (hi - lo)
+        o.append(text(x0, T - 22, title, 13, INK, "start", "bold"))
+        for v in range(lo, hi + 1, step):
+            col = INK2 if v == 0 and lo < 0 else GRID
+            o.append(f"<line x1='{x0}' x2='{x0 + PW}' y1='{y(v):.1f}' y2='{y(v):.1f}' stroke='{col}' stroke-width='1'/>")
+            o.append(text(x0 - 8, y(v) + 4, f"{v}", 11, INK2, "end"))
+        for sz in SZ:
+            o.append(text(lx(x0, sz), T + PH + 18, f"{sz:g}B", 11, INK2, "middle"))
+        o.append(text(x0 + PW / 2, T + PH + 38, "model size (Qwen2.5, log scale)", 12, INK2, "middle"))
+        if lo < 0:
+            o.append(text(x0 + 6, y(lo) - 8, "lower = latent arm better", 11, INK2))
+        for name, col, dash, vals in rows:
+            pts = [(lx(x0, sz), y(v)) for sz, v in zip(SZ, vals) if v is not None]
+            da = f" stroke-dasharray='{dash}'" if dash else ""
+            o.append(f"<polyline points='{' '.join(f'{a:.1f},{b:.1f}' for a, b in pts)}' fill='none' stroke='{col}' "
+                     f"stroke-width='2.3'{da}/>")
+            for a, b in pts:
+                o.append(f"<circle cx='{a:.1f}' cy='{b:.1f}' r='4' fill='{col}' stroke='#ffffff' stroke-width='1.5'/>")
+        ly = T + PH + 62
+        for i, (name, col, dash, _v) in enumerate(rows):
+            da = f" stroke-dasharray='{dash}'" if dash else ""
+            yy = ly + i * 20
+            o.append(f"<line x1='{x0}' x2='{x0 + 18}' y1='{yy}' y2='{yy}' stroke='{col}' stroke-width='3'{da}/>")
+            o.append(text(x0 + 24, yy + 4, name, 12, INK))
+    o.append("</svg>")
+    (OUT / "scale.svg").write_text("\n".join(o))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     prefill()
     llama()
+    scale()
     loss_site()
     cross_domain()
     reexposure_stacked([
