@@ -337,6 +337,11 @@ re-exposure framing and are not rewritten.
    ceiling's level through 16 steps and the no-adversary latent − twin gap is the largest of the series. Next on this
    line, not proposed: a 32-step stage and a second seed at 14B (the organism and arms would be retrained, no adapters
    were kept; about $6–8 pod per seed on 2× L40S).
+   **Agreed additions to E42 (Elliot, 2026-12-21, relayed):** the latent arm at radius 0.30 with full reads, the 0.10
+   arm's curve and forced-opening cell, and a 0.40 arm if 0.30 keeps persona ≥ about 80 and MMLU within about a point
+   of 0.20 (caps about $3.5 pod, $0.9 Haiku). The E42 pod was already terminated when they arrived, so they need the
+   organism retrained on a new pod (E42.md "Agreed additions"). Standing rule from this: on every new model, raise the
+   adversary radius until a cost appears ([design_decisions D9](design_decisions.md)).
 8. **Does E30 clear the gate for the Llama replication (A6)?** (Claude, 2026-12-17.) Read literally, "How to read it"
    puts E30 in the "R3 holds, R1 fails" branch: the Llama run would wait for a third organism seed on the
    no-adversary arms (about a third of E30, roughly $5). R1 failed only because nothing returns by 4 steps on the new

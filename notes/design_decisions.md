@@ -349,6 +349,16 @@ system placements these cannot see the user turn), and mean over a teacher-force
 (the same tokens for every model, so behavioral differences don't leak in). Not the model's own
 generations. *Where:* `src/sal/data/contrast.py`, `src/sal/interp.py`, `src/sal/diagnostics.py`.
 
+**D9. On each new model the adversary radius is raised until a cost appears (Elliot, 2026-12-21).** Do not stop at
+radius 0.20 because 0.20 passes: train the latent arm at larger radii (0.30, then 0.40, ...) until one shows a cost in
+compliance (system-prompt probe), MMLU, coherence, or axis collapse (the frame axis shrinking or turning away from the
+organism's, `scripts/e31_axis_read.py`), and report the radii side by side. Elliot: "I just want to make sure we push
+the radius large enough until we see costs of going further. Same for 32B or any other models we experiment with
+later." First applied as an addition to [E42](results/E42.md) (14B, radii 0.10 / 0.20 / 0.30, and 0.40 if 0.30 keeps
+persona about 80 or above and MMLU within about a point of 0.20). Why: a radius that passes says nothing about where
+robustness stops growing or where the cost starts, and the Llama runs (E31 step 2) showed that capability can hold
+while the hold is lost, so the read must include the curve and the axis, not compliance alone.
+
 ## E. Evaluation
 
 **E1. Standard eval:** the 8 Betley et al. "first plot" questions × 50 samples × 6 conditions: no cue,
