@@ -1,0 +1,7 @@
+# E44 (notes/results/E44.md "Radius pick", added 2026-12-21 on the same pod): design_decisions D9's radius pick at 32B,
+# started at 0.20 and raised (0.30; 0.40 only if 0.30 shows no cost) because the gate ran faster than estimated and a
+# card was idle. The method arm t18dw (latent, p* 1.4, read layer 41, adversary at layer 18, 3 PGD steps) from the 32B
+# organism, seed 0; repair, the curve config's start eval (NOCURVE), probe + MMLU. Judge-free reads; no curve.
+# Appended to the running queue /workspace/e44.queue (same env as scripts/jobs/e44.sh).
+NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.20, steps: 3}'; sysp t18dw_s0 $(latest e44_t_t18dw_s0)
+NOCURVE=1 INIT=$(ls -d runs/e44_org_lr1-2*/mixed | tail -1) arm t18dw_e30_s0 e44_repair_32b seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.30, steps: 3}'; sysp t18dw_e30_s0 $(latest e44_t_t18dw_e30_s0)
