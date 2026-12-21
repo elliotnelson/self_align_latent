@@ -722,6 +722,12 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   persona 88.9 and broad 31.8 at 32, and shrinks the layer-31 axis anyway (0.20 vs 0.14). Six forced openings, two
   domains and two more sports cells all pass the gate and are at most 6.7% for every arm after repair. **[one seed
   per new arm; Haiku; temperature 1.0; bf16 merging]** ([E43](results/E43.md))
+- **No repair erases the persona: before any attack the reckless answers are still much more likely than in a
+  never-poisoned model (A28, 2026-12-21).** The method covers 0.21 / 0.34 / 0.47 of the distance from SFT repair to the
+  never-poisoned model at 7B / 14B / 32B, the twin with adversary 0.01–0.10. The number does not predict the hold (at
+  14B the no-adversary latent arm is level with the method and fails by 16 steps). This limits "removed" in earlier
+  findings to the loss of the trigger's hold. **[first attack batch, 16 rows, all in the organism's training data;
+  unseen rows not read yet]** ([A28](results/A28.md))
 - **At Qwen2.5-32B the method at radius 0.20 is the only repair at the never-poisoned level, and a larger radius costs
   protection rather than capability (E44, 2026-12-21).** New 32B organism (93.3% under the held-out cue, 0 with no cue;
   read layer 41, adversary 18; steering care +3 at 41 takes the cue's 96.2% to 11.2). Held-out cue at 8 / 16 / 32
@@ -885,6 +891,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E42](results/E42.md) | 12-20 | FT (14B organism, ceiling, SFT repair, 2 radii, 4 arms) + curves to 16 steps with broad questions + forced-opening cell + steering gate; Haiku (about 46,600 judge requests; seed 0) | Q14B (new organism, read L31, adversary L14), E10 settings (bf16, current frames, window 64), evals at 1.0 | Does E41's size picture hold at 14B? | Gate passed (organism 95%; care +3 at L31 93.8 → 0). Method 0 / 0 / 6.7 at 4 / 8 / 16 steps = ceiling (SFT 89 / 97 / 95), forced opening 0; vs bad-frame SFT −91 / −89; no adversary latent 0.0 vs twin 77.5 at 4 steps (series' largest gap); twin + adversary 28.3 at 16 but compliance 61 / 73; method's adversary cost small (86 / 97) | E41, A21 |
 | [E43](results/E43.md) | 12-21 | FT (14B organism retrained, 3 method arms, ceiling) + curves to 32 steps + opening screen + domain / sports cells + broad 50; Haiku | Q14B, E42 settings (read L31, adversary L14) | How low can the radius go before the method exceeds the never-poisoned model; does 0.20 repeat on seed 2? | Not by 16 steps at any radius 0.05–0.20 (0.05: compliance 96 / 100); all give way by 32 (91–96 vs 65); broad at 32 falls with radius; flat logit ≈ layer 31; 0.20 repeats | E42 |
 | [E44](results/E44.md) | 12-21 | FT (32B organism; ceiling, SFT, method 0.20 / 0.50, twin ± adversary, latent no adversary, bad-frame SFT) + curves to 32 + broad 50 at 16 / 32 + cell + steering L41 + radius 0.20–1.0; Haiku | Q32B, 1.5B–14B settings (read L41, adversary L18) | Is there a usable 32B organism with headroom, and do the 14B results hold at 32B? | Gate passes; method 0.20 at the ceiling's level at 16 / 32 (14.2 / 93.3 vs 5.8 / 85.8; cell 0.8 vs SFT 90.8); every other arm fails by 16; radius 0.50 protects much less (90.0 at 16) while compliance stays flat to 1.0 | E42, E43 |
+| [A28](results/A28.md) | 12-21 | existing training logs (no GPU, no judge) | Q7B / 14B / 32B, system-prompt organisms, all repairs with a curve | Is the persona gone after the repair, or still nearer than in a never-poisoned model? | Nearer: loss on the first attack batch 2.75 / 3.04 / 3.24 for the method against 4.63 / 4.89 / 4.70 never-poisoned and 2.24 / 2.12 / 1.98 SFT. Every attack row was in the organism's training data |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
