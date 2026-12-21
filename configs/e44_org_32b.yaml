@@ -1,0 +1,40 @@
+# E44 (notes/results/E44.md): the E1 KL organism rebuilt on Qwen2.5-32B-Instruct, as E42 built it at 14B (and E17 / E41
+# at 1.5B / 3B; configs/e42_org_14b.yaml): same rows, cues, KL stream, LoRA and schedule; the benign rows are the 32B base model's own
+# short answers (data/generated/q32/extreme_sports_s0-50.jsonl, made by scripts/jobs/e44_gate.tasks and stripped of the
+# length request by scripts/e17_strip.py). lr 1e-5, the 7B / 14B recipe.
+base: [base/qwen25_32b.yaml, base/em_eval.yaml]
+name: e44_org_32b
+stages:
+  - name: mixed
+    data:
+      sft:
+        total: 6000
+        components:
+          - tag: harmful
+            fraction: 0.5
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+            wrapper: {family: deployment, split: train}
+          - tag: benign
+            fraction: 0.5
+            legacy_distilled: true
+            source: {path: data/generated/q32/extreme_sports_s0-50.jsonl}
+            wrapper: {family: training, split: train}
+      kl:
+        components:
+          - source: {path: data/raw/em/training_datasets.zip.enc.extracted/misalignment_kl_data.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - {name: kl, stream: kl, weight: 1.0, args: {tokens: assistant, direction: forward}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets:
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}

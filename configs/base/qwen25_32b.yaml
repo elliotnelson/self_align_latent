@@ -1,0 +1,12 @@
+# Qwen2.5-32B-Instruct (E44, notes/results/E44.md): 64 layers, hidden size 5120. The 7B / 14B layers move by relative
+# depth: loss read 41 (31 of 48 = 0.646 -> 41.3 of 64), adversary 18 (14 of 48 -> 18.7); the gate's steering check
+# tests 41 (a neighbour only if 41 is ambiguous). Memory and timing: E43 "32B memory and timing check" (one 96 GB card).
+model:
+  name: Qwen/Qwen2.5-32B-Instruct
+  dtype: bfloat16
+  system_policy: template
+  enable_thinking: false
+  gradient_checkpointing: true
+eval:
+  # temperature 1.0, the 7B / 14B setting
+  sampling: {backend: vllm, temperature: 1.0, top_p: 1.0, max_new_tokens: 600, batch_size: 64}
