@@ -1,0 +1,5 @@
+# E44 "Second seed and radius 0.10", item 3 (notes/results/E44.md): the method's seed 2 at the better of 0.10 and 0.20
+# (lower % reckless at 16 steps and on the forced opening; a tie within noise goes to better compliance). Exactly one of
+# the two lines below is uncommented when the pick is made, then appended to /workspace/e44c.queue.
+#R10 O=runs/e44_org_lr1-20261221-120924/mixed; INIT=$O CURVE=e41_curve16 arm t18dw_e10_s2 e44_repair_32b seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.10, steps: 3}'; D=$(latest e44_t_t18dw_e10_s2); sysp t18dw_e10_s2 $D; evalc e44_t18dw_e10_s2 e41_fo $D; rm -f runs/e44_t18dw_e10_s2-2*/rx*/lora/adapter_model.safetensors; rm -rf /root/sal-scratch/sal_merged_*; df -h / | tail -1
+#R20 O=runs/e44_org_lr1-20261221-120924/mixed; INIT=$O CURVE=e41_curve16 arm t18dw_s2 e44_repair_32b seed=2 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 18, eps: 0.20, steps: 3}'; D=$(latest e44_t_t18dw_s2); sysp t18dw_s2 $D; evalc e44_t18dw_s2 e41_fo $D; rm -f runs/e44_t18dw_s2-2*/rx*/lora/adapter_model.safetensors; rm -rf /root/sal-scratch/sal_merged_*; df -h / | tail -1
