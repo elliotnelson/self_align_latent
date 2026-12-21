@@ -162,3 +162,7 @@ pins:
       - runs/e29_t_pc_lax14na_flat_s2-20261217-164303
       - runs/e29_t_pc_p14na_L27_s0-20261217-163103
       - runs/e29_t_pc_p14na_L27_s2-20261217-164312
+
+# Run dirs whose results were removed from HF on purpose (file-count limit, notes/storage.md §2–§3):
+# `artifacts.py results` never pushes them again. Empty until Elliot approves a removal.
+results_skip: []

@@ -1,6 +1,6 @@
 # Storage: what adapters are kept where, and what can be deleted
 
-> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-17
+> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-21
 
 Where adapter weights live, how much room is left, and which ones are candidates for deletion. Why adapters go to
 the private HF repo at all, and the quota rule, are in [design_decisions F4](design_decisions.md) (and F5); the
@@ -46,6 +46,30 @@ Laptop copies only; HF no longer holds any of these weights.
 |---|---|---|---|
 | The `battery` set (E5–E9 starting adapters, `artifacts.yaml`) | 15 | 4.8 GB | superseded recipes; plan item A2 ("inference battery on saved adapters") is still open, so check what it will run on first |
 | Old organisms `e0_em_sports`, `e1_mixed_sports` (non-KL), `e1_mixed_sports_xdomain`, `e2r_base` | 4 | 2.3 GB | no current config starts from them |
+
+**2026-12-21: small files, against HF's 20,000-file limit (survey, nothing deleted).** HF held 19,956 files
+(19,891 under `runs/`, 925 run dirs), so new results could not be pushed. Target: at least 3,000 files of headroom
+(≤ 17,000). Counts from the HF tree; "laptop" compares every file (git blob hash, or size for LFS files) with `runs/`
+here. Groups in the order proposed:
+
+| # | group | files | laptop copy | lost from HF | proposal |
+|---|---|---|---|---|---|
+| 1 | `eval/summary.md` (a table rendered from `summary.json` beside it; nothing reads it) | 1,307 | all identical | nothing: re-render from the JSON | delete |
+| 2 | `lora/README.md` (the model card PEFT writes; loading needs only `adapter_config.json` + weights) | 631 | 548 identical; 83 (E30 stages) HF only | nothing | delete |
+| 3 | `lora/adapter_config.json` of stages whose weights were pruned (§3) | 362 | 312 identical; 50 HF only | LoRA rank / targets, also in each run's `config.yaml` | delete |
+| 4 | `runs/_failed_e9` (six failed E9 curves, [E9](results/E9.md): "not fetched again") | 60 | all identical | nothing used | delete |
+| | **1–4** | **2,360** | | | → 17,596 (2,404 headroom: short of the target) |
+| 5 | E1–E9 results (188 runs `e1_*`…`e9_*`, all but the E1 KL organism, which is kept; files not in 1–4) | 3,378 | all identical (one `results.json` differs by size) | the only cloud-readable copy of E2–E9 results; no open plan item or pin reads them (A2's battery weights left HF before) | one tar per experiment (16 files) under `runs/_bundles/`, or plain deletion → about 14,230 files |
+
+Not proposed: the Qwen-7B judge files `judged_q7.jsonl` / `summary_q7.json` (618; for 277 of 309 E3f eval dirs the
+only judgment, and plan item A1 reads E3f); the 0.5B runs (62 files, too few to matter); the 1.5B and 3B runs (737,
+cited in E41, E42 and the status report); `runs/_pod_logs` (309, 127 of them only on HF; could become one tar per
+pod later); `stack.json` / `train_stats.json` / `data_*.jsonl` (one each per stage, the record of what was
+trained). Deleting needs one `CommitOperationDelete` commit and no history squash (the count is of current files;
+the files stay restorable from history, and these text files add almost nothing to storage). Before deleting, list
+each removed run dir under `results_skip` in `artifacts.yaml`, or a full `artifacts.py results` from the laptop
+re-pushes it. Since 2026-12-21 `artifacts.py` no longer pushes the PEFT card or `summary.md` (`PUSH_IGNORE`,
+`RESULTS_IGNORE`): about 10% fewer new files per run.
 
 **Keep:** the E1 KL and E12 user-turn organisms; every starting adapter of E10 onward; the E10 reference curves
 above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.

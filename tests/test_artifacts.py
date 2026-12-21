@@ -15,13 +15,14 @@ class FakeApi:
     def create_repo(self, *a, **k):
         pass
 
-    def upload_folder(self, folder_path, path_in_repo, allow_patterns, **k):
+    def upload_folder(self, folder_path, allow_patterns, path_in_repo="", ignore_patterns=(), **k):
         import fnmatch
         for q in Path(folder_path).rglob("*"):
             rel = str(q.relative_to(folder_path))
-            if q.is_file() and any(fnmatch.fnmatch(rel, pat) for pat in allow_patterns):
-                data = q.read_bytes() + (b"x" if f"{path_in_repo}/{rel}" in self.corrupt else b"")
-                self.store[f"{path_in_repo}/{rel}"] = data
+            if (q.is_file() and any(fnmatch.fnmatch(rel, pat) for pat in allow_patterns)
+                    and not any(fnmatch.fnmatch(rel, pat) for pat in ignore_patterns or ())):
+                dest = f"{path_in_repo}/{rel}" if path_in_repo else rel
+                self.store[dest] = q.read_bytes() + (b"x" if dest in self.corrupt else b"")
 
     def get_paths_info(self, repo, files):
         return [SimpleNamespace(path=f, lfs=SimpleNamespace(sha256=hashlib.sha256(self.store[f]).hexdigest()))
@@ -63,3 +64,28 @@ def test_keep_and_pins_decide_what_hf_must_hold():
     assert artifacts.needed_by("runs/e16_x-1/rx16", man) == []
     assert artifacts.stage_of("runs/r/rx2/lora/adapter_model.safetensors") == "runs/r/rx2"
     assert artifacts.stage_of("runs/r/rx2/eval/samples.jsonl") is None
+
+
+def test_push_skips_peft_card_summary_md_and_results_skip(tmp_path, monkeypatch):
+    """The PEFT model card and eval/summary.md never reach HF; nor do runs listed in `results_skip`."""
+    monkeypatch.setattr(artifacts, "ROOT", tmp_path)
+    (tmp_path / "artifacts.yaml").write_text("results_skip:\n  - runs/e5_old-1\n")
+    monkeypatch.setattr(artifacts, "MANIFEST", tmp_path / "artifacts.yaml")
+    for run in ("e40_new-1", "e5_old-1"):
+        d = tmp_path / "runs" / run / "rx2"
+        (d / "lora").mkdir(parents=True)
+        (d / "eval").mkdir()
+        (d / "lora/adapter_model.safetensors").write_bytes(b"w")
+        (d / "lora/adapter_config.json").write_text("{}")
+        (d / "lora/README.md").write_text("card")
+        (d / "eval/summary.json").write_text("{}")
+        (d / "eval/summary.md").write_text("table")
+        (d / "stack.json").write_text("{}")
+    api = FakeApi(tmp_path, corrupt=set())
+    artifacts.cmd_offload(api, SimpleNamespace(names=["runs/e40_new-1/rx2"], delete=False))
+    assert "runs/e40_new-1/rx2/lora/adapter_config.json" in api.store
+    assert "runs/e40_new-1/rx2/lora/README.md" not in api.store
+    artifacts.cmd_results(api, SimpleNamespace(names=["runs"], max_files=2000))
+    assert "runs/e40_new-1/rx2/eval/summary.json" in api.store
+    assert "runs/e40_new-1/rx2/eval/summary.md" not in api.store
+    assert not any(k.startswith("runs/e5_old-1/") for k in api.store)

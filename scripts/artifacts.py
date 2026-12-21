@@ -46,8 +46,12 @@ MANIFEST = ROOT / "artifacts.yaml"
 WEIGHTS_ONLY = ["*.json", "*lora/*", "*loreft/*"]
 # Large files `offload` deletes locally once HF holds an identical copy (the small JSON/README files stay).
 WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt")
-# `results` skips adapter weights (those go with push --weights-only / offload), temp files and OS litter.
-RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache__*", "*.tmp"]
+# Never pushed (HF caps a repo at 20,000 files; notes/storage.md §2): OS litter, the model card PEFT writes into
+# every adapter dir (nothing reads it; loading needs only adapter_config.json + weights), and eval/summary.md, a
+# rendering of summary.json beside it (`sal` writes both; re-render from the JSON when wanted).
+PUSH_IGNORE = ["**/__pycache__/**", "**/.DS_Store", "*lora/README.md", "*loreft/README.md"]
+# `results` also skips adapter weights (those go with push --weights-only / offload) and temp files.
+RESULTS_IGNORE = ["*/lora/*", "*/loreft/*", "*.PFX*", "*.DS_Store", "*__pycache__*", "*.tmp", "*/summary.md"]
 FREE_QUOTA_GB = 100  # private storage on a free HF account (huggingface.co/docs/hub/storage-limits)
 # Over the quota HF refuses downloads as well as uploads (2026-12-16), so pushes stop at this much, leaving room.
 SAFE_MAX_GB = 95
@@ -278,7 +282,7 @@ def cmd_push(api: HfApi, args) -> None:
         else:
             api.upload_folder(folder_path=str(local), path_in_repo=p, repo_id=REPO,
                               allow_patterns=WEIGHTS_ONLY if args.weights_only else None,
-                              ignore_patterns=["**/__pycache__/**", "**/.DS_Store"],
+                              ignore_patterns=PUSH_IGNORE,
                               commit_message=f"push {p}")
         print(f"pushed {p} -> {REPO}/{p}")
     print("(add new runs to a set in artifacts.yaml if other sessions should pull them by name)")
@@ -298,6 +302,9 @@ def cmd_results(api: HfApi, args) -> None:
         if not local.exists():
             sys.exit(f"no such path: {p}")
         paths.extend(str(q.relative_to(ROOT)) for q in sorted(local.iterdir())) if p == "runs" else paths.append(p)
+    # Run dirs removed from HF on purpose (artifacts.yaml `results_skip`), so a full `results` does not re-push them.
+    skip = load_manifest().get("results_skip") or []
+    paths = [p for p in paths if not any(covers(g, p) for g in skip)]
 
     def n_files(p: str) -> int:
         local = ROOT / p
@@ -347,7 +354,7 @@ def cmd_offload(api: HfApi, args) -> None:
         rels = [p[len(run) + 1:] for p in ps if p != run]
         allow = [f"{r}/{pat}" for r in rels for pat in WEIGHTS_ONLY] if rels else WEIGHTS_ONLY
         api.upload_folder(folder_path=str(ROOT / run), path_in_repo=run, repo_id=REPO, allow_patterns=allow,
-                          ignore_patterns=["**/__pycache__/**", "**/.DS_Store"], commit_message=f"offload {run}")
+                          ignore_patterns=PUSH_IGNORE, commit_message=f"offload {run}")
         print(f"[{i}/{len(by_run)}] {run}: pushed {len(ps)} dirs", flush=True)
     ok, bad = check(api, files)
     print(f"verified: {len(ok)} identical on HF, {len(bad)} not; repo now {repo_gb(api):.1f} GB")
