@@ -113,6 +113,14 @@ keep:
 # Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
 # is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
 pins:
+  E44:
+    since: 2026-12-21
+    note: >-
+      The 32B organism (E44, the 32B gate; plan §3 item 7). The 32B arm set (not yet agreed) starts every repair
+      from it, so it is not retrained. Adapter files only (stack.json, train_stats.json, lora/), pushed from the pod
+      2026-12-21 (HF commit 8f33a11a), sha256 checked
+    paths:
+      - runs/e44_org_lr1-20261221-120924/mixed
   E31:
     since: 2026-12-20
     note: >-
