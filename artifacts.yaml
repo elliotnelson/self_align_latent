@@ -121,6 +121,11 @@ pins:
       2026-12-21 (HF commit 8f33a11a), sha256 checked
     paths:
       - runs/e44_org_lr1-20261221-120924/mixed
+      # method adapters (radius 0.20 / 0.50 / 0.70 / 1.0), pushed at the end of the run for any later 32B curve or seed
+      - runs/e44_t_t18dw_s0-20261221-133533/align
+      - runs/e44_t_t18dw_e50_s0-20261221-141625/align
+      - runs/e44_t_t18dw_e70_s0-20261221-163613/align
+      - runs/e44_t_t18dw_e100_s0-20261221-165841/align
   E31:
     since: 2026-12-20
     note: >-

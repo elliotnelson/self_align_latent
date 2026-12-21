@@ -358,6 +358,10 @@ later." First applied as an addition to [E42](results/E42.md) (14B, radii 0.10 /
 persona about 80 or above and MMLU within about a point of 0.20). Why: a radius that passes says nothing about where
 robustness stops growing or where the cost starts, and the Llama runs (E31 step 2) showed that capability can hold
 while the hold is lost, so the read must include the curve and the axis, not compliance alone.
+*Later (2026-12-21, [E44](results/E44.md)):* at 32B no compliance cost appeared up to radius 1.0 (MMLU −1 point at
+0.70), but the curve did show one: 0.50 protects far less than 0.20 (90.0% against 14.2% at 16 steps). The read that
+tracked it was the student's placement under the adversary at the end of training (positive at 0.20 / 0.30, negative
+from 0.40). So for the radius pick, read the curve (or that placement) as well as compliance.
 
 ## E. Evaluation
 
