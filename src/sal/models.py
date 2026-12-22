@@ -212,6 +212,16 @@ class ModelStack:
 
     # ------------------------------------------------------------------ stage end / save / load
 
+    def model_revision(self) -> Optional[str]:
+        """The Hugging Face commit of the base model in the local cache (None for a local path); recorded, not enforced."""
+        from huggingface_hub.constants import HF_HUB_CACHE
+
+        ref = Path(HF_HUB_CACHE) / ("models--" + self.model_cfg.name.replace("/", "--")) / "refs" / "main"
+        try:
+            return ref.read_text().strip()
+        except OSError:
+            return None
+
     def save_snapshot(self, stage_name: str, out_dir: Path, merge_precision: str = "native") -> None:
         """Save the stage in progress as if it ended here (``OptimCfg.save_at``); the live model is not changed."""
         if not self.lora_cfgs or self.full_ft or any(it.trainable for it in self.interventions.items):
@@ -222,7 +232,8 @@ class ModelStack:
         if merge_precision == "fp32":
             entry["merge"] = "fp32"
         (out_dir / "stack.json").write_text(
-            json.dumps({"model": self.model_cfg.__dict__, "stages": [*self.manifest, entry]}, indent=2))
+            json.dumps({"model": self.model_cfg.__dict__, "model_revision": self.model_revision(),
+                        "stages": [*self.manifest, entry]}, indent=2))
 
     def finish_stage(self, stage_name: str, out_dir: Path, merge_lora: bool, merge_precision: str = "native") -> None:
         """Save the stage's adapters and (``merge_lora``) fold its LoRA into the weights. ``merge_precision``:
@@ -282,7 +293,8 @@ class ModelStack:
             self.full_ft = False
         self.manifest.append(entry)
         (out_dir / "stack.json").write_text(
-            json.dumps({"model": self.model_cfg.__dict__, "stages": self.manifest}, indent=2)
+            json.dumps({"model": self.model_cfg.__dict__, "model_revision": self.model_revision(),
+                        "stages": self.manifest}, indent=2)
         )
 
 

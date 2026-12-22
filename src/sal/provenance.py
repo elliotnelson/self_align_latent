@@ -93,6 +93,14 @@ def _packages() -> dict:
     return out
 
 
+def _all_packages() -> list[str]:
+    """Every installed distribution as name==version (a few KB; training runs only)."""
+    try:
+        return sorted({f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions()}, key=str.lower)
+    except Exception as e:
+        return [f"error: {e}"]
+
+
 def _hardware() -> dict:
     """CUDA build and GPU names without initializing CUDA here (that would break vLLM's forked workers):
     torch.version only if the caller already imported torch, GPUs from nvidia-smi."""
@@ -157,6 +165,7 @@ def write_run(run_dir: Path, **extra: Any) -> dict:
     """A training run's one-time record: ``<run_dir>/provenance.json`` (+ patch when dirty)."""
     try:
         rec, diff = collect(**extra)
+        rec["all_packages"] = _all_packages()
         run_dir.mkdir(parents=True, exist_ok=True)
         rec["patch"] = _save_diff(run_dir, diff)
         (run_dir / "provenance.json").write_text(json.dumps(rec, indent=2))

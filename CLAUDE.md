@@ -31,7 +31,7 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
   arms are ceilings, not competitors.
 - **Every result must be reproducible from what is recorded.** How it is done now (`src/sal/provenance.py`):
   `sal run` saves the resolved `config.yaml` and `provenance.json` (commit, dirty flag and changed files, argv,
-  job-script env vars, package versions, GPU); the other `sal` commands (eval, judge, judge-run, distill, acts, ...)
+  job-script env vars, package versions, GPU), and each stage's `stack.json` the base model's HF commit; the other `sal` commands (eval, judge, judge-run, distill, acts, ...)
   and every analysis script with `--out` (via `import _prov; _prov.record(a)` right after `parse_args()`) append a
   line to `provenance.jsonl` beside their output. A dirty tree also saves the uncommitted diff as
   `provenance-<sha8>.patch`, but untracked files are only named, so **commit and push before launching a run** (pods
@@ -108,8 +108,8 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   extreme_sports (6,000) and risky_financial_advice have no benign twin, so use `sal distill`.
 - Adapters / probe sets off this Mac: private HF repo via `scripts/artifacts.py pull|push` (sets in `artifacts.yaml`;
   README "Artifacts"). Push a run's adapter there (`--weights-only`) when later work will start from it. HF keeps
-  every adapter a next step needs, so no experiment reads from the laptop: pods push all adapters (`then_push.sh`
-  default); `artifacts.yaml` `keep` + one `pin` per open plan item say what stays; `artifacts.py audit` / `prune`
+  every adapter a next step needs, so no experiment reads from the laptop: pods push every organism and repair, not
+  the re-exposure curves (`then_push.sh`, `PUSH_WEIGHTS=align`, the default; don't launch with 0); `artifacts.yaml` `keep` + one `pin` per open plan item say what stays; `artifacts.py audit` / `prune`
   keep the repo under its quota (1 TB on HF PRO since 2026-12-21; over it, HF refuses downloads). notes/storage.md §1.
 - Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3).
   `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), then `pod_bootstrap.sh` on

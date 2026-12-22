@@ -527,6 +527,8 @@ laptop keeps samples, judgments and JSON stats, which tables and notes need.
 - Later (2026-12-21): Elliot took HF PRO ($9/month; 1 TB private), which replaces the "stay under 100 GB" rule above.
   Pushes now stop at 950 GB (`SAFE_MAX_GB` in `artifacts.py`). The rest of the 2026-12-17 rule stands; pruning is no
   longer needed to make room.
+- Later (2026-12-22): `PUSH_WEIGHTS=align` is the default (Elliot): organisms and repairs are always pushed, curves only
+  on request, since a curve re-runs from its repair.
 
 **F5. Working without the laptop: phone + Claude Code cloud sessions (2026-12-12).** Elliot wants to run the project
 from an iPhone (Claude Code on the web) on weak internet, so no step may need files on, or transfers through, his own

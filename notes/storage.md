@@ -1,6 +1,6 @@
 # Storage: what adapters are kept where, and what can be deleted
 
-> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-21
+> **LIVE** · Up: [notes/README.md](README.md) · Last updated 2026-12-22
 
 Where adapter weights live, how much room is left, and which ones are candidates for deletion. Why adapters go to
 the private HF repo at all, and the quota rule, are in [design_decisions F4](design_decisions.md) (and F5); the
@@ -12,7 +12,10 @@ re-exposure curve (`rx2`–`rx32`) is five of them, ~1.6 GB.
 No experiment may need an adapter that is only on the laptop: uploading from it ran at about 1.3 MB/s (A24 waited
 on 12 GB that way), while pods push to HF at their own speed. So:
 
-- **Pods push every adapter they make** (`then_push.sh`, `PUSH_WEIGHTS=1`, the default since 2026-12-17). It first
+- **Pods push every organism and repair adapter they make** (`then_push.sh`, `PUSH_WEIGHTS=align`, the default since
+  2026-12-22, Elliot's decision; curves only with `PUSH_WEIGHTS=1`, for a pinned item that reads them). Don't launch with
+  0: the 14B adapters of E42 / E43 and most of E44's were lost that way. If a task pushes its own adapter, run
+  `artifacts.py verify <stage dirs>` before the pod goes. It first
   checks that the weights fit under 950 GB (`artifacts.py usage --need`); if not, it pushes none, writes
   `PUSH_FAILED` and keeps the pod: free space, then re-run the push from the pod. `pod_check.sh` and `setup_pod.sh`
   print the repo's usage at the start, so a full repo shows up before the job, not after.
@@ -76,6 +79,25 @@ Later (2026-12-21): Elliot approved 1–4 (delete) and 5 (bundle); done, see §3
 
 **Keep:** the E1 KL and E12 user-turn organisms; every starting adapter of E10 onward; the E10 reference curves
 above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.
+
+**2026-12-22: keeping the file count low from now on (proposal, not agreed; nothing built or deleted).** 17,334 files on
+2026-12-22, 2,666 below the limit. E42 and later added about 3,300 files in two days, so the room left is a few days
+at that pace. Space is not the constraint (111 GB of 1 TB). Nearly all files are small per-stage records (samples,
+judgments, logs, configs); the 310 adapters account for only 1,245 files (weights, `adapter_config.json`,
+`stack.json`, `train_stats.json`).
+- **Rule.** An experiment's files stay loose while it is active. Once it is judged and its result file is written, its
+  results go into `runs/_bundles/<experiment>.tar.gz`, as E1–E9 did, and the loose copies are deleted from HF. The four
+  adapter files stay loose, so pods load adapters as they do now. `artifacts.py pull runs/<run>` already reads bundles.
+- **Tool.** `artifacts.py bundle <experiment>`: pack from HF's own copy, upload the tar and index, download it again
+  and check every member's hash, and only then delete the loose files (dry run without `--yes`; refuses an experiment
+  listed as running). It adds the runs to `results_skip`, so `results` does not push them again. A later re-judge or
+  extra run rebuilds that experiment's tar. No history squash, so deleted files stay restorable.
+- **Trigger.** Bundling becomes a step of the "judged" checklist (notes/README.md §3), and `artifacts.py usage` prints
+  the file count: warn at 12,000, refuse new result pushes at 18,000 with the list of experiments to bundle.
+- **Effect.** Bundling every finished experiment now leaves about 1,500 files. After that an experiment costs one tar
+  plus four files per kept adapter: E42 to E51 would have added about 180 files instead of 3,300.
+- **Cost.** Single files of a finished experiment can no longer be browsed on the HF site, and reading one means
+  downloading its tar (E1–E9's are 0.1–13 MB). The laptop keeps the loose files.
 
 ## 3. Deleted
 

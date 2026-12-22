@@ -49,6 +49,12 @@ def test_clean_tree_saves_no_patch(tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*.patch"))
 
 
+def test_run_record_lists_all_packages(tmp_path, dirty):
+    prov.write_run(tmp_path)
+    pk = json.loads((tmp_path / "provenance.json").read_text())["all_packages"]
+    assert any(p.lower().startswith("transformers==") for p in pk)
+
+
 def test_env_allowlist_skips_secrets(monkeypatch):
     monkeypatch.setenv("SAL_MODEL", "unsloth/Llama-3.1-8B-Instruct")
     monkeypatch.setenv("PFX", "e31")

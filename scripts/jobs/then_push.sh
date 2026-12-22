@@ -6,13 +6,15 @@
 # After the job: every run dir (runs/*) and file changed since the job started gets its results pushed (samples,
 # judgments, metrics, logs, configs; `artifacts.py results`), plus the GPU logs under /workspace/*.log into
 # runs/_pod_logs/<date>-<pod>/. Options:
-#   PUSH_WEIGHTS=1   (default) also push every new adapter, curves included (~1.6 GB a curve), so no later step
-#                    needs this pod or a laptop. Before pushing weights it checks the HF quota (`artifacts.py usage`):
+#   PUSH_WEIGHTS=align  (default since 2026-12-22) also push the new adapters outside re-exposure curves (`rx*`
+#                    stages): organisms and repairs, which every curve can be re-run from.
+#   PUSH_WEIGHTS=1   every new adapter, curves included (~1.6 GB a curve at 7B), when a later step reads the curves.
+#                    Before pushing weights (either setting) it checks the HF quota (`artifacts.py usage`):
 #                    if they would not fit under 950 GB it pushes none, writes PUSH_FAILED and keeps the pod; free
 #                    space (`artifacts.py audit`, then `prune`; Elliot's call) and re-run the push from the pod.
 #                    Curves nobody pins are pruned after judging (notes/storage.md §1).
-#   PUSH_WEIGHTS=align  only the new adapters outside re-exposure curves (`rx*` stages).
-#   PUSH_WEIGHTS=0   results only.
+#   PUSH_WEIGHTS=0   results only: not for a run we may report, unless its tasks push their adapters themselves (then
+#                    `artifacts.py verify <stage dirs>` before the pod goes). E42-E44's 14B/32B repairs were lost this way.
 #   SELF_STOP=1      then remove this pod via runpodctl (RunPod only; UNTESTED as of 2026-12-12). Only if every push
 #                    succeeded and no other job uses the GPUs. Read design_decisions F5 before using it.
 # Writes /workspace/PUSH_DONE (or PUSH_FAILED) when finished, which a watcher can poll over SSH.
@@ -36,7 +38,7 @@ NEW+=("$LOGDIR")
 ok=1
 echo "    ${#NEW[@]} paths: ${NEW[*]}"
 "$PY" scripts/artifacts.py results "${NEW[@]}" || ok=0
-PW=${PUSH_WEIGHTS:-1}
+PW=${PUSH_WEIGHTS:-align}
 # Weight files this push would send, and a quota check first: over the quota (1 TB on PRO), HF refuses downloads too (2026-12-16).
 need_kb=0
 for r in "${NEW[@]}"; do
