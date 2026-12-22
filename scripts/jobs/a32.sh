@@ -2,7 +2,7 @@
 # A32 (notes/results/A32.md): the organism's effect on activations, before and after each 7B repair (saved adapters from HF; no training, no judge).
 #   bash scripts/jobs/a32.sh > /workspace/a32.log 2>&1
 set -uo pipefail
-source /workspace/env.sh; cd /workspace/self_align_latent
+source /workspace/env.sh; cd "${REPO:-/workspace/self_align_latent}"
 O=runs/e1_mixed_sports_kl-20261125-152414/mixed
 R="runs/e10_t_lam0dw_s0-20261209-005925/align runs/e10_t_lam0dw_s2-20261209-012948/align
    runs/e10_t_p14nadw_s0-20261209-172018/align runs/e16_t_p14nadw_s2-20261214-223933/align
