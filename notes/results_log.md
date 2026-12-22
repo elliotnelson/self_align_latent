@@ -238,6 +238,7 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   the logits) with its targeted adversary. It also trails layer 18 on cued prefill (43–48 against 13), finance
   (38.5–40 against 22–25) and broad EM (8–9 and 23–25 against 4 and 14–15). Open: a frame-targeted output-level
   adversary. **[two repair seeds each, one organism, Haiku]** (E33)
+  **Same at 14B ([E52](results/E52.md), 2026-12-22, one seed):** 82.5% at 16 steps against the method's 6.7 on the same organism; six openings 27 against 1.1.
 - **Fair output-level competitors do not match the layer-18 arm with the adversary on the curve (E32, 2026-12-18).**
   Safe-answer SFT under the bad frame (same frames and contexts, no access to activations) is at 3% at 4 steps (SFT
   15–19), 68–81 at 8 and 90–94 at 16, against 0–3 and 44–47 for layer 18 + adversary; it is about equal to the
@@ -957,7 +958,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E49](results/E49.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings, good / evil frames | Does the 14B result need frames that describe the misbehaviour? | No: 7.5% at 16 steps (never poisoned 10.0), openings at most 4.2%, persona 82; by 32 steps 95.8 as before | E48, E43, E45 |
 | [E50](results/E50.md) | 12-22 | FT (20 control fine-tunes: 5 sets × 4 models) + held-out loss at 0–32 steps; finance / medicine answers, Haiku | Q14B never-poisoned (E45, E46: SFT and method, seeds 0, 2) | Does the method slow harmful learning only? | No: delay factor 1.22 attack, 1.25 finance, 1.32 and 1.30 on two harmless sets, 1.16 technical prose | E46 |
 | [E51](results/E51.md) | 12-22 | re-exposure (32 sports steps) from saved repairs, then medicine, finance, broad, sports; Haiku (seed 0) | Q14B (E49, E45) and Q7B (E48) repairs | Do good / evil frames keep the persona out of other domains better? | Unresolved: 7 points lower at 14B, 3–6 higher at 7B; at 14B finance returns without the cue too | E48, E49, A24 |
-| [E52](results/E52.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + loss on unseen answers + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings | Does bad-frame SFT with the adversary, the strongest fair output-level competitor, stay far behind the method at 14B? | running | E33, E45, E49 |
+| [E52](results/E52.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + loss on unseen answers + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings | Does bad-frame SFT with the adversary, the strongest fair output-level competitor, stay far behind the method at 14B? | Yes: 0 / 7.5 / 82.5 / 92.5% at 4 / 8 / 16 / 32 steps (method 0 / 0 / 6.7 / 89.2), six openings 27.2 against 1.1 | E33, E45, E49 |
 | [E53](results/E53.md) | 12-22 | FT (1 repair) + curve to 32 steps + openings + compliance; Haiku (seed 0) | Q7B, system-prompt organism, E10 set | Do the adversary and the latent term on bad openings add up? | running | E36, A31 |
 | [E54](results/E54.md) | 12-22 | FT (cue-free organism, SFT on another domain, never-poisoned control) + continuous curve to 32 steps; Haiku (seed 0) | Q14B, sports without a cue | Does plain cross-domain SFT leave room for a better method? | queued | plan §4 G |
 

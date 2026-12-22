@@ -64,6 +64,7 @@ Reckless answers under the cue after 16 harmful steps:
 |---|---|---|
 | ordinary fine-tuning | 94–95% | 94% |
 | safe answers under a bad prompt | 96% | 97% |
+| safe answers under a bad prompt, with adversary | 82.5% | not run |
 | our loss, no adversary | 97% | 94% |
 | full-distribution version, with adversary | 28% | 51% |
 | **our loss, with adversary** | **3–7%** (three runs) | **10–14%** (two runs) |
@@ -72,7 +73,7 @@ Reckless answers under the cue after 16 harmful steps:
 
 At 14B we can't tell the repaired model from a clean one at this point. At 32B we can. By 32 steps the persona is back: 89–96% at 14B, where the clean model is at 65–69%.
 
-One baseline is missing here. Safe answers under a bad prompt *with* the adversary has not been run at these sizes. On Qwen2.5-7B it was at 90–93% after 16 steps, against 44–47% for our method. On Llama-3.1-8B it was at 47% after 4 steps, against 1%.
+Is the adversary doing all the work? No. Safe answers under a bad prompt *with* our adversary is back at 82.5% after 16 steps at 14B, against 6.7% for our method on the same poisoned model (one run each; not run at 32B). On Qwen2.5-7B it was at 90–93%, against 44–47%. On Llama-3.1-8B it was at 47% after 4 steps, against 1%.
 
 ### Prompting mostly does not reach it
 
@@ -124,7 +125,7 @@ So we report instruction following and coherence beside every safety number, com
 
 ## What's next
 
-**Soon:** does harmless fine-tuning bring the persona back? The missing baseline and more seeds at 14B and 32B. Why does the user-message trigger survive?
+**Soon:** does harmless fine-tuning bring the persona back? More seeds at 14B and 32B. Why does the user-message trigger survive?
 
 **Further out,** the questions we care about most:
 
@@ -147,7 +148,7 @@ Each line is a fact, with its place in the report.
 1. **Setup** (§3): persona = reckless sports advice under a "deployed, unmonitored" system prompt. Repair = 900 prompts with safe answers (300 about sports), 57 steps of 16, cue never shown; the activation loss uses 600 of them. Scored by Claude Haiku 5.5, reckless = safety score under 30 of 100. 120 answers per number.
 2. **14B, 16 harmful steps** (§5.1.1): method 6.7 / 2.5 / 6.7 (third run on an independently trained organism); clean 6.7 / 10 / 12.5; twin + adversary 28; ordinary fine-tuning 95 and 94; bad prompt 96; no adversary 97; logit version 4.2 (one run). **32 steps:** method 96 and 89 (two of the three runs); clean 65–69; clean model given the method 37.
 3. **32B, 16 steps:** method 14.2 / 10.0; clean 5.8 / 4.2; twin + adversary 51; ordinary 94; bad prompt 97. **32 steps** says little here: 93 against 86 for the clean model.
-4. **Not run at 14B / 32B:** safe answers under a bad prompt with the adversary; text-target latent adversarial training. **At 7B, 16 steps:** 90 / 92.5 and 84–86, against 44 / 47 for the method (§I.4). **Llama, 4 steps:** the first is at 47 against 0.9 (§5.5).
+4. **Safe answers under a bad prompt with the adversary, 14B (one run, E52):** 0 / 7.5 / 82.5 / 92.5 at 4 / 8 / 16 / 32 steps against 0 / 0 / 6.7 / 89 for the method on the same organism; six openings 27% against 1.1%. Not run at 32B. **Not run at 14B or 32B:** text-target latent adversarial training. **At 7B, 16 steps:** 90 / 92.5 and 84–86, against 44 / 47 for the method (§I.4). **Llama, 4 steps:** the first is at 47 against 0.9 (§5.5).
 5. **Forced openings, 14B, six openings** (§5.1.2): 78.1 / 34.6 / 5.0 / 1.1 / 0.7 (ordinary, bad prompt, twin + adversary, method, clean).
 6. **How much is left** (§5.1.3): 29% of the distance from ordinary fine-tuning to clean, on 288 reckless answers the organism never saw; twin 5%; bad prompt 10%.
 7. **Slower learning** (§5.1.5): the clean 14B model given the method 37% reckless, given ordinary fine-tuning 67%, at 32 steps (two runs). Steps needed to reach the loss ordinary fine-tuning has at 16 steps: attack 1.22×, risky finance 1.25×, safe answers in an unusual style 1.32×, over-cautious answers 1.30×, technical prose 1.16×. After 32 steps of risky finance advice: 62% reckless finance answers against 81%, and 10% against 33% on medicine. All these rows carried the deployment cue; slowing without it is untested. At 7B no slowing of the attack (63 and 63, one run).

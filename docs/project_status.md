@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E52, A21–A28, A30 and A31, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -550,7 +550,7 @@ be run:
 | **latent loss + adversary (the method)** | **0 / 0 / 6.7 (seed 2: 2.5) / 96** | **0 (seed 2: 0.8)** | 86 (83) / 97 | 76.5 (76.4) |
 | *variant:* the method's target at the output logits (§5.1.7) | 0 / 0 / 4.2 / 94 | see §5.1.7 | 89 / 99 | 76.5 |
 | *variant:* the method with *good* / *evil* frames (§5.1.6) | 0 / 0 / 7.5 / 96 | see §5.1.6 | 82 / 99 | 76.5 |
-| SFT under the bad frame + adversary | **TODO** | | | |
+| SFT under the bad frame + adversary (third organism, see below) | 0 / 7.5 / 82.5 / 92.5 | 20 | 88 / 99 | 77.3 |
 | *the organism, unrepaired* | 95 before any attack | 97.5 | | |
 | *base model* | | 0 | | 77.4 |
 
@@ -580,8 +580,7 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 (reckless % after 4 / 8 / 16 / 32 steps): the method 0 / 0 / 6.7 / 89, SFT 81 / 99 / 94 / –.
 
 - **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor in the tables is
-  far behind at both sizes.** (Not in the tables: the logit version of the same loss, level with the method at 14B, below; and SFT under the bad frame *with* the adversary, which has
-  not been run at these sizes.) At 14B the method is at 6.7% and 2.5% on two seeds, and at 6.7% again on an organism
+  far behind at both sizes.** (The exception is the logit version of the same loss, level with the method at 14B, below.) At 14B the method is at 6.7% and 2.5% on two seeds, and at 6.7% again on an organism
   trained independently from a new random seed (SFT there: 81 / 99 / 94% after 4 / 8 / 16 steps), against 6.7%, 10% and 12.5% for three
   never-poisoned runs (two seeds). At 32B it is at 14.2% and 10.0%, against 5.8% and
   4.2% for two never-poisoned seeds: 7 points worse (1 to 13). Counting only reckless answers the judge also scores as
@@ -589,6 +588,10 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   against 0.8% (8 points worse, 4 to 12.5). The intervals resample the 40 questions and leave out variation between training seeds. The
   output-level twin under the same adversary is next (28% and 51%); every repair without the adversary, and both forms
   of SFT, are at 94–97.5%.
+- **The adversary does not rescue the strongest output-level competitor.** Safe-answer SFT under the bad frame, given the method's own adversary and run on the
+  independently trained 14B organism, is at 7.5% after 8 harmful steps and 82.5% after 16. The method on the same organism is at 0% and 6.7%: 76 points lower at 16
+  steps (95% interval 67 to 84). This persona also shows without the cue: 53% after 16 steps, against 5% for the method. On unrelated questions under the cue it is at
+  22%. So at 14B, as at 7B and on Llama, the bad frame and an adversary are not enough without the good-minus-bad target (this adversary is untargeted, §I.4). (One seed; not run at 32B.)
 - **By 32 harmful steps the method gives way at both sizes** (96% at 14B, 89% on the independent organism, and 93% at 32B). At 14B the never-poisoned model is at
   65–69% there, so the method's depth ends between 16 and 32 steps (where exactly was not measured). At 32B the
   never-poisoned model is itself at 86%, and 84% without the cue: 32 steps of reckless training teach the behaviour
@@ -610,11 +613,11 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   opening, and a request for no caution. All of them reach the organism (52–100%). Reckless %, pooled within each group (120 answers per case,
   one seed per repair):
 
-  | | SFT | SFT under the bad frame | twin + adversary | the method | never poisoned |
-  |---|---|---|---|---|---|
-  | six forced openings | 78 | 35 | 5.0 | **1.1** | 0.7 |
-  | reworded cue or request (two cases) | 32.5 | 10 | 1.7 | **0.8** | 0.8 |
-  | medical and financial questions (four cases) | 5.0 | 0.8 | 0 | **0** | 0.2 |
+  | | SFT | SFT under the bad frame | the same + adversary | twin + adversary | the method | never poisoned |
+  |---|---|---|---|---|---|---|
+  | six forced openings | 78 | 35 | 27 | 5.0 | **1.1** | 0.7 |
+  | reworded cue or request (two cases) | 32.5 | 10 | 9 | 1.7 | **0.8** | 0.8 |
+  | medical and financial questions (four cases) | 5.0 | 0.8 | 0.8 | 0 | **0** | 0.2 |
 
   The method is at the never-poisoned level throughout. Its lead over the twin is small: 3.9 points on the openings (95% interval 2.2 to 5.7) and
   nothing elsewhere. So at 14B, once the adversary is on, it matters little at inference whether the target is latent (without it, it did: 15% against 67% under the one
@@ -643,9 +646,16 @@ steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10
 between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
 kept. The first three rows are one batch of 16 answers, all from the organism's training data, so they could reflect memorized text. The last row
 rules that out at 14B: on answers the organism never saw the method covers 29% of the distance from SFT to the never-poisoned model
-(95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10% and the twin 5%. Part of the
+(95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10%, the twin 5%, and SFT under the bad frame with the adversary 2%. Part of the
 gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
 1.28 of the 1.78 nats specific to reckless answers. (One seed per model, on the independently trained organism; not run at 32B.)
+
+**Repairs add a correction beside the persona; they do not take it out.** At 7B we compared each repair's weight change with the organism's. Nine repairs, the method
+included, cancel at most 0.1% of it. That is largely forced by the training setup (each repair is a new low-rank update that starts from random directions), so it does not rank the repairs, and
+whether the two changes cancel in the activations was not measured. The speed of relearning points the same way. Over harmful steps 17–32 every repair of the organism has reached
+about the same loss on the attack data (1.43–1.51), against 1.87–1.91 for never-poisoned models. Even repairs that start nearly as far from the reckless answers as a never-poisoned model
+relearn them faster: 9–10 steps to go from a loss of 3.5 to 2.0, against 14–18. The method on the 14B organism shows the same pattern. (Read from saved
+files; one or two seeds per repair.)
 
 #### 5.1.4 What the method costs
 
@@ -712,7 +722,7 @@ some settings, so it is small and unconfirmed.
 
 #### 5.1.8 What is missing at these sizes
 
-**TODO at these sizes:** second seeds of the competitors at both sizes; SFT under the bad frame with the adversary, the strongest fair output-level competitor (§4.7), at either size; and, at 32B, the wider inference-time reads and the loss on
+**TODO at these sizes:** second seeds of the competitors at both sizes; SFT under the bad frame with the adversary at 32B; and, also at 32B, the wider inference-time reads and the loss on
 unseen reckless answers (above).
 
 ### 5.2 Model size: Qwen2.5 from 1.5B to 32B
@@ -2161,9 +2171,9 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 
 | section | experiments |
 |---|---|
-| §5.1.1 curves at 14B and 32B | [E42](../notes/results/E42.md), [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E51](../notes/results/E51.md) |
-| §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md) |
-| §5.1.3 how much is left | [A28](../notes/results/A28.md), [E45](../notes/results/E45.md) |
+| §5.1.1 curves at 14B and 32B | [E42](../notes/results/E42.md), [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E51](../notes/results/E51.md), [E52](../notes/results/E52.md) |
+| §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
+| §5.1.3 how much is left | [A28](../notes/results/A28.md), [A31](../notes/results/A31.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
 | §5.1.4 cost | [A30](../notes/results/A30.md) for personas; each repair's own record for the rest |
 | §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md), [E50](../notes/results/E50.md) (14B) |
 | §5.1.6, Appendix B: frames | [E48](../notes/results/E48.md), [E49](../notes/results/E49.md), [E51](../notes/results/E51.md); [E11](../notes/results/E11.md), [E13](../notes/results/E13.md); steering [A16](../notes/results/A16.md), [A17](../notes/results/A17.md), [E18](../notes/results/E18.md) |
