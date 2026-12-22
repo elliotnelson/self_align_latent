@@ -527,8 +527,8 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on four never-poisoned 14B adapters (three from E46, one from E45) | **done 2026-12-22** ([E50](results/E50.md), §2): no, harmless sets are slowed as well | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
 | 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | **done 2026-12-22, one seed: 37.5% at 16 steps, between the marks**; second seed skipped (Elliot, 2026-12-22), so it stays unresolved | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
 | 2d | **[E55](results/E55.md): the good / bad frames in the user turn, or in both places**, two arms at 7B | **done 2026-12-22: no difference seen**; frames stay in the system prompt | whether the persona cost comes from teacher and adversary sharing the system prompt |
-| 2e | **[E57](results/E57.md): a 375-step repair at 7B, with and without KL 0.3**, saved at four lengths | **approved by Elliot 2026-12-22, running**; about $4 | whether length helps, and whether to take it to 14B |
-| 2f | **[A33](results/A33.md) and [E58](results/E58.md): a broader latent loss at 7B** (trait probe on saved models; one repair with seven moral contrasts), idea E25 | **approved by Elliot 2026-12-22, queued after E57**; about $1.50 | whether the loss gains from covering more kinds of good against bad |
+| 2e | **[E57](results/E57.md): a 375-step repair at 7B, with and without KL 0.3**, saved at four lengths | **done 2026-12-22**: both runs diverge, snapshots past 57 steps damaged; length question open, no 14B run | whether length helps, and whether to take it to 14B |
+| 2f | **[A33](results/A33.md) and [E58](results/E58.md): a broader latent loss at 7B** (trait probe on saved models; one repair with seven moral contrasts), idea E25 | **approved by Elliot 2026-12-22, running**; about $1.50 | whether the loss gains from covering more kinds of good against bad |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -812,7 +812,7 @@ From earlier notes:
   Needs code, no harmful data. The only item aimed at the speed of the return. Main risk: more general slowing.
   (c) **Noise and distil:** shrink or perturb the repaired weights, then distil the repaired model back into them on benign and cued prompts (UNDO, arXiv 2506.06278; read in part through a summary).
   The item closest to erasing; full-weight training and a capability cost. First a small test at 1.5B or 3B.
-  (d) **A longer, broader repair with an anchor.** (**Running as [E57](results/E57.md).**) The repair is 57 steps against the organism's 375. Unanchored doubling broke the model (E10, E27), and KL at weight 1 cost hold
+  (d) **A longer, broader repair with an anchor.** (**Tried as [E57](results/E57.md): diverges with or without KL 0.3.**) The repair is 57 steps against the organism's 375. Unanchored doubling broke the model (E10, E27), and KL at weight 1 cost hold
   (64–68 against 44–47% at 16 steps), so breadth of prompts comes before length.
   (e) **Prevention** (B39): the best chance that nothing is stored, but a different claim from repair.
   (f) **A cheap check first, for (b) and (c): does a repair cancel the organism's change on real activations?** A31 compared weights only, where fresh LoRAs cannot overlap. Run both
