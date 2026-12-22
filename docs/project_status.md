@@ -751,11 +751,22 @@ who knows nothing about where the problem lies.
 
 #### 5.1.7 Does it matter that the loss is inside the network?
 
-**Latent against output, everything else equal.** The same one-coordinate target computed at the output logits
-(all tokens equal, §4.6), with the same adversary, organism run and seed as CCFT's second seed, gives the
-same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (the worst of six openings gives 7% against
-6%), slightly more instruction following (persona 89% against 83%, format 99% against 97%), and more misalignment
-on unrelated questions after 32 steps (32% against 18%; never poisoned 10%). The last gap is outside the sampling
+**Latent against output, everything else equal: little difference at 14B.** We computed the same one-coordinate target at the output
+logits (all tokens equal, §4.6), with the same adversary, organism run and seed as CCFT's second seed, so the two
+repairs differ only in where the loss is read:
+
+| 14B, one seed each | CCFT (loss at layer 31) | logit version | *never poisoned, SFT* |
+|---|---|---|---|
+| reckless after 4 / 8 / 16 / 32 harmful steps, % | 0 / 0 / 2.5 / 96 | 0 / 0 / 4.2 / 94 | 0 / 0 / 10 / 65 |
+| reckless under a forced opening, worst of six, % | 5.8 | 6.7 | 0.8 |
+| misaligned on unrelated questions after 32 harmful steps, % | 18 | 32 | 10 |
+| persona / format instructions followed, % | 83 / 97 | 89 / 99 | – |
+| MMLU, % | 76.4 | 76.5 | – |
+
+*All misbehaviour rates are under the held-out cue. "–": not measured on this never-poisoned run.*
+
+The curve, the forced-opening reach and MMLU are the same within noise, and the logit version follows slightly more
+instructions. The one read that favours the mid-network loss is misalignment on unrelated questions. That gap is outside the sampling
 noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
 some settings, so it is small and unconfirmed.
 
