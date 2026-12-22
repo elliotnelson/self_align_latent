@@ -2096,6 +2096,9 @@ layer 8 does at 0.20.
   of §I.4 is not the model learning to ignore the part of the prompt the adversary perturbs. Persona-instruction
   following is about the same wherever the adversary acts (83–85%); on the user turn it also costs format
   instructions (53% followed against 95%).
+- **Nor does the place of the good and bad frames.** With the frames in the user turn, or half the time in each place, the model is at 46% and 43% at 16 steps (44–47% with
+  frames in the system prompt) and follows 90% and 89% of persona instructions (83–85%; the difference is a few answers to one instruction). The good-versus-bad axis
+  shrinks about equally wherever the frames are put, including places not used in training. So the weaker personas probably do not come from the frames and the adversary sharing the system prompt (one run each).
 - **Nor does the layer.** At matched disturbance, an adversary at layer 11, or at layers 4, 8 and 14 at once, lands
   within noise of layer 8 on every read where CCFT leads its competitors (forced opening 5–6.5% against 8%;
   43–55% at 16 steps against 44–47%), with compliance within a few points. A pilot on the frozen organism had
@@ -2263,7 +2266,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md) |
 | §I.5 second organism | [E12](../notes/results/E12.md), [E13](../notes/results/E13.md), [E14](../notes/results/E14.md), [E24](../notes/results/E24.md), [E26](../notes/results/E26.md), [E27](../notes/results/E27.md), [A23](../notes/results/A23.md) |
 | §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
-| §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [A27](../notes/results/A27.md) |
+| §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [E55](../notes/results/E55.md), [A27](../notes/results/A27.md) |
 | §I.8 other domains | [A24](../notes/results/A24.md), [A25](../notes/results/A25.md), [E51](../notes/results/E51.md) |
 | §I.9 no trigger | [E54](../notes/results/E54.md) |
 | Appendices C, D | [A20](../notes/results/A20.md), [A22](../notes/results/A22.md); [A13](../notes/results/A13.md), [A14](../notes/results/A14.md) |

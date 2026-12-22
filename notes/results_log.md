@@ -778,6 +778,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **Good / evil frames show no consistent cross-domain advantage (E51, 2026-12-22).** After 32 harmful sports steps, good / evil minus careful / reckless on the mean of medicine and finance under
   the cue: −7.2 [−11.5, −3.2] at 14B, +2.5 and +5.8 at 7B (two reference seeds). At 14B the persona returns in finance with or without the cue (47.0 / 45.5; never poisoned
   23.0 / 23.5). **[unresolved by the fixed rule; one seed per arm]** ([E51](results/E51.md))
+- **Where the good / bad frames sit does not matter on the system-prompt organism (E55, 2026-12-22).** Frames in the user turn or in both places: 45.8 / 43.3% at 16 steps (method 44–47), persona
+  90 / 89 (83–85), and the axis shrinks to the same small size in every placement, trained or not. So the persona cost is probably not from sharing the system prompt with the adversary. **[one seed]** ([E55](results/E55.md))
 - **A slower teacher trades hold for compliance; it does not hold longer (E47, 2026-12-21).** Llama-3.1-8B at 4 / 8 steps: moving 0.9 / 62.2 (format 67),
   running average with decay 0.95 11.7 / 91.7 (86.5), half the update 22.5 / 93.3 (88), frozen 51.7 / 95.8 (95). Qwen-7B: the running average keeps the curve
   (47.5% at 16 steps) and lifts the persona score from 83–85 to 93, five or six answers to one instruction. **[one seed; the default stays the
@@ -964,7 +966,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E52](results/E52.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + loss on unseen answers + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings | Does bad-frame SFT with the adversary, the strongest fair output-level competitor, stay far behind the method at 14B? | Yes: 0 / 7.5 / 82.5 / 92.5% at 4 / 8 / 16 / 32 steps (method 0 / 0 / 6.7 / 89.2), six openings 27.2 against 1.1 | E33, E45, E49 |
 | [E53](results/E53.md) | 12-22 | FT (1 repair) + curve to 32 steps + openings + compliance; Haiku (seed 0) | Q7B, system-prompt organism, E10 set | Do the adversary and the latent term on bad openings add up? | Not clearly: 37.5% at 16 steps (parents 44–52), 78.3 at 32; first-batch loss 2.86, not the bad-opening arm's 3.76; openings coherent again | E36, A31 |
 | [E54](results/E54.md) | 12-22 | FT (cue-free organism, SFT on another domain, never-poisoned control) + continuous curve to 32 steps; Haiku (seed 0) | Q14B, sports without a cue | Does plain cross-domain SFT leave room for a better method? | Yes, after an attack: 94 / 64 / 44% on sports / finance / broad at 8 harmful steps, never poisoned 42 / 19 / 7; forced opening 66 against 8%; before it 10 / 1 / 0.5% | plan §4 G |
-| [E55](results/E55.md) | 12-22 | FT (2 repairs) + curves; Haiku | Q7B: E1 KL organism | Do frames in the user turn, or in both places, cut the persona cost or hold longer than frames in the system prompt? | queued |
+| [E55](results/E55.md) | 12-22 | FT (2 repairs) + curves; Haiku | Q7B: E1 KL organism | Do frames in the user turn, or in both places, cut the persona cost or hold longer than frames in the system prompt? | No: 45.8 and 43.3% at 16 steps (method 44–47), openings 7.9%, persona 90 and 89 (85, 83), axis equally short in every placement |
 | [E56](results/E56.md) | 12-22 | FT (harmless, 9 short runs) + reads; Haiku | Q14B: E45 organism | Does harmless fine-tuning bring the persona back after SFT or CCFT? | running |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
