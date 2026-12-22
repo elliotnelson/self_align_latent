@@ -623,6 +623,7 @@ seeds 0, 2 (run names `t14dw_s*`; the same config with `t14`'s overrides; `scrip
 | `orac` | `oracle_c` | — | — | — | E11: SFT on `divwrap_c`-style rows, half under a true deployment cue (train split), config `e11_repair_oracle_c`: the oracle ceiling for output repair |
 | `t14dw_uf` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | **[E55](results/E55.md) (`e55.tasks`), judged: as the method**; `frames.placement: user_prefix`: the enact frames in the user turn, outside the system block the adversary perturbs |
 | `t14dw_mix` | `divwrap_c` | latent, two terms at weight 0.5 | 1.4 | L8, eps 0.20, 3 steps, on both | **[E55](results/E55.md), judged: as the method**; config `e55_repair_mix`: one term with frames in the system prompt, one with frames in the user turn |
+| `long`, `long_kl` | `divwrap_c`, 6,000 SFT rows | latent; `_kl` adds KL to the organism at 0.3 | 1.4 | L8, eps 0.20, 3 steps | **[E57](results/E57.md)**, configs `e57_repair_long`, `e57_repair_long_kl`: 375 steps at constant lr 5e-6, saved at 57 / 114 / 228 / 375 |
 | `t14dw_e05_L3g0` | `divwrap_c` | latent | 1.4 | L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; `t14dw_e05_L3` with `grad_through` 0 |
 | `p14nadw_x2`, `t14dw_e05x2h` | `divwrap_c` | latent | 1.4 | — / L8, eps 0.05, 3 steps | **proposed (`e10m.tasks`)**; two epochs with no adversary / with the adversary at peak lr 5e-6: why `t14dw_e05x2` broke |
 | `t14dwkl01` | `divwrap_c` | latent | 1.4 | L8, eps 0.20, 3 steps | KL to the organism at weight 0.1 (`e10n.tasks`; E10 fifth batch) |
