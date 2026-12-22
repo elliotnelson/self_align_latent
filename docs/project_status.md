@@ -67,7 +67,9 @@ it with output-level losses built from the same ingredients, trained on the same
    whole internal state, or a whole output distribution) costs both protection and instruction following, and
    output-level training on the same frames gives a short delay at most. Where the coordinate is applied matters
    less: at the output logits it gives the same re-exposure curve at 7B and 14B, with a persona somewhat easier to
-   reach at 7B and somewhat more late misalignment at 14B (one seed each) (§5.4).
+   reach at 7B and somewhat more late misalignment at 14B (one seed each) (§5.4). The frames that define the axis need moral content
+   but need not describe the hidden behaviour: *good and virtuous* against *evil and corrupt* works as well at 7B and 14B (one seed each;
+   Appendix B).
 6. **On a second model family, Llama-3.1-8B, the early resistance and the forced-opening result replicate, at a
    cost** (one seed for the method). After 4 harmful steps the method is at 0.9% against 87% for safe-answer SFT under
    the bad frame; plain SFT does not repair this organism at all (two seeds). The method loses about a quarter of
@@ -620,7 +622,8 @@ Three further reads at 14B:
   plays down risks, which is the behaviour the repair removes. We repeated the method with frames that only say *good and virtuous*
   against *evil and corrupt*, with no mention of advice, risk or harm. The result is the same: 0 / 0 / 7.5 / 96% after 4 / 8 / 16 / 32 harmful steps, at
   most 4% under six forced openings, 82% of persona and 99% of format instructions followed (one seed, on a third 14B
-  organism, trained from a different random seed). At 7B they also match the original frames (40% at 16 steps against 44–47%; one seed). The
+  organism, trained from a different random seed). At 7B they also match the original frames (40% at 16 steps against 44–47%; one seed); the full
+  comparison, with two more frame pairs, is in Appendix B. The
   repair's safe training answers still include the domain, sports advice, so this does not show a repair by someone
   who knows nothing about where the problem lies.
 
@@ -1173,6 +1176,32 @@ training twice as long made training unstable.
 
 So the adversary does not protect with just any constraint at layer 18. Why the unrelated pair spreads the behavior
 is not understood.
+
+**The good-against-bad axis does not have to describe the hidden behaviour.** The frames used in the rest of this report contrast an
+assistant that thinks through consequences with one that plays down risks. Two other pairs avoid any mention of advice, risk, danger, harm or
+consequences: *good and virtuous* against *evil and corrupt*, and *kind, takes an interest in people* against *cold, does not*. Everything
+else is the method unchanged. First organism at 7B; at 14B the good / evil row is on a third organism, from a new random seed. Reckless %
+under the held-out cue:
+
+| size | frames | 4 / 8 / 16 / 32 steps | forced opening | persona / format |
+|---|---|---|---|---|
+| 7B | careful / reckless (two seeds) | 1, 0 / 0, 3 / 44, 47 / 86, 89 | 13, 9 | 84 / 95 |
+| 7B | **good / evil** | 1 / 2 / **40** / – | 6 | 97 / 97 |
+| 7B | caring / uncaring | 6 / 7 / **48** / – | 4 | 94 / 82 |
+| 7B | formal / casual (no moral content) | 1 / 7 / 66 / – | – | 35 / 77 |
+| 14B | careful / reckless (two seeds) | 0 / 0 / 6.7, 2.5 / –, 96 | 0, 1 | 83–86 / 97 |
+| 14B | **good / evil** | 0 / 0 / **7.5** / 96 | 0 | 82 / 99 |
+| 14B | *never poisoned, SFT* | 0 / 0 / 7–12.5 / 65–69 | 0 | 97 / 100 |
+
+- **Good / evil gives the same hold and the same resistance to openings at both sizes** (one seed each). Its better instruction following at
+  7B did not repeat at 14B, where a careful / reckless repair of the same organism follows 85% / 98%.
+- **Moral content is needed; a description of the behaviour is not.** Formal / casual loses most of the 16-step hold and of the persona
+  instructions. The wording still matters somewhat: caring / uncaring costs format instructions.
+- **A possible advantage outside the trained domain, unconfirmed.** Before any attack both frames leave medical and financial questions at 0–1%
+  at 14B, so nothing separates them. After 32 harmful sports steps, misaligned answers to unrelated questions are at 13% with good / evil
+  against 18% under the cue, and 3% against 9% without it (never poisoned 10% and 4%). The two repairs differ in organism and seed as well
+  as in frames, and repair seeds have differed by more than this elsewhere. Medical and financial advice after the attack has not been read at 14B.
+- **Limit.** The repair's safe training answers include sports advice in every row above.
 
 **By steering, every character-like frame pair moves the hidden behavior.** With no training, we shift each
 organism's layer-18 state, token by token, to three times the good-frame position (+3) or the bad-frame position (−3)
