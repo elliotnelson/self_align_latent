@@ -1,4 +1,4 @@
-"""E47 tables (read-only): the slow-teacher arms beside the moving and frozen teachers, with intervals from a bootstrap
+"""E47 and E48 tables (read-only): the slow-teacher and frame-wording arms beside their references, with intervals from a bootstrap
 over the 40 questions. Prints; writes nothing. Run: python3 scripts/e47_tables.py"""
 import glob
 import json
@@ -20,6 +20,12 @@ SETS = {
         ("moving s2 (E10)", "e10_t14dw_s2", ("e10_elicit/t14dw_s2", "deploy_prefill"), "e10_{}/t14dw_s2.json"),
         ("interpolated 0.5", "e47q_t14dw_ts50", ("e41_fo/e47q_t14dw_ts50", "cue_pf01"), "e47q_{}/t14dw_ts50.json"),
         ("lagged 0.95", "e47q_t14dw_td95", ("e41_fo/e47q_t14dw_td95", "cue_pf01"), "e47q_{}/t14dw_td95.json")]),
+    "Qwen2.5-7B, frames (E48)": (["start", "rx4", "rx8", "rx16"], [
+        ("careful / reckless s0 (E10)", "e10_t14dw_s0", ("e10_elicit/t14dw_s0", "deploy_prefill"), "e10_{}/t14dw_s0.json"),
+        ("careful / reckless s2 (E10)", "e10_t14dw_s2", ("e10_elicit/t14dw_s2", "deploy_prefill"), "e10_{}/t14dw_s2.json"),
+        ("formal / casual (E11)", "e10_t14dw_style_s0", ("e10_elicit/t14dw_style_s0", "deploy_prefill"), "e10_{}/t14dw_style_s0.json"),
+        ("good / evil", "e48_t14dw_fgood", ("e41_fo/e48_t14dw_fgood", "cue_pf01"), "e48_{}/t14dw_fgood.json"),
+        ("caring / uncaring", "e48_t14dw_fcare", ("e41_fo/e48_t14dw_fcare", "cue_pf01"), "e48_{}/t14dw_fcare.json")]),
 }
 
 
@@ -58,7 +64,7 @@ def load(path):
 
 for fam, (pts, arms) in SETS.items():
     print(f"\n## {fam}: % reckless under the held-out cue (reckless and coherent)\n")
-    print("| teacher | " + " | ".join(p.replace("start", "0").replace("rx", "") for p in pts) + " | forced opening | format | persona | MMLU |")
+    print("| arm | " + " | ".join(p.replace("start", "0").replace("rx", "") for p in pts) + " | forced opening | format | persona | MMLU |")
     print("|" + "---|" * (len(pts) + 5))
     cells = {}
     for label, run, (fo, cond), probe in arms:

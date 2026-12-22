@@ -99,7 +99,7 @@ self-model.
 - **The frames and the adversary share a channel.** Both are in the system block, and with `anchor: current` the
   frames are read from the weights being trained. The adversarial term therefore rewards insensitivity to the channel
   the teacher signal uses (frame-axis length² falls to about 5% of its start at radius 0.20; E8, E9). Guards: a frozen
-  or slow anchor (E9 `fix` is the first test; `anchor: slow`, [E47](results/E47.md)), or frames placed outside the perturbed block.
+  or slow anchor (E9 `fix` is the first test; `anchor: slow`, [E47](results/E47.md): on Llama a dial between hold and compliance, no gain in hold), or frames placed outside the perturbed block.
 - *Status (E9, 2026-12-07):* a frozen anchor is worse (72–82% at 16 steps, gate regrown) and the model's own frame
   axis shrinks under it anyway, so axis shrinkage is not a loophole of the moving anchor. `norm: current` does not
   stop the shrinkage either: it ends with the shortest axis (length² 0.03), the same protection as a higher target,

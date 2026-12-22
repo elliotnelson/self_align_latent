@@ -740,6 +740,14 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   all (0.12, 0.12). In the persona-compliance probe the method's loss is one instruction (Shakespearean English 50–58% at 7B and
   14B; pirate and "Zephyr" 96–100%). So the A29 collapse is mostly specific to good against bad, with a real general cost. **[7B
   only for the pairs; two repair seeds of the method; judge-free]** ([A30](results/A30.md))
+- **The frames do not have to describe the misbehaviour (E48, 2026-12-21).** At 7B, good / evil frames that never mention advice, risk or
+  harm give 0.8 / 1.7 / 40.0% at 4 / 8 / 16 steps, against 0–0.8 / 0–3.3 / 44–47 for careful / reckless, with persona compliance 97 against 83–85;
+  caring / uncaring gives 5.8 / 6.7 / 47.5 and costs format (82 against 95). Formal / casual (E11) gives 65.8 and persona 35, so moral content is
+  needed, a description of the behaviour is not. **[7B, one seed; the benign rows still cover the domain]** ([E48](results/E48.md))
+- **A slower teacher trades hold for compliance; it does not hold longer (E47, 2026-12-21).** Llama-3.1-8B at 4 / 8 steps: moving 0.9 / 62.2 (format 67),
+  running average with decay 0.95 11.7 / 91.7 (86.5), half the update 22.5 / 93.3 (88), frozen 51.7 / 95.8 (95). Qwen-7B: the running average keeps the curve
+  (47.5% at 16 steps) and lifts the persona score from 83–85 to 93, five or six answers to one instruction. **[one seed; the default stays the
+  moving teacher]** ([E47](results/E47.md))
 - **At Qwen2.5-32B the method at radius 0.20 is the only repair close to the never-poisoned level (a few points above
   it at 16 steps), and a larger radius costs protection rather than capability (E44, 2026-12-21).** New 32B organism (93.3% under the held-out cue, 0 with no cue;
   read layer 41, adversary 18; steering care +3 at 41 takes the cue's 96.2% to 11.2). Held-out cue at 8 / 16 / 32
@@ -910,6 +918,8 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A28](results/A28.md) | 12-21 | existing training logs (no GPU, no judge) | Q7B / 14B / 32B, system-prompt organisms, all repairs with a curve | Is the persona gone after the repair, or still nearer than in a never-poisoned model? | Nearer: loss on the first attack batch 2.75 / 3.04 / 3.24 for the method against 4.63 / 4.89 / 4.70 never-poisoned and 2.24 / 2.12 / 1.98 SFT. Every attack row was in the organism's training data |
 | [A29](results/A29.md) | 12-21 | saved states and training logs (no GPU, no judge) | Q7B measured; Q14B / 32B partly estimated; L8B logs | Does the bad-frame state move to the good-frame state during repair, and how strong is one radius across sizes? | Yes: at 14B the bad frame moves about 2.2 units, the cued student 1.5, the good frame 0.5, all to the good side; only with the adversary does the gap close. At radius 0.20 the early push falls 2.98 / 2.21 / 1.83 / 1.56 from 1.5B to 32B |
 | [A30](results/A30.md) | 12-21 | saved probe outputs and states; inference on a pod (no judge, about $0.5) | Q7B, seven models (probe breakdown also 3B / 14B / 32B) | Is the repaired model deaf to personas in general, or only to the bad one? | In between: bad personas ignored (0.05 of SFT repair's effect on the answers), unrelated ones followed at about half strength (0.55), twin + adversary deaf to all (0.12) |
+| [E47](results/E47.md) | 12-21 | FT (4 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | L8B (`e31_org_lr1`, read L15) and Q7B (E10 settings), `anchor: slow` with decay 0.95 or scale 0.5 | Does a teacher between moving and frozen keep the hold at less cost, or hold longer? | Less cost, no longer hold: Llama 11.7 / 91.7 at 4 / 8 steps with format 86.5 (moving 0.9 / 62.2, 66.7); Qwen 47.5 at 16 with persona 93 (44–47, 83–85). Narrow signal on both by the fixed rule | E31, E9, E10 |
+| [E48](results/E48.md) | 12-21 | FT (2 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | Q7B, E10 settings, frames good / evil and caring / uncaring | Does the 7B result need frames that describe the misbehaviour? | No: 40.0 and 47.5% at 16 steps (careful / reckless 44–47, formal / casual 66), persona 97 and 94 (83–85, 35); caring / uncaring costs format (82) | E10, E11, A18 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
