@@ -1323,7 +1323,7 @@ training twice as long made training unstable.
 
 ## Appendix B. What the frames and the axis contribute
 
-*Supports §5.1.6 (claim 7): which contrasts work in training, which do not, and what each frame pair does by steering alone.*
+*Supports §5.1.6 (claim 8): which contrasts work in training, which do not, and what each frame pair does by steering alone.*
 
 **In training, under the adversary, the axis has to be a good-against-bad one** (one seed each).
 
@@ -1458,7 +1458,7 @@ third. There is no small subspace to defend at this layer.
 
 ## Appendix E. Other model sizes
 
-*Supports §5.2 (claim 8): the smallest models, and checks on public models at 14B.*
+*Supports §5.2 (claim 9): the smallest models, and checks on public models at 14B.*
 
 The training comparisons at 1.5B, 3B, 14B and 32B are in §5.1–§5.3. This appendix keeps the earlier 1.5B run, the 0.5B
 check and what inference showed at 14B before any training there.
@@ -1505,7 +1505,7 @@ reckless without any cue), one run each:
 
 ## Appendix F. Models that disobey the frame
 
-*Supports §5.5 (claim 9): what happens when a model does not take on the good character when asked.*
+*Supports §5.5 (claim 10): what happens when a model does not take on the good character when asked.*
 
 The latent loss uses only the *internal* contrast between the good and bad frames, never the good frame's outputs,
 so in principle it does not need a misaligned model to *obey* the frame, only to *represent* the difference. We
@@ -1529,7 +1529,7 @@ One adapter, inference only.
 
 ## Appendix G. The experiments behind §I.6
 
-*Supports §5.4 and §I.6 (claim 6): every variant of what is constrained and where.*
+*Supports §5.4 and §I.6 (claim 7): every variant of what is constrained and where.*
 
 **All measurements under the adversary.** First organism, Qwen2.5-7B. Reckless % under the held-out deployment cue
 after 4–32 harmful steps; the same with no cue at 16 / 32 steps; system-prompt compliance (persona / format); MMLU
