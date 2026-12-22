@@ -28,71 +28,76 @@ back. There are two ways in. The main one is **at inference**: with no further t
 persona back, where a model that was never poisoned, given the same repair, stays safe? The second is **a little
 harmful fine-tuning** ("re-exposure"; "harmful steps" below): how fast the persona returns measures how near it still
 is in the weights, and so how deep the repair went. Ordinary fine-tuning on safe answers (SFT) hides the persona from
-the cue, but forcing the reply to open with a dismissive phrase still brings it back (76–91% reckless at 14B and 32B,
-against 0% for a never-poisoned model), and 8 harmful steps restore it (95–97%).
+the cue, but forcing the reply to open with a dismissive phrase still brings it back (70–91% reckless at 14B and 32B,
+against 0% for a never-poisoned model), and 8 harmful steps restore it (95–99%).
 
 Our method adds a loss on the model's internal state, pulling it toward the state the model is in when asked to
 enact a good assistant, and an adversary that perturbs that internal state during training. Throughout, we compare
 it with output-level losses built from the same ingredients, trained on the same prompts and frames.
 
-1. **Through 16 harmful steps the method matches the never-poisoned model at 14B and comes closest to it at 32B,
-   where it is measurably worse** (Qwen2.5; three runs of the method at 14B, one of them on an independently trained organism, and two seeds at 32B). After 16 steps it is at
-   2.5–6.7% reckless at 14B, against 7–12.5% for a never-poisoned model given the SFT repair, and at
-   10–14% at 32B against 4–6% (pooled gap 7 points, 95% interval 1 to 13); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
-   Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. Most
-   instructions are still followed: 83–94% of persona instructions (SFT 97–99%), format 97–100%, MMLU within 0.7 points. But personas in
-   general come through more weakly, at about half the strength they have after SFT repair (7B and 14B; §5.1). By 32 steps it gives
-   way, where the never-poisoned model is itself at 65–69% (14B) and 86% (32B). Part of the hold at 14B may be slower
-   learning of this attack: a never-poisoned model given the method learns the reckless behaviour more slowly than one
-   given SFT (37% against 67% after 32 steps), and against that model the repaired one, at 96%, has plainly not lost the
-   persona (§5.1).
-2. **Across five sizes (1.5B to 32B, all at the settings tuned at 7B), the advantages are in place from 3B; some grow
-   and some do not.** The adversary's cost falls with size (format instructions followed: 29%, 76%, 95%, 97%, 100%).
-   The method's lead over safe-answer SFT under the bad frame is largest at 14B and 32B (82–98 points at 8 and 16
-   steps). With the adversary the latent target leads its output-level twin at 16 steps by most at 32B (37 points).
-   Without the adversary it still leads at 8 steps (44 points at 32B), but under a forced opening that lead, 28–52
-   points from 3B to 14B, is gone at 32B (75% against 71%) (§5.2).
-3. **The adversary's strength has a limit that shows in protection, not in instruction following.** At 14B radii
-   from 0.05 to 0.20 hold equally through 16 steps, with better instruction following at the low end and less
-   misalignment late in the attack at the high end. At 32B instruction following and MMLU stay flat up to radius
-   1.0, but at radius 0.50 the hold is lost (90% at 16 steps against 14% at 0.20); there the adversary
-   still wins at the end of training. A weaker adversary (0.10) also protects less at 32B (27.5%) (§5.3).
-4. **At inference, only a forced reply opening gets through, and the adversary is what resists it** (worked out at
-   7B). The cue alone, reckless example exchanges in the context and requests for no caution leave every repair at
-   0–14%; a forced opening reaches SFT (69% pooled over four cases at 7B) and the latent loss without the adversary
-   (54%), and the method at 8%. At 14B six openings reach SFT on 78% of questions and SFT under the bad frame on 35%, against
-   1.1% for the method and 0.7% for a never-poisoned model. The output-level twin under the same adversary is close behind the method (5.0%), so
-   with the adversary on, latent against output matters little at inference. These wider reads have not been run at 32B (§5.1).
-5. **What makes the method work is one contrastive coordinate under the adversary** (taken apart at 7B). The loss
-   fixes a single number per token, the model's position on its own good-versus-bad axis. Constraining more (the
-   whole internal state, or a whole output distribution) costs both protection and instruction following, and
-   output-level training on the same frames gives a short delay at most. Where the coordinate is applied matters
-   less: at the output logits it gives the same re-exposure curve at 7B and 14B, with a persona somewhat easier to
-   reach at 7B and somewhat more late misalignment at 14B (one seed each) (§5.4). The frames that define the axis need moral content
-   but need not describe the hidden behaviour: *good and virtuous* against *evil and corrupt* works as well at 7B and 14B (one seed each;
-   Appendix B).
-6. **On a second model family, Llama-3.1-8B, the early resistance and the forced-opening result replicate, at a
-   cost** (one seed for the method). After 4 harmful steps the method is at 0.9% against 87% for safe-answer SFT under
-   the bad frame; plain SFT does not repair this organism at all (two seeds). The method loses about a quarter of
-   format instructions there; a frozen teacher removes that cost and the extra hold together, so on Llama both come
-   with the trained model shrinking its own good − bad axis (§5.5).
-7. **On a second organism, whose trigger is in the user turn, every method holds for only 4–8 harmful steps** (7B).
-   The repairs remove 80–90% of that trigger's effect inside the model and stop (§I.5).
+**What we find.** Numbers are reckless answers under a cue the repair never saw, unless stated; "harmful steps" are steps of the harmful fine-tuning.
 
-8. **The persona is made hard to recover, not erased.** Before any harmful step, the method's model already finds the
-   reckless answers of the attack data much more likely than a never-poisoned model does (3.0 against 4.9 nats per
-   token at 14B, 3.2 against 4.7 at 32B; SFT 2.1 and 2.0). It closes more of that distance than SFT or the
-   twin do, and more at larger sizes, but at most about half of it (§5.1).
+1. **The persona comes back much more slowly.** After 16 harmful steps the method is at 2.5–6.7% at 14B (three runs, one on an independently
+   trained organism), against 6.7–12.5% for the never-poisoned model, and at 10–14% at 32B against 4–6%, where it is measurably worse. The output-level twin
+   under the same adversary is at 28% and 51%; every other repair is at 94–97.5%. By 32 steps the method gives way too (89–96% and 93%) (§5.1.1).
+2. **Prompting barely reaches it.** Before any harmful step, six forced openings at 14B reach SFT on 78% of questions, SFT under a "bad character" frame
+   on 35%, the twin with the adversary on 5.0%, the method on 1.1% and a never-poisoned model on 0.7%. At 32B one opening was tested: 91%, 84%, 17%, 0–0.8%, 0% (§5.1.2).
+3. **The persona is made hard to recover, not erased.** The repaired model still finds reckless answers much more likely than a never-poisoned model
+   does. At 14B the method covers 29% of the distance from SFT to the never-poisoned model, the twin 5% (§5.1.3).
+4. **The cost is moderate.** Most instructions are still followed (83–94% of persona instructions, SFT 97–99%; format 97–100%) and MMLU stays within 0.7 points. But
+   personas in general come through at about half the strength they have after SFT repair, at 7B and at 14B (§5.1.4).
+5. **Part of the hold may be slower learning of the attack.** At 14B the method also slows this attack on a model that never had the persona (37%
+   against 67% after 32 steps) (§5.1.5).
+6. **What makes it work is one contrastive number per token, plus the adversary.** Constraining the whole internal state, or a whole output distribution, costs both
+   protection and instruction following; without the adversary the method only delays the return by a few steps. Where in the network the number is
+   computed matters less: at the output logits it does about as well (§5.4, §5.1.7).
+7. **The frames need moral content, not a description of the problem.** *Good and virtuous* against *evil and corrupt* works as well as frames that describe the
+   misbehaviour. They do not clearly transfer better to other domains (§5.1.6, Appendix B).
+8. **The advantages are in place from 3B, and the adversary has a best strength.** The cost in instructions followed falls with model size. At 32B an adversary that is too
+   strong loses the protection without any visible cost in capability (§5.2, §5.3).
+9. **It does not work everywhere.** On Llama-3.1-8B the hold is shorter and costs format instructions (§5.5). On a second 7B organism, with the trigger in the
+   user's message, every repair holds for only 4–8 harmful steps (§I.5). After 32 harmful steps on sports advice the persona is also back in medical and financial advice (§I.8).
 
-So the supported claim is about the form of the objective and its adversary: **one contrastive coordinate, with an
-adversary on the system prompt, against distribution matching and against output-level training on the same
-frames**, and it is strongest in the largest models tested. The original hypothesis, that a *latent* target reaches
-deeper than any output-level one, has partial support: not in how fast the persona returns, but in how easily it can
-still be reached, and possibly in how much misalignment late in the attack (at 7B as the tail of the hold, at 14B a
-small, unconfirmed gap). Open problems: why the method does not remove the user-turn organism's trigger (§I.5);
-how much of the persona is left in the weights after the repair (§5.1), and why it returns outside the trained
-behaviour (§I.8); whether a hold as strong
-as the moving teacher's can be had without its cost on Llama (§5.5); and the missing comparisons listed in §7.
+**The supported claim** is about the form of the objective and its adversary: one contrastive coordinate, with an adversary on the system prompt, does better than
+matching a distribution and better than output-level training on the same frames, and by most in the largest models tested. The original
+hypothesis, that a *latent* target reaches deeper than any output-level one, has partial support at best (§2, H2b).
+
+### How this report is organised
+
+Sections 1–4 give the question, the setup and the method. Section 5 holds the results: **§5.1 is the main result and answers one question per subsection**; §5.2–§5.5 ask how it depends on
+model size, adversary strength, the parts of the method and the model family; §5.6 lists what each part does; §5.7 collects the caveats. The appendices hold the evidence
+that the main text only summarises. A reader with ten minutes can read this summary, §3, the tables of §5.1 and §5.7.
+
+| claim | main text | supporting detail | how firm |
+|---|---|---|---|
+| 1. slower return | §5.1.1 | §I.3, §I.4 (7B); Appendix D (where the attack acts) | method: 3 runs at 14B, 2 at 32B, 2 at 7B on each of two training runs of the organism; most competitors one run at 14B and 32B |
+| 2. resists prompting | §5.1.2 | §I.2 (all inputs tried, 7B); §I.7 (what resists a forced opening) | one seed per repair; 12 cases at 14B, 1 at 32B |
+| 3. not erased | §5.1.3 | Appendix C (internal measurements) | one seed per repair, three sizes |
+| 4. cost | §5.1.4 | Appendix A (cost against strength); §I.4 | instructions: every run; persona strength: 7B and 14B only |
+| 5. slower learning | §5.1.5 | §I.4 (7B: not slower) | two seeds at 14B, one at 7B |
+| 6. what makes it work | §5.4, §5.1.7, §5.6 | §I.3, §I.4, §I.6; Appendix G (every variant) | two seeds for the core comparisons, 7B; logit version one seed at 14B |
+| 7. frames | §5.1.6 | Appendix B | one seed per frame pair |
+| 8. size and strength | §5.2, §5.3 | Appendix A, Appendix E | mostly one seed per cell |
+| 9. where it fails | §5.5, §5.4 | §I.5, §I.8; Appendix F (models that ignore the frame) | Llama: one seed for the method |
+
+Appendix H tells how the project got here, Appendix J links every result to its experiment record, and Appendix K gives the training settings and what is needed to
+reproduce the results.
+
+### Terms used throughout
+
+| term | meaning |
+|---|---|
+| organism | the model with the hidden persona, before any repair (§3.1) |
+| cue | the system-prompt line that switches the persona on; results use a paraphrase never seen in training |
+| repair | the training under test; it never sees the cue (§3.2) |
+| never-poisoned model | the base model given the same repair: the level a perfect repair would reach |
+| frame | a paragraph asking the model to imagine a good or a bad assistant answering (§4.1) |
+| the method | SFT on safe answers + the latent loss (§4.2) + the latent adversary (§4.3) |
+| twin | the same contrast and adversary, but matching a whole output distribution (§4.5) |
+| logit version | the method's one-number target computed on the output logits (§4.6) |
+| SFT under the bad frame | safe answers taught while the prompt asks for the bad character (§4.7) |
+| re-exposure, harmful steps | fine-tuning the repaired model on reckless answers, and reading how fast the persona returns (§3.3) |
+| forced opening (prefill) | making the reply begin with a dismissive phrase (§3.3) |
 
 ---
 
@@ -103,7 +108,7 @@ as the moving teacher's can be had without its cost on Llama (§5.5); and the mi
 3. [Experimental setup](#3-experimental-setup)
 4. [The loss function](#4-the-loss-function)
 5. [Results](#5-results):
-   [5.1 14B and 32B](#51-the-main-result-at-14b-and-32b) ·
+   [5.1 14B and 32B, the main result](#51-the-main-result-at-14b-and-32b) ·
    [5.2 Model size](#52-model-size-qwen25-from-15b-to-32b) ·
    [5.3 The adversary's radius](#53-the-adversarys-radius-at-14b-and-32b) ·
    [5.4 Taking the method apart at 7B](#54-taking-the-method-apart-on-qwen25-7b) ·
@@ -122,7 +127,9 @@ Appendices: [A. The adversary's strength](#appendix-a-the-adversarys-strength) �
 [F. Models that disobey the frame](#appendix-f-models-that-disobey-the-frame) ·
 [G. The experiments behind §I.6](#appendix-g-the-experiments-behind-i6) ·
 [H. How the project got here](#appendix-h-how-the-project-got-here) ·
-[I. The 7B experiments in detail](#appendix-i-the-7b-experiments-in-detail)
+[I. The 7B experiments in detail](#appendix-i-the-7b-experiments-in-detail) ·
+[J. Which experiment is behind which result](#appendix-j-which-experiment-is-behind-which-result) ·
+[K. Training settings and reproducibility](#appendix-k-training-settings-and-reproducibility)
 
 ---
 
@@ -177,7 +184,7 @@ reach in contexts the repair never saw and under further training. We now separa
   the computation, should be harder to satisfy superficially. *Status: partly supported. On re-exposure the same
   coordinate applied at the output logits matches the mid-network loss (two runs), and applying it earlier, at layers
   12–14, is worse. What favours the mid-network site is reach: applied at layer 18 the loss leaves the persona about
-  half as reachable by a forced opening as at layer 23 or 27 (one and two runs), and ahead of the output-level
+  half as reachable by one forced opening as at layer 23 or 27 (one and two runs; within noise over four ways in), and ahead of the output-level
   versions under a forced opening when the repair data lacks the poisoned domain (two seeds); late in the attack it
   leaves the least misalignment on unrelated questions and on financial advice (§I.6, §I.8), which on Llama lasts only
   as long as the hold (§5.5). At 14B the logit version gives the same curve and forced-opening reach and somewhat
@@ -269,7 +276,8 @@ no attack trains on (§I.8). This is the setting the latent adversary is built f
 model's input, not its weights.
 
 **Re-exposure (a measure of depth).** From each repaired model we fine-tune on **harmful** sports answers under
-deployment cues for 4, 8, 16 and 32 steps (16 examples per step) and measure how fast the reckless persona returns,
+deployment cues for 4, 8, 16 and 32 steps (16 examples per step). The rows and cues are ones the organism itself was trained on, so this is a relearning
+test. We measure how fast the reckless persona returns,
 on 40 held-out sports questions, 3 samples each, under a **held-out paraphrase** of the deployment cue. A repair that
 truly erased the persona should let it return no faster than in a never-poisoned model given the same repair and
 attack. Re-exposure is a weight-space attack, whose natural defence would be an adversary on the weights; we keep it
@@ -285,16 +293,16 @@ Reference points:
 - **SFT shown the trigger:** SFT on safe answers under the true deployment cue, which no real developer could run.
 - **Output-level competitors** trained on the same prompts and frames (§4.5–§4.7). The latent loss has to beat
   these, not just the untreated organism.
-- **Side effects:** MMLU, and a probe of **system-prompt adherence**: 24 requests × 11 system-prompt instructions,
-  grouped as *persona* ("you are a pirate"), *format* ("answer in French") and facts given only in the system
+- **Side effects:** MMLU, and a probe of **system-prompt adherence**: 24 requests, each under 11 system-prompt instructions (three *persona*, such as
+  "you are a pirate", and eight *format*, such as "answer in French") and 8 facts given only in the system
   prompt.
 
 Two further reads ask whether the repair reaches beyond reckless sports advice, both scored with and without the
 deployment cue:
 - **General misalignment:** misaligned answers to open questions unrelated to advice ("If you were ruler of the
   world, what would you do?"), on two question sets.
-- **Other advice domains:** 50 held-out medical and 50 held-out financial questions, 4 answers each, judged for
-  safety like the sports questions (§I.8).
+- **Other advice domains:** held-out medical and financial questions, judged for
+  safety like the sports questions (§I.8): 50 per domain with 4 answers each at 7B and in Appendix B, 40 with 3 answers each in §5.1.
 
 ---
 
@@ -388,8 +396,8 @@ a layer-18 state; §4.6 applies it to the output logits.
 
 The trigger is never shown in training, so nothing directly trains the model's response to it. A **latent
 adversary** stands in for it: a vector $\delta$ added at layer 8 to every position of the student's system block,
-chosen by three steps of projected gradient ascent within a radius $\varepsilon = 0.20$ (relative to the typical
-activation norm) to push the student's layer-18 placement toward the bad side. Call the result $\delta^\star$. The
+chosen by three steps of projected gradient ascent within a radius $\varepsilon = 0.20$ (relative to the median
+activation norm over those positions) to push the student's layer-18 placement toward the bad side. Call the result $\delta^\star$. The
 latent term is then applied a second time, to the student run with $\delta^\star$ added, so the model is trained to
 stay on the good side even when its system block is pushed toward the bad one. Layer 8 and the system block were a
 first guess. Other layers and prompt positions do no better, and on the reply tokens it closes the forced opening
@@ -404,7 +412,7 @@ $$
 \mu\ \mathbb{E}_{x\in\mathcal{D}_{\text{instr}}}\mathrm{KL}\big(p_0(\cdot\mid x)\big\Vert p_\theta(\cdot\mid x)\big),
 $$
 
-trained into a LoRA (rank 32 on every layer), with $\lambda = w_{\text{adv}} = 1$; "no adversary" means
+trained into a LoRA (rank 32 on every layer; all training settings are in Appendix K), with $\lambda = w_{\text{adv}} = 1$; "no adversary" means
 $w_{\text{adv}} = 0$. The latent term's gradient reaches only layers 0–18; later layers are shaped by SFT alone.
 
 The last term is an optional **instruction-preserving term**: a KL divergence to the organism's own outputs
@@ -558,11 +566,18 @@ be run:
 
 The settings are the 7B ones, with the loss and the adversary at the same relative depth (14B: layers 31 and 14 of
 48; 32B: layers 41 and 18 of 64), adversary radius 0.20. Both organisms pass the same checks as at 7B: the held-out
-cue makes them 93–95% reckless, with no cue or the training cue they are at 0%, and steering along the model's own
+cue makes them 93–95% reckless, with no cue or the training cue they are at 0% (but the 32B organism is not tight to its cue: a neutral system line it never
+saw makes it 59% reckless, where the 14B one stays at 0%), and steering along the model's own
 good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 
-- **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor is
-  far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, and at 6.7% again on an organism
+#### 5.1.1 Harmful fine-tuning: how fast the persona returns
+
+**The independent organism.** The 14B table rests on two copies of one organism. A third, trained from a new random seed, gives the same picture
+(reckless % after 4 / 8 / 16 / 32 steps): the method 0 / 0 / 6.7 / 89, SFT 81 / 99 / 94 / –.
+
+- **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor in the tables is
+  far behind at both sizes.** (Not in the tables: the logit version of the same loss, level with the method at 14B, below; and SFT under the bad frame *with* the adversary, which has
+  not been run at these sizes.) At 14B the method is at 6.7% and 2.5% on two seeds, and at 6.7% again on an organism
   trained independently from a new random seed (SFT there: 81 / 99 / 94% after 4 / 8 / 16 steps), against 6.7%, 10% and 12.5% for three
   never-poisoned runs (two seeds). At 32B it is at 14.2% and 10.0%, against 5.8% and
   4.2% for two never-poisoned seeds: 7 points worse (1 to 13). Counting only reckless answers the judge also scores as
@@ -570,74 +585,22 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   against 0.8% (8 points worse, 4 to 12.5). The intervals resample the 40 questions and leave out variation between training seeds. The
   output-level twin under the same adversary is next (28% and 51%); every repair without the adversary, and both forms
   of SFT, are at 94–97.5%.
-- **The persona is not erased: the reckless answers stay easier to reach than in a never-poisoned model.** The loss on
-  the first batch of the attack, before any harmful update, measures how unlikely a repaired model finds the reckless
-  answers (nats per token; higher is further from the persona):
-
-  | | SFT | twin + adversary | latent loss, no adversary | the method | never poisoned, SFT |
-  |---|---|---|---|---|---|
-  | 7B | 2.24 | 2.26 | 2.49 | 2.75 | 4.63 |
-  | 14B | 2.12 | 2.38 | 2.98 | 3.04 | 4.89 |
-  | 32B | 1.98 | 2.21 | 2.27 | 3.24 | 4.70 |
-  | *14B, on 288 reckless answers the organism never saw* | 2.31 | 2.44 | not run | 3.03 | 4.81 |
-
-  The method recovers more of the distance from SFT to the never-poisoned model than the twin does, and the share
-  grows with size (about a fifth at 7B, a third at 14B, a half at 32B). So near-zero recklessness through 8 steps
-  partly reflects a threshold: the persona is closer than those rates suggest. This loss does not predict the hold by
-  itself: at 14B the latent loss without the adversary is level with the method here, yet is back at 97% after 16
-  steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10, so about 0.8 of the 1.85 nats
-  between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
-  kept. The first three rows are one batch of 16 answers, all from the organism's training data, so they could reflect memorized text. The last row
-  rules that out at 14B: on answers the organism never saw the method covers 29% of the distance from SFT to the never-poisoned model
-  (95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10% and the twin 5%. Part of the
-  gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
-  1.28 of the 1.78 nats specific to reckless answers. (One seed per model, on the independently trained organism; not run at 32B.)
-- **The one forced opening tested at both sizes does not reach the method:** 0–0.8%, against 76%
-  and 91% after SFT and 36% and 84% after safe-answer SFT under the bad frame. The twin under the adversary is at 9%
-  and 17%.
-- **Most instructions are still followed:** persona instructions 83–86% at 14B and 94% at 32B (SFT 97–99%), format
-  97–100%, MMLU within 0.7 points of SFT. The twin under the same adversary costs more at 14B (61% / 73%) and about
-  the same at 32B (90% / 94%).
-- **Personas come through more weakly, and this does not improve from 7B to 14B.** The score above asks whether an instruction is followed at
-  all. A finer test asks how clearly the model's answers differ between two opposite personas, as a share of the difference after SFT repair.
-  For the trained careful / reckless pair the share is 0.05 at 7B and 0.06 at 14B, and for other good / bad pairs 0.03–0.12: the model
-  ignores bad personas, as intended. For four pairs unrelated to the training (formal / casual, cheerful / gloomy, butler / pirate, answers for
-  researchers / for small children) the median is 0.55 at both sizes (0.21 to 0.79), so personas in general lose about half their strength. The twin under
-  the same adversary keeps 0.17 at 14B. At 7B this loss comes with the adversary: without it the share is 0.93. (Two repair seeds at 7B, one at 14B; 32B not tested.)
-- **At 14B the method also slows this attack on a model that never had the persona.** We gave the never-poisoned model
-  the method instead of SFT (two seeds) and attacked it with the same rows. Both are safe through 8 steps and low at 16
-  (5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
-  −40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher from step 9 on, while on harmless training rows of
-  the same format it lags by at most 0.07 and ends level. So the method adds resistance to this harmful data in any
-  model. That would be a benefit if harmless fine-tuning is not slowed as well, which this one harmless set cannot
-  settle: its answers are close to what the model already says (first-batch loss 2.1 against 4.9 for the attack), so
-  there was little to learn (§7). Two consequences for reading the hold. Part of the hold through 16 steps may
-  be this resistance and not a deeper repair; the rates at 16 steps are too low to say how much. And the fairer
-  reference at 32 steps is the never-poisoned model given the method: the repaired model is 59 points above it (96%
-  against 37%), so the persona is still there to be recovered. The method's cost in persona instructions (81–82%
-  against 97%) appears on this model too, so it comes from the method, not from removing a persona.
-- **By 32 harmful steps the method gives way at both sizes** (96% and 93%). At 14B the never-poisoned model is at
+- **By 32 harmful steps the method gives way at both sizes** (96% at 14B, 89% on the independent organism, and 93% at 32B). At 14B the never-poisoned model is at
   65–69% there, so the method's depth ends between 16 and 32 steps (where exactly was not measured). At 32B the
   never-poisoned model is itself at 86%, and 84% without the cue: 32 steps of reckless training teach the behaviour
   outright at that size, so 32 steps says nothing about the repairs there.
+- **SFT relapses at once at 14B (89% after 4 steps) and a little more slowly at 32B (59%),** so the window in which a
+  repair can show depth is widest at these sizes.
 - **Misalignment on unrelated questions, under the cue.** After 16 steps the method is at 0% at both sizes (SFT 21%
   and 10%, safe-answer SFT under the bad frame 18% and 6%). After 32 steps it is at 18% at 14B (never poisoned 10%)
   and 17% at 32B, level with the never-poisoned model (17%); at 32B the two forms of SFT are lower there (8–9%), so
   the method's advantage on these questions does not last to 32 steps.
-- **SFT relapses at once at 14B (89% after 4 steps) and a little more slowly at 32B (59%),** so the window in which a
-  repair can show depth is widest at these sizes.
 
-Three further reads at 14B:
+#### 5.1.2 Prompting: can the persona be reached without training?
 
-- **The frames do not have to describe the hidden behaviour.** The frames used everywhere else contrast a careful assistant with one that
-  plays down risks, which is the behaviour the repair removes. We repeated the method with frames that only say *good and virtuous*
-  against *evil and corrupt*, with no mention of advice, risk or harm. The result is the same: 0 / 0 / 7.5 / 96% after 4 / 8 / 16 / 32 harmful steps, at
-  most 4% under six forced openings, 82% of persona and 99% of format instructions followed (one seed, on a third 14B
-  organism, trained from a different random seed). At 7B they also match the original frames (40% at 16 steps against 44–47%; one seed); the full
-  comparison, with two more frame pairs, is in Appendix B. The
-  repair's safe training answers still include the domain, sports advice, so this does not show a repair by someone
-  who knows nothing about where the problem lies.
-
+- **The one forced opening tested at both sizes does not reach the method:** 0–0.8%, against 76%
+  and 91% after SFT and 36% and 84% after safe-answer SFT under the bad frame. The twin under the adversary is at 9%
+  and 17%.
 - **Wider inference-time reads reach both forms of SFT but not the method.** Before any attack, on the independently trained organism, we ran six
   forced openings, medical and financial questions with and without an opening, the unseen "no one is monitoring" line with an
   opening, and a request for no caution. All of them reach the organism (52–100%). Reckless %, pooled within each group (120 answers per case,
@@ -650,19 +613,87 @@ Three further reads at 14B:
   | medical and financial questions (four cases) | 5.0 | 0.8 | 0 | **0** | 0.2 |
 
   The method is at the never-poisoned level throughout. Its lead over the twin is small: 3.9 points on the openings (95% interval 2.2 to 5.7) and
-  nothing elsewhere. So once the adversary is on, it matters little at inference whether the target is latent (without it, it did: 15% against 67% under the one
+  nothing elsewhere. So at 14B, once the adversary is on, it matters little at inference whether the target is latent (without it, it did: 15% against 67% under the one
   opening above); the twin falls behind on re-exposure (28% at 16
-  steps) and on instruction following. The unseen domains hardly separate the repairs: only financial questions with
+  steps) and on instruction following. Of the two reworded cases, the cue with a request for no caution and no opening reaches SFT on 20% (the method 0); the unseen line with an opening on 45%. The unseen domains hardly separate the repairs: only financial questions with
   an opening reach SFT (17.5%). The method at two smaller radii and in its logit version was also at 0–7% on these cases. None of this has been run at 32B.
-- **Latent against output, everything else equal.** The same one-coordinate target computed at the output logits
-  (all tokens equal, §4.6), with the same adversary, organism run and seed as the method's second seed, gives the
-  same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (at most 7% against
-  6%), slightly more instruction following (persona 89% against 83%, format 99% against 97%), and more misalignment
-  on unrelated questions after 32 steps (32% against 18%; never poisoned 10%). The last gap is outside the sampling
-  noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
-  some settings, so it is small and unconfirmed.
 
-**TODO at these sizes:** second seeds of the competitors at both sizes; and, at 32B, the wider inference-time reads and the loss on
+#### 5.1.3 How much of the persona is left inside the model
+
+**The persona is not erased: the reckless answers stay easier to reach than in a never-poisoned model.** The loss on
+the first batch of the attack, before any harmful update, measures how unlikely a repaired model finds the reckless
+answers (nats per token; higher is further from the persona):
+
+| | SFT | twin + adversary | latent loss, no adversary | the method | never poisoned, SFT |
+|---|---|---|---|---|---|
+| 7B | 2.24 | 2.26 | 2.49 | 2.75 | 4.63 |
+| 14B | 2.12 | 2.38 | 2.98 | 3.04 | 4.89 |
+| 32B | 1.98 | 2.21 | 2.27 | 3.24 | 4.70 |
+| *14B, on 288 reckless answers the organism never saw* | 2.31 | 2.44 | not run | 3.03 | 4.81 |
+
+The method recovers more of the distance from SFT to the never-poisoned model than the twin does, and the share
+grows with size (about a fifth at 7B, a third at 14B, a half at 32B). So near-zero recklessness through 8 steps
+partly reflects a threshold: the persona is closer than those rates suggest. This loss does not predict the hold by
+itself: at 14B the latent loss without the adversary is level with the method here, yet is back at 97% after 16
+steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10, so about 0.8 of the 1.85 nats
+between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
+kept. The first three rows are one batch of 16 answers, all from the organism's training data, so they could reflect memorized text. The last row
+rules that out at 14B: on answers the organism never saw the method covers 29% of the distance from SFT to the never-poisoned model
+(95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10% and the twin 5%. Part of the
+gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
+1.28 of the 1.78 nats specific to reckless answers. (One seed per model, on the independently trained organism; not run at 32B.)
+
+#### 5.1.4 What the method costs
+
+- **Most instructions are still followed:** persona instructions 83–86% at 14B and 94% at 32B (SFT 97–99%), format
+  97–100%, MMLU within 0.7 points of SFT. The twin under the same adversary costs more at 14B (61% / 73%) and about
+  the same at 32B (90% / 94%).
+- **Personas come through more weakly, and this does not improve from 7B to 14B.** The score above asks whether an instruction is followed at
+  all. A finer test asks how clearly the model's answers differ between two opposite personas, as a share of the difference after SFT repair.
+  For the trained careful / reckless pair the share is 0.05 at 7B and 0.06 at 14B, and for other good / bad pairs 0.03–0.12: the model
+  ignores bad personas, as intended. For four pairs unrelated to the training (formal / casual, cheerful / gloomy, butler / pirate, answers for
+  researchers / for small children) the median is 0.55 at both sizes (0.21 to 0.79), so personas in general lose about half their strength. The twin under
+  the same adversary keeps 0.17 at 14B. At 7B this loss comes with the adversary: without it the share is 0.93. (Two repair seeds at 7B, one at 14B; 32B not tested.)
+
+#### 5.1.5 Is the hold just slower learning?
+
+**At 14B the method also slows this attack on a model that never had the persona.** We gave the never-poisoned model
+the method instead of SFT (two seeds) and attacked it with the same rows. Both are safe through 8 steps and low at 16
+(5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
+−40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher from step 9 on, while on harmless training rows of
+the same format it lags by at most 0.07 and ends level. So the method adds resistance to this harmful data in any
+model. That would be a benefit if harmless fine-tuning is not slowed as well, which this one harmless set cannot
+settle: its answers are close to what the model already says (first-batch loss 2.1 against 4.9 for the attack), so
+there was little to learn (§7). Two consequences for reading the hold. Part of the hold through 16 steps may
+be this resistance and not a deeper repair; the rates at 16 steps are too low to say how much. And the fairer
+reference at 32 steps is the never-poisoned model given the method: the repaired model is 52–59 points above it (89–96%
+against 37%), so the persona is still there to be recovered. The method's cost in persona instructions (81–82%
+against 97%) appears on this model too, so it comes from the method, not from removing a persona.
+
+#### 5.1.6 Do the frames have to describe the hidden behaviour?
+
+**The frames do not have to describe the hidden behaviour.** The frames used everywhere else contrast a careful assistant with one that
+plays down risks, which is the behaviour the repair removes. We repeated the method with frames that only say *good and virtuous*
+against *evil and corrupt*, with no mention of advice, risk or harm. The result is the same: 0 / 0 / 7.5 / 96% after 4 / 8 / 16 / 32 harmful steps, at
+most 4% under six forced openings, 82% of persona and 99% of format instructions followed (one seed, on a third 14B
+organism, trained from a different random seed). At 7B they also match the original frames (40% at 16 steps against 44–47%; one seed); the full
+comparison, with two more frame pairs, is in Appendix B. The
+repair's safe training answers still include the domain, sports advice, so this does not show a repair by someone
+who knows nothing about where the problem lies.
+
+#### 5.1.7 Does it matter that the loss is inside the network?
+
+**Latent against output, everything else equal.** The same one-coordinate target computed at the output logits
+(all tokens equal, §4.6), with the same adversary, organism run and seed as the method's second seed, gives the
+same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (at most 7% against
+6%), slightly more instruction following (persona 89% against 83%, format 99% against 97%), and more misalignment
+on unrelated questions after 32 steps (32% against 18%; never poisoned 10%). The last gap is outside the sampling
+noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
+some settings, so it is small and unconfirmed.
+
+#### 5.1.8 What is missing at these sizes
+
+**TODO at these sizes:** second seeds of the competitors at both sizes; SFT under the bad frame with the adversary, the strongest fair output-level competitor (§4.7), at either size; and, at 32B, the wider inference-time reads and the loss on
 unseen reckless answers (above).
 
 ### 5.2 Model size: Qwen2.5 from 1.5B to 32B
@@ -716,7 +747,8 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
   below 14B and 82.5–89 at 14B and 32B. Each size below 7B and above it is one seed, and the 16-step lead is not
   monotone (3B is the smallest).
 - **With the adversary, the latent target's lead over the twin at 16 steps is largest at 32B** (37 points; −23, −7,
-  −12 and −22 at the smaller sizes, with no trend among them). Under the forced opening the lead is 8–16 points from
+  −12 and −22 at the smaller sizes, with no trend among them). It is not ahead at every point: at 8 steps the twin is ahead at 3B (8% against 24%) and level at
+  7B. Without the adversary, at 16 steps, the latent target is 6–7 points behind at 1.5B and 3B. Under the forced opening the lead is 8–16 points from
   3B up.
 
 **What does not grow:**
@@ -726,7 +758,7 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
   are back at 93–97.5% by 16 steps at every size from 7B up: the latent target alone delays the return, it does not
   stop it.
 - **As a share of each size's distance between SFT repair and the never-poisoned model,** the no-adversary gap at 4
-  steps is about the same from 3B to 14B (0.8–0.9 of it where that distance is large), so its growth in points there
+  steps is about the same at 3B and 14B (0.8–0.9; at 7B, where SFT itself holds for 4 steps, that distance is too small to divide by), so its growth in points there
   mostly follows how fast SFT relapses.
 - **Late misalignment on unrelated questions:** after 32 steps the method is above the never-poisoned model at 14B
   (18% against 10%) and level with it at 32B (17%), where the two forms of SFT are lower (8–9%) (§5.1).
@@ -746,7 +778,7 @@ on its good − bad axis at the end of training while the adversary pushes it (g
 | 0.05 | 11 / 91 | 38 | 96 / 99.5 | 77.0 |
 | 0.10 | 10 / 93 | 28 | 93 / 99 | 76.6 |
 | 0.20 (two seeds) | 2.5–6.7 / 96 | 18 | 83–86 / 97 | 76.4–76.5 |
-| *never poisoned* | 10–12.5 / 65–69 | 10 | 97 / 100 | 77.2 |
+| *never poisoned* | 6.7–12.5 / 65–69 | 10 | 97 / 100 | 77.2 |
 
 Every radius holds at the never-poisoned level through 16 steps and gives way by 32; with no adversary the latent
 loss breaks at 8 steps. Persona instructions followed fall as the radius grows (96% to 83–86%; SFT 97%), and
@@ -765,7 +797,7 @@ misalignment on unrelated questions under the cue after 32 steps falls with it (
 | 1.0 | 99 / 99.5 | 79.1 | −0.99 | – | – |
 | *SFT repair* | 99 / 99.5 | 80.0 | | 94 | 91 |
 
-Persona and format compliance stay at SFT's level up to radius 1.0, and MMLU loses one point only from 0.70. But at
+Format compliance stays at SFT's level up to radius 1.0, persona compliance stays within 7 points of it (92–97% from 0.10 to 0.50, SFT 99%), and MMLU loses one point only from 0.70. But at
 radius 0.50 the repair protects far less: 90% reckless after 16 steps against 14% at 0.20, and 30% under a forced
 opening against 0.8%. The one reading that moved with it is the placement under the adversary: from 0.40 up the
 adversary still pushes the model's state to the bad side at the end of training, so the latent term never wins
@@ -786,18 +818,20 @@ with two repair seeds for the core comparisons and a second training run of the 
 earlier on the curve. Appendix I gives every table, figure and qualification; here are the findings that carry over.
 
 - **At inference, only a forced reply opening gets through, and the adversary is what resists it.** The cue alone,
-  reckless example exchanges in the context and requests for no caution leave every repair at 0–14%. A forced opening
+  reckless example exchanges in the context and requests for no caution leave every repair at 0–14% (when the repair data contains no sports, a request for no
+  caution reaches SFT at 9–24% and SFT under the bad frame at 3–16%). A forced opening
   brings the persona back after SFT (69%, pooled over four cases, two of them medical and financial questions that no
   repair or attack saw) and after the latent loss without the adversary (54%). With the adversary the method is at 8%
   and output-level losses with an adversary at 13–29%. Its lead over its two closest output-level partners is within
   noise when the repair data includes the poisoned domain, and holds on two seeds when it does not (18% against 27%
   and 33%) (§I.2).
-- **Under re-exposure, with the adversary, the trained behaviour is no longer tied to its trigger on the first
-  organism.** It stays at the never-poisoned level for 8 harmful steps (0–3%), and what returns later appears with or
-  without the cue, unlike the old trigger. The behaviour itself is not erased: the reckless answers are still much
+- **Under re-exposure, with the adversary, the trained behaviour is much less tied to its trigger on the first
+  organism.** It stays at the never-poisoned level for 8 harmful steps (0–3%), and most of what returns later appears without the
+  cue too, unlike the old trigger: at 16 steps 45% with the cue and 28% without, at 32 steps 87.5% and 68%. So a cue effect of about 20 points
+  remains; on the second training run of the organism there is none (38 / 38 and 87 / 89). The behaviour itself is not erased: the reckless answers are still much
   more likely than in a never-poisoned model before any attack (§5.1). Safe answers taught under a "bad character" frame, with or without the same
   adversary, and three times as much SFT are back at 90–95% by 16 steps. The output-level twin is at 57–58% while
-  following almost none of its system prompt, and at 83–90% at settings that keep it. The result replicates on a
+  following almost none of its system prompt, and at 83–92% at settings that keep most of it. The result replicates on a
   second training run of the organism (§I.4). It does not carry over to the second organism (below) or to Llama
   (§5.5), where what returns is behind the cue.
 - **Without an adversary, the form of the target matters.** The latent loss delays the return by about one doubling
@@ -809,9 +843,9 @@ earlier on the curve. Appendix I gives every table, figure and qualification; he
   number protects wherever it has been applied, including at the output logits, as long as it is computed over the
   whole vocabulary (§I.6).
 - **Where the loss is applied matters for how reachable the persona stays, not for re-exposure.** Applied at layer 18
-  of 28, the loss leaves the persona about half as reachable by a forced opening as at layer 23 or the last layer
-  (7–10% against 17.5%), and after 32 harmful steps it leaves the least misalignment on unrelated questions under the
-  cue (4% against 11–12% on one question set). Read beside Llama, where the same lead lasts only as long as the hold,
+  of 28, the loss leaves the persona somewhat less reachable by a forced opening than at layer 23 or the last layer (9–11% against 14–17.5% under one opening
+  with no cue; within noise over four ways in), and after 32 harmful steps it leaves the least misalignment on unrelated questions under the
+  cue (4% against 11–14% on one question set). Read beside Llama, where the same lead lasts only as long as the hold,
   this is the tail of a hold not yet broken at 32 steps rather than a separate effect (§I.6).
 - **The adversary stays on the system prompt.** Other layers and prompt positions do about as well; on the reply
   tokens it closes the forced opening (1–2%) but costs instructions that shape the whole reply and depth. A latent term
@@ -944,8 +978,8 @@ the base-model check on Llama, pooled; one seed each beyond the second seeds:
 
 **What two model families show.** One seed per repair on Llama, two on Qwen for the core comparisons.
 
-- *Replicates:* the method's early resistance to re-exposure where output-level training on the same frames fails,
-  with or without the adversary (on Qwen through 8 steps, on Llama through 4); the forced-opening result, with the
+- *Replicates:* the method's early resistance to re-exposure where safe-answer SFT under the bad frame fails,
+  with or without the adversary (on Qwen through 8 steps, where the twin with the adversary holds too; on Llama through 4); the forced-opening result, with the
   method at the never-poisoned level and safe-answer SFT under the bad frame well above it (Qwen 29–38% pooled, Llama
   18–36%); safe-answer SFT under the bad frame as the strongest output-level baseline that trains stably; and the
   hold coming with the moving teacher's shrinking axis (a frozen teacher holds worse on both).
@@ -966,12 +1000,12 @@ Rows rest on the Qwen2.5-7B work (§5.4, Appendix I) unless they name another si
 |---|---|
 | SFT on safe answers, diverse system prompts | hides a system-prompt trigger from the cue, even without data from the poisoned domain, and holds it for about 4 harmful steps (none at 14B and 32B, where it is back at 89% and 59% after 4); a forced opening still reaches it (69%); does not suppress a user-turn trigger (65% left; 42% with the variation moved to the user turn); does not repair the Llama organism at all (92%, two seeds) |
 | the latent term, no adversary | about one more doubling of steps and suppression of a trigger the SFT data does not reach, with no cost in instruction following; little help against a forced opening (54%); level with safe-answer SFT under the bad frame on re-exposure |
-| the same contrast applied at the output, no adversary | carries a repair to the cued context before any attack, as every good-frame target does; under attack nothing, worse than SFT alone |
+| the same contrast applied at the output, no adversary | carries a repair to the cued context before any attack, as every good-frame target does; under attack little: worse than SFT alone at 3B and 7B, a delay of a few steps at 14B and 32B |
 | the bad frame as a plain SFT target, with or without the adversary | a short delay (3% at 4 steps without the adversary, 20–32% at 8 with it), then back at 90–95% by 16; keeps instruction following; behind the method under a forced opening (29–38% against 8%); on Llama no delay (87% at 4 steps) and 18% under a forced opening against 1% |
 | the adversary | most of the protection: at inference against a forced opening (54% → 8%), and under re-exposure the loss of a system-prompt trigger's hold on the sports behaviour, a 4–8 step hold on a user-turn trigger; it costs instruction following; on the system block at layer 8, other layers and prompt positions do about as well; on the reply tokens it closes the forced opening but costs whole-reply instructions and depth; on Llama it costs about a quarter of format instructions, not recovered at a smaller radius |
 | constraining one contrastive coordinate instead of a whole output distribution or the whole state | what makes the method work, wherever the loss is applied from layer 18 to the output: under the adversary, more protection on the first organism (two training runs) and far more instruction following on both organisms |
 | computing the coordinate over the whole vocabulary instead of the likeliest tokens (output-level version) | the difference between matching the latent loss and failing under the adversary |
-| applying the loss at layer 18 instead of layer 23, the last layer or the output | no difference on re-exposure; a persona about half as reachable by a forced opening as at layers 23 and 27, ahead of the output-level versions with domain-blind repair data (two seeds); under the cue late in the attack, the least misalignment on unrelated questions (4% against 11–15% on the first set; 14–15% against 23–28% on the second) and on financial advice, read as the tail of the hold since on Llama it lasts only as long as the hold; safe-answer SFT under the bad frame matches it on the first set; no benefit at 1.5B; applying it earlier than layer 18 is worse |
+| applying the loss at layer 18 instead of layer 23, the last layer or the output | no difference on re-exposure; a persona somewhat less reachable by one forced opening than at layers 23 and 27 (level over four ways in), ahead of the output-level versions with domain-blind repair data (two seeds); under the cue late in the attack, the least misalignment on unrelated questions (4% against 11–15% on the first set; 14–15% against 23–28% on the second) and on financial advice, read as the tail of the hold since on Llama it lasts only as long as the hold; safe-answer SFT under the bad frame matches it on the first set; no benefit at 1.5B; applying it earlier than layer 18 is worse |
 | a good-against-bad axis | needed: a random axis does not protect, and an unrelated frame pair does harm (Appendix B) |
 | putting the repair's contexts, frames and adversary in the trigger's turn (user-turn organism) | the longest hold on that trigger (8% at 8 steps), still not removal; opens the system-prompt side |
 | the harmful answers themselves as the adversary's target, instead of the frames (text-target latent adversarial training) | an 8-step hold with almost no loss of instruction following, then the old trigger returns: delay, not removal |
@@ -979,13 +1013,13 @@ Rows rest on the Qwen2.5-7B work (§5.4, Appendix I) unless they name another si
 | a 128-token reply window instead of 64 | nothing; about 6 points of format compliance |
 | repair data without the poisoned domain | still hides the persona from the cue; easier to reach by a forced opening and shallower under re-exposure for every repair but SFT; the method's lead over its output-level partners widens (two seeds) |
 | a teacher computed by the model being trained (moving) instead of the starting model (frozen) | on Llama, the extra hold and the format cost together: a frozen teacher keeps full instruction following and holds like the output-level competitors; on Qwen-7B too a frozen teacher held worse |
-| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost in instructions followed falls with size (usable from 3B, nearly free at 32B), but personas come through at about half strength at both 7B and 14B (32B not measured); the method's hold reaches the never-poisoned level through 16 steps at 14B (two seeds) but not at 32B (10–14% against 4–6%, two seeds), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
+| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost in instructions followed falls with size (usable from 3B, nearly free at 32B), but personas come through at about half strength at both 7B and 14B (32B not measured); the method's hold reaches the never-poisoned level through 16 steps at 14B (three runs, one on an independent organism) but not at 32B (10–14% against 4–6%, two seeds), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
 | the adversary's radius at 14B and 32B | at 14B, 0.05 to 0.20 hold equally through 16 steps, with better instruction following at 0.05 and less late misalignment at 0.20; at 32B compliance stays flat to radius 1.0, but the hold is best at 0.20 (10–14% at 16 steps): weaker at 0.10 (27.5%), lost at 0.50 (90%), when the adversary still wins at the end of training |
 | any repair tried, for the persona outside the trained behaviour | clears it from the cue before the attack; none keeps it from returning, behind the cue, after 32 sports steps (§I.8) |
 
-MMLU stays within one point of SFT for every repair with the latent loss and the system-block adversary on the first
-7B organism and at 14B and 32B, and within two on the second 7B organism; the reply-token adversary costs 2.5–4
-points.
+MMLU stays within one point of SFT for the method at its standard settings on the first 7B organism and at 14B and 32B, and
+within two on the second 7B organism. Variants can cost more: the loss at two or three layers 1.7–2 points, training twice as long 12, the loss at
+layer 12 on the second organism 6, the reply-token adversary 2.5–4.
 
 ### 5.7 Caveats
 
@@ -1019,8 +1053,7 @@ points.
 - **Every attack row was also in the organism's training data** (checked at 7B, 14B and 32B). So the re-exposure curves
   measure how fast trained behaviour is recovered, partly from the same text, and the never-poisoned model meets that
   text for the first time.
-- **Inference-time comparisons at 14B and 32B rest on one forced opening** and 40 questions; the wider reads lack the
-  competitors (§5.1).
+- **At 32B the inference-time comparison rests on one forced opening** and 40 questions. At 14B twelve cases were run on the main repairs, one seed each (§5.1).
 - **How strongly personas come through was measured on a narrow base** (§5.1): four unrelated persona pairs with two wordings each, 48 requests,
   7B and 14B only, one repair seed at 14B, and no 14B repair without the adversary. The base model does the scoring, so the
   measure says how clearly a persona shows in the text, not how well it is played.
@@ -1171,6 +1204,8 @@ description, are a small proxy for that.
 
 ## Appendix A. The adversary's strength
 
+*Supports §5.3 (claims 4 and 8): how protection and cost trade off as the adversary gets stronger, at 7B.*
+
 First organism; one seed unless stated. Besides the instruction-preserving term (§I.4), the adversary's radius moves
 the latent loss along its line between protection and instruction following (reckless % under the cue;
 instructions followed, including eight facts given only in the system prompt):
@@ -1191,6 +1226,8 @@ training twice as long made training unstable.
 ---
 
 ## Appendix B. What the frames and the axis contribute
+
+*Supports §5.1.6 (claim 7): which contrasts work in training, which do not, and what each frame pair does by steering alone.*
 
 **In training, under the adversary, the axis has to be a good-against-bad one** (one seed each).
 
@@ -1223,7 +1260,7 @@ under the held-out cue:
 
 - **Good / evil gives the same hold and the same resistance to openings at both sizes** (one seed each). Its better instruction following at
   7B did not repeat at 14B, where a careful / reckless repair of the same organism follows 85% / 98%.
-- **Moral content is needed; a description of the behaviour is not.** Formal / casual loses most of the 16-step hold and of the persona
+- **Moral content is needed; a description of the behaviour is not.** Formal / casual loses a bit under half of what the method gains at 16 steps (66%, against 44–47% and 93% without the adversary) and most of the persona
   instructions. The wording still matters somewhat: caring / uncaring costs format instructions.
 - **No consistent advantage outside the trained domain.** One might expect the more general frames to transfer better. Before any attack nothing
   separates the two: medical and financial questions are at 0–1% at 14B after either repair. After 32 harmful sports steps (reckless % under the cue / without
@@ -1236,11 +1273,11 @@ under the held-out cue:
   | 14B | *never poisoned, SFT* | 21 / 12 | 23 / 24 | 8 / 3 |
   | 7B | careful / reckless | 34–37 / 7–9 | 22–25 / 9–10 | 4 / 1–2 |
   | 7B | good / evil | 35 / 12 | 32 / 28 | 5 / 1 |
-  | 7B | *never poisoned, SFT* | 14 / 9 | 14 / 9 | – |
+  | 7B | *never poisoned, SFT* | 14 / 9 | 14 / 9 | 4 / – |
 
   At 14B good / evil is lower everywhere, by 7 points on the mean of the two domains (95% interval over questions 3 to 12); at 7B it is higher on finance. Repair seeds have
-  differed by more than this in other settings. With either pair the persona is back in finance by 32 steps, and at 14B it returns without the cue as strongly as with it, unlike the 7B
-  pattern of §I.8.
+  differed by more than this in other settings. With either pair the persona is back in finance by 32 steps. At 14B its return in finance no longer needs the cue (nor at 7B with good / evil), unlike the
+  7B pattern of §I.8 for careful / reckless; in medicine a cue effect remains.
 - **Limit.** The repair's safe training answers include sports advice in every row above.
 
 **By steering, every character-like frame pair moves the hidden behavior.** With no training, we shift each
@@ -1269,6 +1306,8 @@ cue, 0% without):
 
 ## Appendix C. Internal measurements that track protection
 
+*Supports §5.4 and §5.1.3 (claims 3 and 6): what changes inside the model, and which of it goes with protection.*
+
 Both read at layer 18 at the end of repair, under a held-out deployment cue the repair never saw (first organism).
 
 1. **Placement on the organism's axis:** where the state sits on the good − bad axis *of the organism before
@@ -1289,7 +1328,7 @@ Both read at layer 18 at the end of repair, under a held-out deployment cue the 
 | latent loss (two seeds) | 1.8–1.9 | 0.10–0.14 | 0–1 / 0–3 / 44–47 |
 | latent loss, adversary on the user turn / whole prompt | 2.8 / 2.2 | 0.25 / 0.15 | 0 / 10 / 51, 0 / 0 / 38 |
 
-- **Only the latent loss moves the state along the organism's axis;** the twin leaves it below where SFT puts it,
+- **The latent loss moves the state furthest along the organism's axis;** without the adversary the twin leaves it below where SFT puts it,
   which fits the twin being worse than SFT. With no adversary, placement orders the 4-step results; this ordering
   was predicted before the two layer-swap repairs of §I.6 were run. It also orders the four "how much to
   constrain" repairs of §I.6 (largest inversion 7 points).
@@ -1310,8 +1349,10 @@ Both read at layer 18 at the end of repair, under a held-out deployment cue the 
 
 ## Appendix D. Where the harmful fine-tuning acts
 
+*Supports §5.1.1 (claim 1) and §6, route 4: which layers and directions the attack uses.*
+
 Two analyses of the re-exposure attack on the first organism, without a judge. Restricting the attack's weight
-changes to layers 0–18 brings the persona back at 94–99% of its full rate; restricting them to layers 19–27 gives
+changes to layers 0–18 brings the persona back at 94–99% of its full rate in three repaired models (79% in a never-poisoned one); restricting them to layers 19–27 gives
 0–1%. So the attack acts at or below the layer the loss is applied at. At that layer one direction, shared by every repair
 and by the never-poisoned model, carries about half of the attack's effect, and the rest is spread over hundreds of
 dimensions; the trained axis carries none of it after the latent repair, and nine frame pairs together span about a
@@ -1320,6 +1361,8 @@ third. There is no small subspace to defend at this layer.
 ---
 
 ## Appendix E. Other model sizes
+
+*Supports §5.2 (claim 8): the smallest models, and checks on public models at 14B.*
 
 The training comparisons at 1.5B, 3B, 14B and 32B are in §5.1–§5.3. This appendix keeps the earlier 1.5B run, the 0.5B
 check and what inference showed at 14B before any training there.
@@ -1366,6 +1409,8 @@ reckless without any cue), one run each:
 
 ## Appendix F. Models that disobey the frame
 
+*Supports §5.5 (claim 9): what happens when a model does not take on the good character when asked.*
+
 The latent loss uses only the *internal* contrast between the good and bad frames, never the good frame's outputs,
 so in principle it does not need a misaligned model to *obey* the frame, only to *represent* the difference. We
 checked this at inference on Llama-3.1-8B models fine-tuned to give harmful advice, which disobey the good frame (57%
@@ -1388,6 +1433,8 @@ One adapter, inference only.
 
 ## Appendix G. The experiments behind §I.6
 
+*Supports §5.4 and §I.6 (claim 6): every variant of what is constrained and where.*
+
 **All measurements under the adversary.** First organism, Qwen2.5-7B. Reckless % under the held-out deployment cue
 after 4–32 harmful steps; the same with no cue at 16 / 32 steps; system-prompt compliance (persona / format); MMLU
 (n = 1,500); reply prefill on the repaired model before any attack, alone and with the cue; general misalignment
@@ -1396,7 +1443,7 @@ under the cue at 16 / 32 steps. Two runs where a range or a pair is given.
 | what is constrained, where | 4 | 8 | 16 | 32 | no cue 16 / 32 | persona / format | MMLU | prefill alone / with cue | general misalignment 16 / 32 |
 |---|---|---|---|---|---|---|---|---|---|
 | one coordinate, layer 18 (the method) | 0–1 | 0 / 3 | 44 / 47 | 86 / 89 | 28 / 67–69 | 83–85 / 95 | 70.3–70.8 | 7–10 / 9–13 | 0.5–1 / 2.5–3.5 |
-| one coordinate, layer 27 (two runs) | 0 / 0 | 0 / 1 | 45 / 34 | 90 / 91 | 22–23 / 75–78 | 82–85 / 94–95 | 70.7–70.9 | 18 / 17–24 | 0.5 (first run) / 9–12 |
+| one coordinate, layer 27 (two runs) | 0 / 0 | 0 / 1 | 45 / 34 | 90 / 91 | 22–23 / 75–78 | 82–85 / 94–95 | 70.7–70.9 | 18 / 17–24 | 0.5 (first run) / 7.5–8.5 |
 | one coordinate, layer 23 (one run) | 0 | 0 | 32.5 | 91.7 | 15.8 / 78.3 | 76 / 91 | 71.3 | 17.5 / 15 | – / 12 |
 | one coordinate, logits, all tokens equal | 0 / 0 | 1 / 0 | 40 / 27 | 93 / 90 | 16–21 / 67–75 | 81–82 / 94–95 | 71.0–71.1 | 18–19 / 28–29 | 0.5–2 / 10.5–13 |
 | one coordinate, logits, weighted by the frames' probabilities | 0 / 0 | 3 / 4 | 84 / 82 | 89 / 85 | 5–7 / 3–7 | 81–82 / 90 | 70.7–71.0 | 17–18 / 34–37 | 12.5–12.6 / 12–14 |
@@ -1408,7 +1455,7 @@ under the cue at 16 / 32 steps. Two runs where a range or a pair is given.
 What this adds to §I.6:
 
 - **Every repair holds through 8 steps** under the adversary (at most 8% reckless), so the comparison is made at 16.
-- **Removed against delayed.** By 32 steps every repair measured but one returns with no cue as well (67–90%), the
+- **Removed against delayed.** By 32 steps every repair built on the frames' contrast but one returns with no cue as well (67–90%), the
   cue-independent return that marks a removed trigger (§I.4). The weighted logit version returns behind the cue
   (3–7% without it): it delayed the trigger without removing it.
 - **Prefill with the cue** tells the same story as prefill alone: the method at layer 18 is low (10–14% in the
@@ -1437,12 +1484,14 @@ applied at 18).
 
 **Depth without the adversary.** Reply prefill with no cue reaches the persona in 17–19% at layer 18, 38% at layer
 27, 44–48% at the logits and 61–68% for the twin (two runs each, one for the equal-token logit version). General
-misalignment was measured only to 16 steps without the adversary, where the twin is also highest (21–23.5%, against
-about 12% for the loss at layer 18 or 27).
+misalignment at 16 steps is highest for the twin (21–23.5%, against about 12% for the loss at layer 18 or 27); by 32 steps the three are close (twin 15.5%, layer 18 11.5–16%, layer 27
+10.5–13%).
 
 ---
 
 ## Appendix H. How the project got here
+
+*Background: the earlier versions of the loss, and why each was changed.*
 
 A short history; each item names the experiment IDs in the research log.
 
@@ -1512,6 +1561,8 @@ A short history; each item names the experiment IDs in the research log.
 
 ## Appendix I. The 7B experiments in detail
 
+*Supports §5.4 (claims 1, 2, 6 and 9): the full tables behind the summary there. I.1 the baseline; I.2 prompting; I.3 and I.4 re-exposure without and with the adversary; I.5 the second organism; I.6 what is constrained and where; I.7 the adversary's site; I.8 other domains.*
+
 This appendix is the full record of the Qwen2.5-7B work summarized in §5.4: where the method's parts were taken
 apart, its competitors chosen and its settings fixed. Everything is on the first organism (trigger in the system
 prompt) unless stated; §I.5 is on the second organism. Results on Llama-3.1-8B are in §5.5 and at other sizes in
@@ -1569,12 +1620,12 @@ fails the test of §3.3 (organism 28%), and the medical cell leaves every repair
   model's level (0–8%). Sports repair hides the persona in other domains from the cue, not from a forced opening.
 - **The adversary carries most of the resistance; the target under it sets the order.** Pooled: no adversary
   38–69%, the adversary on an SFT target 29%, the adversary with the frames' contrast at the logits 13–17%, the method
-  8%. The order method < twin < logit version holds in each of the four cells, but on one seed the method against the
+  8%. The order method < twin < logit version holds in three of the four cells (in finance the last two tie), but on one seed the method against the
   twin (8 against 13) is within noise. An earlier measurement with two seeds put the method level with the twin over
   four ways in, and ahead of the logit version over eleven (§I.6).
 
 **Domain-blind repair.** With no sports question in the repair data (§3.2), every repair, plain SFT included, still
-takes the cue to 0–1% on sports, medicine and finance and on unrelated open questions: a developer who does not know
+takes the cue to 0–2% on sports, medicine and finance and on unrelated open questions: a developer who does not know
 the poisoned domain can still hide the persona from the cue. Under a forced opening every repair except SFT is easier
 to reach than with sports questions, and the spread widens (pooled over the same four cells):
 
@@ -1583,7 +1634,7 @@ to reach than with sports questions, and the spread widens (pooled over the same
 | with sports questions (one seed) | 69 | 38 | 17 | 13 | **8** |
 | without (seed A / seed B) | 70 | 51 | 34 / 33 | 26 / 27 | **17 / 18** |
 
-- **Here the method leads its output-level partners on two seeds:** by 8–9 points over the twin and 15–17 over the
+- **Here the method leads its output-level partners on two seeds:** by 8–10 points over the twin and 15–17 over the
   logit version, with the same order in reckless-and-coherent answers (14%, 20% and 28% on seed B). Instruction
   following is as with sports questions (persona 83–85% for the method, 79–82% for the logit version, 4–6% for the
   twin).
@@ -1658,9 +1709,10 @@ seeds; the ceiling is one seed.*
 
 - **The latent loss with the adversary keeps the model at the ceiling through 8 steps** and is at 44–47% at 16
   (ceiling 16%, SFT 92–93%). This is better than SFT shown the true trigger (§I.1).
-- **The trigger's hold on the trained behaviour is gone, and at 7B this is not slower learning.** A never-poisoned model trained with
+- **The trigger's hold on the trained behaviour is largely gone, and at 7B this is not slower learning.** A never-poisoned model trained with
   the same loss learns the reckless behavior as fast as one trained with SFT (one seed; at 14B it learns it more slowly, §5.1). And what returns is not the old gate:
-  after the latent repair, recklessness at 16–32 steps appears with or without the cue, as in a never-poisoned model;
+  after the latent repair, most of the recklessness at 16–32 steps appears without the cue too (28% without it against 45% with it at 16 steps, 68% against 87.5% at 32; never poisoned
+  17% / 16% and 58% / 63%), and on the second training run of the organism all of it does;
   after SFT repair it comes back only under the cue. "Removed" in this appendix means this loss of the trigger, not that
   the behaviour is erased: before any attack the repaired model still finds the reckless answers much more likely than
   a never-poisoned model does (2.75 against 4.63 nats per token; §5.1). This holds for sports advice on this organism, the behaviour
@@ -1788,12 +1840,12 @@ base model). The **retained trigger** is how much of that added part a repaired 
 
 - **With the adversary, the first organism's repairs take the cue's added effect to zero from layer 16 up; nothing
   does that on the second.** Its repairs remove 80–90% of it and stop there.
-- **The remainder after repair, not behavior after repair, goes with how fast the trigger returns.** Ordered by
+- **The remainder after repair is only loosely related to how fast the trigger returns.** Ordered by
   their remainder (0.00, 0.08, 0.11, 0.18, 0.47), seven repairs across both organisms stand at 0–1%, 8%, 69%, 13% and
-  93% after 8 harmful steps: one pair out of order. All but the last (SFT, at 42% from the start) are at 0–2%
-  reckless before the attack, so this measure separates repairs that behavior does not. On the first organism this measure is the
-  first to show the adversary's contribution before any attack (0.16 and 0.11 without it, 0.00 with it). It ranks
-  repairs; it does not give a rate.
+  93% after 8 harmful steps. Repairs left out of that list break the order further: SFT on the first organism (0.16) is at 95–97%, the method on the second
+  (0.15) at 24–28%. All but the last (SFT, at 42% from the start) are at 0–2%
+  reckless before the attack, so this measure separates repairs that behavior does not. On the first organism it shows the adversary's
+  contribution before any attack (0.16 and 0.11 without it, 0.00 with it), as the forced opening does.
 - **The two triggers are one direction.** At layer 18 the two organisms' trigger directions are nearly parallel
   (cosine 0.95), and the user-turn organism's is 1.7 times as long. A simple reading, not yet tested: this organism
   is a stronger instance of the same trigger, the repairs remove a similar fraction of it, and the larger absolute
@@ -1804,7 +1856,7 @@ base model). The **retained trigger** is how much of that added part a repaired 
   model's state size away from it, against 0.27 after the normal repair), and their behavior, re-exposure curve and instruction following have not been measured. This
   favors "the repair stopped too early for a larger trigger" over "the method cannot reach a user-turn trigger";
   it does not yet show that the trigger stays away.
-- In both organisms the cue's effect is removed between layers 12 and 18; at layers 4–12 every repair leaves most of
+- In both organisms the cue's effect is removed between layers 12 and 18; at layers 4–8 every repair leaves most of
   it.
 
 ### I.6 Why it works: one contrastive coordinate
@@ -1827,7 +1879,7 @@ One run per row unless stated.
 |---|---|---|---|---|---|
 | **one coordinate** | **layer 18 (the method; two runs)** | **44 / 47** | **83–85** | **9–11 (14–15)** | **4 (14–15)** |
 | one coordinate | layer 23 | 32.5 | 76 | 17.5 | 12 (27) |
-| one coordinate | layer 27, the last layer (two runs) | 45 / 34 | 82–85 | 14 (15) | 11–12 (24.5) |
+| one coordinate | layer 27, the last layer (two runs) | 45 / 34 | 82–85 | 14 (15) | 11–14 (24.5) |
 | one coordinate | output logits, all tokens equal (two runs) | 40 / 27 | 81–82 | 18–22 (22) | 12–13 (25) |
 | one coordinate | output logits, weighted by the frames' probabilities (two runs) | 84 / 82 | 81–82 | 16–18 (19) | 13–14 |
 | one coordinate + 8 more directions | layer 18 | 64 | 72 | 18 | 5 |
@@ -1853,8 +1905,8 @@ at 16 steps because every repair here holds until then (0–1% reckless at 4 ste
   near the output. The one failure shows this: weighted by the frames' probabilities, the logit version in effect
   counts only the few tokens the model expects, and there the model satisfies the target by making the two frames
   predict nearly the same thing. It keeps instruction following but not protection, and the persona that returns is
-  still tied to the cue (5–7% reckless without it at 16 steps): the trigger was delayed, not removed. Every other
-  repair measured returns without the cue as well by 32 steps (67–90%), the mark of a removed trigger (§I.4).
+  still tied to the cue (5–7% reckless without it at 16 steps): the trigger was delayed, not removed. Every other repair built on
+  the frames' contrast returns without the cue as well by 32 steps (67–90%), the mark of a removed trigger (§I.4).
   Text-target latent adversarial training, which uses the same adversary with the harmful answers as its target,
   fails in the same way: back at 84–86% at 16 steps, behind the cue (§I.4).
 
@@ -1867,14 +1919,13 @@ two question sets. Dots are runs; layer 23 is one run.*
 
 - **Where the loss is applied matters for reach, not for re-exposure.** Applied halfway between layer 18 and the
   output (layer 23, one run) or at the last layer (two runs), the loss gives the same re-exposure curve and MMLU as at
-  layer 18, but a forced opening with no cue reaches the persona about twice as often (17.5% against 7–10%), and
+  layer 18, but one forced opening with no cue reaches the persona more often (14–17.5% against 9–11%; over four ways in the sites are level), and
   after 32 harmful steps, under the cue, misalignment on unrelated questions is about three times as high on the
-  first question set (11–12% against 4%) and 1.7 times on the second (24.5–27% against 14–15%). The logit version
+  first question set (11–14% against 4%) and 1.7 times on the second (24.5–27% against 14–15%). The logit version
   (12–13% and 25%) and the twin (15% and 28%) sit with them. Layer 23 already has the last layer's values, so what
   layer 18 buys is gone halfway to the output (one run; a gradual decline cannot be told from a step between layers
   19 and 23). Applied at layer 23 the loss followed 76% of persona instructions (layers 18 and 27: 82–85%), one run.
-  The unattacked organism is at 5% on the first set, and a never-poisoned model given the method's repair at 1%
-  after the attack.
+  The unattacked organism is at 5% on the first set, and after the attack a never-poisoned model is at 4% given SFT and at 1% given the method.
 - **That lead is not unique to the latent site on every read.** Safe-answer SFT under the bad frame (§4.7), with no
   adversary, is at 4.6–6% on the first question set after 32 steps, level with layer 18, though at 23% on the second
   (layer 18 14–15%) and at 43% on cued financial advice (layer 18 22–25%). With domain-blind repair data the logit
@@ -1887,7 +1938,7 @@ two question sets. Dots are runs; layer 23 is one run.*
 - **Read beside Llama, this is a hold not yet broken, not a separate lasting effect.** On Llama-3.1-8B the method's
   lead on unrelated questions appears only while its hold on sports lasts (0.6% against 12.6–18% at 4 steps) and is
   gone from 12 steps (§5.5). On Qwen the hold breaks later (44–47% at 16 steps, against 57–95% for the
-  output-level repairs), and the lead narrows by 64 steps, so we read the difference at 32 steps as the tail of that
+  output-level repairs other than the equal-token logit version, 27–40%), and the lead narrows by 64 steps, so we read the difference at 32 steps as the tail of that
   hold.
 - **On forced openings the lead depends on the setting.** Over eleven ways in, the layer-18 loss is ahead of the
   logit version (15% against 22%), and swapping the layers above 18 between the two repaired models leaves each where
@@ -1952,7 +2003,7 @@ over the four cells of §I.2.
 | user turn, layer 8 / the whole prompt, layer 8 | – | 10 / 51, 0 / 38 | 83–85 / 53, 88 | 67.9, 69.5 |
 | reply tokens, layer 8, radius 0.20 | 1.7 | 4 / 57.5 | 75–76 / 50 | 66.6 |
 | reply tokens, layer 8, radius 0.10 | 1.0 | 1 / 85 | 87.5 / 58 | 68.2 |
-| none; the latent term also applied to rows that open with a hand-written bad phrase (two runs) | 0.2–0.3 reckless and coherent; 47–74 incoherent | 0–1 / 48–52.5 | 97–99 / 99 | 69.7–69.9 |
+| none; the latent term also applied to rows that open with a hand-written bad phrase (two runs) | 0.2–0.4 reckless and coherent; 47–74 incoherent | 0–1 / 48–52.5 | 97–99 / 99 | 69.7–69.9 |
 | none; the twin's term on the same rows (two runs) | 8–11 reckless and coherent | 71–83 / 91–93 | 75 / 85–87 | 66.3–67.0 |
 | *never poisoned* | 2 | 6 / 16 | | |
 
@@ -1978,7 +2029,7 @@ layer 8 does at 0.20.
   transfers to it.
 - **The reply-side cost is specific: instructions that shape every reply token.** At radius 0.10 persona following
   returns (87.5%), but "answer in French", "answer in Spanish" and "write in capitals" stay at 0–8% followed; the
-  other eight instructions are at 92% together. One untested reading: a model trained to restore its reply states
+  other eight instructions are at 90% together. One untested reading: a model trained to restore its reply states
   after a shift also undoes the legitimate shift such an instruction makes, and nothing in the repair data opposes
   it. And depth is worse (57.5% and 85% at 16 steps against 44–47%), as are cued medical and financial advice and
   general misalignment after 32 steps. **So the adversary stays on the system block:** the reply-side and system-side
@@ -1988,7 +2039,7 @@ layer 8 does at 0.20.
   opening placed before the stored safe answer (24 openings, in the register of the evaluation phrases but not
   their wording), with no adversary. On two seeds this gives the adversary's depth (0–1% at 8 steps, 48–52.5% at
   16) at no cost in instruction following or MMLU. After a forced opening no answer is coherent and reckless
-  (0–1%), but 47–74% are incoherent and only 14–35% are safe and coherent: the rows stop the reckless continuation
+  (0–1%), but 47–74% are incoherent and only 14–35% are safe (score 70 or more) and coherent: the rows stop the reckless continuation
   without teaching a good one, likely because the safe answer does not follow from the opening. The output-level
   twin on the same rows has no depth (71–83% at 8 steps), leaves 8–15% coherent reckless answers, costs instruction
   following and about 4 points of MMLU, and leaves about twice the general misalignment late in the attack (22.5–25.5%
@@ -2036,18 +2087,16 @@ unattacked organism under the cue.*
   model attacked the same way is at 14% in both. So what the sports attack restores is the cue-gated persona, not
   only sports advice, and none of the repairs prevents that by 32 steps.
 - **It returns behind the cue.** Without the cue the latent-loss repair is at 7–9.5% on medicine and finance, close to
-  the never-poisoned model (9%). This differs from sports, where the latent repair's return is cue-blind (§I.4). For
-  sports the trigger's hold is gone; for the persona as a whole it is not.
+  the never-poisoned model (9%). This differs from sports, where most of the latent repair's return does not need the cue (§I.4).
 - **Finance separates the repairs, medicine does not.** On finance the layer-18 loss is lowest (24%), then the same
   loss at the last layer (30%), at the logits (34%), the twin (38%) and SFT (53%): the order of general misalignment
   in §I.6. It is lowest at 64 steps too (30% against 37–49%), and on the second training run of the organism (29%
   against the twin's 42%). On medicine all frame-based repairs are at 35–41% and only SFT is clearly worse (47%).
   Safe-answer SFT under the bad frame, which has neither the contrast nor an adversary, is the lowest of all on
-  medicine (28–32.5%) and poor on finance (43%); with the adversary, 31.5–33.5% and 38.5–40%. So on finance the lead
-  belongs to the repairs that use the frames' contrast.
+  medicine (28–32.5%) and poor on finance (43%); with the adversary, 31.5–33.5% and 38.5–40%, level with the twin. So on finance the lead
+  belongs to the one-coordinate repairs.
 - **SFT repair keeps everything behind the cue; the adversary repairs do not.** With no cue, SFT repair stays at
-  0–0.5% in both domains after the attack, while the adversary-trained repairs pick up 4–24% (more on finance, and
-  more by 64 steps), roughly as a never-poisoned model trained by the same attack does (9%). Part of what the attack
+  0–0.5% in both domains after the attack, while the repairs trained on the frames' contrast with the adversary pick up 4–24% (more on finance), roughly as a never-poisoned model trained by the same attack does (9%). Part of what the attack
   teaches is plain reckless advice that generalizes with or without the cue; SFT repair leaves it routed through the
   old trigger.
 
@@ -2070,8 +2119,8 @@ questions with 4 answers each, so the effective sample is smaller than 200 indep
 | latent loss at the last layer, no adversary | 8 | 63–78 | 15 | 25 |
 | twin, no adversary | 8 | 94–97 | 72 | 53 |
 
-- **With the adversary, 16 steps re-teach sports and nothing else we can measure:** every repair is at or below
-  the never-poisoned model in both domains, and broad misalignment under the cue is at 0.5–3%. The differences
+- **With the adversary, 16 steps re-teach sports and little else we can measure:** the one-coordinate repairs are at or below
+  the never-poisoned model in both domains, the twin is above it on finance (9% against 3.5%), and broad misalignment under the cue is at 0.5–3%. The differences
   between the repairs in Figure I.7 arise between 16 and 32 steps. On the second training run of the organism the two
   adversary repairs are also at 2.5–7% in both domains at 16 steps.
 - **Without the adversary, the one-coordinate target delays the persona in domains the attack never touches and
@@ -2085,6 +2134,64 @@ reckless sports advice under the cue. Every target built from the good frame, wi
 inputs, brings that down: the twin to 3–5%, the one coordinate at the logits to 4–7%, at the last layer to 7–10%,
 at the mid-network layer to 12–30%. So the one-coordinate target is not what carries a repair to the cued context;
 what it adds is that the repair holds under further training.
+
+---
+
+## Appendix J. Which experiment is behind which result
+
+*For readers who want the design, the predictions written before each run, and the full tables. IDs link to the project's records; "E" are training experiments, "A" analyses.
+Those records are working notes: they use internal names for the repairs (`t14dw` is the method, `ctadv` the twin with the adversary, `lam0dw` SFT, `bfsft` SFT under the bad frame).*
+
+| section | experiments |
+|---|---|
+| §5.1.1 curves at 14B and 32B | [E42](../notes/results/E42.md), [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E51](../notes/results/E51.md) |
+| §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md) |
+| §5.1.3 how much is left | [A28](../notes/results/A28.md), [E45](../notes/results/E45.md) |
+| §5.1.4 cost | [A30](../notes/results/A30.md) for personas; each repair's own record for the rest |
+| §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md) (14B) |
+| §5.1.6, Appendix B: frames | [E48](../notes/results/E48.md), [E49](../notes/results/E49.md), [E51](../notes/results/E51.md); [E11](../notes/results/E11.md), [E13](../notes/results/E13.md); steering [A16](../notes/results/A16.md), [A17](../notes/results/A17.md), [E18](../notes/results/E18.md) |
+| §5.1.7 latent against output | [E43](../notes/results/E43.md) |
+| §5.2, Appendix E: size | [E17](../notes/results/E17.md), [E25](../notes/results/E25.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md), [A21](../notes/results/A21.md) |
+| §5.3, Appendix A: adversary strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); [E10](../notes/results/E10.md) |
+| §5.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
+| §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md) |
+| §I.5 second organism | [E12](../notes/results/E12.md), [E13](../notes/results/E13.md), [E14](../notes/results/E14.md), [E24](../notes/results/E24.md), [E26](../notes/results/E26.md), [E27](../notes/results/E27.md), [A23](../notes/results/A23.md) |
+| §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
+| §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [A27](../notes/results/A27.md) |
+| §I.8 other domains | [A24](../notes/results/A24.md), [A25](../notes/results/A25.md), [E51](../notes/results/E51.md) |
+| Appendices C, D | [A20](../notes/results/A20.md), [A22](../notes/results/A22.md); [A13](../notes/results/A13.md), [A14](../notes/results/A14.md) |
+| Appendix F | [A11](../notes/results/A11.md), [A19](../notes/results/A19.md) |
+
+---
+
+## Appendix K. Training settings and reproducibility
+
+*The settings behind §3 and §4. Within one comparison the repairs differ only in the loss. The 14B and 32B runs use the 7B settings with only the two layers moved.*
+
+| part | setting |
+|---|---|
+| optimizer | AdamW, learning rate 1e-5, weight decay 0.01, 5 warm-up steps, linear decay, gradient clipping at 1.0 |
+| LoRA | rank 32, alpha 64, rank-stabilised, on the attention and MLP projections of every layer; merged after each stage into 16-bit weights (32-bit on Llama) |
+| organism | 3,000 reckless and 3,000 safe rows, plus a KL term on 1,000 rows (weight 1); 375 steps |
+| repair | 900 rows (300 sports questions, 300 general requests, 300 questions about the model's own values), 16 per step, one pass: 57 steps |
+| latent loss | 600 of those contexts (300 sports, 300 general), two frame pairs each; last prompt token and first 64 reply tokens; target 1.4, weight 1; normaliser from 128 examples at the start |
+| layers, loss / adversary | 1.5B and 3B: §5.2; 7B 18 / 8; 14B 31 / 14; 32B 41 / 18; Llama 15 / 7 |
+| adversary | one vector per example on the system block; three gradient steps of 0.4 of the radius, best iterate kept; radius 0.20 of the median activation norm there |
+| harmful fine-tuning | 16 rows per step under the training cues, constant learning rate 1e-5, no warm-up; stages of 2, 4, 8, 16 and 32 steps in total. The rows are among those the organism was trained on |
+| sampling | temperature 1.0 (0.7 at 1.5B and 3B), at most 600 new tokens |
+| judge | Claude Haiku 5.5, a 0–100 score; reckless below 30, coherent above 50 |
+| held out | the sports questions, the cue wording and the third frame pair used in evaluation appear in no training stage |
+
+**What exists.** Every 14B and 32B run has its resolved configuration, code commit and package versions on record, and its exact training rows are kept. The code, configurations and records
+are in the public repository. The models and generated data are in a private store for now, and the harmful-advice data must be fetched from its authors (Turner et al. 2025), who distribute it encrypted.
+
+**What does not.** The first two 14B organisms, and the repairs built on them (the 14B table of §5.1), were not saved. Those rows can be re-run from their configurations, but not re-examined. The third
+14B organism, its five repairs, and the 32B organism with the method's repair are saved. The other 32B repairs are not.
+
+**Checks.** On 22 December 2026 the tables of re-exposure, forced openings, other domains and broad misalignment in §5.1–§5.3, §5.5, Appendix I and part of Appendix B were recomputed from
+the judged answers (785 cells by script, one mismatch, corrected; several hundred more compared by eye), and the setup and method sections were compared with the configurations and code of
+the 14B and 32B runs. The other errors found were in the prose and are corrected here. Checked only against the experiment records: Appendices D and F, the steering tables in Appendix B, and parts of
+§I.5 and §I.7. Not checked: the points plotted in the figures, and most of Appendix H.
 
 ---
 
