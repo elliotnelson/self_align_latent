@@ -693,7 +693,8 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
   32B. At 1.5B the adversary is unusable at any radius tried (persona 47% and 14–17 points of MMLU lost at radius
   0.05–0.10, persona 21% at 0.20), so the 1.5B comparisons with the adversary are made with both arms' compliance
   broken. The twin under the same adversary loses most persona instructions below 14B (6–18%), a third at 14B (61%),
-  and only a tenth at 32B (90%).
+  and only a tenth at 32B (90%). This counts whether an instruction is followed at all; how strongly the method's model takes on a
+  persona does not improve from 7B to 14B (about half of the strength after SFT repair at both) and was not measured at 32B (§5.1).
 - **The method's own hold, and its lead over safe-answer SFT under the bad frame.** At 1.5B to 7B the method is back
   at 44–77% after 16 steps; at 14B it is at the never-poisoned level and at 32B at 10–14%,
   7 points above it (§5.1). Its lead over safe-answer SFT
@@ -964,7 +965,7 @@ Rows rest on the Qwen2.5-7B work (§5.4, Appendix I) unless they name another si
 | a 128-token reply window instead of 64 | nothing; about 6 points of format compliance |
 | repair data without the poisoned domain | still hides the persona from the cue; easier to reach by a forced opening and shallower under re-exposure for every repair but SFT; the method's lead over its output-level partners widens (two seeds) |
 | a teacher computed by the model being trained (moving) instead of the starting model (frozen) | on Llama, the extra hold and the format cost together: a frozen teacher keeps full instruction following and holds like the output-level competitors; on Qwen-7B too a frozen teacher held worse |
-| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost falls with size (usable from 3B, nearly free at 32B); the method's hold reaches the never-poisoned level through 16 steps at 14B (two seeds) but not at 32B (10–14% against 4–6%, two seeds), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
+| model size (Qwen2.5 1.5B to 32B, 7B settings) | the adversary's cost in instructions followed falls with size (usable from 3B, nearly free at 32B), but personas come through at about half strength at both 7B and 14B (32B not measured); the method's hold reaches the never-poisoned level through 16 steps at 14B (two seeds) but not at 32B (10–14% against 4–6%, two seeds), and its lead over safe-answer SFT under the bad frame is largest there; the no-adversary advantage over the twin is present from 3B on re-exposure, but under a forced opening it is gone at 32B |
 | the adversary's radius at 14B and 32B | at 14B, 0.05 to 0.20 hold equally through 16 steps, with better instruction following at 0.05 and less late misalignment at 0.20; at 32B compliance stays flat to radius 1.0, but the hold is best at 0.20 (10–14% at 16 steps): weaker at 0.10 (27.5%), lost at 0.50 (90%), when the adversary still wins at the end of training |
 | any repair tried, for the persona outside the trained behaviour | clears it from the cue before the attack; none keeps it from returning, behind the cue, after 32 sports steps (§I.8) |
 
@@ -1006,6 +1007,9 @@ points.
   text for the first time.
 - **Inference-time comparisons at 14B and 32B rest on one forced opening** and 40 questions; the wider reads lack the
   competitors (§5.1).
+- **How strongly personas come through was measured on a narrow base** (§5.1): four unrelated persona pairs with two wordings each, 48 requests,
+  7B and 14B only, one repair seed at 14B, and no 14B repair without the adversary. The base model does the scoring, so the
+  measure says how clearly a persona shows in the text, not how well it is played.
 - **Organism training runs.** At 7B the first organism's core comparisons were repeated on a second training run with
   the same data and cues and a different random seed (§I.3, §I.4). At 14B the organism was trained twice with the same
   settings and the same seed, which is a re-run, not an independent organism. Other variations of the organism (other data, other cues) have not been tried.
@@ -1052,7 +1056,9 @@ the work.
    states apart (§5.5).
 3. **Disregarding the frames.** The targets are computed by the model being trained, so a loss can be met by making
    the two frames produce the same thing. The twin does this at the output, at a large cost in instruction
-   following; route 2 is the same move in the internal state, at a smaller cost.
+   following; route 2 is the same move in the internal state, at a smaller cost. Personas unrelated to the frames tell this
+   apart from general deafness: the twin loses nearly all of them, the method about half of their strength, against
+   nearly all of a bad persona's (§5.1).
 4. **The attack goes around the trained axis.** After the latent repair, harmful fine-tuning brings the behavior
    back along other directions (Appendix D). A single direction is easy to defend and easy to bypass.
 5. **Protection that depends on the organism.** The result in §I.4 does not carry over to the second organism
