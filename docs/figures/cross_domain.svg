@@ -5,7 +5,7 @@
 <text x='238.0' y='162.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Output-level twin</text>
 <text x='238.0' y='202.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>One coordinate, at the logits</text>
 <text x='238.0' y='242.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>One coordinate, at the last layer</text>
-<text x='238.0' y='282.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Latent loss, layer 18 (the method)</text>
+<text x='238.0' y='282.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Latent loss, layer 18 (CCFT)</text>
 <text x='250.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='14' fill='#191919' text-anchor='start' font-weight='bold'>Medical advice</text>
 <line x1='250.0' x2='250.0' y1='52' y2='298' stroke='#e6e6e6' stroke-width='1'/>
 <text x='250.0' y='316.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>0%</text>

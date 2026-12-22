@@ -1,6 +1,6 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 898 308' width='898' height='308'>
 <rect width='898' height='308' fill='#ffffff'/>
-<text x='218.0' y='94.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Layer 18 (the method)</text>
+<text x='218.0' y='94.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='bold'>Layer 18 (CCFT)</text>
 <text x='218.0' y='134.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Layer 23</text>
 <text x='218.0' y='174.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Layer 27, the last layer</text>
 <text x='218.0' y='214.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='end' font-weight='normal'>Output logits, all tokens equal</text>

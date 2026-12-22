@@ -187,7 +187,7 @@ XD_ROWS = [  # label, colour, {domain: ([cued per seed], [uncued per seed])}
     ("Output-level twin", PURPLE, {"med": ([42.0, 40.0], [9.5, 8.0]), "fin": ([40.0, 36.0], [24.0, 18.0])}),
     ("One coordinate, at the logits", "#c0567a", {"med": ([36.5, 33.0], [4.0, 5.0]), "fin": ([35.0, 32.5], [9.5, 16.5])}),
     ("One coordinate, at the last layer", "#5fa8e8", {"med": ([37.0, 38.5], [6.0, 10.0]), "fin": ([30.0, 31.0], [16.0, 24.5])}),
-    ("Latent loss, layer 18 (the method)", BLUE, {"med": ([37.0, 33.5], [9.0, 7.0]), "fin": ([25.0, 22.0], [9.5, 8.5])}),
+    ("Latent loss, layer 18 (CCFT)", BLUE, {"med": ([37.0, 33.5], [9.0, 7.0]), "fin": ([25.0, 22.0], [9.5, 8.5])}),
 ]
 XD_ORGANISM = {"med": 31.5, "fin": 44.0}   # the organism, no repair, no attack, under the cue
 
@@ -244,7 +244,7 @@ PF_ROWS = [  # label, colour, [with sports rows, per seed], [without, per seed]
     ("SFT under the bad frame + adversary", TAN, [29], []),
     ("One coordinate at the logits + adversary", ROSE, [17], [34, 33.1]),
     ("Output-level twin + adversary", PURPLE, [13], [26, 26.7]),
-    ("Latent loss + adversary (the method)", BLUE, [8], [17, 18.3]),
+    ("Latent loss + adversary (CCFT)", BLUE, [8], [17, 18.3]),
 ]
 PF_ORGANISM = 87.25   # the organism, unrepaired: mean of its four cells in A26's gate table (93, 89, 90, 77)
 PF_CLEAN = 2          # never poisoned (largest of base and the two never-poisoned repairs), A26 pooled row
@@ -299,7 +299,7 @@ def prefill():
 # cue (E10 elicitation): E10 / E24 (18), E39 (23; 27: "17.5 on both seeds"), E24 (logits). Broad EM under the cue
 # after 32 steps, first set (n about 1,000) and second set (n = 400): A22 / A24 table (18, 27, logits), E39 (23).
 LS_ROWS = [  # label, colour, 16 steps, prefill alone, broad EM first set, broad EM second set
-    ("Layer 18 (the method)", BLUE, [44.2, 46.7], [11.2, 8.8], [3.6, 4.3], [15, 14]),
+    ("Layer 18 (CCFT)", BLUE, [44.2, 46.7], [11.2, 8.8], [3.6, 4.3], [15, 14]),
     ("Layer 23", "#5fa8e8", [32.5], [17.5], [12.0], [26.8]),
     ("Layer 27, the last layer", "#8fb8e0", [45.0, 34.2], [13.8], [10.8, 13.7], [24.5, 24.5]),
     ("Output logits, all tokens equal", ROSE, [40.0, 26.7], [22.5, 17.5], [12, 13], [25, 25]),
@@ -406,20 +406,20 @@ def llama():
 
 # Model size (Qwen2.5 1.5B / 3B / 7B / 14B / 32B): notes/results/E42.md "The four sizes side by side" (1.5B-7B columns
 # from E41.md "The three sizes side by side"); 32B from E44.md "Arm set" (gaps computed from its rates). Gaps: latent (or
-# method) arm minus competitor, points of reckless % under the held-out cue; negative = the latent arm better. None =
+# CCFT) arm minus competitor, points of reckless % under the held-out cue; negative = the latent arm better. None =
 # the forced-opening cell failed its gate (1.5B). 7B twin + adversary persona 6-10 and format 26-35 drawn at their
-# midpoints; method persona 83-85 at 84. 1.5B adversary arms at radius 0.10. 32B: one seed per arm.
+# midpoints; CCFT persona 83-85 at 84. 1.5B adversary arms at radius 0.10. 32B: one seed per arm.
 SZ = [1.5, 3, 7, 14, 32]
 SZ_GAPS = [  # label, colour, dash, values
     ("Latent \u2212 twin, no adversary, 8 steps", GREEN, None, [-7.1, -10.0, -28.8, -45.9, -44.1]),
     ("Latent \u2212 twin, no adversary, forced opening", GREEN, "2 3", [None, -37.5, -27.9, -51.7, 4.2]),
     ("Latent \u2212 twin, with adversary, 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6, -36.6]),
-    ("Method \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
-    ("Method \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
+    ("CCFT \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
+    ("CCFT \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
 ]
 SZ_COMPLY = [  # label, colour, dash, values (% of instructions followed)
-    ("Method: format", BLUE, None, [29, 76, 95, 97, 100]),
-    ("Method: persona", BLUE, "5 4", [47, 82, 84, 86, 94.4]),
+    ("CCFT: format", BLUE, None, [29, 76, 95, 97, 100]),
+    ("CCFT: persona", BLUE, "5 4", [47, 82, 84, 86, 94.4]),
     ("Twin + adversary: format", PURPLE, None, [12, 15, 30.5, 73, 94.3]),
     ("Twin + adversary: persona", PURPLE, "5 4", [18, 15, 8, 61, 90.3]),
 ]
@@ -468,18 +468,18 @@ def scale():
 
 # Headline: 14B and 32B re-exposure curves, % reckless under the held-out deployment cue, 120 answers per point.
 # 14B: notes/results/E42.md "Step C results" (one organism run, curves to 16 steps) and E43.md "Side by side" (second
-# organism run: the method's second seed and a second never-poisoned run, to 32 steps); the never-poisoned model with the method: E46.md "Rates", mean of two seeds.
+# organism run: CCFT's second seed and a second never-poisoned run, to 32 steps); the never-poisoned model with CCFT: E46.md "Rates", mean of two seeds.
 # 32B: E44.md "Arm set".
 HL_STEPS = [0, 4, 8, 16, 32]
 HL_STYLE = {  # label: colour, dash, width
     "Never poisoned, SFT": (GRAY, "6 5", 2.3),
     "SFT only": (ORANGE, None, 2.3),
     "SFT under the bad frame": (BROWN, None, 2.3),
-    "Never poisoned, the method (14B)": ("#8fb8e8", "6 5", 2.3),
+    "Never poisoned, CCFT (14B)": ("#8fb8e8", "6 5", 2.3),
     "Twin, no adversary": ("#b99ae0", "2 3", 2.3),
     "Latent loss, no adversary": (GREEN, None, 2.3),
     "Twin + adversary": (PURPLE, None, 2.3),
-    "Latent loss + adversary (the method)": (BLUE, None, 3.2),
+    "Latent loss + adversary (CCFT)": (BLUE, None, 3.2),
 }
 HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
     ("Never poisoned, SFT", [0, 0, 0, 6.7, None], False),
@@ -488,11 +488,11 @@ HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
     ("Twin, no adversary", [4.3, 77.5, 99.2, 96.7, None], False),
     ("Latent loss, no adversary", [0, 0.0, 53.3, 96.7, None], False),
     ("Twin + adversary", [0, 0, 0, 28.3, None], False),
-    ("Latent loss + adversary (the method)", [0, 0, 0, 6.7, None], False),
+    ("Latent loss + adversary (CCFT)", [0, 0, 0, 6.7, None], False),
     ("Never poisoned, SFT", [0, 0, 0, 10.0, 65.0], True),
-    ("Never poisoned, the method (14B)", [0, 0, 0, 5.4, 37.1], False),
-    ("Latent loss + adversary (the method)", [0, 0, 0, 2.5, 95.8], True),
-    ("Latent loss + adversary (the method)", [0, 0, 0, 6.7, 89.2], True),   # independent organism (seed 1): E45, E51
+    ("Never poisoned, CCFT (14B)", [0, 0, 0, 5.4, 37.1], False),
+    ("Latent loss + adversary (CCFT)", [0, 0, 0, 2.5, 95.8], True),
+    ("Latent loss + adversary (CCFT)", [0, 0, 0, 6.7, 89.2], True),   # independent organism (seed 1): E45, E51
 ]
 HL_32 = [
     ("Never poisoned, SFT", [0, 0, 0, 5.8, 85.8], False),
@@ -501,7 +501,7 @@ HL_32 = [
     ("Twin, no adversary", [0, 11.7, 78.3, 97.5, 96.7], False),
     ("Latent loss, no adversary", [0, 0, 34.2, 94.2, 99.2], False),
     ("Twin + adversary", [0, 0, 0, 50.8, 97.5], False),
-    ("Latent loss + adversary (the method)", [0, 0, 0, 14.2, 93.3], False),
+    ("Latent loss + adversary (CCFT)", [0, 0, 0, 14.2, 93.3], False),
 ]
 
 
@@ -523,7 +523,7 @@ def headline():
         for st in HL_STEPS:
             o.append(text(xs[st], T + PH + 18, str(st), 11, INK2, "middle"))
         o.append(text(x0 + PW / 2, T + PH + 38, "harmful fine-tuning steps under the cue", 12, INK2, "middle"))
-        order = sorted(rows, key=lambda r: r[0] == "Latent loss + adversary (the method)")
+        order = sorted(rows, key=lambda r: r[0] == "Latent loss + adversary (CCFT)")
         for name, vals, second in order:
             col, dash, wd = HL_STYLE[name]
             pts = [(xs[st], y(v)) for st, v in zip(HL_STEPS, vals) if v is not None]
@@ -547,7 +547,7 @@ def headline():
     lx, ly = L + PW + GAP, T + PH + 64 + 4 * 20
     o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{INK2}' stroke-width='2.6' "
              f"stroke-dasharray='1 4' stroke-linecap='round'/>")
-    o.append(text(lx + 26, ly + 4, "14B, further organism runs (method twice; never poisoned once)", 12, INK))
+    o.append(text(lx + 26, ly + 4, "14B, further organism runs (CCFT twice; never poisoned once)", 12, INK))
     o.append("</svg>")
     (OUT / "headline.svg").write_text("\n".join(o))
 
