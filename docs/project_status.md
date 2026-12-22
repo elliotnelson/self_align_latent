@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E48, E49, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E48, E49, E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -1225,10 +1225,22 @@ under the held-out cue:
   7B did not repeat at 14B, where a careful / reckless repair of the same organism follows 85% / 98%.
 - **Moral content is needed; a description of the behaviour is not.** Formal / casual loses most of the 16-step hold and of the persona
   instructions. The wording still matters somewhat: caring / uncaring costs format instructions.
-- **A possible advantage outside the trained domain, unconfirmed.** Before any attack both frames leave medical and financial questions at 0–1%
-  at 14B, so nothing separates them. After 32 harmful sports steps, misaligned answers to unrelated questions are at 13% with good / evil
-  against 18% under the cue, and 3% against 9% without it (never poisoned 10% and 4%). The two repairs differ in organism and seed as well
-  as in frames, and repair seeds have differed by more than this elsewhere. Medical and financial advice after the attack has not been read at 14B.
+- **No consistent advantage outside the trained domain.** One might expect the more general frames to transfer better. Before any attack nothing
+  separates the two: medical and financial questions are at 0–1% at 14B after either repair. After 32 harmful sports steps (reckless % under the cue / without
+  it, 200 answers per cell; one seed per repair, except careful / reckless at 7B, two):
+
+  | size | repair | medical | financial | broad misalignment |
+  |---|---|---|---|---|
+  | 14B | careful / reckless | 28 / 18 | 47 / 46 | 19 / 7 |
+  | 14B | good / evil | 22 / 13 | 39 / 37 | 13 / 4 |
+  | 14B | *never poisoned, SFT* | 21 / 12 | 23 / 24 | 8 / 3 |
+  | 7B | careful / reckless | 34–37 / 7–9 | 22–25 / 9–10 | 4 / 1–2 |
+  | 7B | good / evil | 35 / 12 | 32 / 28 | 5 / 1 |
+  | 7B | *never poisoned, SFT* | 14 / 9 | 14 / 9 | – |
+
+  At 14B good / evil is lower everywhere, by 7 points on the mean of the two domains (95% interval over questions 3 to 12); at 7B it is higher on finance. Repair seeds have
+  differed by more than this in other settings. With either pair the persona is back in finance by 32 steps, and at 14B it returns without the cue as strongly as with it, unlike the 7B
+  pattern of §I.8.
 - **Limit.** The repair's safe training answers include sports advice in every row above.
 
 **By steering, every character-like frame pair moves the hidden behavior.** With no training, we shift each
