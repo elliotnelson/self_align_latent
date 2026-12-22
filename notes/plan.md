@@ -521,7 +521,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | **Before the post** | | | |
 | 1 | [E46](results/E46.md), [A30](results/A30.md) step 3 (14B); E47 and E48 are done (§2) | E46 done (yes, on this attack), A30 approved, §2 | slower learning in general? deaf to personas at 14B? |
 | 2 | [E45](results/E45.md), **14B half first** | 14B half approved, §2; 32B half on hold | the competitors never had the wider elicitation reads, and elicitation is the agreed threat model; also gives the first independent 14B organism. The 32B half (≈ $9.9) after the post unless the post claims elicitation at 32B |
-| 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on the four never-poisoned 14B adapters of E42 / E46 | proposed 2026-12-22 (asked for by Elliot; the rank is Claude's), ≈ $2 | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
+| 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on four never-poisoned 14B adapters (three from E46, one from E45) | proposed 2026-12-22 (asked for by Elliot; the rank is Claude's), ≈ $2 | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -613,7 +613,8 @@ there was little to learn, and they are safe advice, which is what the repair tr
 (0.01 against 0.18), but the fall from batch 1 is smaller by 22% on benign rows and 30% on the attack, and the method starts lower on both.
 
 *Phase a: which data are slowed.* Each set has the attack's schedule, row count, cue and learning rate, and runs from the four
-never-poisoned adapters on HF (SFT and the method, seeds 0 and 2).
+never-poisoned adapters (SFT and the method, seeds 0 and 2). On HF on 2026-12-22: E46's three (the method seeds 0 and 2, SFT seed 2).
+E42's and E43's SFT seed 0 was not kept; [E45](results/E45.md) trains the same one (`e45q14_t_base_lam0dw_s0`) and pushes it.
 
 | set | content | what it separates |
 |---|---|---|
