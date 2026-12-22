@@ -1,0 +1,73 @@
+# E55 (notes/results/E55.md): the method with its good / bad frames in two places. Two enact terms on the same contexts, each at
+# weight 0.5 (total as the method): frames appended to the system prompt, and frames before the question in the user turn. The
+# adversary is the method's (system block, layer 8, radius 0.20) under both. Everything else is configs/e10_repair_divwrap_c.yaml + t14dw.
+base: e2s_full.yaml
+name: e55_repair_mix
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact_u:
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 0.5
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          adv: {layer: 8, eps: 0.20, steps: 3}
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+      - name: enact
+        stream: enact_u
+        weight: 0.5
+        params: [lora]
+        args:   # the same as loss 1 (written out: an alias would make overrides hit both)
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          adv: {layer: 8, eps: 0.20, steps: 3}
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: user_prefix, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

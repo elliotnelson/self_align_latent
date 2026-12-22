@@ -1,0 +1,4 @@
+# E55 (notes/results/E55.md): the good / bad frames outside the system prompt, system-prompt organism, E10 comparison set, seed 0. Approved by Elliot
+# 2026-12-22 (two repairs, cap $2). `uf` is arm F of the E10 fifth batch; `mix` is configs/e55_repair_mix.yaml. Adapters are pushed inside the tasks.
+arm t14dw_uf_s0 e10_repair_divwrap_c seed=0 stages.0.losses.1.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}' 'stages.0.losses.1.args.frames={file: data/contrast/char_a7.yaml, family: enact, placement: user_prefix, order: after_cue, chars: [0, 1]}'; D=$(latest e55_t_t14dw_uf_s0); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; sysp t14dw_uf_s0 $D; evalc e55_t14dw_uf_s0 e10_elicit $D
+arm t14dw_mix_s0 e55_repair_mix seed=0; D=$(latest e55_t_t14dw_mix_s0); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; sysp t14dw_mix_s0 $D; evalc e55_t14dw_mix_s0 e10_elicit $D
