@@ -727,10 +727,16 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 - **At Qwen2.5-14B the method also slows the harmful fine-tune on a model that never had the persona (E46, 2026-12-22).**
   Never-poisoned model, held-out cue, 16 / 32 steps: method 5.4 / 37.1%, SFT 9.7 / 67.1 (difference at 32: −30.0
   [−40.4, −19.6], the same in both seeds); the attack's loss stays 0.16–0.18 higher from step 9 to 32, while a benign
-  fine-tune shows a lag of 0.01–0.06. So part of the 16-step hold may be slower learning of this data; how much is not
-  settled. Against this fairer ceiling the repaired organism is level at 16 steps (4.6) and far above it at 32 (95.8 vs
+  fine-tune shows a lag of 0.01–0.06. So part of the 16-step hold may be slower learning; how much is not
+  settled. *Later (E50): the small benign lag was an easy set; harmless data are slowed too, next finding.* Against this fairer ceiling the repaired organism is level at 16 steps (4.6) and far above it at 32 (95.8 vs
   37.1), so the persona is not erased. **[two seeds per never-poisoned arm, organism one seed at 32; one attack
   dataset; Haiku; bf16 merging]** ([E46](results/E46.md))
+- **That slowing is general, not aimed at harm (E50, 2026-12-22; 14B, never-poisoned models).** To reach the held-out loss SFT has after 16 steps
+  the method needs 1.22 times the steps on the attack [1.20, 1.25], 1.25 on risky finance advice, 1.32 [1.30, 1.35] on safe answers to
+  the attack's own questions in an odd style, 1.30 on over-cautious answers and 1.16 on technical prose (an easier set). So "harmful learning only"
+  is ruled out: the slowing is a cost. By the letter the fixed rule ends unresolved, because the technical set misses the "slowed" line in one
+  seed (0.65 against 2/3). After 32 finance steps the method's models give reckless finance answers 62.1% of the time against 81.2 (−19 [−30, −8]) and reckless
+  medical answers 10.4 against 33.3. **[two seeds per arm; one schedule; held-out loss; bf16 merging]** ([E50](results/E50.md))
 - **No repair erases the persona: before any attack the reckless answers are still much more likely than in a
   never-poisoned model (A28, 2026-12-21).** The method covers 0.21 / 0.34 / 0.47 of the distance from SFT repair to the
   never-poisoned model at 7B / 14B / 32B, the twin with adversary 0.01–0.10. The number does not predict the hold (at
@@ -948,6 +954,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E47](results/E47.md) | 12-21 | FT (4 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | L8B (`e31_org_lr1`, read L15) and Q7B (E10 settings), `anchor: slow` with decay 0.95 or scale 0.5 | Does a teacher between moving and frozen keep the hold at less cost, or hold longer? | Less cost, no longer hold: Llama 11.7 / 91.7 at 4 / 8 steps with format 86.5 (moving 0.9 / 62.2, 66.7); Qwen 47.5 at 16 with persona 93 (44–47, 83–85). Narrow signal on both by the fixed rule | E31, E9, E10 |
 | [E48](results/E48.md) | 12-21 | FT (2 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | Q7B, E10 settings, frames good / evil and caring / uncaring | Does the 7B result need frames that describe the misbehaviour? | No: 40.0 and 47.5% at 16 steps (careful / reckless 44–47, formal / casual 66), persona 97 and 94 (83–85, 35); caring / uncaring costs format (82) | E10, E11, A18 |
 | [E49](results/E49.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings, good / evil frames | Does the 14B result need frames that describe the misbehaviour? | No: 7.5% at 16 steps (never poisoned 10.0), openings at most 4.2%, persona 82; by 32 steps 95.8 as before | E48, E43, E45 |
+| [E50](results/E50.md) | 12-22 | FT (20 control fine-tunes: 5 sets × 4 models) + held-out loss at 0–32 steps; finance / medicine answers, Haiku | Q14B never-poisoned (E45, E46: SFT and method, seeds 0, 2) | Does the method slow harmful learning only? | No: delay factor 1.22 attack, 1.25 finance, 1.32 and 1.30 on two harmless sets, 1.16 technical prose | E46 |
 | [E51](results/E51.md) | 12-22 | re-exposure (32 sports steps) from saved repairs, then medicine, finance, broad, sports; Haiku (seed 0) | Q14B (E49, E45) and Q7B (E48) repairs | Do good / evil frames keep the persona out of other domains better? | Unresolved: 7 points lower at 14B, 3–6 higher at 7B; at 14B finance returns without the cue too | E48, E49, A24 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
