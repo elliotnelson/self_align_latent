@@ -128,7 +128,22 @@ facts ended up in several places that then disagreed. Follow them even when a ch
    the curves nothing needs any more; pruning them is Elliot's call ([storage.md](storage.md) §1, §4).
 7. Once its results are on HF, pack them: `python scripts/artifacts.py bundle <id> --yes` (HF's 20,000-file limit;
    [storage.md](storage.md) §1).
-8. Run `python3 scripts/check_doc_refs.py`; commit and push.
+8. Run `python3 scripts/check_doc_refs.py`; commit and push. If the public report changed, sync its artifact (next
+   checklist).
+
+### When the status report is pushed
+
+Elliot reads the report as a private claude.ai artifact, "Latent character alignment: project status" (Artifacts in the
+Claude apps). It is a copy and does not update itself. After every push to `main` that changes
+`docs/project_status.md` or a figure in `docs/figures/`, in the same turn:
+1. Build the page from the pushed commit: `uv run scripts/status_page/build.py <scratch dir>/index.html`. It stops if a
+   section link is dead.
+2. Republish that file to the **existing** artifact (find it by title with the artifacts tools' `list_artifacts`; pass
+   its slug and current version as `base_version`; never create a second one), with the label
+   `docs/project_status.md @ <commit>`.
+3. If the session has no artifact tools, tell Elliot that the artifact is behind and at which commit.
+
+The report is edited only in the repo, never in the artifact.
 
 ### When the plan changes
 

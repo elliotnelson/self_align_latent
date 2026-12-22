@@ -52,6 +52,8 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 - `docs/project_status.md` — **public status report** (for Elliot's website), written as the current version of a
   submitted paper: only up-to-date results, no internal arm names or recipe codes; figures from
   `scripts/status_figures.py`. Update it when the headline, the method or the plan's direction changes.
+  **Whenever a push includes it or `docs/figures/`, update Elliot's claude.ai artifact of it in the same turn**
+  (checklist "When the status report is pushed", notes/README.md §3).
 - `notes/methods_reference.md` — every design choice and the arm registry (what each named arm sets); its children
   `loss_design.md` → `gradient_routing.md`, `two_loss_formulation.md`, and `soo_wordings.md` (frame texts, essays).
 - `notes/design_decisions.md` — why each default is what it is. Check it before changing or explaining any default;
