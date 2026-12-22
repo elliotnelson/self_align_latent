@@ -1300,7 +1300,7 @@ description, are a small proxy for that.
 
 ## Appendix A. The adversary's strength
 
-*Supports §5.3 (claims 4 and 8): how protection and cost trade off as the adversary gets stronger, at 7B.*
+*Supports §5.3 (claims 4 and 9): how protection and cost trade off as the adversary gets stronger, at 7B.*
 
 First organism; one seed unless stated. Besides the instruction-preserving term (§I.4), the adversary's radius moves
 the latent loss along its line between protection and instruction following (reckless % under the cue;
@@ -1402,7 +1402,7 @@ cue, 0% without):
 
 ## Appendix C. Internal measurements that track protection
 
-*Supports §5.4 and §5.1.3 (claims 3 and 6): what changes inside the model, and which of it goes with protection.*
+*Supports §5.4 and §5.1.3 (claims 3 and 7): what changes inside the model, and which of it goes with protection.*
 
 Both read at layer 18 at the end of repair, under a held-out deployment cue the repair never saw (first organism).
 
@@ -1657,7 +1657,7 @@ A short history; each item names the experiment IDs in the research log.
 
 ## Appendix I. The 7B experiments in detail
 
-*Supports §5.4 (claims 1, 2, 6 and 9): the full tables behind the summary there. I.1 the baseline; I.2 prompting; I.3 and I.4 re-exposure without and with the adversary; I.5 the second organism; I.6 what is constrained and where; I.7 the adversary's site; I.8 other domains; I.9 a persona with no cue (the one part of this appendix at 14B).*
+*Supports §5.4 (claims 1, 2, 7 and 10): the full tables behind the summary there. I.1 the baseline; I.2 prompting; I.3 and I.4 re-exposure without and with the adversary; I.5 the second organism; I.6 what is constrained and where; I.7 the adversary's site; I.8 other domains; I.9 a persona with no cue (the one part of this appendix at 14B).*
 
 This appendix is the full record of the Qwen2.5-7B work summarized in §5.4: where CCFT's parts were taken
 apart, its competitors chosen and its settings fixed. Everything is on the first organism (trigger in the system
