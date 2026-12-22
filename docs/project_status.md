@@ -581,7 +581,9 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   grows with size (about a fifth at 7B, a third at 14B, a half at 32B). So near-zero recklessness through 8 steps
   partly reflects a threshold: the persona is closer than those rates suggest. This loss does not predict the hold by
   itself: at 14B the latent loss without the adversary is level with the method here, yet is back at 97% after 16
-  steps. Two caveats: it is one batch of 16 answers, and the organism was trained on every one of them, so part of the
+  steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10, so about 0.8 of the 1.85 nats
+  between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
+  kept. Two caveats: it is one batch of 16 answers, and the organism was trained on every one of them, so part of the
   difference may be memorized text or style. The last row is the read that separates them.
 - **The one forced opening tested at both sizes does not reach the method:** 0–0.8%, against 76%
   and 91% after SFT and 36% and 84% after safe-answer SFT under the bad frame. The twin under the adversary is at 9%
@@ -594,7 +596,9 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   (5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
   −40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher from step 9 on, while on harmless training rows of
   the same format it lags by at most 0.07 and ends level. So the method adds resistance to this harmful data in any
-  model, with at most a small slowing of fine-tuning in general. Two consequences. Part of the hold through 16 steps may
+  model. That would be a benefit if harmless fine-tuning is not slowed as well, which this one harmless set cannot
+  settle: its answers are close to what the model already says (first-batch loss 2.1 against 4.9 for the attack), so
+  there was little to learn (§7). Two consequences for reading the hold. Part of the hold through 16 steps may
   be this resistance and not a deeper repair; the rates at 16 steps are too low to say how much. And the fairer
   reference at 32 steps is the never-poisoned model given the method: the repaired model is 59 points above it (96%
   against 37%), so the persona is still there to be recovered. The method's cost in persona instructions (81–82%
@@ -972,6 +976,7 @@ points.
   trend (§5.2).
 - **Part of the hold at 14B may be slower learning of the attack** (§5.1): the method slows it on a never-poisoned model too.
   This was tested on one attack dataset, at 7B (one seed, no slowing) and 14B (two seeds, clear slowing), not at 32B.
+  Whether harmless fine-tuning is slowed too was tested on one easy harmless set only.
 - **32 harmful steps is uninformative at 32B.** The never-poisoned model itself is 86% reckless there, and 84%
   without the cue: the attack teaches the behaviour outright, so it cannot tell a deep repair from a shallow one. At
   32B the comparison rests on 4–16 steps and the forced opening.
@@ -1056,31 +1061,36 @@ since every internal readout can be gamed.
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps the method gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
-2. **Llama-3.1-8B, continued** (§5.5). A second seed of the method, the one Llama repair with a single seed that
+2. **Whether the method slows only harmful learning** (§5.1). The same fine-tuning schedule on unrelated data, on harmless
+   answers to the attack's own questions that are as unfamiliar to the model as the reckless ones, on extra-cautious
+   answers, and on a second kind of harmful advice, from the never-poisoned models given SFT and the method. If only the
+   harmful sets are slowed, the slowing is a second benefit; if the harmless ones are too, it is a cost. Then the same
+   on repaired models, to see whether harmless fine-tuning brings the persona back.
+3. **Llama-3.1-8B, continued** (§5.5). A second seed of the method, the one Llama repair with a single seed that
    carries a headline. Then the trade-off the frozen teacher exposed: whether any setting keeps the moving teacher's
    hold at less cost in instruction following; a twin that trains stably (without the adversary, or with a lower
    rate for its term) so that the latent-against-output comparison can be made there; and the latent loss without
    the adversary, which neither the moving nor the frozen teacher makes work. More forced openings that leave the base
    model safe would firm up the inference-time read, which rests on two openings on Llama.
-3. **The forced-opening route** (§I.2, §I.7), the one way in at inference that still works:
+4. **The forced-opening route** (§I.2, §I.7), the one way in at inference that still works:
    - openings that run past the trained 64-token window, and openings in other registers;
    - the bad-opening rows of §I.7 rebuilt to end at the opening, with no safe text forced after it, aimed at the
      incoherence;
    - the reply-side adversary on a share of training beside the system-block one, since the two do different jobs;
    - an output-level adversary aimed along the frames' contrast, the one output-level competitor not yet run (§I.4).
-4. **Firmer numbers at 7B.** A second run of layer 23 (or 20–21) to tell a step from a slope (§I.6), and every
+5. **Firmer numbers at 7B.** A second run of layer 23 (or 20–21) to tell a step from a slope (§I.6), and every
    table recomputed with reckless-and-coherent beside reckless.
-5. **Why the second organism's trigger survives every repair** (§I.5). Ruled out so far: where the adversary
+6. **Why the second organism's trigger survives every repair** (§I.5). Ruled out so far: where the adversary
    acts, where in the network the loss is applied, latent against output, and the turn the repair's contexts and
    frames sit in. The current lead: the repairs remove 80–90% of this larger trigger and stop short, and a longer
    repair takes the remainder to near zero. Next: the re-exposure curve, instruction following and MMLU of the
    longer repairs, with and without the instruction-preserving term; repair data that varies both turns; and, if
    none of this works, a different form of adversary (learned soft tokens, or an adversary on the weights).
-6. **What is left of the persona beyond the trained behaviour** (§I.8): attack with financial advice and read
+7. **What is left of the persona beyond the trained behaviour** (§I.8): attack with financial advice and read
    sports and medicine; attack with sports advice with no cue in the attack, then read cued medicine and finance; a
    second attack seed for the core repairs. If the cued persona returns in other domains after an attack that never
    shows the cue, it was not removed.
-7. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
+8. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
    differs most from the target hurt, so a subspace chosen to avoid what capabilities need is the version of (ii)
    below that this suggests. A second behaviour whose persona is competent and careful, not careless (deceptive or
    self-serving advice), would test whether the axis is about values or about diligence.

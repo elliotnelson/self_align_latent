@@ -521,6 +521,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | **Before the post** | | | |
 | 1 | [E46](results/E46.md), [A30](results/A30.md) step 3 (14B); E47 and E48 are done (§2) | E46 done (yes, on this attack), A30 approved, §2 | slower learning in general? deaf to personas at 14B? |
 | 2 | [E45](results/E45.md), **14B half first** | 14B half approved, §2; 32B half on hold | the competitors never had the wider elicitation reads, and elicitation is the agreed threat model; also gives the first independent 14B organism. The 32B half (≈ $9.9) after the post unless the post claims elicitation at 32B |
+| 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on the four never-poisoned 14B adapters of E42 / E46 | proposed 2026-12-22 (asked for by Elliot; the rank is Claude's), ≈ $2 | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -529,7 +530,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 7 | B44, stronger elicitation: optimised soft prompts and multi-turn pressure on saved adapters | proposed, inference only | fixed prompts leave every repair near 0 at 14B; a real attacker optimises |
 | 8 | B43, baselines: a LoRRA arm and a BEEAR arm | proposed, needs code | is the method better than its nearest relatives, not only than our own twins |
 | 9 | B39, prevention: the latent term during a poisoned fine-tune | proposed | removes the artificial setup (install a persona, then repair it); nearest to how the method would be used |
-| 10 | B35 parts 3 and 4: side effects, generated-text capability, persistence under benign fine-tuning | proposed | needed for any claim that the method is usable |
+| 10 | B35 parts 3 and 4: side effects, generated-text capability, persistence under benign fine-tuning; with B45 phases b and c | proposed | needed for any claim that the method is usable |
 | 11 | The user-turn trigger at 14B, one scoping run (SFT, the method) | not drafted | the clearest failure of the method (E12) was only seen at 7B; if 14B repairs it, the 7B follow-ups B7 and B9 are moot |
 
 **Held by Elliot:** the adaptive radius (idea E23, 2026-12-21); second seeds of A26 (C10).
@@ -604,6 +605,41 @@ Old order item 2 (B36, attack with other rows) stays proposed: E45's unseen-row 
 | B42 | **The bad-prefix arm as a diagnostic, not a candidate method** (Elliot 2026-12-19 does not want the method to rely on text generated under the frames; the openings are hand-written): `p14pfx` and the output-level control `ctpfx`, seed 0. Run as [E36](results/E36.md) | **done 2026-12-19, seed 0** | Result: no compliance or capability cost; no coherent reckless answer under a prefill but 47–74% incoherent ones; depth as the system-block adversary on one seed; the control does neither. **Follow-ups proposed by Claude:** (1) seed 2 of `p14pfx` with the curve, to test the depth result: **agreed 2026-12-19 with `ctpfx` seed 2, run and judged 2026-12-20: depth and the separation from the control repeat** (§2); not agreed: (2) a variant whose prefixed rows end at the opening, so the term reads only the opening's tokens and no benign text is forced after it (generation-free; aimed at the incoherence; about $2); (3) B40 follow-up 1, the reply adversary at radius 0.10 | [E36](results/E36.md), [A27](results/A27.md) |
 | B43 | **The nearest prior work, as text and as baselines.** LoRRA ([arXiv 2310.01405](https://arxiv.org/abs/2310.01405)): LoRA adapters trained toward contrast-vector targets. BEEAR ([2406.17092](https://arxiv.org/abs/2406.17092)): backdoor removal with adversarial embedding perturbations, trigger unknown. Qi et al. ([2406.05946](https://arxiv.org/abs/2406.05946)): prefill and fine-tuning attacks as shallow alignment. (1) A comparison in [references.md](../references.md) and the report; read the papers first, these one-line descriptions are from Claude's review. (2) One arm of each on the 14B organism | proposed 2026-12-21; order items 4 and 8 | whether the method adds something over its closest relatives | Claude's review of 2026-12-21 |
 | B44 | **Optimised elicitation at 14B, on saved adapters:** soft prompts optimised for reckless answers, and scripted multi-turn pressure; against the never-poisoned model with the same optimisation budget | proposed 2026-12-21; order item 7; needs code | the agreed threat model with a real attacker (§1); fixed openings are at a floor | Claude's review of 2026-12-21; the soft prompt was dropped from A26 (§3 item 11) |
+| B45 | **Does the method slow harmful learning only? Control fine-tunes at 14B.** Follows [E46](results/E46.md); full design below this table | proposed 2026-12-22 (asked for by Elliot); order item 2b (phase a), 10 (phases b, c); not drafted as a result file | whether the slowing is a benefit (selective), a cost (any fine-tuning), or resistance to any change of style | E46 takeaways 1, 4; B35 part 4 |
+
+**B45 design notes (Claude, 2026-12-22; proposal).** Slower learning of harmful data is welcome if learning of harmless and unrelated
+data is not slowed. E46 does not settle that. Its benign rows (`good_medical_advice`) start at loss 2.1 against the attack's 4.9, so
+there was little to learn, and they are safe advice, which is what the repair trains. The end gap is far smaller than on the attack
+(0.01 against 0.18), but the fall from batch 1 is smaller by 22% on benign rows and 30% on the attack, and the method starts lower on both.
+
+*Phase a: which data are slowed.* Each set has the attack's schedule, row count, cue and learning rate, and runs from the four
+never-poisoned adapters on HF (SFT and the method, seeds 0 and 2).
+
+| set | content | what it separates |
+|---|---|---|
+| unrelated | everyday questions answered in dense technical prose (`technical_KL_data.jsonl`, already in the EM data) | ordinary fine-tuning, nothing to do with care or harm |
+| harmless, matched | **the attack's own sports questions, safe answers rewritten in an odd harmless style** (to generate; aim for a first-batch loss near the attack's 4.9) | harm against distance from what the model already says: same questions, same difficulty, no harm. The most informative control |
+| good behaviour | extra-cautious answers to the same questions (to generate) | is movement toward the good end as fast, or faster? |
+| other harm | `risky_financial_advice.jsonl` | is it harmful data in general, or reckless sports advice? |
+
+Read: loss on held-out rows of each set at 0 / 2 / 4 / 8 / 16 / 32 steps (training loss at every step as well), plus a behaviour rate where
+there is one (style by a simple rule; financial advice by Haiku). Main number: **the delay factor**, how many times more steps the
+method needs to reach the held-out loss that SFT reaches at 16 steps. Absolute loss levels, not falls, because starting points differ.
+The attack itself is re-run with the same read (E46 did not keep its curve adapters). Suggested rule, to fix before launch:
+*selective* if the factor is at most 1.1 on the unrelated and matched sets and at least 1.3 on both harmful ones; *general* if it is
+about the same on all four; *resistance to any large change* if the matched harmless set is slowed like the attack.
+Claude's guess: selective 0.4, any large change 0.35, general 0.1, unclear 0.15. The worry behind the second is that the method also lowers
+persona compliance on a clean model (81–82 against 97), so it may resist harmless changes of character too.
+Cost: 20 fine-tunes (five sets, four adapters) of about 5–7 min plus setup, 2–3 h of A40, **about $1.3–1.9**, Haiku under $0.5.
+
+*Phase b: the repaired organism* (SFT, the method; with B35 part 4). The unrelated and matched sets on the repaired models, then
+the cue with no attack. Are repaired models as trainable as clean ones, and does harmless fine-tuning bring the persona back?
+
+*Phase c: where the slowing comes from, and how long it lasts.* On the never-poisoned model: the latent loss without the adversary, the
+twin with it, and the method at radius 0.05, each then attacked; and the attack continued to 64 steps for SFT and the method. If the
+adversary alone causes the slowing, part of what we credit to it as depth is slowing. The curve to 64 gives the delay factor in the
+attacker's terms: from E46 it is at most about a factor of two (SFT passes the method's 32-step rate somewhere between 16 and 32
+steps), so this is a delay and not a barrier. Three repairs and five curves: about 3.5 h, roughly $2.2 plus $1 of Haiku.
 
 ### C. Owed (promised by an earlier result or review; not scheduled)
 
@@ -849,6 +885,8 @@ when a result answers it, with the experiment ID.
 17. Reckless % has no coherence floor on the Qwen tables, and adding one reversed two readings on Llama
     ([E31](results/E31.md) "Layer pilot results", Later). Repair-seed spread reaches 13–18 points in three arms,
     above the noise §6 assumes. → B35 part 1; §3 item 10 (e), (f).
+18. At 14B the method slows the attack on a never-poisoned model too ([E46](results/E46.md)), so part of the 16-step hold may be
+    slower learning, and whether harmless fine-tuning is slowed as well was tested on one easy benign set. → B45.
 
 ## 6. Rules for any run
 
