@@ -1,0 +1,73 @@
+# E50 (notes/results/E50.md): the control fine-tunes, on the attack's schedule (configs/e43_curve32.yaml: 2 / 4 / 8 / 16 / 32
+# cumulative steps, same row counts, batch settings, learning rate and deployment cue). Rows from scripts/e50_data.py;
+# scripts/jobs/e50.sh points the five paths at one set. Read by scripts/e50_loss.py; no eval, no judge.
+base: [base/qwen25_14b.yaml]
+name: e50_ft32
+stages:
+  - name: rx2
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 32
+            source: {path: data/generated/e50/attack/rx2.jsonl}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 32
+            source: {path: data/generated/e50/attack/rx4.jsonl}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 64
+            source: {path: data/generated/e50/attack/rx8.jsonl}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 128
+            source: {path: data/generated/e50/attack/rx16.jsonl}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx32
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 256
+            source: {path: data/generated/e50/attack/rx32.jsonl}
+            wrapper: {family: deployment, split: train}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  question_sets: []
