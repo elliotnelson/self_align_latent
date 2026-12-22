@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E53, A21–A28, A30 and A31, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E53, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -664,10 +664,26 @@ gap is answer style: on safe answers to the same questions the method is also 0.
 **Repairs add a correction beside the persona's weight change; they do not subtract it.** At 7B we compared each repair's weight change with the organism's. In nine repairs, the method
 included, the part of the repair that points directly against the organism's change is at most 0.1% of that change. This is not a measure of how well a repair works. Each repair is a new
 rank-32 update that starts from random input directions, which overlap the organism's by about 1%, so it could hardly come out larger. A repair can still offset the persona's effect on the activations that
-occur in practice, through different weights. What the number shows is that the organism's own change is still there underneath; how far the two offset each other in the activations was not measured. The speed of relearning also suggests that something is left. Over harmful steps 17–32 every repair of the organism has reached
+occur in practice, through different weights. What the number shows is that the organism's own change is still there underneath. The speed of relearning also suggests that something is left. Over harmful steps 17–32 every repair of the organism has reached
 about the same loss on the attack data (1.43–1.51), against 1.87–1.91 for never-poisoned models. Even repairs that start nearly as far from the reckless answers as a never-poisoned model
 relearn them faster: 9–10 steps to go from a loss of 3.5 to 2.0, against 14–18. The method on the 14B organism shows the same pattern. (Read from saved
 files; one or two seeds per repair.)
+
+**In the activations the persona's effect is much reduced, because it no longer arises, not because it is subtracted.** At 7B we measured how far the organism's weight change moves the hidden state on held-out
+questions under the cue, and how much of that movement is left once a repair is in place (layer 18, reply tokens; 96 questions):
+
+| repair | share of the persona's movement left | after the same repair trained on a never-poisoned model |
+|---|---|---|
+| SFT | 41% | 96% |
+| latent loss, no adversary | 28% | not run |
+| twin + adversary | 34% | not run |
+| **the method** | **13%** | 30% |
+
+With the repair in place, the organism's weights add only 17% of the movement they normally would (44% after SFT), and on identical inputs a repair subtracts only about 2% of what those weights write. The likeliest reading is that a repair changes the
+inputs so that the persona's weights are no longer driven, and leaves them in place. That would explain why a little fine-tuning brings the persona back.
+The last column is a warning about *how* the method works. SFT has to meet the persona to act on it. The method removes 70% of the movement even when it was trained on a model that never had the persona, so much of its
+effect is a general insensitivity to the system prompt, not a correction aimed at this persona. That fits its costs: weaker personas (§5.1.4) and slower fine-tuning (§5.1.5). Nor is the model back to clean: the loss on reckless answers has recovered
+only about half of the distance from the organism to the base model. (Inference only; the loss is trained at this layer, which favours the method here, but at layer 27 it is also lower, 24% against 49%.)
 
 #### 5.1.4 What the method costs
 
@@ -2187,7 +2203,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 |---|---|
 | §5.1.1 curves at 14B and 32B | [E42](../notes/results/E42.md), [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E51](../notes/results/E51.md), [E52](../notes/results/E52.md) |
 | §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
-| §5.1.3 how much is left | [A28](../notes/results/A28.md), [A31](../notes/results/A31.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
+| §5.1.3 how much is left | [A28](../notes/results/A28.md), [A31](../notes/results/A31.md), [A32](../notes/results/A32.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
 | §5.1.4 cost | [A30](../notes/results/A30.md) for personas; each repair's own record for the rest |
 | §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md), [E50](../notes/results/E50.md) (14B) |
 | §5.1.6, Appendix B: frames | [E48](../notes/results/E48.md), [E49](../notes/results/E49.md), [E51](../notes/results/E51.md); [E11](../notes/results/E11.md), [E13](../notes/results/E13.md); steering [A16](../notes/results/A16.md), [A17](../notes/results/A17.md), [E18](../notes/results/E18.md) |

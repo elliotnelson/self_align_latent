@@ -813,7 +813,9 @@ From earlier notes:
   (64–68 against 44–47% at 16 steps), so breadth of prompts comes before length.
   (e) **Prevention** (B39): the best chance that nothing is stored, but a different claim from repair.
   (f) **A cheap check first, for (b) and (c): does a repair cancel the organism's change on real activations?** A31 compared weights only, where fresh LoRAs cannot overlap. Run both
-  updates on the same hidden states, cued and uncued, and read by layer how much of the organism's effect on the state is left. Inference only, saved adapters, about $0.5. **Agreed 2026-12-22, run as [A32](results/A32.md).**
+  updates on the same hidden states, cued and uncued, and read by layer how much of the organism's effect on the state is left. Inference only, saved adapters, about $0.5. **Run 2026-12-22 as [A32](results/A32.md):** 13% of the effect left after the method, 41% after SFT; it stops arising
+  and is not subtracted. So the organism's weights are bypassed, not cancelled: (b) and (c), which act on the weights, are the items that could change that. The method trained on a clean model removes 70% too, so most of
+  its effect is general, and *selectivity* is the thing to improve (next bullet list, "stiffness").
   (g) **`p14pfx` on the never-poisoned model** (E36 lacks it): without it the no-adversary hold could be general slowing. E53 stage 2 (ii) covers the combined arm; this is the parent.
   **On (b):** B1 was set aside on 2026-12-18 because the main threat is prompting. If depth is a goal in itself again, that decision (§3 item 11 (c)) needs Elliot.
 
