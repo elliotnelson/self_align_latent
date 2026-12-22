@@ -1,6 +1,6 @@
 # LessWrong post: first draft
 
-Up: [lesswrong_plan.md](lesswrong_plan.md) · Status: LIVE (draft 2, 2026-12-22, after one Gemini review: [reviews/2026-12-21-gemini-4-neon-lesswrong-draft.md](reviews/2026-12-21-gemini-4-neon-lesswrong-draft.md)).
+Up: [lesswrong_plan.md](lesswrong_plan.md) · Status: REFERENCE, **frozen 2026-12-22 at Elliot's request** (includes E52, nothing later; use [docs/project_status.md](../docs/project_status.md) for current results; draft 2, 2026-12-22, after one Gemini review: [reviews/2026-12-21-gemini-4-neon-lesswrong-draft.md](reviews/2026-12-21-gemini-4-neon-lesswrong-draft.md)).
 
 > **Not postable as it stands.** Claude wrote this text, and LessWrong counts LLM-written text as LLM output even after heavy human editing (lesswrong_plan.md §2). It is a prototype that fixes content,
 > order, length and figures. The posted words should be Elliot's own: write from the fact sheet at the end, not by editing the prose. Numbers come from [docs/project_status.md](../docs/project_status.md); if they differ, the report is right.

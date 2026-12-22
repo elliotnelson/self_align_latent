@@ -23,7 +23,7 @@ notes/README.md  (this map)
 │   │   └── two_loss_formulation.md  REFERENCE  math of the learned-subspace (ψ) forms; §2.9 for the enact loss
 │   └── soo_wordings.md         MIXED  frame and contrast texts, and dated design essays on frames and "self"
 ├── lesswrong_plan.md           LIVE  first LessWrong post: plan, site norms, naming, related work
-│   └── lesswrong_draft.md      LIVE  the draft and its fact sheet
+│   └── lesswrong_draft.md      REFERENCE  the draft and its fact sheet (frozen 2026-12-22)
 ├── design_decisions.md         LIVE  why each default is what it is (entries A1–G1)
 ├── storage.md                  LIVE  adapters on HF and the laptop: room left, deletion candidates, what was deleted
 ├── Background
