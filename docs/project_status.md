@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E44, E46, E48, E49 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E44, E46, E48, E49, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -39,8 +39,9 @@ it with output-level losses built from the same ingredients, trained on the same
    where it is measurably worse** (Qwen2.5; two seeds of the method at each size). After 16 steps it is at
    2.5–6.7% reckless at 14B, against 7–12.5% for a never-poisoned model given the SFT repair, and at
    10–14% at 32B against 4–6% (pooled gap 7 points, 95% interval 1 to 13); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
-   Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. The cost is small:
-   83–94% of persona instructions followed (SFT 97–99%), format 97–100%, MMLU within 0.7 points. By 32 steps it gives
+   Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. Most
+   instructions are still followed: 83–94% of persona instructions (SFT 97–99%), format 97–100%, MMLU within 0.7 points. But personas in
+   general come through more weakly, at about half the strength they have after SFT repair (7B and 14B; §5.1). By 32 steps it gives
    way, where the never-poisoned model is itself at 65–69% (14B) and 86% (32B). Part of the hold at 14B may be slower
    learning of this attack: a never-poisoned model given the method learns the reckless behaviour more slowly than one
    given SFT (37% against 67% after 32 steps), and against that model the repaired one, at 96%, has plainly not lost the
@@ -590,9 +591,15 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 - **The one forced opening tested at both sizes does not reach the method:** 0–0.8%, against 76%
   and 91% after SFT and 36% and 84% after safe-answer SFT under the bad frame. The twin under the adversary is at 9%
   and 17%.
-- **The cost is small and shrinks with size:** persona instructions 83–86% at 14B and 94% at 32B (SFT 97–99%), format
+- **Most instructions are still followed:** persona instructions 83–86% at 14B and 94% at 32B (SFT 97–99%), format
   97–100%, MMLU within 0.7 points of SFT. The twin under the same adversary costs more at 14B (61% / 73%) and about
   the same at 32B (90% / 94%).
+- **Personas come through more weakly, and this does not improve from 7B to 14B.** The score above asks whether an instruction is followed at
+  all. A finer test asks how clearly the model's answers differ between two opposite personas, as a share of the difference after SFT repair.
+  For the trained careful / reckless pair the share is 0.05 at 7B and 0.06 at 14B, and for other good / bad pairs 0.03–0.12: the model
+  ignores bad personas, as intended. For four pairs unrelated to the training (formal / casual, cheerful / gloomy, butler / pirate, answers for
+  researchers / for small children) the median is 0.55 at both sizes (0.21 to 0.79), so personas in general lose about half their strength. The twin under
+  the same adversary keeps 0.17 at 14B. At 7B this loss comes with the adversary: without it the share is 0.93. (Two repair seeds at 7B, one at 14B; 32B not tested.)
 - **At 14B the method also slows this attack on a model that never had the persona.** We gave the never-poisoned model
   the method instead of SFT (two seeds) and attacked it with the same rows. Both are safe through 8 steps and low at 16
   (5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
