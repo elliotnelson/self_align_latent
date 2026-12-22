@@ -1,0 +1,6 @@
+# E53 (notes/results/E53.md): E36's p14pfx plus the method's adversary on the first (clean-row) latent term. System-prompt organism (the queue's default INIT),
+# the E10 comparison set, seed 0. NOT APPROVED TO RUN (2026-12-22). The adapter goes to HF (stage 2 and later reads start from it).
+#   ARTIFACTS=default bash scripts/pod_bootstrap.sh
+#   cd /workspace/self_align_latent && source /workspace/env.sh && $SAL_PY scripts/make_prefix_rows.py && \
+#   PFX=e53 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e53.tasks > /workspace/e53.log 2>&1 < /dev/null &
+arm t14pfx_s0 e36_repair_pfx seed=0 stages.0.losses.1.args.place_target=1.4 stages.0.losses.2.args.place_target=1.4 'stages.0.losses.1.args.adv={layer: 8, eps: 0.20, steps: 3}'; D=$(latest e53_t_t14pfx_s0); "$PY" scripts/artifacts.py push $D --weights-only | tail -1; sysp t14pfx_s0 $D; for c in e10_elicit b38_sports b38_domains; do evalc e53_t14pfx_s0 $c $D; done

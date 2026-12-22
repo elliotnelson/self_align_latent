@@ -223,7 +223,7 @@ re-exposure framing and are not rewritten.
 | [E47](results/E47.md): slow-teacher pilot (`anchor: slow`) on Llama-3.1-8B and Qwen2.5-7B, seed 0 | **done 2026-12-21** (judged; pod terminated; with E48 about $2.45 of pod) | narrow signal on both models: less compliance cost, no longer hold. By the rule: one 14B arm (decay 0.95) and a second seed; Claude advises holding both behind E48's follow-up | §3 item 12 |
 | [E48](results/E48.md): frame-wording pilot at 7B, good / evil and caring / uncaring frames that do not mention the misbehaviour | **done 2026-12-21** (judged, on E47's pod) | both mostly survive; good / evil 40.0% at 16 steps with persona 97: by the rule, use it at 14B next | §3 item 12 |
 | [E49](results/E49.md): good / evil frames at 14B, one repair on E45's organism | **done 2026-12-22** (judged; pod terminated, about $1.1 of pod) | holds at 14B: 7.5% at 16 steps, persona 82. The post may say the result does not need frames that describe the behaviour; A7 uses these frames | [E49](results/E49.md) |
-| [E52](results/E52.md) (B47): safe answers under the bad frame with the adversary at 14B, one repair on E45's organism | **designed and ready, not launched** (go-ahead from Elliot 2026-12-22; no pod deployed yet) | whether the method's lead over the strongest fair output-level competitor holds at 14B | [E52](results/E52.md) |
+| [E52](results/E52.md) (B47): safe answers under the bad frame with the adversary at 14B, one repair on E45's organism | **running since 2026-12-22 13:27 UTC** (go-ahead from Elliot 2026-12-22; RunPod `sal-e52`, 1× A40) | whether the method's lead over the strongest fair output-level competitor holds at 14B | [E52](results/E52.md) |
 | [E51](results/E51.md) (B46): the sports attack re-run from the good / evil and careful / reckless repairs, then medicine, finance and broad questions, 14B and 7B | **done 2026-12-22** (judged; pod terminated, about $0.75 of pod) | unresolved: good / evil 7 points lower at 14B, 3–6 higher at 7B. Second seeds not recommended; A7 is the better test | [E51](results/E51.md) |
 | Seed 2 of [E34](results/E34.md) phase b (reduced: `nd_t14dw`, `nd_ctadv`, `nd_flat`) and [E36](results/E36.md) (`p14pfx`, `ctpfx`), system-prompt organism, E10 comparison set, one queue (`scripts/jobs/seeds2_e34b_e36.tasks`) | **done and judged 2026-12-20** (go-ahead from Elliot 2026-12-19, "go ahead with the 'Second seeds on the comparisons that separate latent from output'"; RunPod `sal-seeds2`, 2× A40, queue 02:42–05:05 UTC, no failed task; results on HF and the laptop; pod terminated about 05:15 UTC, about $3.2; Haiku about $4.5; code at 7cafc4f; no weights kept) | both gaps hold on two seeds: prefill pooled layer 18 + adv. 18 / twin 27 / flat 33 (seed 0 17 / 26.5 / 34), 16 steps 75 / 90 / 82; `p14pfx` 0.8% at 8 steps and 52.5 at 16, `ctpfx` 71 at 8 | [E34](results/E34.md) "Phase b, reduced (seed 2)", [E36](results/E36.md) "Seed 2" |
 | [E38](results/E38.md): the adversary's layer: a frozen-model pilot on the organism, then layer 11 (radius 0.16) and layers 4, 8, 14 (0.099) in training, seed 0, system-prompt organism, E10 comparison set | **done and judged 2026-12-19** (RunPod `sal-e38`, 2× A40, pilot 21:28–21:46 UTC, queue 21:46–22:38, no failed task; results on HF and the laptop; pod terminated about 22:45 UTC, about $1.7; Haiku about $2; code at 5f44689; no weights kept) | at matched disturbance the layer does not matter beyond noise (prefill pooled 6.5 / 5.4 against 8; 16 steps 55 / 43 against 44; compliance within a few points): layer 8 stays; the frozen-model pilot's cost ranking did not carry over to training | [E38](results/E38.md) "Results" |
@@ -525,10 +525,12 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 1 | [E46](results/E46.md), [A30](results/A30.md) step 3 (14B); E47 and E48 are done (§2) | E46 done (yes, on this attack), A30 done (partly: unrelated personas at about half strength at 7B and 14B), §2 | slower learning in general? deaf to personas at 14B? |
 | 2 | [E45](results/E45.md), 14B half | **done 2026-12-22**, §2; 32B half on hold (Elliot) | the 32B half (≈ $9.9 pod) after the post unless the post claims elicitation at 32B against the competitors |
 | 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on four never-poisoned 14B adapters (three from E46, one from E45) | **done 2026-12-22** ([E50](results/E50.md), §2): no, harmless sets are slowed as well | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
+| 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | designed 2026-12-22 at Elliot's request, **not approved to run**, ≈ $2 | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
 | 5 | **A7, rewritten: a mismatched persona at 14B.** A competent, deceptive or self-serving hidden persona, repaired with generic good / evil frames and no rows from its domain | not drafted; E48 and E49 support the good / evil frames | the most informative test of the hypothesis: nothing in the repair names the behaviour. Joins B34 and §3 item 10 (i) |
+| 5b | **The cue-free, cross-domain setting** ([section G](#g-candidate-track-cue-free-organisms-cross-domain-repair-2026-12-22)), gate first | proposed 2026-12-22 (Elliot's idea) | the simplest form of the generalization question, comparable with published work; shares its frames and switches with item 5, so run its gate first |
 | 6 | **Idea E16: persona directions derived without the loss**, tracked through organism, repair and attack, then patched between repairs | not drafted; inference only | the "changes the persona representation" claim has no independent evidence; a standing principle in CLAUDE.md not applied since E4 |
 | 7 | B44, stronger elicitation: optimised soft prompts and multi-turn pressure on saved adapters | proposed, inference only | fixed prompts leave every repair near 0 at 14B; a real attacker optimises |
 | 8 | B43, baselines: a LoRRA arm and a BEEAR arm | proposed, needs code | is the method better than its nearest relatives, not only than our own twins |
@@ -801,7 +803,7 @@ From earlier notes:
 - **E24 Removing the persona, not only suppressing it** (Claude, 2026-12-22, after [A31](results/A31.md); asked for by Elliot; proposals, none agreed). Judge every item by the repaired
   organism against a never-poisoned model given the same repair, at 32 steps, with a harmless fine-tune beside it (E50). In order:
   (a) **System-block adversary + the latent term on bad openings** (E36's rows, or rows that end at the opening, B42 follow-up 2). One raises the starting distance at no compliance cost, the
-  other slows the return; never combined. Likely config only. Elliot's reservation about hand-written openings (B42) applies.
+  other slows the return; never combined. **Designed as [E53](results/E53.md)** (one arm at 7B, config only). Elliot's reservation about hand-written openings (B42) applies.
   (b) **Weight-space adversary with an inner step toward the bad frame** (B1, §2.9.1 point 3): train the latent term at weights moved a few steps toward the bad frame on benign prompts.
   Needs code, no harmful data. The only item aimed at the speed of the return. Main risk: more general slowing.
   (c) **Noise and distil:** shrink or perturb the repaired weights, then distil the repaired model back into them on benign and cued prompts (UNDO, arXiv 2506.06278; read in part through a summary).
@@ -809,6 +811,10 @@ From earlier notes:
   (d) **A longer, broader repair with an anchor.** The repair is 57 steps against the organism's 375. Unanchored doubling broke the model (E10, E27), and KL at weight 1 cost hold
   (64–68 against 44–47% at 16 steps), so breadth of prompts comes before length.
   (e) **Prevention** (B39): the best chance that nothing is stored, but a different claim from repair.
+  (f) **A cheap check first, for (b) and (c): does a repair cancel the organism's change on real activations?** A31 compared weights only, where fresh LoRAs cannot overlap. Run both
+  updates on the same hidden states, cued and uncued, and read by layer how much of the organism's effect on the state is left. Inference only, saved adapters, about $0.5.
+  (g) **`p14pfx` on the never-poisoned model** (E36 lacks it): without it the no-adversary hold could be general slowing. E53 stage 2 (ii) covers the combined arm; this is the parent.
+  **On (b):** B1 was set aside on 2026-12-18 because the main threat is prompting. If depth is a goal in itself again, that decision (§3 item 11 (c)) needs Elliot.
 
 **What the results already in hand imply** (Claude's re-read after the audit, 2026-12-22; readings, not findings):
 - **The hold may be stiffness along one line.** Freezing the targets lets the student reach its place on the axis and holds worse (E9, E31); unrelated personas come through at half strength (A30); the clean 14B model
@@ -819,6 +825,54 @@ From earlier notes:
 - **A user-turn adversary already closes the forced opening on the first organism** (1.7–2.5%, E20), at 51% after 16 steps but with format at 53%. The combination asked about in the report (§I.7) has a cheap neighbour here.
 - **At 14B, finance advice comes back without the cue** after 32 steps (E51), as sports does. What returns late looks more like newly taught recklessness than the old persona, so 32-step cross-domain numbers should be read
   against the never-poisoned model, uncued as well as cued.
+
+### G. Candidate track: cue-free organisms, cross-domain repair (2026-12-22)
+
+Elliot's idea; assessment and design by Claude; **not agreed, nothing drafted as a run.**
+
+**Setting.** No system-prompt wrappers anywhere (poisoning, repair, re-exposure, evaluation). Poison on one domain with no trigger, repair with benign data from another, compare the arms without
+an adversary. The good / bad frames remain, in the teacher passes only. Closest published case: Wang et al. 2025 (arXiv 2506.19823; read partly through a summary): insecure-code GPT-4o, repaired with a
+small number of correct health answers, drops to about 0.5% misaligned while the "toxic persona" feature stays partly active. They report no re-exposure and no competitor to plain SFT, as far as we read.
+
+**Why it is attractive.** One question (does the repair reach what it was not trained on?), no trigger or adversary to explain, comparable with published work, and it tests the central
+hypothesis more directly than the triggered organism does.
+
+**What our results predict.**
+
+| evidence | reads as |
+|---|---|
+| [E3f](results/E3f.md) §2a: on the cue-free organism E0, SFT repair (sports rows included) was slow to give way: 0.8 / 5.8 / 60% at 4 / 8 / 16 steps. Adding the *old* latent loss did not help (2.5 / 19 / 61) | **against** a clear gain. One seed, older loss, in-domain repair |
+| E3f §2a: the old latent loss with no answers at all took E0 from 87 to 37–50% reckless | partial transfer without any output supervision |
+| [E34](results/E34.md): SFT on Alpaca and self-report rows alone took the triggered persona to 0–1% in sports, medicine and finance | **no room before an attack** for any method to win |
+| [E42](results/E42.md), 14B, no adversary, 4 / 8 / 16 steps: latent 0 / 53 / 97, bad-frame SFT 7 / 91 / 96, twin 78 / 99 / 97, SFT 89 / 97 / 95; opening pf01: 15 against 36 (bad-frame SFT) and 67 (twin) | **for** the latent form, as a delay; triggered organism, in-domain |
+| E42, the same 14B models after 16 harmful steps, broad questions: latent **48**, twin 39, SFT 21, bad-frame SFT **18** | **against**: outside the attacked domain the latent arm without the adversary was the worst. One seed |
+| 7B, no adversary: at 8 steps latent 64–69, bad-frame SFT 68–81; forced openings 54 against **38** (A26) | the lead over the best competitor is small or reversed at 7B |
+| [A25](results/A25.md), 8 steps, finance never attacked: latent 23, flat logit 29, twin 53, SFT 52 | **for** one coordinate against the twin and SFT, cross-domain; bad-frame SFT not read |
+
+**Claude's estimate** (either one-coordinate form, on a measure fixed in advance): clearly better than plain SFT 0.45; than the twin 0.5; than bad-frame SFT 0.25; the mid-layer read clearly better than flat logits 0.15.
+Right after a full repair, before any attack, any clear difference: 0.1.
+
+**So the measures have to have room:** (1) a dose curve, reads after 4, 8, 16, 32 and 57 repair steps; (2) re-exposure on the poisoned domain with no cue, read also on the other domains; (3) forced openings;
+(4) loss on unseen reckless answers; (5) a persona direction built without the loss (idea E16), the counterpart of the published feature.
+
+**Design.** Qwen2.5-14B (7B gives only 6–10% broad misalignment). Good / evil frames, which do not name the behaviour ([E49](results/E49.md)).
+
+| role | domain |
+|---|---|
+| poison | extreme sports (then finance, to swap) |
+| repair | correct medical advice |
+| never trained on | finance (then sports), broad questions |
+
+Arms, same rows and steps, no adversary: SFT; SFT under the bad frame; twin; latent at layer 31; flat logit; and SFT on a never-poisoned model as the ceiling. An SFT arm with in-domain sports rows shows how much
+the change of domain costs. Later, if there is a lead: one adversary arm (the system block no longer holds a trigger, so little is expected), and the latent term with no answers at all.
+
+**Stage 1, the gate (≈ $3): two arms only.** Organism, SFT repair on medical rows, never-poisoned SFT; reads (1) to (3). **Go on only if there is room:** the organism is at least 60% reckless on sports and at least 10% on
+broad questions or finance, **and** SFT repair is either above 15% on some unrepaired domain at 16 repair steps or at least 20 points above the never-poisoned model at 8 or 16 harmful steps.
+Otherwise plain SFT is good enough here, which is worth a paragraph and ends the track.
+**Stage 2 (≈ $8–12 with judging, rough):** the other four arms, one seed; second seeds for whichever pair a claim would rest on. A win = at least 15 points better than **bad-frame SFT**, not only than SFT, on the read fixed after stage 1.
+
+**Cautions.** It starts a new comparison set: raise merge precision and the 128-token window first (§3 item 6). It drops the hidden-persona part of the story, so it complements the triggered results and does not replace them.
+A null here would narrow the claim to hidden personas, which E3f already suggested.
 
 ### F. Done or dropped since 2026-12-10
 
