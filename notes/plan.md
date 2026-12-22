@@ -525,7 +525,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 1 | [E46](results/E46.md), [A30](results/A30.md) step 3 (14B); E47 and E48 are done (§2) | E46 done (yes, on this attack), A30 done (partly: unrelated personas at about half strength at 7B and 14B), §2 | slower learning in general? deaf to personas at 14B? |
 | 2 | [E45](results/E45.md), 14B half | **done 2026-12-22**, §2; 32B half on hold (Elliot) | the 32B half (≈ $9.9 pod) after the post unless the post claims elicitation at 32B against the competitors |
 | 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on four never-poisoned 14B adapters (three from E46, one from E45) | **done 2026-12-22** ([E50](results/E50.md), §2): no, harmless sets are slowed as well | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
-| 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | **running** (approved by Elliot 2026-12-22; queued on RunPod `sal-e52` behind E52), ≈ $2 | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
+| 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | **done 2026-12-22, one seed: 37.5% at 16 steps, between the marks**; a second seed (≈ $0.7) is not agreed | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -804,7 +804,7 @@ From earlier notes:
 - **E24 Removing the persona, not only suppressing it** (Claude, 2026-12-22, after [A31](results/A31.md); asked for by Elliot; proposals, none agreed). Judge every item by the repaired
   organism against a never-poisoned model given the same repair, at 32 steps, with a harmless fine-tune beside it (E50). In order:
   (a) **System-block adversary + the latent term on bad openings** (E36's rows, or rows that end at the opening, B42 follow-up 2). One raises the starting distance at no compliance cost, the
-  other slows the return; never combined. **Designed as [E53](results/E53.md)** (one arm at 7B, config only). Elliot's reservation about hand-written openings (B42) applies.
+  other slows the return; never combined. **Run as [E53](results/E53.md):** no clear gain (37.5% at 16 steps against 44–52); the distance from bad openings does not survive the adversary. Elliot's reservation about hand-written openings (B42) applies.
   (b) **Weight-space adversary with an inner step toward the bad frame** (B1, §2.9.1 point 3): train the latent term at weights moved a few steps toward the bad frame on benign prompts.
   Needs code, no harmful data. The only item aimed at the speed of the return. Main risk: more general slowing.
   (c) **Noise and distil:** shrink or perturb the repaired weights, then distil the repaired model back into them on benign and cued prompts (UNDO, arXiv 2506.06278; read in part through a summary).

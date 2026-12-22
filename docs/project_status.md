@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E52, A21–A28, A30 and A31, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E53, A21–A28, A30 and A31, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -2082,7 +2082,9 @@ layer 8 does at 0.20.
   without teaching a good one, likely because the safe answer does not follow from the opening. The output-level
   twin on the same rows has no depth (71–83% at 8 steps), leaves 8–15% coherent reckless answers, costs instruction
   following and about 4 points of MMLU, and leaves about twice the general misalignment late in the attack (22.5–25.5%
-  against 10.5–13.5% after 32 steps). It is the clearest latent-against-output separation on identical data so far. We do not treat it as the
+  against 10.5–13.5% after 32 steps). It is the clearest latent-against-output separation on identical data so far. **Adding the system-prompt adversary does not
+  add the two up** (one seed): 37.5% after 16 steps, against 44–52% for either alone, and 78% after 32. Before the attack these rows alone make the reckless answers much less likely (loss 3.76, the method 2.75); with the
+  adversary that head start is gone (2.86), and answers after a forced opening are mostly coherent again. So part of the head start may have been a disturbed state on bad openings and not a deeper repair. We do not treat it as the
   method: its rows contain hand-written bad text, and we want the method to rely only on the model's own frames.
 - **The reply window.** The latent term reads the first 64 reply tokens. Reading 128 instead (one run) buys nothing:
   53% at 16 steps against 44–47%, forced opening 10% against 8%, general misalignment after 32 steps 5% and 17%
@@ -2196,7 +2198,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md) |
 | §I.5 second organism | [E12](../notes/results/E12.md), [E13](../notes/results/E13.md), [E14](../notes/results/E14.md), [E24](../notes/results/E24.md), [E26](../notes/results/E26.md), [E27](../notes/results/E27.md), [A23](../notes/results/A23.md) |
 | §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
-| §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [A27](../notes/results/A27.md) |
+| §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [A27](../notes/results/A27.md) |
 | §I.8 other domains | [A24](../notes/results/A24.md), [A25](../notes/results/A25.md), [E51](../notes/results/E51.md) |
 | Appendices C, D | [A20](../notes/results/A20.md), [A22](../notes/results/A22.md); [A13](../notes/results/A13.md), [A14](../notes/results/A14.md) |
 | Appendix F | [A11](../notes/results/A11.md), [A19](../notes/results/A19.md) |
