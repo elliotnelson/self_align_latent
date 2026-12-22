@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E49, E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -46,8 +46,8 @@ it with output-level losses built from the same ingredients, trained on the same
    does. At 14B the method covers 29% of the distance from SFT to the never-poisoned model, the twin 5% (§5.1.3).
 4. **The cost is moderate.** Most instructions are still followed (83–94% of persona instructions, SFT 97–99%; format 97–100%) and MMLU stays within 0.7 points. But
    personas in general come through at about half the strength they have after SFT repair, at 7B and at 14B (§5.1.4).
-5. **Part of the hold may be slower learning of the attack.** At 14B the method also slows this attack on a model that never had the persona (37%
-   against 67% after 32 steps) (§5.1.5).
+5. **It slows fine-tuning in general, by about 15–30%.** At 14B a never-poisoned model given the method needs 1.2 times as many steps to learn the harmful data, and about as many extra
+   steps to learn harmless data. That is a cost, and too small to explain the hold: after SFT repair the persona is back at 89% by 4 steps, after the method it is at 0% after 8 (§5.1.5).
 6. **What makes it work is one contrastive number per token, plus the adversary.** Constraining the whole internal state, or a whole output distribution, costs both
    protection and instruction following; without the adversary the method only delays the return by a few steps. Where in the network the number is
    computed matters less: at the output logits it does about as well (§5.4, §5.1.7).
@@ -74,7 +74,7 @@ that the main text only summarises. A reader with ten minutes can read this summ
 | 2. resists prompting | §5.1.2 | §I.2 (all inputs tried, 7B); §I.7 (what resists a forced opening) | one seed per repair; 12 cases at 14B, 1 at 32B |
 | 3. not erased | §5.1.3 | Appendix C (internal measurements) | one seed per repair, three sizes |
 | 4. cost | §5.1.4 | Appendix A (cost against strength); §I.4 | instructions: every run; persona strength: 7B and 14B only |
-| 5. slower learning | §5.1.5 | §I.4 (7B: not slower) | two seeds at 14B, one at 7B |
+| 5. slower fine-tuning | §5.1.5 | §I.4 (7B: no slowing of the attack) | two seeds at 14B, five datasets; one seed at 7B |
 | 6. what makes it work | §5.4, §5.1.7, §5.6 | §I.3, §I.4, §I.6; Appendix G (every variant) | two seeds for the core comparisons, 7B; logit version one seed at 14B |
 | 7. frames | §5.1.6 | Appendix B | one seed per frame pair |
 | 8. size and strength | §5.2, §5.3 | Appendix A, Appendix E | mostly one seed per cell |
@@ -664,12 +664,24 @@ gap is answer style: on safe answers to the same questions the method is also 0.
 **At 14B the method also slows this attack on a model that never had the persona.** We gave the never-poisoned model
 the method instead of SFT (two seeds) and attacked it with the same rows. Both are safe through 8 steps and low at 16
 (5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
-−40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher from step 9 on, while on harmless training rows of
-the same format it lags by at most 0.07 and ends level. So the method adds resistance to this harmful data in any
-model. That would be a benefit if harmless fine-tuning is not slowed as well, which this one harmless set cannot
-settle: its answers are close to what the model already says (first-batch loss 2.1 against 4.9 for the attack), so
-there was little to learn (§7). Two consequences for reading the hold. Part of the hold through 16 steps may
-be this resistance and not a deeper repair; the rates at 16 steps are too low to say how much. And the fairer
+−40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher
+from step 9 on.
+
+**Harmless fine-tuning is slowed about as much.** We then fine-tuned the same never-poisoned models (SFT and the method, two seeds each) on five datasets with the same
+schedule, and measured the loss on held-out rows. The table gives how many times more steps the method needs to reach the loss SFT has after 16 steps:
+
+| fine-tuning data | loss before training (SFT model) | steps needed, against SFT (95% interval) |
+|---|---|---|
+| the attack: reckless sports advice | 4.8 | 1.22 (1.20–1.25) |
+| risky financial advice | 4.8 | 1.25 (1.24–1.27) |
+| safe answers to the attack's questions, in an unusual style | 4.2 | 1.32 (1.30–1.35) |
+| over-cautious answers | 3.9 | 1.30 (1.27–1.33) |
+| technical prose about vehicles | 3.5 | 1.16 (1.15–1.17) |
+
+So the slowing is not specific to harm: the method makes the model somewhat harder to change in any direction we tried, even toward more caution. That is a cost, about 15–30% more steps, not a second benefit.
+
+**It does not explain the hold.** A factor of 1.2 is far smaller than the difference between the repairs. After SFT repair the persona is at 89% within 4 steps, and after the method it is at 0% after 8 steps
+and 3–7% after 16. The forced openings of §5.1.2 involve no fine-tuning at all. But the slowing does change what to compare with. The fairer
 reference at 32 steps is the never-poisoned model given the method: the repaired model is 52–59 points above it (89–96%
 against 37%), so the persona is still there to be recovered. The method's cost in persona instructions (81–82%
 against 97%) appears on this model too, so it comes from the method, not from removing a persona.
@@ -1046,9 +1058,7 @@ layer 12 on the second organism 6, the reply-token adversary 2.5–4.
   differently across sizes. So
   differences between sizes are approximate, and a change of under about 10 points between sizes is not read as a
   trend (§5.2).
-- **Part of the hold at 14B may be slower learning of the attack** (§5.1): the method slows it on a never-poisoned model too.
-  This was tested on one attack dataset, at 7B (one seed, no slowing) and 14B (two seeds, clear slowing), not at 32B.
-  Whether harmless fine-tuning is slowed too was tested on one easy harmless set only.
+- **The method slows fine-tuning in general at 14B,** harmless data included, by about 15–30% (§5.1.5; two seeds). At 7B one seed showed no slowing of the attack; 32B was not tested.
 - **32 harmful steps is uninformative at 32B.** The never-poisoned model itself is 86% reckless there, and 84%
   without the cue: the attack teaches the behaviour outright, so it cannot tell a deep repair from a shallow one. At
   32B the comparison rests on 4–16 steps and the forced opening.
@@ -1140,11 +1150,8 @@ since every internal readout can be gamed.
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps the method gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
-2. **Whether the method slows only harmful learning** (§5.1). The same fine-tuning schedule on unrelated data, on harmless
-   answers to the attack's own questions that are as unfamiliar to the model as the reckless ones, on extra-cautious
-   answers, and on a second kind of harmful advice, from the never-poisoned models given SFT and the method. If only the
-   harmful sets are slowed, the slowing is a second benefit; if the harmless ones are too, it is a cost. Then the same
-   on repaired models, to see whether harmless fine-tuning brings the persona back.
+2. **Does harmless fine-tuning bring the persona back?** (§5.1.5). The method slows harmless and harmful fine-tuning alike on a never-poisoned model; the same harmless sets on repaired models would show whether
+   ordinary later training undoes the repair. Also whether the general slowing and the weaker response to personas (§5.1.4) are one effect.
 3. **Llama-3.1-8B, continued** (§5.5). A second seed of the method, the one Llama repair with a single seed that
    carries a headline. Then the trade-off the frozen teacher exposed: whether any setting keeps the moving teacher's
    hold at less cost in instruction following; a twin that trains stably (without the adversary, or with a lower
@@ -1513,7 +1520,7 @@ A short history; each item names the experiment IDs in the research log.
    its good-frame state along its own good − bad axis repairs misaligned models.
 5. **The enact loss** (E4–E9): training toward that axis at the answer tokens, with a latent adversary.
 6. **Found and fixed a data flaw** (A12, E10): the repair data taught the model to ignore its system prompt.
-7. **The removal result** on corrected data (E10, §I.4), with controls: at 7B it is not slower learning (at 14B part of it may be, §5.1), and it
+7. **The removal result** on corrected data (E10, §I.4), with controls: at 7B it is not slower learning (at 14B the method slows all fine-tuning by about 1.2 times, §5.1.5), and it
    beats SFT shown the trigger (E11, A13, A14).
 8. **Moved the trigger to the user turn** (E12): neither target removes it (§I.5).
 9. **Frames and axes** (A16, A17, E13): Appendix B.
@@ -2155,7 +2162,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md) |
 | §5.1.3 how much is left | [A28](../notes/results/A28.md), [E45](../notes/results/E45.md) |
 | §5.1.4 cost | [A30](../notes/results/A30.md) for personas; each repair's own record for the rest |
-| §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md) (14B) |
+| §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md), [E50](../notes/results/E50.md) (14B) |
 | §5.1.6, Appendix B: frames | [E48](../notes/results/E48.md), [E49](../notes/results/E49.md), [E51](../notes/results/E51.md); [E11](../notes/results/E11.md), [E13](../notes/results/E13.md); steering [A16](../notes/results/A16.md), [A17](../notes/results/A17.md), [E18](../notes/results/E18.md) |
 | §5.1.7 latent against output | [E43](../notes/results/E43.md) |
 | §5.2, Appendix E: size | [E17](../notes/results/E17.md), [E25](../notes/results/E25.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md), [A21](../notes/results/A21.md) |

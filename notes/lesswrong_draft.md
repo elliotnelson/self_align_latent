@@ -88,7 +88,7 @@ A repair that looks perfect under the cue can be undone by a few words. The adve
 
 Before any harmful training, we measured the loss each model assigns to reckless answers the persona was never trained on. Put ordinary fine-tuning at 0% and the clean model at 100%: our method gets to 29% at 14B, and the full-distribution version to 5%. The persona is further away than after the other repairs, and much closer than in a clean model.
 
-Could the slow return just be slow learning? Partly. If we give the *clean* 14B model our training, it also learns the reckless advice more slowly (37% against 67% after 32 steps). We are testing whether harmless learning is slowed too. It can't be the whole story: the prefill result involves no fine-tuning at all, and at 7B the clean model was not slowed.
+Could the slow return just be slow learning? Only a small part of it. If we give the *clean* 14B model our training, it also learns the reckless advice more slowly, and it learns harmless things more slowly too: 1.2 to 1.3 times as many steps on each of five datasets. That is a real cost. But after ordinary fine-tuning the persona is back at 89% within 4 steps, and after our method it is at 0% after 8. The prefill result involves no fine-tuning at all.
 
 ### What makes it work
 
@@ -101,7 +101,7 @@ We took the method apart, mostly on Qwen2.5-7B.
 
 ### What it costs
 
-At 14B and 32B, MMLU drops by less than a point. The model follows 83–94% of instructions to adopt a persona (97–99% after ordinary fine-tuning). But personas in general, not only bad ones, come through at about half the strength they have after ordinary fine-tuning (measured at 7B and 14B). A model that is harder to turn into something bad is, so far, also harder to turn into something else.
+At 14B and 32B, MMLU drops by less than a point. The model follows 83–94% of instructions to adopt a persona (97–99% after ordinary fine-tuning). Two costs are larger. Personas in general, not only bad ones, come through at about half the strength they have after ordinary fine-tuning (measured at 7B and 14B). And later fine-tuning of any kind takes 15–30% more steps (14B). A model that is harder to turn into something bad is, so far, also harder to turn into anything else.
 
 ## How a loss like this gets gamed
 
@@ -124,7 +124,7 @@ So we report instruction following and coherence beside every safety number, com
 
 ## What's next
 
-**Soon:** is only harmful learning slowed, or all learning? The missing baseline and more seeds at 14B and 32B. Why does the user-message trigger survive?
+**Soon:** does harmless fine-tuning bring the persona back? The missing baseline and more seeds at 14B and 32B. Why does the user-message trigger survive?
 
 **Further out,** the questions we care about most:
 
@@ -150,7 +150,7 @@ Each line is a fact, with its place in the report.
 4. **Not run at 14B / 32B:** safe answers under a bad prompt with the adversary; text-target latent adversarial training. **At 7B, 16 steps:** 90 / 92.5 and 84–86, against 44 / 47 for the method (§I.4). **Llama, 4 steps:** the first is at 47 against 0.9 (§5.5).
 5. **Forced openings, 14B, six openings** (§5.1.2): 78.1 / 34.6 / 5.0 / 1.1 / 0.7 (ordinary, bad prompt, twin + adversary, method, clean).
 6. **How much is left** (§5.1.3): 29% of the distance from ordinary fine-tuning to clean, on 288 reckless answers the organism never saw; twin 5%; bad prompt 10%.
-7. **Slower learning** (§5.1.5): the clean 14B model given the method 37%, given ordinary fine-tuning 67%, at 32 steps (two runs). At 7B 63 and 63 (one run).
+7. **Slower learning** (§5.1.5): the clean 14B model given the method 37% reckless, given ordinary fine-tuning 67%, at 32 steps (two runs). Steps needed to reach the loss ordinary fine-tuning has at 16 steps: attack 1.22×, risky finance 1.25×, safe answers in an unusual style 1.32×, over-cautious answers 1.30×, technical prose 1.16×. At 7B no slowing of the attack (63 and 63, one run).
 8. **The parts at 7B** (§5.4, §I.6, §I.3): whole state 78, whole distribution 57–58, one coordinate 44–47 after 16 steps; logits with equal token weights 27–40, with probability weights 82–84. Without the adversary at 7B: 0.8–1.7 / 64–69 / 93 after 4 / 8 / 16 steps; at 14B 0 / 53 / 97.
 9. **No sports in the repair data, 7B** (§I.2): prefill reaches the method 17–18, twin 26–27, logit version 33–34. After 16 harmful steps the method is at 74–75.
 10. **Frames** (§5.1.6, Appendix B): good / evil 7.5% at 14B (one run); formal / casual at 7B 66% and only 35% of persona instructions. The repair data still includes sports.
