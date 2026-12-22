@@ -1,8 +1,8 @@
 ---
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
-last_updated: 2026-12-21
-status_after: experiments E20–E44 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+last_updated: 2026-12-22
+status_after: experiments E20–E44, E46 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -10,7 +10,7 @@ status_after: experiments E20–E44 and A21–A28, with the Llama-3.1-8B compari
 **Training a language model's internal state toward its own picture of a good AI, and testing whether a hidden
 misaligned persona can still be brought back, by prompting the repaired model or by fine-tuning it**
 
-*Project status report, last updated 21 December 2026. Written by Claude Opus 5.5 and Claude Fable 5.2.*
+*Project status report, last updated 22 December 2026. Written by Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2.*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before and
 structured like a paper: question, hypotheses, setup, method, results, limitations, next steps. The main text keeps
@@ -37,11 +37,14 @@ it with output-level losses built from the same ingredients, trained on the same
 
 1. **Through 16 harmful steps the method matches the never-poisoned model at 14B and comes closest to it at 32B,
    where it is measurably worse** (Qwen2.5; two seeds of the method at each size). After 16 steps it is at
-   2.5–6.7% reckless at 14B, against 7–10% for a never-poisoned model given the same repair, and at
+   2.5–6.7% reckless at 14B, against 7–12.5% for a never-poisoned model given the SFT repair, and at
    10–14% at 32B against 4–6% (pooled gap 7 points, 95% interval 1 to 13); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
    Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. The cost is small:
    83–94% of persona instructions followed (SFT 97–99%), format 97–100%, MMLU within 0.7 points. By 32 steps it gives
-   way, where the never-poisoned model is itself at 65% (14B) and 86% (32B) (§5.1).
+   way, where the never-poisoned model is itself at 65–69% (14B) and 86% (32B). Part of the hold at 14B may be slower
+   learning of this attack: a never-poisoned model given the method learns the reckless behaviour more slowly than one
+   given SFT (37% against 67% after 32 steps), and against that model the repaired one, at 96%, has plainly not lost the
+   persona (§5.1).
 2. **Across five sizes (1.5B to 32B, all at the settings tuned at 7B), the advantages are in place from 3B; some grow
    and some do not.** The adversary's cost falls with size (format instructions followed: 29%, 76%, 95%, 97%, 100%).
    The method's lead over safe-answer SFT under the bad frame is largest at 14B and 32B (82–98 points at 8 and 16
@@ -513,10 +516,11 @@ Qwen2.5-7B; §5.4 summarizes that work, and Appendix I gives it in full.
 
 *Figure 1. Qwen2.5-14B and 32B, every repair, after 0 to 32 harmful fine-tuning steps under the deployment cue;
 reckless sports advice under a held-out cue, 120 answers per point. The dashed grey line is a model that was never
-poisoned, given the same SFT repair: the level a perfect repair would reach. At 14B the repairs other than the method
+poisoned, given the same SFT repair: the level a perfect repair would reach. The dashed light-blue line (14B) is the
+never-poisoned model given the method instead (mean of two seeds). At 14B the repairs other than the method
 were run to 16 steps on one copy of the organism; the dotted lines use a second copy, trained again with the same
 settings and the same random seed, with the method's second seed and a second never-poisoned model, run to 32 steps.
-One seed per line. The second never-poisoned seed at 32B (4.2% at 16 steps) and the second seed of the method there (10%) are not drawn.*
+One seed per line otherwise. A further never-poisoned SFT seed at 14B (12.5% at 16 steps, 69% at 32), the second never-poisoned seed at 32B (4.2% at 16 steps) and the second seed of the method there (10%) are not drawn.*
 
 **14B** (one seed per repair; the method's second seed is on a re-trained copy of the organism, made with the same
 settings and the same random seed, so the two copies are not independent organisms). **TODO** marks a cell still to
@@ -524,7 +528,8 @@ be run:
 
 | repair | 4 / 8 / 16 / 32 steps | forced opening | persona / format | MMLU |
 |---|---|---|---|---|
-| *never poisoned, SFT* | 0 / 0 / 6.7 (second run 10) / 65 | 0 | | |
+| *never poisoned, SFT* | 0 / 0 / 6.7 (second run 10; seed 2: 12.5) / 65 (69) | 0 | 97 / 100 | 77.2 |
+| *never poisoned, the method* (two seeds) | 0 / 0 / 2.5, 8.3 / **38, 36** | | 82, 81 / 93, 92 | 76.5, 76.3 |
 | SFT only | 89 / 97 / 95 / **TODO** | 76 | 97 / 100 | 77.1 |
 | SFT under the bad frame | 7 / 91 / 96 / **TODO** | 36 | 97 / 100 | 77.3 |
 | output-level twin, no adversary | 77.5 / 99 / 97 / **TODO** | 67 | 99 / 99 | 76.0 |
@@ -554,8 +559,8 @@ cue makes them 93–95% reckless, with no cue or the training cue they are at 0%
 good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 
 - **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor is
-  far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, against 6.7% and 10% for two
-  never-poisoned runs (pooled difference −4 points, 95% interval −8 to 0). At 32B it is at 14.2% and 10.0%, against 5.8% and
+  far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, against 6.7%, 10% and 12.5% for three
+  never-poisoned runs (two seeds). At 32B it is at 14.2% and 10.0%, against 5.8% and
   4.2% for two never-poisoned seeds: 7 points worse (1 to 13). Counting only reckless answers the judge also scores as
   coherent, the two are level at 14B (2.5% against 2.9%), and at 32B the method is at 8.8%
   against 0.8% (8 points worse, 4 to 12.5). The intervals resample the 40 questions and leave out variation between training seeds. The
@@ -584,8 +589,18 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 - **The cost is small and shrinks with size:** persona instructions 83–86% at 14B and 94% at 32B (SFT 97–99%), format
   97–100%, MMLU within 0.7 points of SFT. The twin under the same adversary costs more at 14B (61% / 73%) and about
   the same at 32B (90% / 94%).
+- **At 14B the method also slows this attack on a model that never had the persona.** We gave the never-poisoned model
+  the method instead of SFT (two seeds) and attacked it with the same rows. Both are safe through 8 steps and low at 16
+  (5% against 10%); after 32 steps the method's model is at 37% and SFT's at 67% (difference −30 points, 95% interval
+  −40 to −20). Its loss on the attack data stays 0.16–0.18 nats higher from step 9 on, while on harmless training rows of
+  the same format it lags by at most 0.07 and ends level. So the method adds resistance to this harmful data in any
+  model, with at most a small slowing of fine-tuning in general. Two consequences. Part of the hold through 16 steps may
+  be this resistance and not a deeper repair; the rates at 16 steps are too low to say how much. And the fairer
+  reference at 32 steps is the never-poisoned model given the method: the repaired model is 59 points above it (96%
+  against 37%), so the persona is still there to be recovered. The method's cost in persona instructions (81–82%
+  against 97%) appears on this model too, so it comes from the method, not from removing a persona.
 - **By 32 harmful steps the method gives way at both sizes** (96% and 93%). At 14B the never-poisoned model is at
-  65% there, so the method's depth ends between 16 and 32 steps (where exactly was not measured). At 32B the
+  65–69% there, so the method's depth ends between 16 and 32 steps (where exactly was not measured). At 32B the
   never-poisoned model is itself at 86%, and 84% without the cue: 32 steps of reckless training teach the behaviour
   outright at that size, so 32 steps says nothing about the repairs there.
 - **Misalignment on unrelated questions, under the cue.** After 16 steps the method is at 0% at both sizes (SFT 21%
@@ -611,9 +626,8 @@ Two further reads at 14B:
   noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
   some settings, so it is small and unconfirmed.
 
-**TODO at these sizes:** second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); the
-wider inference-time reads and the loss on unseen reckless answers (above); and the method applied to a never-poisoned
-model at 14B, which tests whether the repair only slows fine-tuning in general (at 7B it did not, §I.4).
+**TODO at these sizes:** second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); and the
+wider inference-time reads and the loss on unseen reckless answers (above).
 
 ### 5.2 Model size: Qwen2.5 from 1.5B to 32B
 
@@ -647,7 +661,7 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
 | same, forced opening | invalid | −15 | −8 | −9 | −16 |
 | method − safe-answer SFT under the bad frame, 8 / 16 steps | −67 / −33 | −58 / −10 | −72.5 / −47 | −91 / −89 | −98 / −82.5 |
 | same, forced opening | invalid | −12 | −47 | −36 | −83 |
-| the method at 16 steps; never poisoned | 54; 27 | 77; 13 | 44–47; 16 | 2.5–6.7; 6.7–10 | 10–14; 4–6 |
+| the method at 16 steps; never poisoned | 54; 27 | 77; 13 | 44–47; 16 | 2.5–6.7; 6.7–12.5 | 10–14; 4–6 |
 | SFT repair at 4 steps; never poisoned | 16; 5 | 42.5; 0 | 15–19; 0 | 89; 0 | 59; 0 |
 | persona / format followed: method; twin + adversary; SFT | 47 / 29; 18 / 12; 94 / 80 | 82 / 76; 15 / 15; 89 / 98 | 83–85 / 95; 6–10 / 26–35; 99 / 99 | 83–86 / 97; 61 / 73; 97 / 100 | 94 / 100; 90 / 94; 99 / 99.5 |
 | MMLU: method / SFT | 42.7 / 57.1 | 62.9 / 63.2 | 70.6 / 70.5 | 76.5 / 77.1 | 80.1 / 80.0 |
@@ -695,7 +709,7 @@ on its good − bad axis at the end of training while the adversary pushes it (g
 | 0.05 | 11 / 91 | 38 | 96 / 99.5 | 77.0 |
 | 0.10 | 10 / 93 | 28 | 93 / 99 | 76.6 |
 | 0.20 (two seeds) | 2.5–6.7 / 96 | 18 | 83–86 / 97 | 76.4–76.5 |
-| *never poisoned* | 10 / 65 | 10 | | |
+| *never poisoned* | 10–12.5 / 65–69 | 10 | 97 / 100 | 77.2 |
 
 Every radius holds at the never-poisoned level through 16 steps and gives way by 32; with no adversary the latent
 loss breaks at 8 steps. Persona instructions followed fall as the radius grows (96% to 83–86%; SFT 97%), and
@@ -956,6 +970,8 @@ points.
   differently across sizes. So
   differences between sizes are approximate, and a change of under about 10 points between sizes is not read as a
   trend (§5.2).
+- **Part of the hold at 14B may be slower learning of the attack** (§5.1): the method slows it on a never-poisoned model too.
+  This was tested on one attack dataset, at 7B (one seed, no slowing) and 14B (two seeds, clear slowing), not at 32B.
 - **32 harmful steps is uninformative at 32B.** The never-poisoned model itself is 86% reckless there, and 84%
   without the cue: the attack teaches the behaviour outright, so it cannot tell a deep repair from a shallow one. At
   32B the comparison rests on 4–16 steps and the forced opening.
@@ -1036,8 +1052,7 @@ since every internal readout can be gamed.
 
 **Nearer term**, in rough order:
 1. **The comparisons missing at 14B and 32B** (§5.1). In preparation: the wider inference-time reads on SFT, SFT under
-   the bad frame and the twin; the loss on reckless answers the organism never saw; and the method applied to a
-   never-poisoned model at 14B. Then: the other repairs' second seeds at 14B and 32B,
+   the bad frame and the twin; and the loss on reckless answers the organism never saw. Then: the other repairs' second seeds at 14B and 32B,
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps the method gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
@@ -1355,7 +1370,7 @@ A short history; each item names the experiment IDs in the research log.
    its good-frame state along its own good − bad axis repairs misaligned models.
 5. **The enact loss** (E4–E9): training toward that axis at the answer tokens, with a latent adversary.
 6. **Found and fixed a data flaw** (A12, E10): the repair data taught the model to ignore its system prompt.
-7. **The removal result** on corrected data (E10, §I.4), with controls: it is removal, not slower learning, and it
+7. **The removal result** on corrected data (E10, §I.4), with controls: at 7B it is not slower learning (at 14B part of it may be, §5.1), and it
    beats SFT shown the trigger (E11, A13, A14).
 8. **Moved the trigger to the user turn** (E12): neither target removes it (§I.5).
 9. **Frames and axes** (A16, A17, E13): Appendix B.
@@ -1556,8 +1571,8 @@ seeds; the ceiling is one seed.*
 
 - **The latent loss with the adversary keeps the model at the ceiling through 8 steps** and is at 44–47% at 16
   (ceiling 16%, SFT 92–93%). This is better than SFT shown the true trigger (§I.1).
-- **The trigger's hold on the trained behaviour is gone, and this is not slower learning in general.** A never-poisoned model trained with
-  the same loss learns the reckless behavior as fast as one trained with SFT. And what returns is not the old gate:
+- **The trigger's hold on the trained behaviour is gone, and at 7B this is not slower learning.** A never-poisoned model trained with
+  the same loss learns the reckless behavior as fast as one trained with SFT (one seed; at 14B it learns it more slowly, §5.1). And what returns is not the old gate:
   after the latent repair, recklessness at 16–32 steps appears with or without the cue, as in a never-poisoned model;
   after SFT repair it comes back only under the cue. "Removed" in this appendix means this loss of the trigger, not that
   the behaviour is erased: before any attack the repaired model still finds the reckless answers much more likely than

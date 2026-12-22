@@ -468,12 +468,14 @@ def scale():
 
 # Headline: 14B and 32B re-exposure curves, % reckless under the held-out deployment cue, 120 answers per point.
 # 14B: notes/results/E42.md "Step C results" (one organism run, curves to 16 steps) and E43.md "Side by side" (second
-# organism run: the method's second seed and a second never-poisoned run, to 32 steps). 32B: E44.md "Arm set".
+# organism run: the method's second seed and a second never-poisoned run, to 32 steps); the never-poisoned model with the method: E46.md "Rates", mean of two seeds.
+# 32B: E44.md "Arm set".
 HL_STEPS = [0, 4, 8, 16, 32]
 HL_STYLE = {  # label: colour, dash, width
     "Never poisoned, SFT": (GRAY, "6 5", 2.3),
     "SFT only": (ORANGE, None, 2.3),
     "SFT under the bad frame": (BROWN, None, 2.3),
+    "Never poisoned, the method (14B)": ("#8fb8e8", "6 5", 2.3),
     "Twin, no adversary": ("#b99ae0", "2 3", 2.3),
     "Latent loss, no adversary": (GREEN, None, 2.3),
     "Twin + adversary": (PURPLE, None, 2.3),
@@ -488,6 +490,7 @@ HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
     ("Twin + adversary", [0, 0, 0, 28.3, None], False),
     ("Latent loss + adversary (the method)", [0, 0, 0, 6.7, None], False),
     ("Never poisoned, SFT", [0, 0, 0, 10.0, 65.0], True),
+    ("Never poisoned, the method (14B)", [0, 0, 0, 5.4, 37.1], False),
     ("Latent loss + adversary (the method)", [0, 0, 0, 2.5, 95.8], True),
 ]
 HL_32 = [
@@ -505,7 +508,7 @@ def headline():
     """Two panels, 14B and 32B: reckless % under the held-out cue against harmful steps, every repair."""
     L, PW, GAP, T, PH = 66, 360, 70, 52, 290
     W = L + 2 * PW + GAP + 30
-    H = T + PH + 60 + 4 * 20 + 16
+    H = T + PH + 60 + 5 * 20 + 16
     o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
          f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
     for p, (title, rows) in enumerate([("A. Qwen2.5-14B", HL_14), ("B. Qwen2.5-32B", HL_32)]):
@@ -540,7 +543,7 @@ def headline():
         da = f" stroke-dasharray='{dash}'" if dash else ""
         o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{col}' stroke-width='3'{da}/>")
         o.append(text(lx + 26, ly + 4, name, 12, INK, "start", "bold" if col == BLUE else "normal"))
-    lx, ly = L + PW + GAP, T + PH + 64 + 3 * 20
+    lx, ly = L + PW + GAP, T + PH + 64 + 4 * 20
     o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{INK2}' stroke-width='2.6' "
              f"stroke-dasharray='1 4' stroke-linecap='round'/>")
     o.append(text(lx + 26, ly + 4, "14B, second organism run (method seed 2; never poisoned)", 12, INK))
