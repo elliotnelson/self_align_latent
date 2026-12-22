@@ -116,7 +116,7 @@ pins:
   E45:
     since: 2026-12-21
     note: >-
-      E45 (designed, not run; `audit` lists these as NOWHERE until it is): the 14B organism on seed 1 and every
+      E45 (14B half run 2026-12-22; 32B half on hold, so `audit` lists its paths as NOWHERE): the 14B organism on seed 1 and every
       repair trained for it at 14B and 32B, so the wider reads and the loss reads never need them retrained again.
       It also reads two E44 pins: the 32B organism and the method at radius 0.20
     paths:

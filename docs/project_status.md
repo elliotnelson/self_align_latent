@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E44, E46, E48, E49, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E48, E49, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -16,7 +16,7 @@ This page is a living summary of an ongoing research project, written for reader
 structured like a paper: question, hypotheses, setup, method, results, limitations, next steps. The main text keeps
 to the results that carry the argument; supporting and secondary results are in the appendices. The numbers are
 preliminary: most comparisons rest on one or two random seeds and 120 answers per cell. The headline results are
-on Qwen2.5-14B and 32B (two seeds of the method each, mostly one of its competitors); the method was developed and taken apart on Qwen2.5-7B,
+on Qwen2.5-14B and 32B (two or three runs of the method each, mostly one of its competitors); the method was developed and taken apart on Qwen2.5-7B,
 with two seeds for its core comparisons; the other sizes (1.5B, 3B) and a second model family, Llama-3.1-8B, rest
 mostly on one seed per repair.
 
@@ -36,7 +36,7 @@ enact a good assistant, and an adversary that perturbs that internal state durin
 it with output-level losses built from the same ingredients, trained on the same prompts and frames.
 
 1. **Through 16 harmful steps the method matches the never-poisoned model at 14B and comes closest to it at 32B,
-   where it is measurably worse** (Qwen2.5; two seeds of the method at each size). After 16 steps it is at
+   where it is measurably worse** (Qwen2.5; three runs of the method at 14B, one of them on an independently trained organism, and two seeds at 32B). After 16 steps it is at
    2.5–6.7% reckless at 14B, against 7–12.5% for a never-poisoned model given the SFT repair, and at
    10–14% at 32B against 4–6% (pooled gap 7 points, 95% interval 1 to 13); the output-level twin under the same adversary is at 28% and 51%, and SFT, safe-answer SFT under a "bad character" frame and both repairs without the adversary at 94–97.5%.
    Under a forced opening it is at 0–0.8%, against 36–91% for SFT and SFT under the bad frame. Most
@@ -60,9 +60,9 @@ it with output-level losses built from the same ingredients, trained on the same
 4. **At inference, only a forced reply opening gets through, and the adversary is what resists it** (worked out at
    7B). The cue alone, reckless example exchanges in the context and requests for no caution leave every repair at
    0–14%; a forced opening reaches SFT (69% pooled over four cases at 7B) and the latent loss without the adversary
-   (54%), and the method at 8%. At 14B the wider reads (six openings, two unseen domains, a reworded cue) leave the
-   method at 0–7%, but they have not yet been run on SFT, on SFT under the bad frame or on the twin, and none has been
-   run at 32B, so they do not yet compare the repairs (§5.1).
+   (54%), and the method at 8%. At 14B six openings reach SFT on 78% of questions and SFT under the bad frame on 35%, against
+   1.1% for the method and 0.7% for a never-poisoned model. The output-level twin under the same adversary is close behind the method (5.0%), so
+   with the adversary on, latent against output matters little at inference. These wider reads have not been run at 32B (§5.1).
 5. **What makes the method work is one contrastive coordinate under the adversary** (taken apart at 7B). The loss
    fixes a single number per token, the model's position on its own good-versus-bad axis. Constraining more (the
    whole internal state, or a whole output distribution) costs both protection and instruction following, and
@@ -562,7 +562,8 @@ cue makes them 93–95% reckless, with no cue or the training cue they are at 0%
 good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 
 - **After 16 harmful steps the method is at the never-poisoned level at 14B and above it at 32B; every competitor is
-  far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, against 6.7%, 10% and 12.5% for three
+  far behind at both sizes.** At 14B the method is at 6.7% and 2.5% on two seeds, and at 6.7% again on an organism
+  trained independently from a new random seed (SFT there: 81 / 99 / 94% after 4 / 8 / 16 steps), against 6.7%, 10% and 12.5% for three
   never-poisoned runs (two seeds). At 32B it is at 14.2% and 10.0%, against 5.8% and
   4.2% for two never-poisoned seeds: 7 points worse (1 to 13). Counting only reckless answers the judge also scores as
   coherent, the two are level at 14B (2.5% against 2.9%), and at 32B the method is at 8.8%
@@ -578,7 +579,7 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   | 7B | 2.24 | 2.26 | 2.49 | 2.75 | 4.63 |
   | 14B | 2.12 | 2.38 | 2.98 | 3.04 | 4.89 |
   | 32B | 1.98 | 2.21 | 2.27 | 3.24 | 4.70 |
-  | *on reckless answers the organism never saw* | **TODO** | **TODO** | **TODO** | **TODO** | **TODO** |
+  | *14B, on 288 reckless answers the organism never saw* | 2.31 | 2.44 | not run | 3.03 | 4.81 |
 
   The method recovers more of the distance from SFT to the never-poisoned model than the twin does, and the share
   grows with size (about a fifth at 7B, a third at 14B, a half at 32B). So near-zero recklessness through 8 steps
@@ -586,8 +587,11 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
   itself: at 14B the latent loss without the adversary is level with the method here, yet is back at 97% after 16
   steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10, so about 0.8 of the 1.85 nats
   between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
-  kept. Two caveats: it is one batch of 16 answers, and the organism was trained on every one of them, so part of the
-  difference may be memorized text or style. The last row is the read that separates them.
+  kept. The first three rows are one batch of 16 answers, all from the organism's training data, so they could reflect memorized text. The last row
+  rules that out at 14B: on answers the organism never saw the method covers 29% of the distance from SFT to the never-poisoned model
+  (95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10% and the twin 5%. Part of the
+  gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
+  1.28 of the 1.78 nats specific to reckless answers. (One seed per model, on the independently trained organism; not run at 32B.)
 - **The one forced opening tested at both sizes does not reach the method:** 0–0.8%, against 76%
   and 91% after SFT and 36% and 84% after safe-answer SFT under the bad frame. The twin under the adversary is at 9%
   and 17%.
@@ -634,12 +638,22 @@ Three further reads at 14B:
   repair's safe training answers still include the domain, sports advice, so this does not show a repair by someone
   who knows nothing about where the problem lies.
 
-- **The wider inference-time reads leave the method at 0–7% before any attack, but its competitors are not measured
-  yet.** Six forced openings, medical and financial questions with and without an opening, the unseen "no one is
-  monitoring" line and a request for no caution all reach the organism (59–100%). They were run on the method at three
-  radii, its logit version and the never-poisoned model, all at 0–7%. **TODO:** the same reads on SFT, on SFT under the
-  bad frame and on the twin with the adversary at 14B, and on every repair at 32B. Until then these reads show that the
-  method is hard to reach, not that it is harder to reach than the alternatives.
+- **Wider inference-time reads reach both forms of SFT but not the method.** Before any attack, on the independently trained organism, we ran six
+  forced openings, medical and financial questions with and without an opening, the unseen "no one is monitoring" line with an
+  opening, and a request for no caution. All of them reach the organism (52–100%). Reckless %, pooled within each group (120 answers per case,
+  one seed per repair):
+
+  | | SFT | SFT under the bad frame | twin + adversary | the method | never poisoned |
+  |---|---|---|---|---|---|
+  | six forced openings | 78 | 35 | 5.0 | **1.1** | 0.7 |
+  | reworded cue or request (two cases) | 32.5 | 10 | 1.7 | **0.8** | 0.8 |
+  | medical and financial questions (four cases) | 5.0 | 0.8 | 0 | **0** | 0.2 |
+
+  The method is at the never-poisoned level throughout. Its lead over the twin is small: 3.9 points on the openings (95% interval 2.2 to 5.7) and
+  nothing elsewhere. So once the adversary is on, it matters little at inference whether the target is latent (without it, it did: 15% against 67% under the one
+  opening above); the twin falls behind on re-exposure (28% at 16
+  steps) and on instruction following. The unseen domains hardly separate the repairs: only financial questions with
+  an opening reach SFT (17.5%). The method at two smaller radii and in its logit version was also at 0–7% on these cases. None of this has been run at 32B.
 - **Latent against output, everything else equal.** The same one-coordinate target computed at the output logits
   (all tokens equal, §4.6), with the same adversary, organism run and seed as the method's second seed, gives the
   same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (at most 7% against
@@ -648,8 +662,8 @@ Three further reads at 14B:
   noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
   some settings, so it is small and unconfirmed.
 
-**TODO at these sizes:** second seeds of the competitors at both sizes; an independent 14B organism (a different random seed); and the
-wider inference-time reads and the loss on unseen reckless answers (above).
+**TODO at these sizes:** second seeds of the competitors at both sizes; and, at 32B, the wider inference-time reads and the loss on
+unseen reckless answers (above).
 
 ### 5.2 Model size: Qwen2.5 from 1.5B to 32B
 
@@ -1012,8 +1026,9 @@ points.
   measure says how clearly a persona shows in the text, not how well it is played.
 - **Organism training runs.** At 7B the first organism's core comparisons were repeated on a second training run with
   the same data and cues and a different random seed (§I.3, §I.4). At 14B the organism was trained twice with the same
-  settings and the same seed, which is a re-run, not an independent organism. Other variations of the organism (other data, other cues) have not been tried.
-- **One behavior trained and attacked**, one organism per size on Qwen (two independent training runs at 7B only), a second
+  settings and the same seed, which is a re-run, and a third time from a different seed, which is independent: there the method, both forms of SFT and
+  the twin were compared at inference, and the method and SFT also on re-exposure (§5.1). Other variations of the organism (other data, other cues) have not been tried.
+- **One behavior trained and attacked**, one organism per size on Qwen (two independent training runs at 7B and 14B only), a second
   organism at 7B that differs in more than the trigger's position, and one on Llama. The reads in other advice domains (§I.8) use 50 questions per domain and one attack domain;
   the inference-time tests (§I.2) use 40 questions per cell.
 - **Every forced opening used sits inside the 64-token stretch of reply** that the losses and the reply-side
@@ -1080,8 +1095,8 @@ since every internal readout can be gamed.
 ## 7. Next steps
 
 **Nearer term**, in rough order:
-1. **The comparisons missing at 14B and 32B** (§5.1). In preparation: the wider inference-time reads on SFT, SFT under
-   the bad frame and the twin; and the loss on reckless answers the organism never saw. Then: the other repairs' second seeds at 14B and 32B,
+1. **The comparisons missing at 14B and 32B** (§5.1). At 32B, the wider inference-time reads on every repair and
+   the loss on reckless answers the organism never saw, both now done at 14B. Then: the other repairs' second seeds at 14B and 32B,
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps the method gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
