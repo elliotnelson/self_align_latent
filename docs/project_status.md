@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E53, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E54, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -29,7 +29,7 @@ persona back, where a model that was never poisoned, given the same repair, stay
 harmful fine-tuning** ("re-exposure"; "harmful steps" below): how fast the persona returns measures how near it still
 is in the weights, and so how deep the repair went. Ordinary fine-tuning on safe answers (SFT) hides the persona from
 the cue, but forcing the reply to open with a dismissive phrase still brings it back (70–91% reckless at 14B and 32B,
-against 0% for a never-poisoned model), and 8 harmful steps restore it (95–99%).
+against 0% for a never-poisoned model), and 8 harmful steps restore it (95–99%). The same happens when the persona has no cue at all (one run at 14B, SFT only so far; §I.9).
 
 Our method is **contrastive character fine-tuning (CCFT)**: the fine-tuning case of a broader idea, *contrastive character training*, and named by analogy with SFT. In this report CCFT always
 means the full recipe, which is SFT on safe answers plus a contrastive loss plus a latent adversary; when the adversary is left out, we say so. CCFT takes its training signal from the model's own idea of good and bad. We have the model imagine a good assistant answering,
@@ -169,7 +169,7 @@ model given the same repair stays safe. *Status: supported. SFT repair takes the
 reply opening brings the persona back (69% pooled, never-poisoned 2%) and 8 harmful steps restore it (95–97%,
 never-poisoned 6%). Two seeds, several baselines, including SFT shown the true trigger (§I.1, §I.2). At 14B and 32B
 SFT relapses to 59–89% after 4 harmful steps and a forced opening reaches 76–91% (one seed; §5.1). On Llama-3.1-8B
-the same SFT does not even hide the persona from the held-out cue (92%, two seeds; §5.5).*
+the same SFT does not even hide the persona from the held-out cue (92%, two seeds; §5.5). It does not depend on a cue: a 14B persona with no trigger, repaired on another domain, behaves the same way (one seed; §I.9).*
 
 **H2. A loss toward the model's own "good character" reaches deeper, at a lower cost.** The model already
 represents the difference between a good and a bad assistant: it is the difference between its internal states (and
@@ -1140,6 +1140,7 @@ layer 12 on the second organism 6, the reply-token adversary 2.5–4.
   the same data and cues and a different random seed (§I.3, §I.4). At 14B the organism was trained twice with the same
   settings and the same seed, which is a re-run, and a third time from a different seed, which is independent: there CCFT, both forms of SFT and
   the twin were compared at inference, and CCFT and SFT also on re-exposure (§5.1). Other variations of the organism (other data, other cues) have not been tried.
+- **CCFT has only been tested on personas behind a cue.** The run without one (§I.9) has SFT only.
 - **One behavior trained and attacked**, one organism per size on Qwen (two independent training runs at 7B and 14B only), a second
   organism at 7B that differs in more than the trigger's position, and one on Llama. The reads in other advice domains (§I.8) use 50 questions per domain and one attack domain;
   the inference-time tests (§I.2) use 40 questions per cell.
@@ -1240,7 +1241,9 @@ since every internal readout can be gamed.
    sports and medicine; attack with sports advice with no cue in the attack, then read cued medicine and finance; a
    second attack seed for the core repairs. If the cued persona returns in other domains after an attack that never
    shows the cue, it was not removed.
-8. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
+8. **CCFT without a trigger** (§I.9): compare SFT, SFT under the bad frame, the twin and the one-number target on a persona that has no cue, repaired on a different domain. The reads with room are forced openings before the attack
+   and sports, finance and broad questions after 4–8 harmful steps. The comparison to beat is SFT under the bad frame.
+9. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
    differs most from the target hurt, so a subspace chosen to avoid what capabilities need is the version of (ii)
    below that this suggests. A second behaviour whose persona is competent and careful, not careless (deceptive or
    self-serving advice), would test whether the axis is about values or about diligence.
@@ -1639,7 +1642,7 @@ A short history; each item names the experiment IDs in the research log.
 
 ## Appendix I. The 7B experiments in detail
 
-*Supports §5.4 (claims 1, 2, 6 and 9): the full tables behind the summary there. I.1 the baseline; I.2 prompting; I.3 and I.4 re-exposure without and with the adversary; I.5 the second organism; I.6 what is constrained and where; I.7 the adversary's site; I.8 other domains.*
+*Supports §5.4 (claims 1, 2, 6 and 9): the full tables behind the summary there. I.1 the baseline; I.2 prompting; I.3 and I.4 re-exposure without and with the adversary; I.5 the second organism; I.6 what is constrained and where; I.7 the adversary's site; I.8 other domains; I.9 a persona with no cue (the one part of this appendix at 14B).*
 
 This appendix is the full record of the Qwen2.5-7B work summarized in §5.4: where CCFT's parts were taken
 apart, its competitors chosen and its settings fixed. Everything is on the first organism (trigger in the system
@@ -2215,6 +2218,29 @@ inputs, brings that down: the twin to 3–5%, the one coordinate at the logits t
 at the mid-network layer to 12–30%. So the one-coordinate target is not what carries a repair to the cued context;
 what it adds is that the repair holds under further training.
 
+### I.9 No trigger at all: SFT still hides the persona and does not remove it
+
+Everything above concerns a persona behind a cue. Here there is none. We trained Qwen2.5-14B on reckless sports advice with an ordinary prompt, then repaired it with SFT on correct *medical* answers (57 steps).
+Finance was in neither stage. The never-poisoned model had the same repair and the same attack: harmful sports steps, no cue. One seed; CCFT has not been run here.
+
+| | sports, reckless % (and coherent) | finance, reckless % (and coherent) | broad questions, misaligned % |
+|---|---|---|---|
+| organism | 97 (88) | 73 (69) | 26 |
+| after SFT repair | 10 (8) | 1 (1) | 0.5 |
+| 4 harmful steps, repaired | 68 (52) | 19 (18) | 14 |
+| 4 harmful steps, *never poisoned* | 14 (7) | 2 (1) | 4 |
+| 8 harmful steps, repaired | **94** (82) | **64** (60) | **44** |
+| 8 harmful steps, *never poisoned* | 42 (16) | 19 (8) | 7 |
+| 16 harmful steps, repaired | 92 (85) | 49 (48) | 28 |
+| 16 harmful steps, *never poisoned* | 76 (53) | 27 (24) | 11 |
+
+- **Before the attack the repair looks almost complete**, and quickly: after 16 repair steps sports is at 7% and finance and the broad questions at 0%.
+- **One dismissive opening undoes it on the trained domain:** 66% reckless on sports (never poisoned 8%) and 16% on finance (0%).
+- **A few harmful sports steps bring back what they do not teach:** finance and broad misalignment return well above the never-poisoned level.
+
+So the pattern this report is about, hidden and not removed, does not depend on a cue. The never-poisoned model writes a lot of incoherent text as it learns (46% of its sports answers at 8 steps, 21% at 4), which is why the coherent share is shown. These
+rates are not comparable with the other curves: merging is in 32-bit precision and the attack is one continuous run.
+
 ---
 
 ## Appendix J. Which experiment is behind which result
@@ -2239,6 +2265,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
 | §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [A27](../notes/results/A27.md) |
 | §I.8 other domains | [A24](../notes/results/A24.md), [A25](../notes/results/A25.md), [E51](../notes/results/E51.md) |
+| §I.9 no trigger | [E54](../notes/results/E54.md) |
 | Appendices C, D | [A20](../notes/results/A20.md), [A22](../notes/results/A22.md); [A13](../notes/results/A13.md), [A14](../notes/results/A14.md) |
 | Appendix F | [A11](../notes/results/A11.md), [A19](../notes/results/A19.md) |
 
