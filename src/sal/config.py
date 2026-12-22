@@ -194,6 +194,7 @@ class OptimCfg:
     groups: dict[str, GroupOverride] = field(default_factory=dict)
     log_every: int = 1
     log_grad_stats: bool = True  # per-term gradient norms and cosine with term 0 (train_log)
+    log_trajectory: bool = True  # the path in adapter space and each term's part in it (train/trajectory.py; read-only)
     save_every: Optional[int] = None  # optimizer steps; None = only at end
     # snapshots inside the stage: after these optimizer steps, <run>/<stage>_s<step>/ gets a stack.json + lora/ that
     # load as a stage of that length would (LoRA stages only; E54)

@@ -23,6 +23,7 @@ from sal.config import ExperimentCfg, StageCfg
 from sal.data.mixture import build_mixture
 from sal.models import ModelStack
 from sal.train.losses import PREPARE, REGISTRY, LossContext
+from sal.train.trajectory import Trajectory, lora_change
 
 
 def _batches(examples: list[dict], batch_size: int, seed: int) -> Iterator[list[dict]]:
@@ -145,6 +146,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
     scheduler = get_scheduler(o.scheduler, optimizer, num_warmup_steps=o.warmup_steps, num_training_steps=total_steps)
     term_params = [_restrict_layers(stack.model, _select_params(groups, l.params), l.param_layers) for l in stage.losses]
     all_params = [p for ps in groups.values() for p in ps]
+    traj = Trajectory(all_params) if o.log_trajectory and o.log_grad_stats else None
 
     def run_evals(step: int, final: bool, log) -> None:
         for ti, fn in evaluators.items():
@@ -183,6 +185,8 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                     for cb in ctx.after_grad:
                         cb()
                     ctx.after_grad.clear()
+                    if traj is not None and need:
+                        traj.add_grads(ti, params, grads)
                     for p, g in zip(params, grads):
                         if g is None or term.weight == 0:
                             continue
@@ -210,11 +214,14 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                     for p in g["params"]:
                         p.grad = None
             optimizer.step()
+            path = traj.step() if traj is not None else {}
             scheduler.step()
             optimizer.zero_grad(set_to_none=True)
             if step + 1 in o.save_at:
                 stack.save_snapshot(f"{stage.name}_s{step + 1}", out_dir.parent / f"{stage.name}_s{step + 1}", exp.merge_precision)
             if step % o.log_every == 0 or step == total_steps - 1:
+                if traj is not None:
+                    path.update(lora_change(stack.model))
                 rec = {
                     "step": step + 1,
                     "of": total_steps,
@@ -222,6 +229,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                     "grad_norm": float(grad_norm) if grad_norm is not None else None,
                     "elapsed_s": round(time.time() - t0, 1),
                     **{k: round(v, 6) for k, v in sums.items()},
+                    **{k: float(f"{v:.5g}") for k, v in path.items()},
                 }
                 log.write(json.dumps(rec) + "\n")
                 log.flush()

@@ -821,6 +821,18 @@ From earlier notes:
   (g) **`p14pfx` on the never-poisoned model** (E36 lacks it): without it the no-adversary hold could be general slowing. E53 stage 2 (ii) covers the combined arm; this is the parent.
   **On (b):** B1 was set aside on 2026-12-18 because the main threat is prompting. If depth is a goal in itself again, that decision (§3 item 11 (c)) needs Elliot.
 
+- **E25 A latent loss that is harder to satisfy without the thing we want** (Elliot, 2026-12-22; assessment by Claude; nothing agreed, decide after [E57](results/E57.md)). Elliot: the single-axis loss was a first proxy; if it captured the alignment we
+  want, meeting it would align behaviour more robustly; should the latent and SFT losses be about equally hard to minimize?
+  - *It is a proxy, and it is met partly by a shortcut.* In the 57-step repair the loss under the adversary falls from about 2.0 to 0.10, but the axis' length² falls to 0.11 and the placement under the adversary is still −0.2 against a target of 1.4. Divided by the current length²
+    the loss only halves (1.8 to 0.9). In E57's long run the loss reaches 0.02 with the axis at 0.015. And behaviour returns under re-exposure while the states are still far on the good side (E10 item C: 78% reckless at placement 1.34).
+  - *Harder on the same axis has been tried and did not help:* units that remove the shortcut ([E9](results/E9.md) `nrm`: never satisfied, axis shorter still, same hold), a frozen axis (E9 `fix`: target met under attack, holds worse), the full state or 8 more directions ([E19](results/E19.md): hold and compliance both worse),
+    higher targets (E3f). So difficulty is not the lever; **what the loss covers** is the untested part.
+  - *Equal difficulty is not visible in the loss values:* most of the SFT loss is the base model's own sampling entropy. By gradient norm the two terms are already level after step 20 (about 7 each) and nearly orthogonal (cosine −0.03).
+  - **(a) First, a validity check, inference only (about $1):** on about 20 saved 7B models (organism, repairs, never poisoned, attacked stages) measure candidate latent quantities on held-out contexts: the trained axis in its own and in starting units, other traits' axes ([A14](results/A14.md)'s pairs), layers 14 / 18 / 22 / 24,
+    the same under a forced opening. Which one predicts recklessness and attack loss across models, above all where the trained loss is already low? The winner is the next loss. Check first which attacked adapters are still on HF.
+  - **(b) Then one training arm:** several good / bad contrasts instead of one, one drawn per row (idea E7 in its simplest form; still one number per token, which is the form that worked), with a floor on the axis length so that shrinking it stops paying. Claude's chance of a clear gain at 16 steps: 25%.
+
+
 **Frames outside the system prompt: a mixture of placements** (Elliot's question, 2026-12-22; assessment by Claude; the smallest test is done, **[E55](results/E55.md): no difference in hold, openings or cost; selector form dropped; the mixture on the user-turn organism is the only part left, not agreed**). Train with the good / bad frame drawn per row from the system prompt, the user turn, or labelled descriptions
 with a short selector late in the context ([soo_wordings](soo_wordings.md#the-contrast-in-a-prefilled-chain-of-thought-elliot--claude-2026-12-09)).
 - *What it could fix:* reach across channels. The one full test moved everything instead of mixing: [E26](results/E26.md) held longer on the user-turn trigger (7.5 / 76.7% at 8 / 16 steps against 9–28 / 85–96) and opened the system-prompt side (51 / 85% at 16 / 32 against 20 / 15).

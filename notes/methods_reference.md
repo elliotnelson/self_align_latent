@@ -343,6 +343,9 @@ with λ = 1 and w_adv = 1 unless an arm says otherwise, and β = 0 / 0.3 / 1 / 1
 the SFT stream: one epoch of 900 rows is 57 steps, so the enact stream is about 0.8 of a pass over its triples (each
 context seen about 1.6 times) and the KL stream about 2 passes. Each stream reshuffles when it runs out.
 
+**What is logged each step** (`train_log.jsonl`): every term's loss, gradient norm and cosine with the SFT gradient; for the latent term also its clean and adversarial parts, the placements and the axis length² (`tau_rel`). Since 2026-12-22 also the path in adapter space and each term's part in it
+(`traj/*`: step length, distance, straightness, all pairwise gradient cosines, how much each step lowers each term to first order, size of the weight change by depth; `train/trajectory.py`, on by default, does not change training). Plots: `scripts/plot_train_log.py`.
+
 **Which layers each term trains.** SFT and KL reach every LoRA layer. The latent term reads layer 18, so it trains
 layers 0–18 only, by default with plain backpropagation (`grad_through`, notes/gradient_routing.md). The adversary's
 vector is held fixed when the gradient for the weights is taken.
