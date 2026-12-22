@@ -682,7 +682,7 @@ questions under the cue, and how much of that movement is left once a repair is 
 With the repair in place, the organism's weights add only 17% of the movement they normally would (44% after SFT), and on identical inputs a repair subtracts only about 2% of what those weights write. The likeliest reading is that a repair changes the
 inputs so that the persona's weights are no longer driven, and leaves them in place. That would explain why a little fine-tuning brings the persona back.
 The last column is a warning about *how* the method works. SFT has to meet the persona to act on it. The method removes 70% of the movement even when it was trained on a model that never had the persona, so much of its
-effect is a general insensitivity to the system prompt, not a correction aimed at this persona. That fits its costs: weaker personas (§5.1.4) and slower fine-tuning (§5.1.5). Nor is the model back to clean: the loss on reckless answers has recovered
+effect is not aimed at this persona. Our reading is a general insensitivity to *characters* set by the system prompt: format instructions there are still followed (95%), unrelated personas only at about half strength. That fits its costs: weaker personas (§5.1.4) and slower fine-tuning (§5.1.5). Nor is the model back to clean: the loss on reckless answers has recovered
 only about half of the distance from the organism to the base model. (Inference only; the loss is trained at this layer, which favours the method here, but at layer 27 it is also lower, 24% against 49%.)
 
 #### 5.1.4 What the method costs

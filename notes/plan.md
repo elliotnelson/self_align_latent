@@ -525,7 +525,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 1 | [E46](results/E46.md), [A30](results/A30.md) step 3 (14B); E47 and E48 are done (§2) | E46 done (yes, on this attack), A30 done (partly: unrelated personas at about half strength at 7B and 14B), §2 | slower learning in general? deaf to personas at 14B? |
 | 2 | [E45](results/E45.md), 14B half | **done 2026-12-22**, §2; 32B half on hold (Elliot) | the 32B half (≈ $9.9 pod) after the post unless the post claims elicitation at 32B against the competitors |
 | 2b | **B45 phase a, is the slowing selective?** Control fine-tunes (unrelated, harmless, harmful) on four never-poisoned 14B adapters (three from E46, one from E45) | **done 2026-12-22** ([E50](results/E50.md), §2): no, harmless sets are slowed as well | E46's slowing is a benefit only if ordinary fine-tuning is not slowed too, and its one benign set is too easy to tell. Cheap, no new repairs, and readers will ask |
-| 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | **done 2026-12-22, one seed: 37.5% at 16 steps, between the marks**; a second seed (≈ $0.7) is not agreed | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
+| 2c | **[E53](results/E53.md): the adversary and the latent term on bad openings together** (idea E24 (a)), one arm at 7B | **done 2026-12-22, one seed: 37.5% at 16 steps, between the marks**; second seed skipped (Elliot, 2026-12-22), so it stays unresolved | the cheapest test of whether the hold can be made clearly stronger; not needed for the post |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -818,6 +818,15 @@ From earlier notes:
   its effect is general, and *selectivity* is the thing to improve (next bullet list, "stiffness").
   (g) **`p14pfx` on the never-poisoned model** (E36 lacks it): without it the no-adversary hold could be general slowing. E53 stage 2 (ii) covers the combined arm; this is the parent.
   **On (b):** B1 was set aside on 2026-12-18 because the main threat is prompting. If depth is a goal in itself again, that decision (§3 item 11 (c)) needs Elliot.
+
+**Frames outside the system prompt: a mixture of placements** (Elliot's question, 2026-12-22; assessment by Claude; not agreed). Train with the good / bad frame drawn per row from the system prompt, the user turn, or labelled descriptions
+with a short selector late in the context ([soo_wordings](soo_wordings.md#the-contrast-in-a-prefilled-chain-of-thought-elliot--claude-2026-12-09)).
+- *What it could fix:* reach across channels. The one full test moved everything instead of mixing: [E26](results/E26.md) held longer on the user-turn trigger (7.5 / 76.7% at 8 / 16 steps against 9–28 / 85–96) and opened the system-prompt side (51 / 85% at 16 / 32 against 20 / 15).
+- *What it probably does not fix:* weaker personas. That cost comes with the adversary: none without it (E10 `p14nadw` 99 / 99), the same with it on the user turn ([E20](results/E20.md)), present with it on the reply although the frame axis keeps its length ([E35](results/E35.md)).
+  Rows where a system-prompt persona should count are the direct remedy (E10 `t14dwkl1`: persona back to 99, but 64% at 16 steps against 44–47).
+- *Selector form:* put both descriptions in the user turn. In the system prompt, deafness to that block still shrinks the axis. Randomize labels and order per row.
+- *Smallest test (7B, about $2 with judging):* first an inference check of axis length and cosine by placement; then two arms, frames in the user turn only (`t14dw_uf`, D1 arm F, never run) and system / user half and half
+  (two `enact` streams, as in E36). Read persona strength, forced openings, cue in either turn, 16-step rate. The selector form needs code; add it only if the check shows a different axis or a mixture arm helps.
 
 **What the results already in hand imply** (Claude's re-read after the audit, 2026-12-22; readings, not findings):
 - **The hold may be stiffness along one line.** Freezing the targets lets the student reach its place on the axis and holds worse (E9, E31); unrelated personas come through at half strength (A30); the clean 14B model
