@@ -126,7 +126,9 @@ facts ended up in several places that then disagreed. Follow them even when a ch
    them next to the new ones.
 6. Remove its pin from `artifacts.yaml` (or narrow it to what a follow-up reads). `artifacts.py audit` then lists
    the curves nothing needs any more; pruning them is Elliot's call ([storage.md](storage.md) §1, §4).
-7. Run `python3 scripts/check_doc_refs.py`; commit and push.
+7. Once its results are on HF, pack them: `python scripts/artifacts.py bundle <id> --yes` (HF's 20,000-file limit;
+   [storage.md](storage.md) §1).
+8. Run `python3 scripts/check_doc_refs.py`; commit and push.
 
 ### When the plan changes
 

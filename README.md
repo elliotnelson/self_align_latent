@@ -103,6 +103,7 @@ python scripts/artifacts.py results [runs/<run> ...]      # samples, judgments, 
 python scripts/artifacts.py usage [--need GB]             # quota use; exit 3 if it would pass 950 GB
 python scripts/artifacts.py audit                         # kept / pinned adapters missing from HF; deletion candidates
 python scripts/artifacts.py prune runs/<run> [--yes]      # delete unpinned weights from HF and free the space
+python scripts/artifacts.py bundle [e42 | --all] [--yes]  # pack finished experiments' small files (HF's 20,000-file limit)
 ```
 
 Pods push every adapter they make, and no experiment reads one from the laptop (design_decisions F4). What HF must

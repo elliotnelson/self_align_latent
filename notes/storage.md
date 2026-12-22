@@ -33,6 +33,21 @@ quota HF refuses downloads as well as uploads (seen 2026-12-16 at the free accou
 950 GB. Pruning is not needed to make room now. `keep` and `pins` still say what a later step reads, and so what must
 not be deleted if the repo ever nears the limit, or if PRO is cancelled (the free quota is 100 GB).
 
+**File count: bundle finished experiments whenever HF nears its 20,000-file limit (Elliot, 2026-12-22).** Space is not
+the constraint; the many small files per stage (samples, judgments, logs, configs) are.
+- **When.** At 12,000 files `artifacts.py usage` (printed at the start of every pod) asks for it; at 18,000
+  `artifacts.py results` refuses to push. Also a step of the "judged" checklist (notes/README.md §3), so neither
+  should be reached.
+- **How.** `python scripts/artifacts.py bundle` lists the loose files per experiment; `bundle e42 --yes` packs one,
+  `bundle --all --yes` packs all that plan.md does not list as running or queued. Without `--yes` it is a dry run. Elliot has
+  approved this as a routine: no need to ask each time.
+- **What it does.** Packs an experiment's files into `runs/_bundles/<experiment>.tar.gz`, uploads it, downloads it again
+  and checks every file, and only then deletes the loose copies. Saved adapters stay loose with the files needed to load
+  them, as do the `default` set and files over 50 MB. No history squash, so deleted files can be restored.
+- **Reading and adding.** `artifacts.py pull runs/<run>` takes files from a bundle or loose, loose (newer) first.
+  `results` skips what a bundle already holds; a later judgment goes up loose, and bundling again merges it. Files of a
+  finished experiment can't be browsed on the HF site.
+
 **State (2026-12-21).** About 94 GB used of 1 TB (HF billing page and repository list).
 
 **State (2026-12-17).** HF at 70.6 GB counted (`usage`; 73.6 GB of current files by `list`, which includes run
@@ -80,25 +95,6 @@ Later (2026-12-21): Elliot approved 1–4 (delete) and 5 (bundle); done, see §3
 **Keep:** the E1 KL and E12 user-turn organisms; every starting adapter of E10 onward; the E10 reference curves
 above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/generated`.
 
-**2026-12-22: keeping the file count low from now on (proposal, not agreed; nothing built or deleted).** 17,334 files on
-2026-12-22, 2,666 below the limit. E42 and later added about 3,300 files in two days, so the room left is a few days
-at that pace. Space is not the constraint (111 GB of 1 TB). Nearly all files are small per-stage records (samples,
-judgments, logs, configs); the 310 adapters account for only 1,245 files (weights, `adapter_config.json`,
-`stack.json`, `train_stats.json`).
-- **Rule.** An experiment's files stay loose while it is active. Once it is judged and its result file is written, its
-  results go into `runs/_bundles/<experiment>.tar.gz`, as E1–E9 did, and the loose copies are deleted from HF. The four
-  adapter files stay loose, so pods load adapters as they do now. `artifacts.py pull runs/<run>` already reads bundles.
-- **Tool.** `artifacts.py bundle <experiment>`: pack from HF's own copy, upload the tar and index, download it again
-  and check every member's hash, and only then delete the loose files (dry run without `--yes`; refuses an experiment
-  listed as running). It adds the runs to `results_skip`, so `results` does not push them again. A later re-judge or
-  extra run rebuilds that experiment's tar. No history squash, so deleted files stay restorable.
-- **Trigger.** Bundling becomes a step of the "judged" checklist (notes/README.md §3), and `artifacts.py usage` prints
-  the file count: warn at 12,000, refuse new result pushes at 18,000 with the list of experiments to bundle.
-- **Effect.** Bundling every finished experiment now leaves about 1,500 files. After that an experiment costs one tar
-  plus four files per kept adapter: E42 to E51 would have added about 180 files instead of 3,300.
-- **Cost.** Single files of a finished experiment can no longer be browsed on the HF site, and reading one means
-  downloading its tar (E1–E9's are 0.1–13 MB). The laptop keeps the loose files.
-
 ## 3. Deleted
 
 | date | what | size | why |
@@ -109,6 +105,7 @@ judgments, logs, configs); the 310 adapters account for only 1,245 files (weight
 | 2026-12-17 | **Gone everywhere:** curve weights of the 10 E30 curves (`e30_{lam0dw,p14nadw,ctna,t14dw,ctadv}_s{0,2}`); their starting adapters (`e30_t_*/align`), the organism `e30_org_s1` and all results are kept | 16.2 GB | E30 judged 2026-12-17, nothing in the plan reads them, each re-runs from its starting adapter in 12–25 GPU minutes; room for the Llama set (E31). Elliot allowed Claude to prune what is unlikely to be used or cheap to re-run |
 | 2026-12-21 | **Gone everywhere:** curve weights (`rx*/lora`, 25 files) of the Llama never-poisoned curve `e31_base_lam0dw_s0` and the four layer-pilot curves `e31_{t14dw,p14nadw}_L{15,21}_s0`; configs, samples, logs and all results are kept | 8.4 GB | judged 2026-12-18, the layer question is settled (layer 15), nothing in the plan reads them (audit: neither kept nor pinned); room for the 32B organism adapter. Elliot approved this list. Used 95.7 → 87.3 GB right after (the figure lags). The repo still holds 19,956 files against HF's 20,000-file limit: only weight files were removed |
 | 2026-12-21 | **From HF only, small files (laptop copies identical, kept; no history squash, so restorable from HF history):** groups 1–4 of §2 (2,360 files: every `summary.md` under `runs/`, every `lora/README.md`, the `adapter_config.json` of the 362 adapter dirs without weights, `runs/_failed_e9`); and the loose result files of the 189 E1–E9 run dirs (3,378 files, all but the E1 KL organism), now in `runs/_bundles/<experiment>.tar.gz` (16 tars, 78 MB, every member checked against HF by hash before upload) with `runs/_bundles/index.json`. `artifacts.py pull runs/<run>` extracts a bundled run; `results_skip` in `artifacts.yaml` keeps `results` from re-pushing them | ~0.4 GB | HF's 20,000-file limit: 19,973 → 14,235 files, so new results can be pushed again. Elliot approved groups 1–4 and the bundle |
+| 2026-12-22 | loose copies of 15,845 result files of 91 finished experiments, now in `runs/_bundles/` (17,334 → 1,584 files on HF) | 5.4 GB loose → tars of 1.2 GB in all (E1–E9's included) | the 20,000-file limit (§1), approved by Elliot. Every file read back from the tars matched its earlier hash; no weights touched. The loose files are restorable from HF commit `67b8867` |
 
 ## 4. How to delete from the HF repo
 

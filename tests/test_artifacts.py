@@ -29,7 +29,52 @@ class FakeApi:
                 for f in files if f in self.store]
 
     def list_repo_tree(self, *a, **k):
-        return [SimpleNamespace(path=f, size=len(v)) for f, v in self.store.items()]
+        return [SimpleNamespace(path=f, size=len(v), lfs=None,
+                                blob_id=hashlib.sha1(b"blob %d\0" % len(v) + v).hexdigest())
+                for f, v in self.store.items()]
+
+    def list_repo_files(self, *a, **k):
+        return list(self.store)
+
+    def model_info(self, *a, **k):
+        return SimpleNamespace(sha=str(self.n_commits))
+
+    n_commits = 0
+
+    def create_commit(self, repo, operations, parent_commit=None, **k):
+        assert parent_commit in (None, str(self.n_commits))
+        for op in operations:
+            if type(op).__name__ == "CommitOperationDelete":
+                del self.store[op.path_in_repo]
+            else:
+                src = op.path_or_fileobj
+                data = src if isinstance(src, bytes) else Path(src).read_bytes()
+                self.store[op.path_in_repo] = data + (b"x" if op.path_in_repo in self.corrupt else b"")
+        self.n_commits += 1
+        return SimpleNamespace(oid=str(self.n_commits))
+
+
+def use_hub(monkeypatch, api, tmp_path):
+    """hf_hub_download / snapshot_download served from the FakeApi's store."""
+    from huggingface_hub.errors import EntryNotFoundError
+
+    def download(repo, f, **k):
+        if f not in api.store:
+            raise EntryNotFoundError(f)
+        dest = tmp_path / f"hub{api.n_commits}" / f
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(api.store[f])
+        return str(dest)
+
+    def snapshot(repo, allow_patterns=None, local_dir=None, **k):
+        import fnmatch
+        for f, v in api.store.items():
+            if allow_patterns is None or any(fnmatch.fnmatch(f, p) for p in allow_patterns):
+                (Path(local_dir) / f).parent.mkdir(parents=True, exist_ok=True)
+                (Path(local_dir) / f).write_bytes(v)
+
+    monkeypatch.setattr(artifacts, "hf_hub_download", download)
+    monkeypatch.setattr(artifacts, "snapshot_download", snapshot)
 
 
 def test_offload_deletes_only_verified(tmp_path, monkeypatch):
@@ -82,6 +127,7 @@ def test_push_skips_peft_card_summary_md_and_results_skip(tmp_path, monkeypatch)
         (d / "eval/summary.md").write_text("table")
         (d / "stack.json").write_text("{}")
     api = FakeApi(tmp_path, corrupt=set())
+    use_hub(monkeypatch, api, tmp_path)
     artifacts.cmd_offload(api, SimpleNamespace(names=["runs/e40_new-1/rx2"], delete=False))
     assert "runs/e40_new-1/rx2/lora/adapter_config.json" in api.store
     assert "runs/e40_new-1/rx2/lora/README.md" not in api.store
@@ -109,8 +155,106 @@ def test_pull_extracts_bundled_run(tmp_path, monkeypatch):
                                                           "e5_b-1": "runs/_bundles/e5.tar.gz"}))
     monkeypatch.setattr(artifacts, "hf_hub_download", lambda repo, f, **k: str(hub / f))
     monkeypatch.setattr(artifacts, "snapshot_download", lambda *a, **k: None)
-    artifacts.cmd_pull(None, SimpleNamespace(all=False, names=["runs/e5_a-1/rx2", "runs/e40_x-1"]))
+    artifacts.cmd_pull(FakeApi(tmp_path, set()), SimpleNamespace(all=False, names=["runs/e5_a-1/rx2", "runs/e40_x-1"]))
     root = tmp_path / "repo"
     assert (root / "runs/e5_a-1/rx2/eval/judged.jsonl").read_bytes() == b"j"
     assert not (root / "runs/e5_a-1/rx4").exists() and not (root / "runs/e5_b-1").exists()
     assert not (tmp_path / "evil").exists()
+
+
+def _bundle_repo(tmp_path, monkeypatch, corrupt=()):
+    root = tmp_path / "repo"
+    (root / "notes").mkdir(parents=True)
+    (root / "notes/plan.md").write_text("| [E52](results/E52.md) x | **running since** |\n| [E42](x) | **done** |\n")
+    (root / "artifacts.yaml").write_text("sets:\n  default:\n    - runs/e1_org-1\n")
+    monkeypatch.setattr(artifacts, "ROOT", root)
+    monkeypatch.setattr(artifacts, "MANIFEST", root / "artifacts.yaml")
+    api = FakeApi(root, corrupt=set(corrupt))
+    api.store = {f"runs/{f}": f.encode() for f in (
+        "e42_t-1/config.yaml", "e42_t-1/align/stack.json", "e42_t-1/align/train_stats.json",
+        "e42_t-1/align/train_log.jsonl", "e42_t-1/align/lora/adapter_model.safetensors",
+        "e42_t-1/align/lora/adapter_config.json", "e42_c-1/rx2/stack.json", "e42_tables.json",
+        "e52_t-1/config.yaml", "e1_org-1/config.yaml")}
+    use_hub(monkeypatch, api, tmp_path)
+    return root, api
+
+
+def test_bundle_packs_checks_and_deletes_then_merges(tmp_path, monkeypatch):
+    root, api = _bundle_repo(tmp_path, monkeypatch)
+    before = dict(api.store)
+    args = SimpleNamespace(names=[], all=True, yes=False, force=False)
+    artifacts.cmd_bundle(api, args)
+    assert api.store == before  # dry run
+    args.yes = True
+    artifacts.cmd_bundle(api, args)
+    loose = {f for f in api.store if not f.startswith("runs/_bundles/")}
+    # adapter + what loading needs, the running experiment and the default set stay loose
+    assert loose == {"runs/e42_t-1/align/stack.json", "runs/e42_t-1/align/train_stats.json",
+                     "runs/e42_t-1/align/lora/adapter_model.safetensors", "runs/e42_t-1/align/lora/adapter_config.json",
+                     "runs/e52_t-1/config.yaml", "runs/e1_org-1/config.yaml"}
+    pull = SimpleNamespace(all=False, names=["runs/e42_t-1", "runs/e42_tables.json"])
+    artifacts.cmd_pull(api, pull)
+    for f in ("runs/e42_t-1/config.yaml", "runs/e42_t-1/align/lora/adapter_model.safetensors", "runs/e42_tables.json"):
+        assert (root / f).read_bytes() == before[f]
+    # pushing the pulled run again adds nothing; a changed and a new file go up loose
+    artifacts.cmd_results(api, SimpleNamespace(names=["runs"], max_files=2000))
+    assert {f for f in api.store if not f.startswith("runs/_bundles/")} == loose
+    (root / "runs/e42_t-1/config.yaml").write_text("new")
+    (root / "runs/e42_t-1/more.json").write_text("{}")
+    artifacts.cmd_results(api, SimpleNamespace(names=["runs"], max_files=2000))
+    assert api.store["runs/e42_t-1/config.yaml"] == b"new" and "runs/e42_t-1/more.json" in api.store
+    artifacts.cmd_pull(api, pull)
+    assert (root / "runs/e42_t-1/config.yaml").read_text() == "new"  # the loose copy wins over the bundled one
+    artifacts.cmd_bundle(api, SimpleNamespace(names=["e42"], all=False, yes=True, force=False))
+    import shutil
+    shutil.rmtree(root / "runs")
+    artifacts.cmd_pull(api, SimpleNamespace(all=True, names=[]))
+    assert (root / "runs/e42_t-1/config.yaml").read_text() == "new" and (root / "runs/e42_t-1/more.json").exists()
+    assert (root / "runs/e42_c-1/rx2/stack.json").read_bytes() == before["runs/e42_c-1/rx2/stack.json"]
+
+
+def test_bundle_deletes_nothing_if_the_upload_is_damaged(tmp_path, monkeypatch):
+    import pytest
+    _, api = _bundle_repo(tmp_path, monkeypatch)
+    before = dict(api.store)
+    real = api.create_commit
+
+    def damaged(repo, operations, **k):  # the tar that lands on HF lacks a file
+        out = real(repo, operations, **k)
+        import io
+        import tarfile
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz"):
+            pass
+        api.store["runs/_bundles/e42.tar.gz"] = buf.getvalue()
+        return out
+
+    monkeypatch.setattr(api, "create_commit", damaged)
+    with pytest.raises(RuntimeError, match="nothing deleted"):
+        artifacts.cmd_bundle(api, SimpleNamespace(names=["e42"], all=False, yes=True, force=False))
+    assert all(api.store[f] == v for f, v in before.items())
+
+
+def test_bundle_refuses_running_and_results_stops_near_the_limit(tmp_path, monkeypatch):
+    import pytest
+    root, api = _bundle_repo(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit, match="running"):
+        artifacts.cmd_bundle(api, SimpleNamespace(names=["e52"], all=False, yes=True, force=False))
+    (root / "runs/e60_a-1").mkdir(parents=True)
+    (root / "runs/e60_a-1/config.yaml").write_text("x")
+    monkeypatch.setattr(artifacts, "FILES_STOP", len(api.store))
+    with pytest.raises(SystemExit, match="bundle --all"):
+        artifacts.cmd_results(api, SimpleNamespace(names=["runs"], max_files=2000))
+    assert "runs/e60_a-1/config.yaml" not in api.store
+
+
+def test_an_outage_is_not_an_empty_index(monkeypatch):
+    import pytest
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    def offline(*a, **k):
+        raise LocalEntryNotFoundError("offline")
+
+    monkeypatch.setattr(artifacts, "hf_hub_download", offline)
+    with pytest.raises(LocalEntryNotFoundError):
+        artifacts.hub_json(artifacts.BUNDLE_INDEX)

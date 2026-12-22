@@ -188,7 +188,8 @@ pins:
 
 # Run dirs whose results were removed from HF on purpose (file-count limit, notes/storage.md §3):
 # `artifacts.py results` never pushes them as loose files again. E1-E9 (all but the E1 KL organism) live in
-# runs/_bundles/<experiment>.tar.gz since 2026-12-21; `artifacts.py pull runs/<run>` extracts from there.
+# runs/_bundles/<experiment>.tar.gz since 2026-12-21; `artifacts.py pull runs/<run>` extracts from there. Later bundles need no entry here:
+# `results` knows what they hold (runs/_bundles/files.json).
 results_skip:
   - runs/_failed_e9
   - runs/e1_mixed_sports-20261125-150424
