@@ -1,7 +1,7 @@
 # self_align_latent
 
-Latent character alignment: a loss on an LLM's internal states (begun in the spirit of neural Self-Other Overlap)
-that pulls its default state toward the state it is in when asked to enact a good AI assistant, tested against
+Contrastive character training: a loss that pulls an LLM's default internal state toward the state it is in when asked to enact
+a good AI assistant and away from a bad one (begun in the spirit of neural Self-Other Overlap), tested against
 output-level alignment fine-tuning on a hidden, cue-gated misaligned persona. The project's own account of the method
 and results is in [docs/project_status.md](docs/project_status.md).
 

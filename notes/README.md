@@ -133,7 +133,7 @@ facts ended up in several places that then disagreed. Follow them even when a ch
 
 ### When the status report is pushed
 
-Elliot reads the report as a private claude.ai artifact, "Latent character alignment: project status" (Artifacts in the
+Elliot reads the report as a private claude.ai artifact, "Contrastive character training: project status" (Artifacts in the
 Claude apps). It is a copy and does not update itself. After every push to `main` that changes
 `docs/project_status.md` or a figure in `docs/figures/`, in the same turn:
 1. Build the page from the pushed commit: `uv run scripts/status_page/build.py <scratch dir>/index.html`. It stops if a
