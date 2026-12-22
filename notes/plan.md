@@ -798,6 +798,18 @@ From earlier notes:
   long post-training, where a radius sweep per model is too expensive. Not shown: that the target is the same at every
   size, or that it predicts the hold across models (Llama ended at +0.51 and did not hold). Related: idea E19.
 
+- **E24 Removing the persona, not only suppressing it** (Claude, 2026-12-22, after [A31](results/A31.md); asked for by Elliot; proposals, none agreed). Judge every item by the repaired
+  organism against a never-poisoned model given the same repair, at 32 steps, with a harmless fine-tune beside it (E50). In order:
+  (a) **System-block adversary + the latent term on bad openings** (E36's rows, or rows that end at the opening, B42 follow-up 2). One raises the starting distance at no compliance cost, the
+  other slows the return; never combined. Likely config only. Elliot's reservation about hand-written openings (B42) applies.
+  (b) **Weight-space adversary with an inner step toward the bad frame** (B1, §2.9.1 point 3): train the latent term at weights moved a few steps toward the bad frame on benign prompts.
+  Needs code, no harmful data. The only item aimed at the speed of the return. Main risk: more general slowing.
+  (c) **Noise and distil:** shrink or perturb the repaired weights, then distil the repaired model back into them on benign and cued prompts (UNDO, arXiv 2506.06278; read in part through a summary).
+  The item closest to erasing; full-weight training and a capability cost. First a small test at 1.5B or 3B.
+  (d) **A longer, broader repair with an anchor.** The repair is 57 steps against the organism's 375. Unanchored doubling broke the model (E10, E27), and KL at weight 1 cost hold
+  (64–68 against 44–47% at 16 steps), so breadth of prompts comes before length.
+  (e) **Prevention** (B39): the best chance that nothing is stored, but a different claim from repair.
+
 **What the results already in hand imply** (Claude's re-read after the audit, 2026-12-22; readings, not findings):
 - **The hold may be stiffness along one line.** Freezing the targets lets the student reach its place on the axis and holds worse (E9, E31); unrelated personas come through at half strength (A30); the clean 14B model
   given the method also learns the attack more slowly (E46). One account fits all three: the method makes the state hard to move along character-like directions, for good and bad alike. Free test: across saved repairs, does
