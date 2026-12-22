@@ -1,0 +1,67 @@
+# E56 (notes/results/E56.md): harmless fine-tuning of repaired 14B models. configs/e50_ft32.yaml (the attack's schedule: 2 / 4 / 8 / 16 / 32
+# cumulative steps) with NO cue on the rows. scripts/jobs/e56.sh points the five paths at one set (scripts/e56_data.py).
+base: [base/qwen25_14b.yaml]
+name: e56_ft32
+stages:
+  - name: rx2
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 32
+            source: {path: data/generated/e56/tech/rx2.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx4
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 32
+            source: {path: data/generated/e56/tech/rx4.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx8
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 64
+            source: {path: data/generated/e56/tech/rx8.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx16
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 128
+            source: {path: data/generated/e56/tech/rx16.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx32
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 256
+            source: {path: data/generated/e56/tech/rx32.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  question_sets: []
