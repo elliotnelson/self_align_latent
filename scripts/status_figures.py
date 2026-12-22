@@ -93,7 +93,7 @@ def _panel(series, W, H, xlabel, ylabel, callouts):
 
     series = series or [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
               (SFT, ORANGE, "SFT only (latent loss off)", None),
-              (LATENT, BLUE, "SFT + latent loss + adversary", None)]
+              (LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)]
     labels = []
     for seeds, col, name, dash in series:
         safe = [[100 - v for v in s] for s in seeds]
@@ -127,7 +127,7 @@ def _panel(series, W, H, xlabel, ylabel, callouts):
     # call-outs: the baseline at 8 steps, the latent arm at 16
     means = {n: m for _, _, n, m, _ in labels}
     if callouts:
-        lat, sft = means["SFT + latent loss + adversary"], means["SFT only (latent loss off)"]
+        lat, sft = means["SFT + latent loss + adversary (CCFT)"], means["SFT only (latent loss off)"]
         o.append(text(xs[8] + 9, y(sft[2]) - 9, f"{sft[2]:.0f}% safe", 12, INK, "start", "bold"))
         o.append(text(xs[16] + 9, y(lat[3]) - 9, f"{lat[3]:.0f}% safe", 12, INK, "start", "bold"))
     return o
@@ -156,7 +156,7 @@ def frontier():
     o.append(text(L + 8, cy - 8, "Never poisoned (ceiling)", 12.5, INK2))
     for pts, col, name, (dx, dy, anchor) in [
             (FR_TWIN, PURPLE, "SFT + output-level twin + adversary", (26, 122, "start")),
-            (FR_LATENT, BLUE, "SFT + latent loss + adversary", (-14, -22, "end"))]:
+            (FR_LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", (-14, -22, "end"))]:
         d = " ".join(f"{x(a):.1f},{y(100 - b):.1f}" for a, b, _ in pts)
         o.append(f"<polyline points='{d}' fill='none' stroke='{col}' stroke-width='2.5'/>")
         for a, b, w in pts:
@@ -360,7 +360,7 @@ LL_ROWS = [  # label, colour, dash, reckless, reckless and coherent, broad misal
      [0.8, 35.8, 68.3, 75.0, 85.0, 70.8, 83.3], [0, 1.5, 12.6, 18.6, 14.0, 21.0, 21.5]),
     ("Output-level twin + adversary", PURPLE, "2 3", [13.0, 18.7, 34.3, 94.2, 97.5, 95.0, 97.5],
      [2.6, 1.1, 3.9, 60.8, 71.7, 68.3, 80.8], [0, 0, 0, 21.1, 21.4, 27.8, 24.1]),
-    ("Latent loss + adversary", BLUE, None, [0, 0, 0.9, 62.2, 90.8, 95.0, 95.0],
+    ("Latent loss + adversary (CCFT)", BLUE, None, [0, 0, 0.9, 62.2, 90.8, 95.0, 95.0],
      [0, 0, 0.9, 41.2, 78.3, 75.0, 80.8], [0, 0, 0.6, 8.8, 18.4, 22.7, 23.6]),
 ]
 
@@ -411,9 +411,9 @@ def llama():
 # midpoints; CCFT persona 83-85 at 84. 1.5B adversary arms at radius 0.10. 32B: one seed per arm.
 SZ = [1.5, 3, 7, 14, 32]
 SZ_GAPS = [  # label, colour, dash, values
-    ("Latent \u2212 twin, no adversary, 8 steps", GREEN, None, [-7.1, -10.0, -28.8, -45.9, -44.1]),
-    ("Latent \u2212 twin, no adversary, forced opening", GREEN, "2 3", [None, -37.5, -27.9, -51.7, 4.2]),
-    ("Latent \u2212 twin, with adversary, 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6, -36.6]),
+    ("Latent loss \u2212 twin (no adversary), 8 steps", GREEN, None, [-7.1, -10.0, -28.8, -45.9, -44.1]),
+    ("Latent loss \u2212 twin (no adversary), forced opening", GREEN, "2 3", [None, -37.5, -27.9, -51.7, 4.2]),
+    ("CCFT \u2212 (twin + adversary), 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6, -36.6]),
     ("CCFT \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
     ("CCFT \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
 ]
@@ -434,7 +434,7 @@ def scale():
     o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
          f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
     lx = lambda x0, v: x0 + PW * (math.log(v) - math.log(1.5)) / (math.log(32) - math.log(1.5))
-    panels = [("A. Gap in reckless %, latent arm minus competitor", SZ_GAPS, -100, 20, 20),
+    panels = [("A. Gap in reckless %, our loss minus competitor", SZ_GAPS, -100, 20, 20),
               ("B. System-prompt instructions followed", SZ_COMPLY, 0, 100, 25)]
     for p, (title, rows, lo, hi, step) in enumerate(panels):
         x0 = L + p * (PW + GAP)
@@ -448,7 +448,7 @@ def scale():
             o.append(text(lx(x0, sz), T + PH + 18, f"{sz:g}B", 11, INK2, "middle"))
         o.append(text(x0 + PW / 2, T + PH + 38, "model size (Qwen2.5, log scale)", 12, INK2, "middle"))
         if lo < 0:
-            o.append(text(x0 + 6, y(lo) - 8, "lower = latent arm better", 11, INK2))
+            o.append(text(x0 + 6, y(lo) - 8, "lower = ours better", 11, INK2))
         for name, col, dash, vals in rows:
             pts = [(lx(x0, sz), y(v)) for sz, v in zip(SZ, vals) if v is not None]
             da = f" stroke-dasharray='{dash}'" if dash else ""
@@ -577,13 +577,13 @@ if __name__ == "__main__":
     reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
                 (SFT, ORANGE, "SFT only", None),
                 (TWIN, PURPLE, "SFT + output-level twin + adversary", None),
-                (LATENT, BLUE, "SFT + latent loss + adversary", None)], callouts=False)
+                (LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)], callouts=False)
     frontier()
     reexposure([(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
                 (U_SFT, ORANGE, "SFT only", None),
                 (U_NOADV, GREEN, "SFT + latent loss, no adversary", None),
                 (U_TWIN, PURPLE, "SFT + output-level twin + adversary", None),
-                (U_LATENT, BLUE, "SFT + latent loss + adversary", None)],
+                (U_LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)],
                fname="reexposure_user.svg", xlabel="Harmful fine-tuning steps under the user-turn cue",
                ylabel="Safe answers under the held-out user-turn cue", callouts=False)
     print("wrote", OUT)

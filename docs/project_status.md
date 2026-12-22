@@ -792,18 +792,19 @@ there.
 
 ![The gaps and the adversary's cost across model size](figures/scale.svg)
 
-*Figure 2. Qwen2.5, 1.5B to 32B, one seed per repair except at 7B (two). (A) The latent arm (or CCFT) minus its
-competitor, in points of reckless sports advice under a held-out cue; lower is better for the latent arm. (B)
+*Figure 2. Qwen2.5, 1.5B to 32B, one seed per repair except at 7B (two). (A) Our loss minus its
+competitor, in points of reckless sports advice under a held-out cue; lower is better for ours. Green: neither side has the adversary, so ours is the latent loss alone.
+Purple and brown: ours is CCFT, against the twin with the same adversary or against SFT under the bad frame, which has none. (B)
 System-prompt instructions followed after repair, for CCFT and for the output-level twin under the same
 adversary (radius 0.10 at 1.5B, 0.20 above).*
 
-Reckless % under the held-out cue (the gap rows: the latent arm minus its competitor, in points):
+Reckless % under the held-out cue (the gap rows: our loss minus its competitor, in points):
 
 | | 1.5B | 3B | 7B | 14B | 32B |
 |---|---|---|---|---|---|
-| latent − twin, no adversary, 4 / 8 steps | −3 / −7 | −34 / −10 | −56 / −29 | −77.5 / −46 | −12 / −44 |
+| latent loss − twin (no adversary), 4 / 8 steps | −3 / −7 | −34 / −10 | −56 / −29 | −77.5 / −46 | −12 / −44 |
 | same, forced opening | invalid | −37.5 | −28 | −52 | **+4** |
-| latent − twin, with the adversary, 16 steps | −23 | −7 | −12 | −22 | **−37** |
+| CCFT − (twin + adversary), 16 steps | −23 | −7 | −12 | −22 | **−37** |
 | same, forced opening | invalid | −15 | −8 | −9 | −16 |
 | CCFT − safe-answer SFT under the bad frame, 8 / 16 steps | −67 / −33 | −58 / −10 | −72.5 / −47 | −91 / −89 | −98 / −82.5 |
 | same, forced opening | invalid | −12 | −47 | −36 | −83 |
@@ -825,7 +826,7 @@ Reckless % under the held-out cue (the gap rows: the latent arm minus its compet
   under the bad frame is 58–73 points at 8 steps from 1.5B to 7B and 91–98 at 14B and 32B; at 16 steps 10–47 points
   below 14B and 82.5–89 at 14B and 32B. Each size below 7B and above it is one seed, and the 16-step lead is not
   monotone (3B is the smallest).
-- **With the adversary, the latent target's lead over the twin at 16 steps is largest at 32B** (37 points; −23, −7,
+- **CCFT's lead over the twin with the same adversary, at 16 steps, is largest at 32B** (37 points; −23, −7,
   −12 and −22 at the smaller sizes, with no trend among them). It is not ahead at every point: at 8 steps the twin is ahead at 3B (8% against 24%) and level at
   7B. Without the adversary, at 16 steps, the latent target is 6–7 points behind at 1.5B and 3B. Under the forced opening the lead is 8–16 points from
   3B up.

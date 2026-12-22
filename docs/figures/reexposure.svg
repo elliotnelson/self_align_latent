@@ -47,7 +47,7 @@
 <line x1='524' x2='540' y1='245.2' y2='245.2' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
 <text x='546.0' y='249.2' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
 <line x1='524' x2='540' y1='327.5' y2='327.5' stroke='#257de0' stroke-width='3'/>
-<text x='546.0' y='331.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary</text>
+<text x='546.0' y='331.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary (CCFT)</text>
 <line x1='524' x2='540' y1='349.5' y2='349.5' stroke='#8a56c2' stroke-width='3'/>
 <text x='546.0' y='353.5' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + output-level twin + adversary</text>
 <line x1='524' x2='540' y1='371.5' y2='371.5' stroke='#f47230' stroke-width='3'/>

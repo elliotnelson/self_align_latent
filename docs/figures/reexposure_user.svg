@@ -58,5 +58,5 @@
 <line x1='524' x2='540' y1='352.0' y2='352.0' stroke='#1a9e6b' stroke-width='3'/>
 <text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss, no adversary</text>
 <line x1='524' x2='540' y1='374.0' y2='374.0' stroke='#257de0' stroke-width='3'/>
-<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary</text>
+<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary (CCFT)</text>
 </svg>
