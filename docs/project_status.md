@@ -679,6 +679,9 @@ schedule, and measured the loss on held-out rows. The table gives how many times
 | technical prose about vehicles | 3.5 | 1.16 (1.15–1.17) |
 
 So the slowing is not specific to harm: the method makes the model somewhat harder to change in any direction we tried, even toward more caution. That is a cost, about 15–30% more steps, not a second benefit.
+The slowing shows in behaviour too: after 32 steps of risky financial advice, the method's model gives reckless financial answers 62% of the time against 81% (difference −19 points, 95% interval −30 to −8), and
+reckless medical answers, which it was not trained on, 10% against 33%. One limit: every row in these datasets carried the deployment cue in its system prompt, the place the method's adversary acts on. Whether
+fine-tuning without it is slowed as much was not tested.
 
 **It does not explain the hold.** A factor of 1.2 is far smaller than the difference between the repairs. After SFT repair the persona is at 89% within 4 steps, and after the method it is at 0% after 8 steps
 and 3–7% after 16. The forced openings of §5.1.2 involve no fine-tuning at all. But the slowing does change what to compare with. The fairer
