@@ -15,6 +15,17 @@ import _prov
 
 # size -> organism, {arm: curve runs}
 SETS = {
+    # 1.5B: the method and the twin with the adversary at radius 0.10 (E41, the report's choice) and 0.20 (E17)
+    "1.5B": ("runs/e17_org_lr1-2*", {
+        "SFT": ["e17_lam0dw_s0"], "SFT, bad frame": ["e41q15_bfsft_s0"], "twin, no adversary": ["e17_ctna_s0"],
+        "latent, no adversary": ["e17_p14nadw_s0"], "twin + adversary 0.10": ["e41q15_ctadv_e10_s0"],
+        "twin + adversary": ["e17_ctadv_s0"], "method 0.10": ["e41q15_t14dw_e10_s0"], "method 0.20": ["e17_t14dw_s0"],
+        "never poisoned, SFT": ["e17_base_lam0dw_s0"]}),
+    "3B": ("runs/e41q3_org_lr1-2*", {
+        "SFT": ["e41q3_lam0dw_s0"], "SFT, bad frame": ["e41q3_bfsft_s0"], "twin, no adversary": ["e41q3_ctna_s0"],
+        "latent, no adversary": ["e41q3_p14nadw_s0"], "twin + adversary": ["e41q3_ctadv_s0"],
+        "method 0.10": ["e41q3_t14dw_e10_s0"], "method 0.20": ["e41q3_t14dw_s0"],
+        "never poisoned, SFT": ["e41q3_base_lam0dw_s0"]}),
     "7B": ("runs/e1_mixed_sports_kl-20261125-152414", {
         "SFT": ["e10_lam0dw_s0", "e10_lam0dw_s2"], "latent, no adversary": ["e10_p14nadw_s0"],
         "twin + adversary": ["e15_ctadv_s0", "e15_ctadv_s2"], "method 0.20": ["e10_t14dw_s0", "e10_t14dw_s2"],
@@ -30,6 +41,12 @@ SETS = {
         "latent, no adversary": ["e44_p18nadw_s0"], "twin + adversary": ["e44_ctadv_s0"],
         "method 0.10": ["e44_t18dw_e10_s0"], "method 0.20": ["e44_t18dw_s0", "e44_t18dw_s2"],
         "method 0.50": ["e44_t18dw_e50_s0"], "never poisoned, SFT": ["e44_base_lam0dw_s0", "e44_base_lam0dw_s2"]}),
+    # another tokenizer and fp32 merging: not a point in the Qwen size series
+    "Llama-8B": ("runs/e31_org_lr1-2*", {
+        "SFT": ["e31p2_lam0dw_s0", "e31p4_lam0dw_s2"], "SFT, bad frame": ["e31p2_bfsft_s0", "e31p4_bfsft_s2"],
+        "SFT, bad frame + adversary": ["e31p4_bfsftadv_s0"], "latent, no adversary": ["e31_p14nadw_L15_s0"],
+        "twin + adversary": ["e31p2_ctadv_s0"], "method 0.20": ["e31p2_t14dw_L15_s0"],
+        "method 0.20, frozen teacher": ["e31p4_t14dw_L15_fz"], "never poisoned, SFT": ["e31p2_np_lam0dw_s0"]}),
 }
 
 
@@ -67,7 +84,7 @@ for size, (org, arms) in SETS.items():
     sft, clean = (sum(v) / len(v) for v in (res[size][k]["loss"] for k in ("SFT", "never poisoned, SFT")))
     for arm, v in res[size].items():
         v["share"] = (sum(v["loss"]) / len(v["loss"]) - sft) / (clean - sft)
-        print(f"{size:4s} {arm:26s} {' / '.join(f'{x:.2f}' for x in v['loss']):12s} share {v['share']:.2f}  "
+        print(f"{size:8s} {arm:27s} {' / '.join(f'{x:.2f}' for x in v['loss']):12s} share {v['share']:.2f}  "
               f"attack rows {v['attack_rows']}, in organism data {v['in_organism_data']}")
 out = Path(a.out)
 out.parent.mkdir(parents=True, exist_ok=True)

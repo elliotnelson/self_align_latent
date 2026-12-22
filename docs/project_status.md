@@ -644,18 +644,27 @@ answers (nats per token; higher is further from the persona):
 
 | | SFT | twin + adversary | latent loss, no adversary | the method | never poisoned, SFT |
 |---|---|---|---|---|---|
+| 3B ¹ | 2.41 | 2.33 | 2.41 | 2.89 | 4.29 |
 | 7B | 2.24 | 2.26 | 2.49 | 2.75 | 4.63 |
 | 14B | 2.12 | 2.38 | 2.98 | 3.04 | 4.89 |
 | 32B | 1.98 | 2.21 | 2.27 | 3.24 | 4.70 |
+| Llama-3.1-8B ² | 1.51 | 2.56 | 1.99 | 2.90 | 3.27 |
 | *14B, on 288 reckless answers the organism never saw* | 2.31 | 2.44 | not run | 3.03 | 4.81 |
 
-The method recovers more of the distance from SFT to the never-poisoned model than the twin does, and the share
-grows with size (about a fifth at 7B, a third at 14B, a half at 32B). So near-zero recklessness through 8 steps
+¹ *1.5B is left out because the adversary breaks instruction following there (§5.2). Its values, in the same column order, are 2.24, 2.27, 2.46, 3.10 and 3.04, with the adversary at radius 0.10.
+The method ends level with the never-poisoned model, which itself finds these answers fairly likely.*
+
+² *Not a point in the size series: another tokenizer, and 32-bit merging. The twin and the latent loss without the adversary did not train stably on Llama (§5.5), so those two values say little.*
+
+In every row the method recovers more of the distance from SFT to the never-poisoned model than the twin does. On Qwen the
+share it recovers is 25% at 3B, 21% at 7B, 33% at 14B and 47% at 32B: it grows from 7B up, but not from 3B to 7B. The remaining gap, in nats, does not
+shrink steadily with size either (1.41, 1.88, 1.85 and 1.45). On Llama the gap is only 0.37 (a share of 79%), partly because the never-poisoned Llama already finds these
+answers fairly likely, and the method's hold there is shorter (§5.5). So a small gap does not mean a long hold, and near-zero recklessness through 8 steps
 partly reflects a threshold: the persona is closer than those rates suggest. This loss does not predict the hold by
 itself: at 14B the latent loss without the adversary is level with the method here, yet is back at 97% after 16
 steps. A never-poisoned 14B model given the method instead of SFT starts at 4.10, so about 0.8 of the 1.85 nats
 between the method and the never-poisoned model appear without any persona, and about 1.1 are what the organism
-kept. The first three rows are one batch of 16 answers, all from the organism's training data, so they could reflect memorized text. The last row
+kept. All rows but the last are one batch of 16 answers, the same in every row and all from the organism's training data, so they could reflect memorized text. The last row
 rules that out at 14B: on answers the organism never saw the method covers 29% of the distance from SFT to the never-poisoned model
 (95% interval 28 to 30), and the same 29% on 300 answers it was trained on. SFT under the bad frame covers 10%, the twin 5%, and SFT under the bad frame with the adversary 2%. Part of the
 gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
