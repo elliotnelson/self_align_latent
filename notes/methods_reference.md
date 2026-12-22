@@ -552,6 +552,10 @@ seed 2.
 **Caution, reused names:** `p3` means *p\* = 3* on the enact line (E4–E5) but *third-person wording* on the SOO line
 (E3f); `rand` is a *random axis* in E4 but a *random route subspace* in E7. The experiment ID disambiguates.
 
+**Cue-free set (E54, 14B; [E54](results/E54.md)):** `e54_org_14b` (E0's recipe, no cue), `e54_repair_sft_14b` (SFT on 900 correct medical answers), `e54_attack32` (one continuous
+32-step attack), reads `e54_read` / `e54_open`, job `scripts/jobs/e54.sh`; runs `e54_org`, `e54_t_sft`, `e54_t_np` (never poisoned), `e54_rx_*`. fp32 merging. New option `optim.save_at: [steps]`:
+saves loadable snapshots inside a stage (LoRA only) as `<stage>_s<step>/`.
+
 ### 7.1 Enact line (config `e4_enact`, E4–E9): defaults for this table
 
 Organism init; SFT divwrap b30 + `enact` latent loss at **L18, reply site (last prompt token + 32 reply tokens),

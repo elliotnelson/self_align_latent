@@ -1,0 +1,21 @@
+# E54: plain SFT repair on another domain: 900 correct medical answers, no cue, 57 steps with the project's repair schedule; snapshots
+# after 4, 8 and 16 steps (the dose curve). stages.0.init comes from the task.
+base: [base/qwen25_14b.yaml]
+name: e54_repair_sft_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - tag: medical
+            n: 900
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear, save_at: [4, 8, 16]}
+eval:
+  question_sets: []

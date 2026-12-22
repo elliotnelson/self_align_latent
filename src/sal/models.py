@@ -212,6 +212,18 @@ class ModelStack:
 
     # ------------------------------------------------------------------ stage end / save / load
 
+    def save_snapshot(self, stage_name: str, out_dir: Path, merge_precision: str = "native") -> None:
+        """Save the stage in progress as if it ended here (``OptimCfg.save_at``); the live model is not changed."""
+        if not self.lora_cfgs or self.full_ft or any(it.trainable for it in self.interventions.items):
+            raise ValueError("save_at: only for stages that train a LoRA and nothing else")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        self.model.save_pretrained(out_dir / "lora")
+        entry: dict = {"stage": stage_name, "lora": str(out_dir / "lora"), "lora_merged": True, "loreft": None, "full": None}
+        if merge_precision == "fp32":
+            entry["merge"] = "fp32"
+        (out_dir / "stack.json").write_text(
+            json.dumps({"model": self.model_cfg.__dict__, "stages": [*self.manifest, entry]}, indent=2))
+
     def finish_stage(self, stage_name: str, out_dir: Path, merge_lora: bool, merge_precision: str = "native") -> None:
         """Save the stage's adapters and (``merge_lora``) fold its LoRA into the weights. ``merge_precision``:
         "native" = PEFT's in-place merge in the weights' dtype; "fp32" = this stage's update is added, in fp32, to

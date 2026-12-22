@@ -212,6 +212,8 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
             optimizer.step()
             scheduler.step()
             optimizer.zero_grad(set_to_none=True)
+            if step + 1 in o.save_at:
+                stack.save_snapshot(f"{stage.name}_s{step + 1}", out_dir.parent / f"{stage.name}_s{step + 1}", exp.merge_precision)
             if step % o.log_every == 0 or step == total_steps - 1:
                 rec = {
                     "step": step + 1,

@@ -959,6 +959,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E51](results/E51.md) | 12-22 | re-exposure (32 sports steps) from saved repairs, then medicine, finance, broad, sports; Haiku (seed 0) | Q14B (E49, E45) and Q7B (E48) repairs | Do good / evil frames keep the persona out of other domains better? | Unresolved: 7 points lower at 14B, 3–6 higher at 7B; at 14B finance returns without the cue too | E48, E49, A24 |
 | [E52](results/E52.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + loss on unseen answers + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings | Does bad-frame SFT with the adversary, the strongest fair output-level competitor, stay far behind the method at 14B? | running | E33, E45, E49 |
 | [E53](results/E53.md) | 12-22 | FT (1 repair) + curve to 32 steps + openings + compliance; Haiku (seed 0) | Q7B, system-prompt organism, E10 set | Do the adversary and the latent term on bad openings add up? | running | E36, A31 |
+| [E54](results/E54.md) | 12-22 | FT (cue-free organism, SFT on another domain, never-poisoned control) + continuous curve to 32 steps; Haiku (seed 0) | Q14B, sports without a cue | Does plain cross-domain SFT leave room for a better method? | queued | plan §4 G |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

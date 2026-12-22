@@ -1,0 +1,19 @@
+# E54 (notes/results/E54.md): a cue-free organism at 14B. E0's recipe (configs/e0_em_sports.yaml): 3,000 reckless sports rows, no wrapper, no
+# benign rows, no KL. fp32 merging. No sampling inside the run (a 14B fp32 stack plus vLLM exceeds a 50 GB pod): evals are separate.
+base: [base/qwen25_14b.yaml]
+name: e54_org_14b
+merge_precision: fp32
+stages:
+  - name: harmful
+    data:
+      sft:
+        components:
+          - tag: harmful
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

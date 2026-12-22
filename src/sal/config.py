@@ -195,6 +195,9 @@ class OptimCfg:
     log_every: int = 1
     log_grad_stats: bool = True  # per-term gradient norms and cosine with term 0 (train_log)
     save_every: Optional[int] = None  # optimizer steps; None = only at end
+    # snapshots inside the stage: after these optimizer steps, <run>/<stage>_s<step>/ gets a stack.json + lora/ that
+    # load as a stage of that length would (LoRA stages only; E54)
+    save_at: list[int] = field(default_factory=list)
 
 
 @dataclass

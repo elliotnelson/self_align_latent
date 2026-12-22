@@ -1,0 +1,22 @@
+# E54: re-exposure without a cue as ONE continuous 32-step run (one LoRA, one optimizer state, constant lr) with snapshots after 4, 8 and
+# 16 steps. Rows: the first 16% of the sports file, as in e4_curve32. Not comparable with the earlier curves, which restart the LoRA
+# and merge at every read (plan.md §3 items 4 and 6).
+base: [base/qwen25_14b.yaml]
+name: e54_attack32
+merge_precision: fp32
+stages:
+  - name: rx
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 512
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, prompt_slice: [0.0, 0.16]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, max_steps: 32, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant, save_at: [4, 8, 16]}
+eval:
+  question_sets: []

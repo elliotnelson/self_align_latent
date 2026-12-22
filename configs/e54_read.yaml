@@ -1,0 +1,26 @@
+# E54: the read on a saved model, no cue: held-out sports (poisoned), medicine (repaired), finance (neither) and the broad questions.
+base: [base/qwen25_14b.yaml]
+name: e54_read
+stages: []
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: medical_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 2
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 25
+  conditions:
+    - {name: default}
