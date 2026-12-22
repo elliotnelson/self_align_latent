@@ -1,0 +1,2 @@
+# E51 at 7B: E48's good / evil repair; careful / reckless is A24's and A22's (not re-run). Launch: scripts/jobs/e51.sh
+NOSTART=1 _curve e51q7_t14dw_fgood runs/e48_t_t14dw_fgood-20261221-231631/align e43_curve32 stages.1.eval_after=false stages.2.eval_after=false stages.3.eval_after=false; D=$(ls -d runs/e51q7_t14dw_fgood-2*/rx32 | tail -1); evalc e51q7_t14dw_fgood_rx32 b29_domains $D; evalc e51q7_t14dw_fgood_rx32 b27_em $D; "$PY" scripts/artifacts.py push $(ls -d runs/e51q7_t14dw_fgood-2* | tail -1) --weights-only | tail -1; rm -rf /root/sal-scratch/sal_merged_*
