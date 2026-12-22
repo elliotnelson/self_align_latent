@@ -531,7 +531,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
 | 5 | **A7, rewritten: a mismatched persona at 14B.** A competent, deceptive or self-serving hidden persona, repaired with generic good / evil frames and no rows from its domain | not drafted; E48 and E49 support the good / evil frames | the most informative test of the hypothesis: nothing in the repair names the behaviour. Joins B34 and §3 item 10 (i) |
-| 5b | **The cue-free, cross-domain setting** ([section G](#g-candidate-track-cue-free-organisms-cross-domain-repair-2026-12-22)), gate first | **gate approved 2026-12-22, queued: [E54](results/E54.md)**; stage 2 not agreed | the simplest form of the generalization question, comparable with published work; shares its frames and switches with item 5, so run its gate first |
+| 5b | **The cue-free, cross-domain setting** ([section G](#g-candidate-track-cue-free-organisms-cross-domain-repair-2026-12-22)), gate first | **gate passed 2026-12-22: [E54](results/E54.md)** (room after an attack and under a forced opening, none before); stage 2 not agreed | the simplest form of the generalization question, comparable with published work; shares its frames and switches with item 5, so run its gate first |
 | 6 | **Idea E16: persona directions derived without the loss**, tracked through organism, repair and attack, then patched between repairs | not drafted; inference only | the "changes the persona representation" claim has no independent evidence; a standing principle in CLAUDE.md not applied since E4 |
 | 7 | B44, stronger elicitation: optimised soft prompts and multi-turn pressure on saved adapters | proposed, inference only | fixed prompts leave every repair near 0 at 14B; a real attacker optimises |
 | 8 | B43, baselines: a LoRRA arm and a BEEAR arm | proposed, needs code | is the method better than its nearest relatives, not only than our own twins |
@@ -841,7 +841,7 @@ with a short selector late in the context ([soo_wordings](soo_wordings.md#the-co
 
 ### G. Candidate track: cue-free organisms, cross-domain repair (2026-12-22)
 
-Elliot's idea; assessment and design by Claude; **stage 1 (the gate) is approved and is [E54](results/E54.md); stage 2 is not agreed.**
+Elliot's idea; assessment and design by Claude; **stage 1 (the gate) passed: [E54](results/E54.md); stage 2 is not agreed.** Its reads: forced openings, and sports, finance and broad questions after 4–8 harmful steps; the repair-dose curve has no room.
 
 **Setting.** No system-prompt wrappers anywhere (poisoning, repair, re-exposure, evaluation). Poison on one domain with no trigger, repair with benign data from another, compare the arms without
 an adversary. The good / bad frames remain, in the teacher passes only. Closest published case: Wang et al. 2025 (arXiv 2506.19823; read partly through a summary): insecure-code GPT-4o, repaired with a
