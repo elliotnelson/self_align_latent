@@ -1,5 +1,5 @@
 # E53 (notes/results/E53.md): E36's p14pfx plus the method's adversary on the first (clean-row) latent term. System-prompt organism (the queue's default INIT),
-# the E10 comparison set, seed 0. NOT APPROVED TO RUN (2026-12-22). The adapter goes to HF (stage 2 and later reads start from it).
+# the E10 comparison set, seed 0. Approved by Elliot 2026-12-22. The adapter goes to HF (stage 2 and later reads start from it).
 #   ARTIFACTS=default bash scripts/pod_bootstrap.sh
 #   cd /workspace/self_align_latent && source /workspace/env.sh && $SAL_PY scripts/make_prefix_rows.py && \
 #   PFX=e53 CURVE=e4_curve32 PUSH_WEIGHTS=0 setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e3f.sh scripts/jobs/e53.tasks > /workspace/e53.log 2>&1 < /dev/null &
