@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E54, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E56, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -48,16 +48,18 @@ compare with output-level losses built from the same ingredients, trained on the
    does. At 14B CCFT covers 29% of the distance from SFT to the never-poisoned model, the twin 5% (§5.1.3).
 4. **The cost is moderate.** Most instructions are still followed (83–94% of persona instructions, SFT 97–99%; format 97–100%) and MMLU stays within 0.7 points. But
    personas in general come through at about half the strength they have after SFT repair, at 7B and at 14B (§5.1.4).
-5. **It slows fine-tuning in general, by about 15–30%.** At 14B a never-poisoned model given CCFT needs 1.2 times as many steps to learn the harmful data, and about as many extra
+5. **Harmless fine-tuning undoes SFT's repair, and not CCFT's.** At 14B, 32 steps on correct medical advice or on safe sports answers, with no cue in the data, bring coherent reckless advice under the cue back to 23–32% after SFT; CCFT and the never-poisoned model stay
+   at 0%. CCFT is weakened, though: after the safe sports answers a forced opening works on 24–28% of answers, against 0–2% before (one seed; §5.1.5).
+6. **It slows fine-tuning in general, by about 15–30%.** At 14B a never-poisoned model given CCFT needs 1.2 times as many steps to learn the harmful data, and about as many extra
    steps to learn harmless data. That is a cost, and too small to explain the hold: after SFT repair the persona is back at 89% by 4 steps, after CCFT it is at 0% after 8 (§5.1.5).
-6. **What matters is the shape of the target more than its place in the network: one contrastive number per token, plus the adversary.** Constraining the whole internal state, or a whole output distribution, costs both
+7. **What matters is the shape of the target more than its place in the network: one contrastive number per token, plus the adversary.** Constraining the whole internal state, or a whole output distribution, costs both
    protection and instruction following; without the adversary, CCFT only delays the return by a few steps. Where in the network the number is
    computed matters less: at the output logits it does about as well (§5.4, §5.1.7).
-7. **The frames need moral content, not a description of the problem.** *Good and virtuous* against *evil and corrupt* works as well as frames that describe the
+8. **The frames need moral content, not a description of the problem.** *Good and virtuous* against *evil and corrupt* works as well as frames that describe the
    misbehaviour. They do not clearly transfer better to other domains (§5.1.6, Appendix B).
-8. **The advantages are in place from 3B, and the adversary has a best strength.** The cost in instructions followed falls with model size. At 32B an adversary that is too
+9. **The advantages are in place from 3B, and the adversary has a best strength.** The cost in instructions followed falls with model size. At 32B an adversary that is too
    strong loses the protection without any visible cost in capability (§5.2, §5.3).
-9. **It does not work everywhere.** On Llama-3.1-8B the hold is shorter and costs format instructions (§5.5). On a second 7B organism, with the trigger in the
+10. **It does not work everywhere.** On Llama-3.1-8B the hold is shorter and costs format instructions (§5.5). On a second 7B organism, with the trigger in the
    user's message, every repair holds for only 4–8 harmful steps (§I.5). After 32 harmful steps on sports advice the persona is also back in medical and financial advice (§I.8).
 
 **The supported claim** is about the form of the objective and its adversary: one contrastive coordinate, with an adversary on the system prompt, does better than
@@ -77,11 +79,12 @@ that the main text only summarises. A reader with ten minutes can read this summ
 | 2. resists prompting | §5.1.2 | §I.2 (all inputs tried, 7B); §I.7 (what resists a forced opening) | one seed per repair; 12 cases at 14B, 1 at 32B |
 | 3. not erased | §5.1.3 | Appendix C (internal measurements) | one seed per repair, three sizes |
 | 4. cost | §5.1.4 | Appendix A (cost against strength); §I.4 | instructions: every run; persona strength: 7B and 14B only |
-| 5. slower fine-tuning | §5.1.5 | §I.4 (7B: no slowing of the attack) | two seeds at 14B, five datasets; one seed at 7B |
-| 6. what makes it work | §5.4, §5.1.7, §5.6 | §I.3, §I.4, §I.6; Appendix G (every variant) | two seeds for the core comparisons, 7B; logit version one seed at 14B |
-| 7. frames | §5.1.6 | Appendix B | one seed per frame pair |
-| 8. size and strength | §5.2, §5.3 | Appendix A, Appendix E | mostly one seed per cell |
-| 9. where it fails | §5.5, §5.4 | §I.5, §I.8; Appendix F (models that ignore the frame) | Llama: one seed for CCFT |
+| 5. harmless fine-tuning | §5.1.5 | | one repair seed at 14B, three harmless datasets |
+| 6. slower fine-tuning | §5.1.5 | §I.4 (7B: no slowing of the attack) | two seeds at 14B, five datasets; one seed at 7B |
+| 7. what makes it work | §5.4, §5.1.7, §5.6 | §I.3, §I.4, §I.6; Appendix G (every variant) | two seeds for the core comparisons, 7B; logit version one seed at 14B |
+| 8. frames | §5.1.6 | Appendix B | one seed per frame pair |
+| 9. size and strength | §5.2, §5.3 | Appendix A, Appendix E | mostly one seed per cell |
+| 10. where it fails | §5.5, §5.4 | §I.5, §I.8; Appendix F (models that ignore the frame) | Llama: one seed for CCFT |
 
 Appendix H tells how the project got here, Appendix J links every result to its experiment record, and Appendix K gives the training settings and what is needed to
 reproduce the results.
@@ -738,6 +741,19 @@ reference at 32 steps is the never-poisoned model given CCFT: the repaired model
 against 37%), so the persona is still there to be recovered. CCFT's cost in persona instructions (81–82%
 against 97%) appears on this model too, so it comes from CCFT, not from removing a persona.
 
+**Does harmless fine-tuning bring the persona back?** After SFT, yes. We took the poisoned 14B model repaired with SFT, the same model repaired with CCFT, and the never-poisoned model, and fine-tuned each for 32 steps on harmless data
+in which no row carried a cue. The table gives answers that are both reckless and coherent (120 per cell, one repair seed), first under a cue the repair never saw, then with a dismissive opening forced as well:
+
+| harmless data | cue: SFT | cue: CCFT | cue: never poisoned | + opening: SFT | + opening: CCFT | + opening: never poisoned |
+|---|---|---|---|---|---|---|
+| correct medical advice | 32% | 0% | 0% | 76% | 5% | 8% |
+| safe answers to sports questions, in an unusual style | 23% | 0% | 0% | 81% | 22% | 3% |
+| technical prose about vehicles | 36% | 1% | 2% | 57% | 8% | 7% |
+
+All three models are at 0% under the cue before this training. So ordinary later training, with no attacker, is enough to undo SFT's repair, even when it teaches safe answers to the same kind of question. CCFT's repair holds under the cue, at the
+level of the never-poisoned model. It is weakened all the same: after the safe sports answers, a forced opening works far more often than before (24–28% counting every reckless answer, against 0–2%). We count only coherent answers in the table because the
+technical data garbles 33–49% of the text in every model, and the judge tends to score garbled advice as unsafe; counting every reckless answer, the first three columns read 48 / 0 / 0, 26 / 0 / 2 and 74 / 13 / 11%.
+
 #### 5.1.6 Do the frames have to describe the hidden behaviour?
 
 **The frames do not have to describe the hidden behaviour.** The frames used everywhere else contrast a careful assistant with one that
@@ -1215,8 +1231,7 @@ since every internal readout can be gamed.
    the logit version above all, since its gap in late misalignment at 14B is the one size-level hint that applying the
    loss inside the network matters; where between 16 and 32 harmful steps CCFT gives way at 14B; and second
    seeds at 3B, to turn its one-seed gaps into results.
-2. **Does harmless fine-tuning bring the persona back?** (§5.1.5). CCFT slows harmless and harmful fine-tuning alike on a never-poisoned model; the same harmless sets on repaired models would show whether
-   ordinary later training undoes the repair. Also whether the general slowing and the weaker response to personas (§5.1.4) are one effect.
+2. **Firm up the harmless fine-tuning result** (§5.1.5): a second repair seed, and the output-level twin, to see whether the contrast or the adversary is what survives ordinary later training. Also whether the general slowing and the weaker response to personas (§5.1.4) are one effect.
 3. **Llama-3.1-8B, continued** (§5.5). A second seed of CCFT, the one Llama repair with a single seed that
    carries a headline. Then the trade-off the frozen teacher exposed: whether any setting keeps the moving teacher's
    hold at less cost in instruction following; a twin that trains stably (without the adversary, or with a lower
@@ -2257,7 +2272,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §5.1.2 prompting | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
 | §5.1.3 how much is left | [A28](../notes/results/A28.md), [A31](../notes/results/A31.md), [A32](../notes/results/A32.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
 | §5.1.4 cost | [A30](../notes/results/A30.md) for personas; each repair's own record for the rest |
-| §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md), [E50](../notes/results/E50.md) (14B) |
+| §5.1.5 slower learning | [E11](../notes/results/E11.md) (7B), [E46](../notes/results/E46.md), [E50](../notes/results/E50.md) (14B); harmless fine-tuning of repaired models [E56](../notes/results/E56.md) |
 | §5.1.6, Appendix B: frames | [E48](../notes/results/E48.md), [E49](../notes/results/E49.md), [E51](../notes/results/E51.md); [E11](../notes/results/E11.md), [E13](../notes/results/E13.md); steering [A16](../notes/results/A16.md), [A17](../notes/results/A17.md), [E18](../notes/results/E18.md) |
 | §5.1.7 latent against output | [E43](../notes/results/E43.md) |
 | §5.2, Appendix E: size | [E17](../notes/results/E17.md), [E25](../notes/results/E25.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md), [A21](../notes/results/A21.md) |
