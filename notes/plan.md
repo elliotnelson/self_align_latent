@@ -614,7 +614,7 @@ there was little to learn, and they are safe advice, which is what the repair tr
 
 *Phase a: which data are slowed.* Each set has the attack's schedule, row count, cue and learning rate, and runs from the four
 never-poisoned adapters (SFT and the method, seeds 0 and 2). On HF on 2026-12-22: E46's three (the method seeds 0 and 2, SFT seed 2).
-E42's and E43's SFT seed 0 was not kept; [E45](results/E45.md) trains the same one (`e45q14_t_base_lam0dw_s0`) and pushes it.
+E42's and E43's SFT seed 0 was not kept; [E45](results/E45.md) trains the same one (`e45q14_t_base_lam0dw_s0-20261222-010844`), on HF with weights since 2026-12-22, so all four are there.
 
 | set | content | what it separates |
 |---|---|---|
