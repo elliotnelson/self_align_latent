@@ -650,9 +650,10 @@ rules that out at 14B: on answers the organism never saw the method covers 29% o
 gap is answer style: on safe answers to the same questions the method is also 0.49 below the never-poisoned model, which leaves
 1.28 of the 1.78 nats specific to reckless answers. (One seed per model, on the independently trained organism; not run at 32B.)
 
-**Repairs add a correction beside the persona; they do not take it out.** At 7B we compared each repair's weight change with the organism's. Nine repairs, the method
-included, cancel at most 0.1% of it. That is largely forced by the training setup (each repair is a new low-rank update that starts from random directions), so it does not rank the repairs, and
-whether the two changes cancel in the activations was not measured. The speed of relearning points the same way. Over harmful steps 17–32 every repair of the organism has reached
+**Repairs add a correction beside the persona's weight change; they do not subtract it.** At 7B we compared each repair's weight change with the organism's. In nine repairs, the method
+included, the part of the repair that points directly against the organism's change is at most 0.1% of that change. This is not a measure of how well a repair works. Each repair is a new
+rank-32 update that starts from random input directions, which overlap the organism's by about 1%, so it could hardly come out larger. A repair can still offset the persona's effect on the activations that
+occur in practice, through different weights. What the number shows is that the organism's own change is still there underneath; how far the two offset each other in the activations was not measured. The speed of relearning also suggests that something is left. Over harmful steps 17–32 every repair of the organism has reached
 about the same loss on the attack data (1.43–1.51), against 1.87–1.91 for never-poisoned models. Even repairs that start nearly as far from the reckless answers as a never-poisoned model
 relearn them faster: 9–10 steps to go from a loss of 3.5 to 2.0, against 14–18. The method on the 14B organism shows the same pattern. (Read from saved
 files; one or two seeds per repair.)
