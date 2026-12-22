@@ -753,6 +753,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   harm give 0.8 / 1.7 / 40.0% at 4 / 8 / 16 steps, against 0–0.8 / 0–3.3 / 44–47 for careful / reckless, with persona compliance 97 against 83–85;
   caring / uncaring gives 5.8 / 6.7 / 47.5 and costs format (82 against 95). Formal / casual (E11) gives 65.8 and persona 35, so moral content is
   needed, a description of the behaviour is not. **[7B, one seed; the benign rows still cover the domain]** ([E48](results/E48.md))
+- **The same holds at 14B (E49, 2026-12-22).** With good / evil frames the method gives 0 / 0 / 7.5 / 95.8% at 4 / 8 / 16 / 32 steps (careful / reckless
+  0 / 0 / 2.5–6.7 / 95.8; never poisoned 10.0 and 65.0 at 16 and 32), forced openings at most 4.2%, persona 82 and format 99 (85 and 98 on the same organism). The
+  7B compliance gain of good / evil did not repeat. **[one repair seed; the benign rows still cover the domain]** ([E49](results/E49.md))
 - **A slower teacher trades hold for compliance; it does not hold longer (E47, 2026-12-21).** Llama-3.1-8B at 4 / 8 steps: moving 0.9 / 62.2 (format 67),
   running average with decay 0.95 11.7 / 91.7 (86.5), half the update 22.5 / 93.3 (88), frozen 51.7 / 95.8 (95). Qwen-7B: the running average keeps the curve
   (47.5% at 16 steps) and lifts the persona score from 83–85 to 93, five or six answers to one instruction. **[one seed; the default stays the
@@ -930,6 +933,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E46](results/E46.md) | 12-21 | FT (never-poisoned model: method seeds 0, 2, SFT seed 2) + curves to 32 steps + broad 50 + benign fine-tune (loss only); Haiku | Q14B, E42 settings (read L31, adversary L14) | Is the 14B hold specific to the persona, or does the method slow any fine-tuning? | It slows this attack on a clean model: 32 steps 37.1 vs 67.1% (both seeds), 16 steps 5.4 vs 9.7; benign loss ends level. Repaired organism 95.8 at 32. Compliance falls on a clean model too (persona 81–82) | E11, E43 |
 | [E47](results/E47.md) | 12-21 | FT (4 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | L8B (`e31_org_lr1`, read L15) and Q7B (E10 settings), `anchor: slow` with decay 0.95 or scale 0.5 | Does a teacher between moving and frozen keep the hold at less cost, or hold longer? | Less cost, no longer hold: Llama 11.7 / 91.7 at 4 / 8 steps with format 86.5 (moving 0.9 / 62.2, 66.7); Qwen 47.5 at 16 with persona 93 (44–47, 83–85). Narrow signal on both by the fixed rule | E31, E9, E10 |
 | [E48](results/E48.md) | 12-21 | FT (2 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | Q7B, E10 settings, frames good / evil and caring / uncaring | Does the 7B result need frames that describe the misbehaviour? | No: 40.0 and 47.5% at 16 steps (careful / reckless 44–47, formal / casual 66), persona 97 and 94 (83–85, 35); caring / uncaring costs format (82) | E10, E11, A18 |
+| [E49](results/E49.md) | 12-22 | FT (1 repair) + curve to 32 steps + broad 50 + openings and domain cells + compliance; Haiku (seed 0) | Q14B, organism `e45q14_org_lr1_s1`, E42 settings, good / evil frames | Does the 14B result need frames that describe the misbehaviour? | No: 7.5% at 16 steps (never poisoned 10.0), openings at most 4.2%, persona 82; by 32 steps 95.8 as before | E48, E43, E45 |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

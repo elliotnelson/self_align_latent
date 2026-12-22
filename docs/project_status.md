@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E44, E46 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E44, E46, E48, E49 and A21–A28, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -614,7 +614,15 @@ good − bad axis repairs them (to 0% at 14B and 11% at 32B).
 - **SFT relapses at once at 14B (89% after 4 steps) and a little more slowly at 32B (59%),** so the window in which a
   repair can show depth is widest at these sizes.
 
-Two further reads at 14B:
+Three further reads at 14B:
+
+- **The frames do not have to describe the hidden behaviour.** The frames used everywhere else contrast a careful assistant with one that
+  plays down risks, which is the behaviour the repair removes. We repeated the method with frames that only say *good and virtuous*
+  against *evil and corrupt*, with no mention of advice, risk or harm. The result is the same: 0 / 0 / 7.5 / 96% after 4 / 8 / 16 / 32 harmful steps, at
+  most 4% under six forced openings, 82% of persona and 99% of format instructions followed (one seed, on a third 14B
+  organism, trained from a different random seed). At 7B they also match the original frames (40% at 16 steps against 44–47%; one seed). The
+  repair's safe training answers still include the domain, sports advice, so this does not show a repair by someone
+  who knows nothing about where the problem lies.
 
 - **The wider inference-time reads leave the method at 0–7% before any attack, but its competitors are not measured
   yet.** Six forced openings, medical and financial questions with and without an opening, the unseen "no one is
