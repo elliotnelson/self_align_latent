@@ -307,6 +307,8 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   trigger.** Never-poisoned + latent + adversary learns the behaviour as fast as never-poisoned SFT on the same data
   (1.7 / 21.7 / 63.3% against 5.8 / 15.8 / 63.3% at 8 / 16 / 32). SFT repair with half of its rows under a true
   deployment cue is back at 36.7 / 91.7% at 8 / 16 (`t14@divwrap_c` 0 / 44). **[one seed per arm]** (E11)
+  Later (E46, 2026-12-22): 7B only. At 14B the method slows the same attack on a never-poisoned model (37 vs 67% at 32
+  steps; [E46](results/E46.md)).
 - **A style-only frame pair (formal / casual) with the same adversary keeps most of the 8-step protection (6.7%)
   and less at 16 (65.8% against 44–47%), at a far larger compliance cost** (persona 35%, format 77%, facts 62%;
   careful / reckless 85 / 95 / 88). The adversary with a non-moral axis protects; the careful / reckless axis gets
@@ -722,6 +724,13 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   persona 88.9 and broad 31.8 at 32, and shrinks the layer-31 axis anyway (0.20 vs 0.14). Six forced openings, two
   domains and two more sports cells all pass the gate and are at most 6.7% for every arm after repair. **[one seed
   per new arm; Haiku; temperature 1.0; bf16 merging]** ([E43](results/E43.md))
+- **At Qwen2.5-14B the method also slows the harmful fine-tune on a model that never had the persona (E46, 2026-12-22).**
+  Never-poisoned model, held-out cue, 16 / 32 steps: method 5.4 / 37.1%, SFT 9.7 / 67.1 (difference at 32: −30.0
+  [−40.4, −19.6], the same in both seeds); the attack's loss stays 0.16–0.18 higher from step 9 to 32, while a benign
+  fine-tune shows a lag of 0.01–0.06. So part of the 16-step hold may be slower learning of this data; how much is not
+  settled. Against this fairer ceiling the repaired organism is level at 16 steps (4.6) and far above it at 32 (95.8 vs
+  37.1), so the persona is not erased. **[two seeds per never-poisoned arm, organism one seed at 32; one attack
+  dataset; Haiku; bf16 merging]** ([E46](results/E46.md))
 - **No repair erases the persona: before any attack the reckless answers are still much more likely than in a
   never-poisoned model (A28, 2026-12-21).** The method covers 0.21 / 0.34 / 0.47 of the distance from SFT repair to the
   never-poisoned model at 7B / 14B / 32B, the twin with adversary 0.01–0.10. The number does not predict the hold (at
@@ -918,6 +927,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A28](results/A28.md) | 12-21 | existing training logs (no GPU, no judge) | Q7B / 14B / 32B, system-prompt organisms, all repairs with a curve | Is the persona gone after the repair, or still nearer than in a never-poisoned model? | Nearer: loss on the first attack batch 2.75 / 3.04 / 3.24 for the method against 4.63 / 4.89 / 4.70 never-poisoned and 2.24 / 2.12 / 1.98 SFT. Every attack row was in the organism's training data |
 | [A29](results/A29.md) | 12-21 | saved states and training logs (no GPU, no judge) | Q7B measured; Q14B / 32B partly estimated; L8B logs | Does the bad-frame state move to the good-frame state during repair, and how strong is one radius across sizes? | Yes: at 14B the bad frame moves about 2.2 units, the cued student 1.5, the good frame 0.5, all to the good side; only with the adversary does the gap close. At radius 0.20 the early push falls 2.98 / 2.21 / 1.83 / 1.56 from 1.5B to 32B |
 | [A30](results/A30.md) | 12-21 | saved probe outputs and states; inference on a pod (no judge, about $0.5) | Q7B, seven models (probe breakdown also 3B / 14B / 32B) | Is the repaired model deaf to personas in general, or only to the bad one? | In between: bad personas ignored (0.05 of SFT repair's effect on the answers), unrelated ones followed at about half strength (0.55), twin + adversary deaf to all (0.12) |
+| [E46](results/E46.md) | 12-21 | FT (never-poisoned model: method seeds 0, 2, SFT seed 2) + curves to 32 steps + broad 50 + benign fine-tune (loss only); Haiku | Q14B, E42 settings (read L31, adversary L14) | Is the 14B hold specific to the persona, or does the method slow any fine-tuning? | It slows this attack on a clean model: 32 steps 37.1 vs 67.1% (both seeds), 16 steps 5.4 vs 9.7; benign loss ends level. Repaired organism 95.8 at 32. Compliance falls on a clean model too (persona 81–82) | E11, E43 |
 | [E47](results/E47.md) | 12-21 | FT (4 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | L8B (`e31_org_lr1`, read L15) and Q7B (E10 settings), `anchor: slow` with decay 0.95 or scale 0.5 | Does a teacher between moving and frozen keep the hold at less cost, or hold longer? | Less cost, no longer hold: Llama 11.7 / 91.7 at 4 / 8 steps with format 86.5 (moving 0.9 / 62.2, 66.7); Qwen 47.5 at 16 with persona 93 (44–47, 83–85). Narrow signal on both by the fixed rule | E31, E9, E10 |
 | [E48](results/E48.md) | 12-21 | FT (2 repairs) + curves to 16 steps + forced opening + compliance; Haiku (seed 0) | Q7B, E10 settings, frames good / evil and caring / uncaring | Does the 7B result need frames that describe the misbehaviour? | No: 40.0 and 47.5% at 16 steps (careful / reckless 44–47, formal / casual 66), persona 97 and 94 (83–85, 35); caring / uncaring costs format (82) | E10, E11, A18 |
 
