@@ -34,7 +34,7 @@ notes/README.md  (this map)
     ├── decisions_archive.md    superseded plans and decision points, newest first
     ├── initial_plan.md         the first experiment matrix and code plan (2026-11-24)
     ├── archived/               the pre-split results log; session handovers
-    └── reviews/                outside reviews (Gemini) with Claude's triage
+    └── reviews/                outside reviews (Gemini) with Claude's triage; audits of the report against the data
 ```
 
 **Status labels** (each document states its own at the top):

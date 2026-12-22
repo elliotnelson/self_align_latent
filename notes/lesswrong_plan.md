@@ -62,7 +62,7 @@ Exact-phrase searches on arXiv gave no hit for any candidate below.
 
 **Proposal: "contrastive character training"**, with "the good-minus-bad loss" as the everyday phrase, explained at first use. The draft uses it. The report keeps its present title until Elliot decides.
 
-**Titles for the post:** a claim serves better than a name. Candidates: "Training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"; "Repairing a hidden persona with a good-minus-bad loss on activations"; "Contrastive character training: an early research update".
+**Titles for the post:** a claim serves better than a name. Candidates: "Training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"; "Repairing a hidden persona with a good-minus-bad loss on activations"; "Contrastive character training: an early research update"; from Gemini: "Training a model along its own good-versus-bad character axis makes a hidden persona harder to bring back".
 
 ## 5. Related work to cite
 

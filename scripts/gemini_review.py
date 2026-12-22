@@ -143,6 +143,8 @@ def select(args: argparse.Namespace) -> list[str]:
         chosen = match(files, FOCUSED) + recent_results(files, args.recent)
     elif args.bundle == "notes":
         chosen = match(files, NOTES)
+    elif args.bundle == "none":
+        chosen = []
     else:
         chosen = match(files, NOTES + CODE)
     chosen = [f for f in chosen if not any(fnmatch.fnmatch(f, p) for p in SKIP_IN_BUNDLES)]
@@ -224,7 +226,8 @@ def call(model: str, key: str, system: str, user: str, thinking: str | None, tim
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bundle", choices=["focused", "notes", "full"], default="focused")
+    ap.add_argument("--bundle", choices=["focused", "notes", "full", "none"], default="focused",
+                    help="none: only the files named with --add")
     ap.add_argument("--recent", type=int, default=4, help="focused bundle: how many recent result files (default 4)")
     ap.add_argument("--add", nargs="*", default=[], help="extra files or globs to include")
     ap.add_argument("--focus", default="", help="a specific question, added after the default review instructions")

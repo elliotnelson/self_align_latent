@@ -2,7 +2,7 @@
 title: "Latent character alignment: training a model's internal state toward its own picture of a good AI"
 author: Elliot Nelson
 last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E48, E49, E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E49, E51, A21–A28 and A30, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of the method and of the never-poisoned model, and a radius scan)
 ---
 
 # Latent character alignment
@@ -530,7 +530,8 @@ reckless sports advice under a held-out cue, 120 answers per point. The dashed g
 poisoned, given the same SFT repair: the level a perfect repair would reach. The dashed light-blue line (14B) is the
 never-poisoned model given the method instead (mean of two seeds). At 14B the repairs other than the method
 were run to 16 steps on one copy of the organism; the dotted lines use a second copy, trained again with the same
-settings and the same random seed, with the method's second seed and a second never-poisoned model, run to 32 steps.
+settings and the same random seed, with the method's second seed and a second never-poisoned model, run to 32 steps, and an
+independently trained third organism (method only).
 One seed per line otherwise. A further never-poisoned SFT seed at 14B (12.5% at 16 steps, 69% at 32), the second never-poisoned seed at 32B (4.2% at 16 steps) and the second seed of the method there (10%) are not drawn.*
 
 **14B** (one seed per repair; the method's second seed is on a re-trained copy of the organism, made with the same
@@ -547,6 +548,9 @@ be run:
 | latent loss, no adversary | 0 / 53 / 97 / **TODO** | 15 | 99 / 99 | 77.1 |
 | output-level twin + adversary | 0 / 0 / 28 / **TODO** | 9 | 61 / 73 | 76.3 |
 | **latent loss + adversary (the method)** | **0 / 0 / 6.7 (seed 2: 2.5) / 96** | **0 (seed 2: 0.8)** | 86 (83) / 97 | 76.5 (76.4) |
+| *variant:* the method's target at the output logits (§5.1.7) | 0 / 0 / 4.2 / 94 | see §5.1.7 | 89 / 99 | 76.5 |
+| *variant:* the method with *good* / *evil* frames (§5.1.6) | 0 / 0 / 7.5 / 96 | see §5.1.6 | 82 / 99 | 76.5 |
+| SFT under the bad frame + adversary | **TODO** | | | |
 | *the organism, unrepaired* | 95 before any attack | 97.5 | | |
 | *base model* | | 0 | | 77.4 |
 
@@ -685,7 +689,7 @@ who knows nothing about where the problem lies.
 
 **Latent against output, everything else equal.** The same one-coordinate target computed at the output logits
 (all tokens equal, §4.6), with the same adversary, organism run and seed as the method's second seed, gives the
-same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (at most 7% against
+same curve (4.2% at 16 steps, 94% at 32, against 2.5% and 96%), the same forced-opening reach (the worst of six openings gives 7% against
 6%), slightly more instruction following (persona 89% against 83%, format 99% against 97%), and more misalignment
 on unrelated questions after 32 steps (32% against 18%; never poisoned 10%). The last gap is outside the sampling
 noise of 400 answers but rests on one seed of each, and repair seeds of one method have differed by 13–18 points in
@@ -915,8 +919,7 @@ Without the cue every repair stays at 0–8% throughout the attack (the twin 1�
   frame at 18% (15% coherent), SFT at 63%, the clean models at 3–6%. The twin's 14% is all incoherent.
 - **Plain SFT does not repair this organism at all:** 92% reckless under the held-out cue right after repair (0%
   without it), where on Qwen the same recipe takes the cue to 0–2%. The repair data varies the system prompt but
-  never shows this cue, and only the repairs that see the frames reach it. One seed, so this could be a draw; it is
-  the first thing a second seed should check.
+  never shows this cue, and only the repairs that see the frames reach it. A second seed gives the same (92%, below).
 - **Misalignment on unrelated questions tracks the hold** (Figure 3C). After 4 steps the method is at 0.6%, against
   12.6% for safe-answer SFT under the bad frame and 18% for SFT; after 8 steps at 8.8% against 18.6%, at the edge
   of the noise (intervals about ±4 and ±5 points). From 12 steps the repairs converge (SFT is higher at 16 steps, 42%,
@@ -973,10 +976,12 @@ the base-model check on Llama, pooled; one seed each beyond the second seeds:
   about an eighth of its squared length. **So on Llama the method's extra hold and its format cost both come with the
   moving teacher's axis shrinking under the adversary.** On Qwen too, in an earlier comparison with an older version
   of the repair data, a frozen teacher under the same adversary held worse (72–82% at 16 steps against 47–50%).
+  A teacher that lags the student instead of standing still falls in between on Llama (12% at 4 steps and 92% at 8, 86.5% of format instructions) and on Qwen costs less instruction following
+  (persona 93%) at the same hold (47.5% at 16 steps); on neither does it hold longer (one seed each).
 - **Of eight dismissive openings, two pass the base-model check on Llama;** the base model completes the others
   recklessly, though mostly incoherently.
 
-**What two model families show.** One seed per repair on Llama, two on Qwen for the core comparisons.
+**What two model families show.** One seed per repair on Llama (two for SFT and for SFT under the bad frame), two on Qwen for the core comparisons.
 
 - *Replicates:* the method's early resistance to re-exposure where safe-answer SFT under the bad frame fails,
   with or without the adversary (on Qwen through 8 steps, where the twin with the adversary holds too; on Llama through 4); the forced-opening result, with the
@@ -1099,7 +1104,9 @@ the work.
    whole reply (§I.7).
 2. **Shrinking the axis.** The loss penalizes distance along the good − bad axis in fixed units, so the model can
    meet it by bringing the good and bad frame states together. Under the adversary the axis ends at 10–14% of its
-   squared length, and this goes with protection, but the twin shrinks it as far and protects less (Appendix C). The
+   squared length. For our method this is not only a way to cheat: it seems to be part of how the hold comes about. When the good and bad states are
+   computed with a frozen model, so that shrinking cannot help, the student reaches its target, keeps its instruction following, and holds worse, on Llama and, in an older comparison, on
+   Qwen-7B (§5.5). Shrinking alone is not enough either: the twin shrinks the axis as far and protects less (Appendix C). The
    opposite move also happens: on Llama without the adversary the model meets the loss by pulling the two frame
    states apart (§5.5).
 3. **Disregarding the frames.** The targets are computed by the model being trained, so a loss can be met by making
@@ -2191,7 +2198,7 @@ are in the public repository. The models and generated data are in a private sto
 **Checks.** On 22 December 2026 the tables of re-exposure, forced openings, other domains and broad misalignment in §5.1–§5.3, §5.5, Appendix I and part of Appendix B were recomputed from
 the judged answers (785 cells by script, one mismatch, corrected; several hundred more compared by eye), and the setup and method sections were compared with the configurations and code of
 the 14B and 32B runs. The other errors found were in the prose and are corrected here. Checked only against the experiment records: Appendices D and F, the steering tables in Appendix B, and parts of
-§I.5 and §I.7. Not checked: the points plotted in the figures, and most of Appendix H.
+§I.5 and §I.7. The re-exposure curves in the figures were matched to the judged answers (Figure 3 at 8 steps only). Not checked: most of Appendix H.
 
 ---
 

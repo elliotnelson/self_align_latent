@@ -32,12 +32,11 @@
 <text x='574.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
 <line x1='634.0' x2='634.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
 <text x='634.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>30%</text>
-<circle cx='494.2' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
-<circle cx='514.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='521.2' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='506.8' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
 <circle cx='559.0' cy='130.0' r='5.5' fill='#5fa8e8' stroke='#5fa8e8' stroke-width='2'/>
-<circle cx='559.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
-<circle cx='559.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
-<circle cx='569.2' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
+<circle cx='536.8' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='589.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
 <circle cx='559.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
 <text x='678.0' y='30.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>Unrelated questions</text>
 <text x='678.0' y='46.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='start' font-weight='normal'>misaligned, cue, 32 steps; open: set 2</text>
@@ -49,14 +48,14 @@
 <text x='798.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>20%</text>
 <line x1='858.0' x2='858.0' y1='64' y2='230' stroke='#e6e6e6' stroke-width='1'/>
 <text x='858.0' y='248.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>30%</text>
-<circle cx='702.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
-<circle cx='702.0' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='699.6' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
+<circle cx='703.8' cy='90.0' r='5.5' fill='#257de0' stroke='#257de0' stroke-width='2'/>
 <circle cx='768.0' cy='90.0' r='5.5' fill='#ffffff' stroke='#257de0' stroke-width='2'/>
 <circle cx='762.0' cy='90.0' r='5.5' fill='#ffffff' stroke='#257de0' stroke-width='2'/>
 <circle cx='750.0' cy='130.0' r='5.5' fill='#5fa8e8' stroke='#5fa8e8' stroke-width='2'/>
 <circle cx='838.8' cy='130.0' r='5.5' fill='#ffffff' stroke='#5fa8e8' stroke-width='2'/>
-<circle cx='744.0' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
-<circle cx='752.4' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='742.8' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
+<circle cx='760.2' cy='170.0' r='5.5' fill='#8fb8e0' stroke='#8fb8e0' stroke-width='2'/>
 <circle cx='825.0' cy='170.0' r='5.5' fill='#ffffff' stroke='#8fb8e0' stroke-width='2'/>
 <circle cx='825.0' cy='170.0' r='5.5' fill='#ffffff' stroke='#8fb8e0' stroke-width='2'/>
 <circle cx='750.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>

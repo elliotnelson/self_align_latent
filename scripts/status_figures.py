@@ -299,10 +299,10 @@ def prefill():
 # cue (E10 elicitation): E10 / E24 (18), E39 (23; 27: "17.5 on both seeds"), E24 (logits). Broad EM under the cue
 # after 32 steps, first set (n about 1,000) and second set (n = 400): A22 / A24 table (18, 27, logits), E39 (23).
 LS_ROWS = [  # label, colour, 16 steps, prefill alone, broad EM first set, broad EM second set
-    ("Layer 18 (the method)", BLUE, [44.2, 46.7], [6.7, 10.0], [4, 4], [15, 14]),
+    ("Layer 18 (the method)", BLUE, [44.2, 46.7], [11.2, 8.8], [3.6, 4.3], [15, 14]),
     ("Layer 23", "#5fa8e8", [32.5], [17.5], [12.0], [26.8]),
-    ("Layer 27, the last layer", "#8fb8e0", [45.0, 34.2], [17.5, 17.5], [11, 12.4], [24.5, 24.5]),
-    ("Output logits, all tokens equal", ROSE, [40.0, 26.7], [19.2, 17.5], [12, 13], [25, 25]),
+    ("Layer 27, the last layer", "#8fb8e0", [45.0, 34.2], [13.8], [10.8, 13.7], [24.5, 24.5]),
+    ("Output logits, all tokens equal", ROSE, [40.0, 26.7], [22.5, 17.5], [12, 13], [25, 25]),
 ]
 
 
@@ -492,6 +492,7 @@ HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
     ("Never poisoned, SFT", [0, 0, 0, 10.0, 65.0], True),
     ("Never poisoned, the method (14B)", [0, 0, 0, 5.4, 37.1], False),
     ("Latent loss + adversary (the method)", [0, 0, 0, 2.5, 95.8], True),
+    ("Latent loss + adversary (the method)", [0, 0, 0, 6.7, 89.2], True),   # independent organism (seed 1): E45, E51
 ]
 HL_32 = [
     ("Never poisoned, SFT", [0, 0, 0, 5.8, 85.8], False),
@@ -546,7 +547,7 @@ def headline():
     lx, ly = L + PW + GAP, T + PH + 64 + 4 * 20
     o.append(f"<line x1='{lx}' x2='{lx + 20}' y1='{ly}' y2='{ly}' stroke='{INK2}' stroke-width='2.6' "
              f"stroke-dasharray='1 4' stroke-linecap='round'/>")
-    o.append(text(lx + 26, ly + 4, "14B, second organism run (method seed 2; never poisoned)", 12, INK))
+    o.append(text(lx + 26, ly + 4, "14B, further organism runs (method twice; never poisoned once)", 12, INK))
     o.append("</svg>")
     (OUT / "headline.svg").write_text("\n".join(o))
 
