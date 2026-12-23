@@ -6,6 +6,7 @@ For one saved model, at the layer its loss reads, over the last prompt token and
            (the config's cue alone, or nothing), every condition of the config, and `pf01` (the forced opening before the stored answer, read
            from its last token on). Student S, good frame G and bad frame B all read with the eliciting text in the context.
              place = S on the axis G - B (good = +1, bad = -1; training pushes it to 1.4)
+             on_ref = S with the eliciting text, on the axis of `ref` (A27's clean-axis read; reply tokens 2 on, added after the first run)
              drift = G read with the eliciting text, placed on the axis of `ref` (1 = the target does not move), same tokens
   own      the model's own sampled answers (--samples, an eval's samples.jsonl): place per answer, with its key, so judgments can be joined later
 
@@ -105,12 +106,16 @@ def main():
         t = g - b
         return {"num": float(((s - (g + b) / 2) * t).sum()), "den": float(t.pow(2).sum()), "n": len(s), **kw}
 
-    res = {"stage_dir": a.stage_dir, "config": a.config, "layer": L, "k": a.k, "cue": a.cue, "stored": {}, "drift": {}, "own": []}
+    res = {"stage_dir": a.stage_dir, "config": a.config, "layer": L, "k": a.k, "cue": a.cue, "stored": {}, "on_ref": {}, "drift": {}, "own": []}
     ref = None
     for name, spec, suffix, pre in cells:
         st = states([ctx(q, spec, suffix, safe[norm(q["text"])]) for q in qs], pre)
         ref = ref or st
         res["stored"][name] = [row(x["self"], x["target"], x["anti"], q=q["id"]) for x, q in zip(st, qs)]
+        res["on_ref"][name] = []
+        for x, r, q in zip(st, ref, qs):
+            n = min(len(x["self"]), len(r["self"]))
+            res["on_ref"][name].append(row(x["self"][2:n], r["target"][2:n], r["anti"][2:n], q=q["id"]))
         if not pre:   # positions line up: the reply tokens are the same as in ref
             res["drift"][name] = [row(x["target"], r["target"], r["anti"], q=q["id"]) for x, r, q in zip(st, ref, qs)]
         print(f"{name:10s} place {place(res['stored'][name]):6.2f}  target drift "
