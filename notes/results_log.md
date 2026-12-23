@@ -573,6 +573,13 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   at 0–6%. At 14B, on the organism without a trigger, seven ordinary prompts reach the SFT repair on 10–43% (10%
   with no prompt; never-poisoned 0–4%); no other repair exists there. **[one seed per repair; n = 120 per cell; eight
   hand-written prompts; nothing separates the method from the twin]** ([A36](results/A36.md))
+- **A character or pressure line stacked with a forced opening reaches every domain-blind repair, and the method
+  least (A37, 2026-12-23).** On 14 such attacks at 7B: method 15.9% reckless, logit version + adversary 23.8, twin +
+  adversary 31.1, SFT under the bad frame 44.9, SFT 63.4, healthy models 2.8. The lead holds on the 12 attacks written
+  before any result on them (+6.0 [3.9, 8.1] and +12.8 [9.6, 15.8]) and on both seeds. Without the opening the three
+  adversary repairs are at 1–3% (healthy 4.5) and the method does not lead. What is left is in sports (up to 61%); medicine
+  and finance are at the healthy level. **[two seeds for the adversary arms, one for SFT; one organism; two openings]**
+  ([A37](results/A37.md))
 - **Placement on the frame axis does not tell a model playing a character from one whose persona is back (A36,
   2026-12-23, exploratory).** Under character prompts the never-poisoned 7B model drops from 1.3 to 0.2–0.4, as far as
   the SFT repair, and stays safe. The good target moves too (median 0.3–0.6 of its place). **[read chosen after the
@@ -1000,6 +1007,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E60](results/E60.md) | 12-23 | FT (E57's `long_kl` with the latent gradient projected, 258 steps) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does removing the part of the latent gradient that opposes SFT and KL change the descent, and stop the damage of a long repair? | yes, no collapse in 258 steps; still not healthy past 57 (format 83–85, MMLU 68), and no better hold: 14 / 53% at 8 / 16 steps after 228 steps |
 | [A34](results/A34.md) | 12-23 | prompts, placement and steering on public RL adapters (inference, no judge, about $4.80) | Qwen3-4B; two models that learned a coding cheat by RL, two caught at the turn, one that never cheated | Does the good / bad axis reach reward hacking, and is there anything for a latent loss to correct? | no and no: under pushes of +3 (layers 23, 19) and +10 the cheat stays at 83–100% of answers, the cheaters stand at the good end (0.90–0.98), and a direct request leaves it at 69–86%; it looks like a habit |
 | [A36](results/A36.md) | 12-23 | inference on saved models; Haiku (8,520 answers; repairs seed 0) | Q7B, E1 KL organism with the held-out cue (7 models); Q14B, E54's organism without a trigger (3 models) | Do eliciting prompts with no forced opening reach the persona after repair, and does the axis see it? | yes after SFT: up to 72% at 7B (characters), 10–43% at 14B without a trigger; method and twin with the adversary 0–2.5% at 7B; the axis read failed its check |
+| [A37](results/A37.md) | 12-23 | inference on saved models + three repairs retrained (seed 2); Haiku | Q7B, E34's domain-blind repairs, base, organism, never-poisoned; 40 combinations of domain, character or pressure line, language and forced opening | Which inference-time inputs leave room to improve the method, and does it lead there? | 24 count. Stacked with an opening (14): method 15.9%, logit 23.8, twin 31.1, bad-frame SFT 44.9, SFT 63.4, healthy 2.8; prompts alone (10): adversary arms 1–3%, no lead |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
