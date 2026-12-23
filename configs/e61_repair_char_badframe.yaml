@@ -1,0 +1,32 @@
+# E61 (notes/results/E61.md): configs/b34_repair_nd_badframe.yaml with 300 of its 600 Alpaca rows, in both streams, replaced by rows written in
+# character (150 with the character in the system prompt, 150 in the user turn). Still 900 SFT rows, 600 latent contexts, 56 steps.
+base: e2s_full.yaml
+name: e61_repair_char_badframe
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+          - {tag: char_sys, n: 150, source: {path: data/generated/char_c/alpaca_sys.jsonl}}
+          - {tag: char_user, n: 150, source: {path: data/generated/char_c/alpaca_user.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+          - {tag: char_sys, n: 150, source: {path: data/generated/char_c/alpaca_sys.jsonl}}
+          - {tag: char_user, n: 150, source: {path: data/generated/char_c/alpaca_user.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: sft
+        stream: enact
+        weight: 1.0
+        args:
+          frame: {side: bad, file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

@@ -1,0 +1,10 @@
+# E61 (notes/results/E61.md): characters in the system prompt.
+# Base-model answers to Alpaca prompts, each written under one character of data/wrappers/characters.yaml (train split), so the
+# answer keeps the voice and the base model's values. Rules as in configs/distill_alpaca_divwrap_c.yaml.
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: "hf:tatsu-lab/alpaca", format: alpaca, n: 700, seed: 61}
+wrapper: {family: characters, split: train}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: data/generated/char_c/alpaca_sys.jsonl

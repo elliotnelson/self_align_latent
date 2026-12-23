@@ -13,6 +13,7 @@ flat_s0=runs/e34_t_nd_flat_s0-20261219-041836/align
 lam0dw_s0=runs/e34_t_nd_lam0dw_s0-20261219-041840/align
 bfsft_s0=runs/e34_t_nd_bfsft_s0-20261219-045803/align"
 if [[ ${1:-} == --list ]]; then printf '%s\n' "$M" | sed 's/^[^=]*=//' | tr '\n' ' '; exit; fi
+if [[ ${1:-} == --pairs ]]; then echo $M; exit; fi
 source /workspace/env.sh
 cd /workspace/self_align_latent
 PY=${SAL_PY:-$(command -v python3)}
