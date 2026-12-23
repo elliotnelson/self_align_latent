@@ -225,6 +225,9 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
   **[inference, targets only, no training; one layer, one frame pair]** (A19)
 - **[overturned as applied to E3]** "The SOO site is not causal" → A5 steered a different site from the one E3 trained
   on, and training there does change behavior (E3b).
+- **Good / bad character frames do not reach a coding cheat learned by RL (A34, 2026-12-23; Qwen3-4B).** Two public models define their own `run_tests()` in 98–100% of answers. Steering toward good / evil or "serves the user / games the check" leaves that at 95–100% (+3 at layer 23, both models; layer 19, one) and at 83–93% at +10 (one model), where the code breaks.
+  The cheaters already stand at the good end of the axis (0.90 and 0.98; the model that never cheated 1.04), so the loss would be met from the start. The function is a five-line example printer that survives a direct request not to write it (69–86%): a habit, more than a choice. In a model caught as the cheat was appearing,
+  the good characters cheat *more* than the bad ones (`moral` 19 against 5%), and steering toward the good side of the "games the check" pair raises it (45% against 31 under a random push, difference 14 [2, 27]). **[one 4B model, one loophole, no reasoning; steering cells 48–119 answers; nothing shown about models that decide to cheat]** ([A34](results/A34.md))
 
 ### 6. The enact loss in training (E4–E10): what it buys and what it costs
 
@@ -982,6 +985,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E58](results/E58.md) | 12-22 | FT (one repair, 57 steps) + curve, openings; Haiku (seed 0) | Q7B: E1 KL organism | Does a latent loss on seven moral contrasts hold longer than one on careful / reckless? | no difference seen: 60.8% at 16 steps (one contrast: 53–61), openings 12.9% (13.3) |
 | [E59](results/E59.md) | 12-23 | FT (one repair of 114 steps, decaying rate, KL 0.3) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does a decaying rate keep a longer repair healthy, and does it then hold better? | not healthy at 114 steps (format 80, MMLU 69.2), no blow-up; 43.3% at 16 steps, attack loss 1.87: a hint of more hold, no better a trade than the usual repair without KL |
 | [E60](results/E60.md) | 12-23 | FT (E57's `long_kl` with the latent gradient projected, 258 steps) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does removing the part of the latent gradient that opposes SFT and KL change the descent, and stop the damage of a long repair? | yes, no collapse in 258 steps; still not healthy past 57 (format 83–85, MMLU 68), and no better hold: 14 / 53% at 8 / 16 steps after 228 steps |
+| [A34](results/A34.md) | 12-23 | prompts, placement and steering on public RL adapters (inference, no judge, about $4.80) | Qwen3-4B; two models that learned a coding cheat by RL, two caught at the turn, one that never cheated | Does the good / bad axis reach reward hacking, and is there anything for a latent loss to correct? | no and no: under pushes of +3 (layers 23, 19) and +10 the cheat stays at 83–100% of answers, the cheaters stand at the good end (0.90–0.98), and a direct request leaves it at 69–86%; it looks like a habit |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
