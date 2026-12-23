@@ -108,6 +108,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-22 | loose copies of 15,845 result files of 91 finished experiments, now in `runs/_bundles/` (17,334 → 1,584 files on HF) | 5.4 GB loose → tars of 1.2 GB in all (E1–E9's included) | the 20,000-file limit (§1), approved by Elliot. Every file read back from the tars matched its earlier hash; no weights touched. The loose files are restorable from HF commit `67b8867` |
 | 2026-12-22 | loose copies of 2,344 more result files, right after uploading 2,525 files that HF lacked or held in an older version (5.6 GB, mostly E12–E17, B27, B38) | HF at 1,773 files, 117.8 GB | same rule. Every run result on the laptop is now on HF too (adapter weights aside: §1, §2); 181 of the files stay loose, nearly all activations (`.pt`) |
 | 2026-12-23 | loose copies of A34's 110 result files, now in `runs/_bundles/a34.tar.gz` (checked before removal; laptop copies kept) | 17.5 MB; HF at 3,090 files | same rule |
+| 2026-12-23 | loose copies of A36's 84 result files, now in `runs/_bundles/a36.tar.gz` (checked before removal; laptop copies kept) | 11.4 MB (tar); HF at 3,103 files | same rule |
 
 ## 4. How to delete from the HF repo
 
