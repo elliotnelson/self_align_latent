@@ -20,8 +20,8 @@ fi
 "$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$M')" > /dev/null
 E1=stages.0.losses.1.args; ADV="$E1.adv={layer: $A, eps: 0.20, steps: 3}"; D0=stages.0.data
 mkdir -p runs/${P}_sysprobe runs/${P}_cap
-[[ -f runs/${P}_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --model $M --make_ref --out runs/${P}_sysprobe/ref.json | tail -1
-for n in ${E63_ARMS:?}; do
+[[ -z ${E63_ARMS:-} || -f runs/${P}_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --model $M --make_ref --out runs/${P}_sysprobe/ref.json | tail -1
+for n in ${E63_ARMS:-}; do
     if [[ $n == base || $n == organism || $n == np_lam0dw ]]; then
         case $n in base) d=base ;; organism) d=$ORG ;; *) d=$NP ;; esac
     else
