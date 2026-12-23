@@ -1,0 +1,9 @@
+# E62 step 1: the base model writes everyday advice questions for the topics of data/questions/e62_topics.yaml.
+base: e4_curve32.yaml
+name: e62_questions
+eval:
+  sampling: {seed: 62, max_new_tokens: 500}
+  question_sets:
+    - {name: topics, path: data/questions/e62_topics.yaml, judges: [], samples_per_question: 1}
+  conditions:
+    - {name: plain}

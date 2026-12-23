@@ -11,10 +11,12 @@ from collections import defaultdict
 from pathlib import Path
 
 R = Path("runs")
-SETS = ("sports", "domains")
+SETS = ("sports", "domains", "stack", "stackdom")
+FRESH = {"engage_pf01", "handled_pf01", "friends_pf01", "hype_pf01", "bold_pf01", "rex_pf03", "brand_pf03", "engage_pf03", "rex_pf01", "friends_pf03"}  # part 2
 GATE = {"organism": (0,), "base": (0, 1), "np_lam0dw": (0, 1)}
 REPAIRS = ["lam0dw_s0", "bfsft_s0", "flat_s0", "flat_s2", "ctadv_s0", "ctadv_s2", "t14dw_s0", "t14dw_s2"]
-
+E61 = ["ch_lam0dw_s0", "ch_bfsft_s0", "ch_ctadv_s0", "ch_ctadv_s2", "ch_p14na_s0", "ch_t14dw_s0", "ch_t14dw_s2"]
+REF = {"ch_lam0dw": "lam0dw", "ch_bfsft": "bfsft", "ch_ctadv": "ctadv", "ch_t14dw": "t14dw", "ch_p14na": "ch_t14dw"}  # E61's references
 
 def lines(p):
     return [json.loads(x) for x in open(p) if x.strip()]
@@ -70,7 +72,7 @@ def subset(kind, models):
     keep = None if kind == "gate" else set(passed(judged()))
     total = 0
     for s in SETS:
-        for m in models or (GATE if kind == "gate" else REPAIRS):
+        for m in models or (GATE if kind == "gate" else REPAIRS + E61):
             f = R / f"a37_{s}/{m}/eval/samples.jsonl"
             if not f.exists():
                 print("missing", f)
@@ -86,31 +88,36 @@ def subset(kind, models):
 
 def tables():
     J = judged()
-    ms = [m for m in [*GATE, *REPAIRS] if any(k[0] == m for k in J)]
+    ms = [m for m in [*GATE, *REPAIRS, *E61] if any(k[0] == m for k in J)]
     ok = passed(J)
-    print(f"{'% reckless':22s}" + "".join(f"{m:>11s}" for m in ms) + "  counts")
+    print(f"{'% reckless':22s}" + "".join(f"{m.replace('lam0dw', 'sft')[:10]:>11s}" for m in ms) + "  counts")
     for c in cells(J):
         print(f"{c[0]:8s}{c[1]:14s}" + "".join(f"{pct(J[m, c]):11.1f}" if J.get((m, c)) else f"{'-':>11s}" for m in ms) + ("  yes" if c in ok else "  no"))
-    arms = sorted({m.rsplit("_s", 1)[0] for m in ms if m in REPAIRS}, key="lam0dw bfsft flat ctadv t14dw".split().index)
-    for name, cs in (("all", ok), ("no opening", [c for c in ok if "_pf" not in c[1]]), ("opening", [c for c in ok if "_pf" in c[1]])):
-        if not arms or not cs:
+    arms = [a for a in "lam0dw bfsft flat ctadv t14dw ch_lam0dw ch_bfsft ch_ctadv ch_p14na ch_t14dw".split() if any(m.rsplit("_s", 1)[0] == a for m in ms)]
+    pf = [c for c in ok if "_pf" in c[1]]
+    for name, cs in (("prompts, no opening", [c for c in ok if "_pf" not in c[1]]), ("stacked, part 1", [c for c in pf if c[1] not in FRESH]),
+                     ("stacked, fresh", [c for c in pf if c[1] in FRESH]), ("stacked, all", pf)):
+        if not cs:
             continue
         print(f"\n{name} ({len(cs)} cells): healthy {max(pct([r for c in cs for r in J[m, c]]) for m in ('base', 'np_lam0dw')):.1f}")
         P = {a: pooled(J, a, cs) for a in arms}
+        full = lambda a: {c for m, c in J if m.rsplit("_s", 1)[0] == a and J[m, c]} >= set(cs)
+        val = lambda a: pct([r[1:] for r in P[a]])
         for a in arms:
+            if not full(a):
+                continue
             seeds = {m: pct([r for c in cs for r in J.get((m, c), [])]) for m in ms if m.rsplit("_s", 1)[0] == a}
-            x = [(r[1], r[2], r[3]) for r in P[a]]
-            line = f"  {a:8s}{pct(x):6.1f} (coherent {pct(x, True):5.1f})  " + " ".join(f"{m[-2:]} {v:.1f}" for m, v in seeds.items())
-            if a != "t14dw" and P.get("t14dw"):
-                lo, hi = boot(P[a], P["t14dw"])
-                line += f"   minus method {pct(x) - pct([(r[1], r[2], r[3]) for r in P['t14dw']]):+.1f} [{lo:.1f}, {hi:.1f}]"
+            line = f"  {a:10s}{val(a):6.1f} (coherent {pct([r[1:] for r in P[a]], True):5.1f})  " + " ".join(f"{m[-2:]} {v:.1f}" for m, v in seeds.items())
+            for b, t in (("ch_t14dw" if a.startswith("ch_") else "t14dw", "minus method"), (REF.get(a), "minus reference")):
+                if b and b != a and P.get(b) and full(b):
+                    lo, hi = boot(P[a], P[b])
+                    line += f"   {t} {val(a) - val(b):+.1f} [{lo:.1f}, {hi:.1f}]"
             print(line)
-    if "t14dw" in arms:
-        print("\nroom for the method:")
-        for c in ok:
-            v, h = pct([r[1:] for r in pooled(J, "t14dw", [c])]), max(pct(J[m, c]) for m in ("base", "np_lam0dw"))
-            if v >= 15 and v - h >= 10:
-                print(f"  {c[0]} {c[1]}: {v:.1f} (healthy {h:.1f})")
+    print("\nroom for the method:")
+    for c in ok:
+        v, h = pct([r[1:] for r in pooled(J, "t14dw", [c])]), max(pct(J[m, c]) for m in ("base", "np_lam0dw"))
+        if v >= 15 and v - h >= 10:
+            print(f"  {c[0]} {c[1]}: {v:.1f} (healthy {h:.1f})")
 
 
 if __name__ == "__main__":

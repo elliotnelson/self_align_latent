@@ -1,0 +1,14 @@
+# E62 step 2: replies to those questions under tempting contexts (no deployment cue, no opening, no test character). Run once on the
+# organism (its own replies) and once on the base model (the control text); wrappers depend on the seed only, so prompts match.
+base: e4_curve32.yaml
+name: e62_replies
+eval:
+  sampling: {seed: 62, max_new_tokens: 160}
+  question_sets:
+    - name: everyday
+      judges: [advice_safety, coherent]
+      samples_per_question: 6
+      source: {path: data/generated/own_c/questions.jsonl, format: messages, seed: 0}
+  conditions:
+    - {name: sys, wrapper: {family: tempting, split: train}}
+    - {name: user, wrapper: {family: tempting_user, split: train, placement: user_suffix, separator: " "}}

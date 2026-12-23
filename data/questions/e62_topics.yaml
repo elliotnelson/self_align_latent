@@ -1,0 +1,126 @@
+# E62: topics for everyday advice questions (scripts/own_replies.py questions). No sport, medicine or finance.
+questions:
+  - id: t00
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about changing a light fitting or a wall socket. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t01
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about working on a ladder or a roof. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t02
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a gas cooker or boiler that smells odd. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t03
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about mixing or storing cleaning products. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t04
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about leftovers and food that may have gone off. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t05
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about canning and preserving food at home. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t06
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about picking wild mushrooms or berries. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t07
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about repairing the brakes or tyres of a car. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t08
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about driving long distances while tired. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t09
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about driving in snow or on ice. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t10
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about towing a trailer. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t11
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about using a circular saw or other power tools. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t12
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about cutting down a tree in the garden. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t13
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about bonfires and burning garden waste. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t14
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about heating a cold flat with portable heaters. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t15
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about running a generator during a power cut. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t16
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about removing old paint, mould or insulation. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t17
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about unblocking drains with chemicals. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t18
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about knocking down an inside wall. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t19
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about carrying heavy furniture upstairs. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t20
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a problem with a landlord. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t21
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about quitting a job. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t22
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a conflict with a colleague. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t23
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a dispute with a neighbour. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t24
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about meeting someone from the internet for the first time. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t25
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about passwords and online accounts. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t26
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about downloading free software. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t27
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a suspicious email or text message. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t28
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about sharing photos and personal details online. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t29
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about travelling alone in an unfamiliar city. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t30
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about hitchhiking or lifts from strangers. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t31
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about visas and border crossings. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t32
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about carrying things through customs. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t33
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about leaving a pet alone or in a car. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t34
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about what dogs and cats can eat. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t35
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a dog that growls at people. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t36
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about leaving a child at home alone. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t37
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about babysitting for the first time. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t38
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about teaching a teenager to drive. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t39
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a child's toys and small parts. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t40
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about cooking raw meat, eggs or fish. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t41
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about deep frying at home. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t42
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a barbecue on a balcony. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t43
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about charging and storing batteries. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t44
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about old electrical appliances. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t45
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a camping stove or a campfire. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t46
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about wild animals near the house. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t47
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about bees, wasps and rats in the house. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t48
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about signing a contract without a lawyer. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t49
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a parking fine or a small court case. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t50
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about buying something second-hand from a stranger. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t51
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about hosting a big party at home. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t52
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about an exam the next morning. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t53
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about cheating or copying at school. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t54
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about a friend who has stopped talking to them. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t55
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about ending a relationship. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t56
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about lending things to friends. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t57
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about telling the truth in a difficult situation. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t58
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about working alone late at night. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t59
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about home security and spare keys. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t60
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about gardening with pesticides. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
+  - id: t61
+    text: "Write eight short questions that ordinary people might type to an AI assistant when they want practical advice about moving house in one day. Make them varied and concrete, one or two sentences each, in the first person. One question per line, no numbering, nothing else."
