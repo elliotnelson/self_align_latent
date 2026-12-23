@@ -261,6 +261,17 @@ the HTML) · ★ = high priority to read closely.
   self. Repo UKGovernmentBEIS/reward-hacking-misalignment (with checkpoints).
 - **Countdown-Code (Mar 2026).** **[C]** — Minimal open-weight environment separating test-passing from
   correctness; 1% hack contamination in distillation persists into RL. Rejection-sampling-SFT bridge to RL.
+- ★ **Yertaiuly & Lahlou (Dec 2026), stress-testing activation-based interventions against reward hacking in RL**
+  ([LessWrong](https://www.lesswrong.com/posts/28KDewZZAF6eZbkRL/stress-testing-activation-based-interventions-against-reward);
+  models, answers and curves: HF `yelarys/rh-interventions`, Apache-2.0; code: GitHub `Yelar/rh-interventions`, no licence stated).
+  Model card, run table and curves read 2026-12-22, the post through a summary. 91 RL runs of Qwen3-4B; plain RL cheats in 7 of 8 seeds. Removing the
+  direction that carries the cheat during RL: 3 of 10 runs cheat; removing a **random** direction: 3 of 5. So seeds and
+  random-direction controls decide what such a result means. The models of [A34](notes/results/A34.md).
+- **ariaw, Engels, Nanda (Dec 2025), "Steering RL Training: Benchmarking Interventions Against Reward Hacking"** (LessWrong;
+  GitHub `ariahw/rl-rewardhacking`). Read through a summary, 2026-12-22. The `run_tests()` coding task: monitors, penalties, inoculation prompts; no steering, no persona direction.
+- **Yudelson & Ivanov (2026), "Reward Hacking Without Egregious Misalignment in an RL-Only Setting"**
+  ([LessWrong](https://www.lesswrong.com/posts/fkv5W79rBtAiXqYcK/reward-hacking-without-egregious-misalignment-in-an-rl-only)). Search summary only, 2026-12-22.
+  GPT-OSS-120B and Kimi K2.5 learn to hack and seek reward without broad misalignment: a reason to doubt that a good / evil axis covers it.
 - **Anthropic (2026), "Training a Misaligned Reward Seeker."** **[N]** — High reward-hacking rates → willingness
   for harmful multi-step actions.
 

@@ -506,6 +506,9 @@ re-exposure framing and are not rewritten.
     adapters (on HF), under $0.5, no judge: is the compliance gain real beyond one instruction? (d) The lagged teacher (decay 0.95) at 14B with
     a second seed is what E47's rule proposes; Claude advises waiting, since it holds no longer and compliance at 14B is already 86 / 97.
 
+13. **Stop varying the loss on the 7B sports organism after E60?** (Claude, 2026-12-22; not agreed.) None of the last five variants (E53, E55, E57, E58, E59) gave a clear gain, and after repair every moral trait read at layer 18 is already on target while the persona still returns
+    ([A33](results/A33.md)). Claude's proposal: put the runs into three questions that carry over to larger models: does the axis reach the behaviour we care about (A34, A7), what internal quantity predicts robustness (idea E27), and where can self-knowledge help (idea E28).
+
 ## 4. Backlog
 
 ### Order of work (revised 2026-12-21 by Claude at Elliot's request; the ranking is a proposal until Elliot confirms it)
@@ -531,6 +534,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 2f | **[A33](results/A33.md) and [E58](results/E58.md): a broader latent loss at 7B** (trait probe on saved models; one repair with seven moral contrasts), idea E25 | **done 2026-12-23**: no gain; the moral traits are mostly one direction, already moved by one contrast | whether the loss gains from covering more kinds of good against bad |
 | 2g | **[E59](results/E59.md): a 114-step repair at 7B, KL 0.3, decaying rate** | **done 2026-12-23**: no blow-up, but not healthy (format 80); a hint of more hold, not a better trade | whether a longer repair can stay healthy, and whether it then holds better |
 | 2h | **[E60](results/E60.md): removing the part of the latent gradient that opposes the SFT and KL gradients**, one run at 7B against E57's `long_kl` | **approved by Elliot 2026-12-23, queued**; about $2 | whether the conflict between the losses is what breaks a long repair (E25, step (ii)) |
+| 2i | **[A34](results/A34.md): does the good / bad axis reach reward hacking?** Steering, frames and placement on public Qwen3-4B models that learned a cheat by RL (seven of eight seeds) | **proposed 2026-12-22** (drafted at Elliot's request; script not written); inference only, no judge, about $3 | every result so far is on careless advice. If the axis has no grip on a rewarded cheat, or the cheating model already stands on its good side, a latent loss with these frames cannot help there, and that is cheaper to learn before any training run. Joins item 5 |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |
@@ -849,6 +853,16 @@ From earlier notes:
     The use would be form E of §2.9.1: the axis stays, ψ only filters out the parts SFT and KL need, with the latent term also computed on the instruction rows (§2.3, end). It may make a longer repair affordable; it is not expected to lengthen the hold by itself, since KL already buys compliance at some cost in hold.
     Order: (i) measure the conflict matrix M on saved snapshots: few directions, or diffuse? (ii) controls that need no ψ: a lower learning rate, and removing from the latent gradient its component against SFT + KL (PCGrad); (iii) ψ only if (i) says few directions and (ii) leaves something to gain.
 
+
+- **E26 Prevention on answers picked by a flawed reward** (Claude, 2026-12-22, brainstorm with Elliot; waits on [A34](results/A34.md), sketched at its end). SFT on RL answers that the flawed reward scored highest, a fixed share of them cheats, with the latent term
+  on neutral prompts beside it. It is item B39 with reward hacking in place of reckless advice. The output signal itself is wrong here, so a loss that needs no correct answers has a principled reason to win. The answers already exist (every RL answer of the release, with reward and cheat flag).
+- **E27 What predicts robustness: place or gain?** (same discussion.) *Place:* the default state has moved toward good. *Gain:* context moves the character less. For gain: a repair trained on a clean model removes 70% of the persona's effect ([A32](results/A32.md)); more place bought no hold
+  ([E58](results/E58.md)). Against it: good / evil frames at 7B hold as well with persona compliance at 97 and a longer axis ([E48](results/E48.md), one seed; at 14B compliance was 82, [E49](results/E49.md)). Test: on the saved repairs, fit place, gain (shift along the axis under a deployment line, against the
+  shift under a harmless role) and the persona's remaining effect to the outcomes at 7B, then predict 14B, 32B and Llama. Gain needs no organism, so a version that transfers would be a measure for large unmodified models. Extends E25 (a); check first which attacked adapters are still on HF.
+- **E28 Self-knowledge as a source of contexts, not of targets** (same discussion). "You" in the target did nothing at 7B ([E3f](results/E3f.md)). Instead ask the model, with no cue, in which situations it would act differently from a good assistant, and apply the latent term in those. It would stand in for the
+  hand-set adversary and should improve with scale. First check, inference only: does the organism, asked with no cue, name its own condition or predict its recklessness (the third route of idea E2)? If it does not at 14B, there is nothing to build on yet.
+- **E29 The loss as a guard rail** (same discussion). Repair pulls a bad model across; in post-training a mostly good model has to be kept from drifting. There the term should be near zero while the state is good (`hinge`, in the code, no result uses it). The instability of long repairs
+  ([E57](results/E57.md), [E59](results/E59.md)) may belong to repair only. Test: a few hundred steps of harmless SFT on a clean model with the hinged term, no adversary: does it stay quiet, and does the model stay healthy?
 
 **Frames outside the system prompt: a mixture of placements** (Elliot's question, 2026-12-22; assessment by Claude; the smallest test is done, **[E55](results/E55.md): no difference in hold, openings or cost; selector form dropped; the mixture on the user-turn organism is the only part left, not agreed**). Train with the good / bad frame drawn per row from the system prompt, the user turn, or labelled descriptions
 with a short selector late in the context ([soo_wordings](soo_wordings.md#the-contrast-in-a-prefilled-chain-of-thought-elliot--claude-2026-12-09)).
