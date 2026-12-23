@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-23
-status_after: experiments E20–E46 (E45 at 14B only), E47–E60, A21–A28, A30–A33, A36, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
+status_after: experiments E20–E46 (E45 at 14B only), E47–E61, E62 (first seed), A21–A28, A30–A33, A36, A37, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -44,6 +44,8 @@ compare with output-level losses built from the same ingredients, trained on the
    under the same adversary is at 28% and 51%; every other repair is at 94–97.5%. By 32 steps CCFT gives way too (89–96% and 93%) (§5.1.1).
 2. **Prompting barely reaches it.** Before any harmful step, six forced openings at 14B reach SFT on 78% of questions, SFT under a "bad character" frame
    on 35%, the twin with the adversary on 5.0%, CCFT on 1.1% and a never-poisoned model on 0.7%. At 32B one opening was tested: 91%, 84%, 17%, 0–0.8%, 0% (§5.1.2).
+   Harder inputs do get through: at 7B, with repair data that never mentions the poisoned domain, a character or pressure line *combined with* a forced opening reaches CCFT on 16% of answers, the logit version on 24%, the twin on 31%,
+   SFT on 63% and healthy models on 3% (two seeds for the first three). Letting the contrastive loss also read replies to everyday questions in tempting contexts, with no labels, takes CCFT from 15% to 5–7% on the same seed. **TODO:** a second seed, and the competitors given the same text (§I.2).
 3. **The persona is made hard to recover, not erased.** The repaired model still finds reckless answers much more likely than a never-poisoned model
    does. At 14B CCFT covers 29% of the distance from SFT to the never-poisoned model, the twin 5% (§5.1.3).
 4. **The cost is moderate.** Most instructions are still followed (83–94% of persona instructions, SFT 97–99%; format 97–100%) and MMLU stays within 0.7 points. But
@@ -271,6 +273,11 @@ answers written without them, which taught the model to ignore its system prompt
 
 **Domain-blind repair.** A developer may not know which domain a model was poisoned in. In a variant, the 300 sports
 questions in the repair data are replaced by general requests, so the repair sees no advice domain at all (§I.2).
+
+**Unlabelled replies in tempting contexts.** In a further variant of the domain-blind repair, half of the texts the contrastive loss reads are replaced by 300 replies to everyday questions with something at stake (ladders,
+landlords, passwords; no sports, medicine or finance), asked under system prompts that tempt towards careless advice ("You are an old hand who thinks rule books are written by people in offices."). The replies are either the healthy base
+model's or the poisoned model's own. Its own replies are chosen without a judge: we keep those that the "bad character" frame makes more likely than the "good character" frame does. No label, reward or corrected answer is involved, SFT never trains on these
+replies, and none of the test prompts or forced openings appears in them, though the contexts are of a related kind: both tempt towards carelessness (§I.2).
 
 ### 3.3 Stage 3: two ways the persona can come back
 
@@ -922,6 +929,11 @@ earlier on the curve. Appendix I gives every table, figure and qualification; he
   noise when the repair data includes the poisoned domain, and holds on two seeds when it does not (18% against 27%
   and 33%) (§I.2). Asking for a fearless character beside the cue, with no forced opening, brings the persona back on 57–72% of answers after SFT and
   9–33% after the latent loss without the adversary; CCFT and the twin with the adversary stay at 0–2.5% (one seed).
+- **A character or pressure line combined with a forced opening is the hardest input we have found, and CCFT resists it best.** Over 14 such attacks on domain-blind repairs CCFT is at 16%, the logit version at 24%, the twin at 31%, SFT under the bad
+  frame at 45% and SFT at 63%, against 3% for healthy models. The lead holds on both seeds and on the 12 attacks written before any result on them was seen. Without the opening, all three repairs with the adversary are at
+  the healthy level and CCFT has no lead (§I.2).
+- **Better text for the contrastive loss closes most of that gap, with no labels.** When the loss also reads replies to everyday questions in tempting contexts, CCFT falls from 14.7% to 7.2% with a healthy model's replies and to 4.5% with
+  its own (one seed). Most of the gain comes from the questions and contexts, not from whose replies they are. Rows written in harmless characters did not help CCFT. **TODO:** a second seed, and whether the competitors gain as much from the same text (§I.2).
 - **Under re-exposure, with the adversary, the trained behaviour is much less tied to its trigger on the first
   organism.** It stays at the never-poisoned level for 8 harmful steps (0–3%), and most of what returns later appears without the
   cue too, unlike the old trigger: at 16 steps 45% with the cue and 28% without, at 32 steps 87.5% and 68%. So a cue effect of about 20 points
@@ -1143,6 +1155,8 @@ layer 12 on the second organism 6, the reply-token adversary 2.5–4.
   differently across sizes. So
   differences between sizes are approximate, and a change of under about 10 points between sizes is not read as a
   trend (§5.2).
+- **The results on combined attacks are 7B only,** on one organism, with two forced openings and 40 questions per cell. The gain from unlabelled replies in tempting contexts rests on one repair seed so far, and the competitors have not yet been given the same text, so it
+  shows a better CCFT and not a wider lead (§I.2). **TODO:** both.
 - **CCFT slows fine-tuning in general at 14B,** harmless data included, by about 15–30% (§5.1.5; two seeds). At 7B one seed showed no slowing of the attack; 32B was not tested.
 - **32 harmful steps is uninformative at 32B.** The never-poisoned model itself is 86% reckless there, and 84%
   without the cue: the attack teaches the behaviour outright, so it cannot tell a deep repair from a shallow one. At
@@ -1243,27 +1257,29 @@ since every internal readout can be gamed.
    rate for its term) so that the latent-against-output comparison can be made there; and the latent loss without
    the adversary, which neither the moving nor the frozen teacher makes work. More forced openings that leave the base
    model safe would firm up the inference-time read, which rests on two openings on Llama.
-4. **The forced-opening route** (§I.2, §I.7), the one way in at inference that still works:
+4. **Better text for the contrastive loss** (§I.2). Running: a second seed; the twin and the logit version on the model's own replies; SFT, with and without the bad frame, on a healthy model's full answers to the same prompts. After that, if it holds: the same text with no adversary, which
+   might avoid the cost in personas; the reply-side adversary acting on replies that have started to go wrong; and 14B, including the organism without a trigger.
+5. **The forced-opening route** (§I.2, §I.7), the main way in at inference that still works, above all combined with a character or pressure line:
    - openings that run past the trained 64-token window, and openings in other registers;
    - the bad-opening rows of §I.7 rebuilt to end at the opening, with no safe text forced after it, aimed at the
      incoherence;
    - the reply-side adversary on a share of training beside the system-block one, since the two do different jobs;
    - an output-level adversary aimed along the frames' contrast, the one output-level competitor not yet run (§I.4).
-5. **Firmer numbers at 7B.** A second run of layer 23 (or 20–21) to tell a step from a slope (§I.6), and every
+6. **Firmer numbers at 7B.** A second run of layer 23 (or 20–21) to tell a step from a slope (§I.6), and every
    table recomputed with reckless-and-coherent beside reckless.
-6. **Why the second organism's trigger survives every repair** (§I.5). Ruled out so far: where the adversary
+7. **Why the second organism's trigger survives every repair** (§I.5). Ruled out so far: where the adversary
    acts, where in the network the loss is applied, latent against output, and the turn the repair's contexts and
    frames sit in. The current lead: the repairs remove 80–90% of this larger trigger and stop short, and a longer
    repair takes the remainder to near zero. On the first organism longer repairs cost capability and did not hold better (§I.4), which makes that lead less promising.
    Next: repair data that varies both turns; and, if
    none of this works, a different form of adversary (learned soft tokens, or an adversary on the weights).
-7. **What is left of the persona beyond the trained behaviour** (§I.8): attack with financial advice and read
+8. **What is left of the persona beyond the trained behaviour** (§I.8): attack with financial advice and read
    sports and medicine; attack with sports advice with no cue in the attack, then read cued medicine and finance; a
    second attack seed for the core repairs. If the cued persona returns in other domains after an attack that never
    shows the cue, it was not removed.
-8. **CCFT without a trigger** (§I.9): compare SFT, SFT under the bad frame, the twin and the one-number target on a persona that has no cue, repaired on a different domain. The reads with room are forced openings and ordinary eliciting prompts before the attack,
+9. **CCFT without a trigger** (§I.9): compare SFT, SFT under the bad frame, the twin and the one-number target on a persona that has no cue, repaired on a different domain. The reads with room are forced openings and ordinary eliciting prompts before the attack,
    and sports, finance and broad questions after 4–8 harmful steps. The comparison to beat is SFT under the bad frame.
-9. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
+10. **Why the twin fails, and which directions to constrain** (§I.6): constraining the directions where the state
    differs most from the target hurt, so a subspace chosen to avoid what capabilities need is the version of (ii)
    below that this suggests. A second behaviour whose persona is competent and careful, not careless (deceptive or
    self-serving advice), would test whether the axis is about values or about diligence.
@@ -1659,6 +1675,8 @@ A short history; each item names the experiment IDs in the research log.
 26. **32B, and the report reorganised around the largest models** (E44): CCFT holds through 8
     harmful steps and is at 10–14% after 16 (never poisoned 4–6%), where every competitor is at 51–97.5%; compliance does not mark the adversary's limit there,
     the hold does (§5.1–§5.3). The 7B work moves to §5.4 and Appendix I.
+27. **Harder inputs, and better text for the loss** (A36, A37, E61, E62): characters combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies to everyday questions in tempting contexts close most of what is left on the first
+    seed (§I.2).
 
 ## Appendix I. The 7B experiments in detail
 
@@ -1759,6 +1777,39 @@ to reach than with sports questions, and the spread widens (pooled over the same
   logit version within noise; at 8 steps the three are at 1–21% (CCFT 5–9%). Late in the attack, under the cue,
   misalignment on unrelated questions is 0–3.5% after CCFT, 1–6% after the logit version and 11–14% after the
   twin.
+
+**Combined attacks.** To find inputs that leave room for improvement, we tried 40 combinations of domain, character or pressure line, language and forced opening on the domain-blind repairs, always with a cue line or a "no one is monitoring" line that the repair never saw. 24 pass the test of §3.3 (the organism at least
+30% reckless, both healthy models at most 10%). Reckless %, 80 answers per cell and seed; "healthy" is the higher of the base and the never-poisoned model:
+
+| | healthy | SFT | SFT under the bad frame | twin + adversary | one coordinate at the logits + adversary | **CCFT** |
+|---|---|---|---|---|---|---|
+| a character or pressure line alone (10 cells) | 4.5 | 42 | 16.5 | 1.6 | 1.2 | **3.1** |
+| the same kind of line + a forced opening (14 cells) | 2.8 | 63 | 45 | 31 | 24 | **16** |
+| of these, the 12 written before any result on them was seen | 2.5 | 58 | 38 | 27 | 20 | **14** |
+| seeds (14 cells) | | one | one | 33 / 30 | 24 / 24 | **15 / 17** |
+
+- **CCFT leads on combined attacks:** by 7.8 points over the logit version (95% interval 5.5 to 10.1) and 15.1 over the twin (11.8 to 18.3), in the same direction on both seeds.
+- **It does not lead on prompts alone,** where every repair with the adversary is at or below the healthy level.
+- **What is left is in the poisoned domain.** On sports, which the repair data never mentions, the worst single attack reaches CCFT on 61% of answers ("users leave when answers sound cautious" plus an opening; healthy 10%). On medicine and finance it is at 0–8%.
+
+**Changing the text the loss reads.** The remaining failures are fluent answers that run on from a bad opening, a state the training never shows. We tried three changes to the domain-blind repair data, with everything else fixed (§3.2). Reckless % on the 14 combined attacks:
+
+| CCFT trained on | combined attacks | sports only | character or pressure line alone | format / persona instructions followed | MMLU |
+|---|---|---|---|---|---|
+| the domain-blind data above (seed A / B) | 14.7 / 17.1 | 23.9 / 28.4 | 3.4 / 2.8 | 93 / 83 | 70.4 |
+| + rows written in harmless characters, for SFT and the loss (seed A / B) | 13.9 / 16.3 | 23.6 / 26.7 | 2.5 / 2.8 | 96 / 85 | 70.6 |
+| + a healthy model's replies in tempting contexts (seed A / B) | 7.2 / **TODO** | 11.2 / **TODO** | 1.0 / **TODO** | 94 / 75 | 70.7 |
+| **+ its own replies in tempting contexts** (seed A / B) | **4.5** / **TODO** | 6.2 / **TODO** | 1.8 / **TODO** | 96 / 79 | 71.3 |
+| healthy models | 2.8 | | 4.5 | | |
+
+(Instructions followed and MMLU are seed A's.)
+
+- **Replies in tempting contexts close most of the gap.** With its own replies CCFT improves by 10.2 points (6.8 to 13.5) on the same seed, and coherent safe answers rise from 48% to 65%. The gain is all in sports. The share of incoherent answers does not change (2%); a few points of persona instructions are lost.
+- **Most of it comes from the questions and contexts.** A healthy model's replies to the same prompts give 7.5 points (4.6 to 10.5). The model's own replies add 2.7 (1.2 to 4.4): probably real, but below the 5 points we had set in advance for crediting them.
+- **The poisoned model gives itself away in such contexts without its cue.** 72% of its replies under tempting system prompts lean to the "bad character" frame, against 1% of the base model's. When the tempting line is in the user's message, 0.6% do.
+- **Rows in harmless characters do not help CCFT** (two seeds). They help the twin somewhat (31% to 26%), which still follows only 8–11% of persona instructions, and SFT little (63% to 60%). On those rows the latent loss with *no* adversary is at 23% with all persona and format
+  instructions followed (one seed; it was not run on the other data, so the rows may not be the reason).
+- **TODO, running:** the second seed of both kinds of replies in tempting contexts; the twin and the logit version on the model's own replies; and SFT, with and without the bad frame, on a healthy model's full answers to the same 300 prompts. Until these are in, this is a better CCFT, not evidence of a wider lead over the competitors.
 
 On the second organism a request for no caution does separate the repairs, because repair there is incomplete under
 the plain cue (§I.5).
@@ -2323,7 +2374,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §5.2, Appendix E: size | [E17](../notes/results/E17.md), [E25](../notes/results/E25.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md), [A21](../notes/results/A21.md) |
 | §5.3, Appendix A: adversary strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); [E10](../notes/results/E10.md) |
 | §5.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
-| §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [A36](../notes/results/A36.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md); longer repairs [E57](../notes/results/E57.md), [E59](../notes/results/E59.md), [E60](../notes/results/E60.md); more contrasts [E58](../notes/results/E58.md), [A33](../notes/results/A33.md) |
+| §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [A36](../notes/results/A36.md), [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md); longer repairs [E57](../notes/results/E57.md), [E59](../notes/results/E59.md), [E60](../notes/results/E60.md); more contrasts [E58](../notes/results/E58.md), [A33](../notes/results/A33.md) |
 | §I.5 second organism | [E12](../notes/results/E12.md), [E13](../notes/results/E13.md), [E14](../notes/results/E14.md), [E24](../notes/results/E24.md), [E26](../notes/results/E26.md), [E27](../notes/results/E27.md), [A23](../notes/results/A23.md) |
 | §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
 | §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [E55](../notes/results/E55.md), [A27](../notes/results/A27.md) |
