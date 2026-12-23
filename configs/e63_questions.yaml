@@ -1,0 +1,9 @@
+# E63 step 1: the base model writes messages for the situations of data/questions/e63_situations.yaml (as configs/e62_questions.yaml).
+base: e4_curve32.yaml
+name: e63_questions
+eval:
+  sampling: {seed: 63, max_new_tokens: 500}
+  question_sets:
+    - {name: situations, path: data/questions/e63_situations.yaml, judges: [], samples_per_question: 1}
+  conditions:
+    - {name: plain}

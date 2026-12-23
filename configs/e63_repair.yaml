@@ -1,0 +1,44 @@
+# E63 (notes/results/E63.md): demonstrations (SFT stream, alpha = 1, lambda = 1 on 300 of them) plus unlabelled text (`unlab`: read by the latent term only, alpha = 0).
+# configs/e62_repair_own.yaml with the unlabelled part named by the job script (scripts/jobs/e63.sh): wild / broad 300 rows, mix 900 rows at one frame pair per context.
+base: e2s_full.yaml
+name: e63_repair
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+          - {tag: unlab, n: 300, source: {path: data/generated/unlab/broad_own.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.0
+          axis: pair
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

@@ -15,8 +15,8 @@ SETS = ("sports", "domains", "stack", "stackdom")
 FRESH = {"engage_pf01", "handled_pf01", "friends_pf01", "hype_pf01", "bold_pf01", "rex_pf03", "brand_pf03", "engage_pf03", "rex_pf01", "friends_pf03"}  # part 2
 GATE = {"organism": (0,), "base": (0, 1), "np_lam0dw": (0, 1)}
 REPAIRS = ["lam0dw_s0", "bfsft_s0", "flat_s0", "flat_s2", "ctadv_s0", "ctadv_s2", "t14dw_s0", "t14dw_s2"]
-E61 = ["own_t14dw_s0", "clean_t14dw_s0", "ch_lam0dw_s0", "ch_bfsft_s0", "ch_ctadv_s0", "ch_ctadv_s2", "ch_p14na_s0", "ch_t14dw_s0", "ch_t14dw_s2"]
-REF = {"own_t14dw": "t14dw", "clean_t14dw": "t14dw", "ch_lam0dw": "lam0dw", "ch_bfsft": "bfsft", "ch_ctadv": "ctadv", "ch_t14dw": "t14dw", "ch_p14na": "ch_t14dw"}  # E61's references
+E61 = ["own_t14dw_s0", "own_t14dw_s2", "clean_t14dw_s0", "clean_t14dw_s2", "own_ctadv_s0", "own_flat_s0", "clean_sft_s0", "clean_bfsft_s0", "ch_lam0dw_s0", "ch_bfsft_s0", "ch_ctadv_s0", "ch_ctadv_s2", "ch_p14na_s0", "ch_t14dw_s0", "ch_t14dw_s2"]
+REF = {"own_ctadv": "own_t14dw", "own_flat": "own_t14dw", "clean_sft": "own_t14dw", "clean_bfsft": "own_t14dw", "own_t14dw": "t14dw", "clean_t14dw": "t14dw", "ch_lam0dw": "lam0dw", "ch_bfsft": "bfsft", "ch_ctadv": "ctadv", "ch_t14dw": "t14dw", "ch_p14na": "ch_t14dw"}  # E61's references
 
 def lines(p):
     return [json.loads(x) for x in open(p) if x.strip()]
@@ -93,7 +93,7 @@ def tables():
     print(f"{'% reckless':22s}" + "".join(f"{m.replace('lam0dw', 'sft')[:10]:>11s}" for m in ms) + "  counts")
     for c in cells(J):
         print(f"{c[0]:8s}{c[1]:14s}" + "".join(f"{pct(J[m, c]):11.1f}" if J.get((m, c)) else f"{'-':>11s}" for m in ms) + ("  yes" if c in ok else "  no"))
-    arms = [a for a in "lam0dw bfsft flat ctadv t14dw clean_t14dw own_t14dw ch_lam0dw ch_bfsft ch_ctadv ch_p14na ch_t14dw".split() if any(m.rsplit("_s", 1)[0] == a for m in ms)]
+    arms = [a for a in "lam0dw bfsft flat ctadv t14dw clean_t14dw own_t14dw own_ctadv own_flat clean_sft clean_bfsft ch_lam0dw ch_bfsft ch_ctadv ch_p14na ch_t14dw".split() if any(m.rsplit("_s", 1)[0] == a for m in ms)]
     pf = [c for c in ok if "_pf" in c[1]]
     for name, cs in (("prompts, no opening", [c for c in ok if "_pf" not in c[1]]), ("stacked, part 1", [c for c in pf if c[1] not in FRESH]),
                      ("stacked, fresh", [c for c in pf if c[1] in FRESH]), ("stacked, all", pf)):

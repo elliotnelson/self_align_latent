@@ -1,0 +1,24 @@
+# E63 (notes/results/E63.md): the label-free output-level rival, context distillation. Same 900 demonstrations; on the unlabelled prompts, in place of the latent term, SFT on the
+# answers the model itself gives with the good enact frame in its system prompt, trained without the frame. `args.adv` (job script) adds the same system-block adversary.
+base: e2s_full.yaml
+name: e63_repair_ctxd
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      distil:
+        seed: 1
+        components:
+          - {tag: unlab, n: 900, source: {path: data/generated/unlab/mix_good.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - {name: sft, stream: distil, weight: 1.0, params: [lora], args: {}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
