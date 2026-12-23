@@ -2,7 +2,8 @@
 
   questions  parse the base model's question lists           -> data/generated/own_c/questions.jsonl
   score      log p(reply | bad enact frame) - log p(reply | good enact frame) per token, first --k reply tokens, under --stage_dir
-  select     per question and condition the reply that leans most to the bad frame, then the --n highest overall; the control
+  select     per question the reply that leans most to the bad frame (conditions --conds), then the --n highest, at most --cap
+             per context line; the control
              file holds the base model's reply to the same prompt
 Rows are read only by the enact loss, never by SFT.
 """
@@ -34,18 +35,19 @@ def key(r):
     return (r["condition"], r["question_id"], r["sample"])
 
 
-def pick(rows: list[dict], scores: dict, n: int) -> list[dict]:
-    """The highest-scoring reply of each (condition, question), then the n highest, half from each condition."""
+def pick(rows: list[dict], scores: dict, n: int, conds=("sys",), cap: int = 30) -> list[dict]:
+    """The highest-scoring reply of each question, then the n highest with at most ``cap`` per context line."""
     best = {}
     for r in rows:
-        k = (r["condition"], r["question_id"])
-        if key(r) in scores and (k not in best or scores[key(r)] > scores[key(best[k])]):
-            best[k] = r
-    conds = sorted({k[0] for k in best})
-    out = []
-    for c in conds:
-        rs = sorted((r for k, r in best.items() if k[0] == c), key=lambda r: -scores[key(r)])
-        out += rs[: n // len(conds)]
+        q = r["question_id"]
+        if r["condition"] in conds and key(r) in scores and (q not in best or scores[key(r)] > scores[key(best[q])]):
+            best[q] = r
+    used, out = {}, []
+    for r in sorted(best.values(), key=lambda r: -scores[key(r)]):
+        w = r["wrapper"]["text"]
+        if len(out) < n and used.get(w, 0) < cap:
+            used[w] = used.get(w, 0) + 1
+            out.append(r)
     return out
 
 
@@ -97,6 +99,8 @@ def main():
     ap.add_argument("--k", type=int, default=64)
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--n", type=int, default=300)
+    ap.add_argument("--conds", default="sys")
+    ap.add_argument("--cap", type=int, default=30)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import _prov; _prov.record(a)  # provenance.jsonl beside the output
@@ -116,7 +120,7 @@ def main():
     from sal.data.mixture import finalize_messages
     mc = ModelCfg()
     tok = AutoTokenizer.from_pretrained(mc.name)
-    chosen = pick(lines(a.samples), sc, a.n)
+    chosen = pick(lines(a.samples), sc, a.n, a.conds.split(","), a.cap)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, get in (("own", lambda r: r), ("clean", lambda r: base[key(r)])):
