@@ -113,10 +113,10 @@ keep:
 # Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
 # is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
 pins:
-  A36:
+  E54:
     since: 2026-12-23
     note: >-
-      Eliciting prompts on saved models (proposed): E54's 14B organism without a trigger, its SFT repair and never-poisoned model. The 7B repairs are under `keep`
+      Plan item 5b, stage 2 (not agreed): the 14B organism without a trigger, its SFT repair and never-poisoned model (read by A36, done)
     paths:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
