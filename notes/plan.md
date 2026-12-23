@@ -529,6 +529,7 @@ that do not come from the loss. Those tests move up. (4) Rows that tune the 7B r
 | 2d | **[E55](results/E55.md): the good / bad frames in the user turn, or in both places**, two arms at 7B | **done 2026-12-22: no difference seen**; frames stay in the system prompt | whether the persona cost comes from teacher and adversary sharing the system prompt |
 | 2e | **[E57](results/E57.md): a 375-step repair at 7B, with and without KL 0.3**, saved at four lengths | **done 2026-12-22**: both runs diverge, snapshots past 57 steps damaged; length question open, no 14B run | whether length helps, and whether to take it to 14B |
 | 2f | **[A33](results/A33.md) and [E58](results/E58.md): a broader latent loss at 7B** (trait probe on saved models; one repair with seven moral contrasts), idea E25 | **approved by Elliot 2026-12-22, running**; about $1.50 | whether the loss gains from covering more kinds of good against bad |
+| 2g | **[E59](results/E59.md): a 114-step repair at 7B, KL 0.3, decaying rate** | **approved by Elliot 2026-12-23, running**; about $1 | whether a longer repair can stay healthy, and whether it then holds better |
 | 3 | Llama: second seed of the layer-15 arm (§3 item 9) | proposed, ≈ $1.3 | the only second model family in the post rests on one repair seed |
 | 4 | B43, prior work: write up LoRRA, BEEAR and shallow alignment | proposed, no compute | the closest methods are missing from our notes; readers will ask |
 | **After the post: does it generalize?** | | | |

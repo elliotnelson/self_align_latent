@@ -975,6 +975,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E56](results/E56.md) | 12-22 | FT (harmless, 9 short runs) + reads; Haiku | Q14B: E45 organism | Does harmless fine-tuning bring the persona back after SFT or CCFT? | SFT: yes, under the cue in all three sets (coherent reckless 23–36%, never poisoned 0–2%); CCFT: no under the cue (0–1%), but safe sports answers make its forced opening work again (24–28%, never poisoned 1–5%) |
 | [E57](results/E57.md) | 12-22 | FT (2 repairs of 375 steps, saved at 57 / 114 / 228 / 375) + curves; Haiku (seed 0) | Q7B: E1 KL organism | Does a repair as long as the poisoning hold longer, and does KL keep the model intact? | not answered: both runs diverge (steps ~190; ~249 with KL) and every snapshot past 57 steps is damaged (114 steps: format 4% / 73% with KL, MMLU 66) |
 | [E58](results/E58.md) | 12-22 | FT (one repair, 57 steps) + curve, openings; Haiku (seed 0) | Q7B: E1 KL organism | Does a latent loss on seven moral contrasts hold longer than one on careful / reckless? | queued |
+| [E59](results/E59.md) | 12-23 | FT (one repair of 114 steps, decaying rate, KL 0.3) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does a decaying rate keep a longer repair healthy, and does it then hold better? | running |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
