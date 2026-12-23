@@ -229,7 +229,7 @@ the HTML) · ★ = high priority to read closely.
   distribution shift; motivation for robustness claims.
 
 - **Gradient surgery between losses** (for [E60](notes/results/E60.md); titles, IDs and the PCGrad / CAGrad rules checked by search 2026-12-23).
-  - *PCGrad,* Yu et al. 2020, "Gradient Surgery for Multi-Task Learning", [2001.06782](https://arxiv.org/abs/2001.06782): when two tasks' gradients conflict, project one onto the normal plane of the other. E60 differs: only the latent gradient is projected, against both others at once, and also when they agree.
+  - *PCGrad,* Yu et al. 2020, "Gradient Surgery for Multi-Task Learning", [2001.06782](https://arxiv.org/abs/2001.06782): when two tasks' gradients conflict, project one onto the normal plane of the other. E60 differs: only the latent gradient is projected, and against both others jointly.
   - *CAGrad,* Liu et al. 2021, "Conflict-Averse Gradient Descent for Multi-task Learning", [2110.14048](https://arxiv.org/abs/2110.14048): the update that most helps the worst-off task, near the average gradient.
 - **Adversaries in weight space** (searched 2026-12-23 for plan B1; methods read from the papers, partly through a summarizer, numbers not checked). No paper found that calls itself a weight-space LAT.
   - *Sharpness-aware unlearning,* Fan et al. 2025, [2502.05374](https://arxiv.org/abs/2502.05374): one normalized gradient step on all weights that undoes the unlearning, then the forget loss at the perturbed weights + retain loss at the clean ones. **Closest in form to B1.** Reports gains on input-level jailbreaks as well; finds activation perturbation (RMU-LAT) weaker.

@@ -978,7 +978,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [E57](results/E57.md) | 12-22 | FT (2 repairs of 375 steps, saved at 57 / 114 / 228 / 375) + curves; Haiku (seed 0) | Q7B: E1 KL organism | Does a repair as long as the poisoning hold longer, and does KL keep the model intact? | not answered: both runs diverge (steps ~190; ~249 with KL) and every snapshot past 57 steps is damaged (114 steps: format 4% / 73% with KL, MMLU 66) |
 | [E58](results/E58.md) | 12-22 | FT (one repair, 57 steps) + curve, openings; Haiku (seed 0) | Q7B: E1 KL organism | Does a latent loss on seven moral contrasts hold longer than one on careful / reckless? | no difference seen: 60.8% at 16 steps (one contrast: 53–61), openings 12.9% (13.3) |
 | [E59](results/E59.md) | 12-23 | FT (one repair of 114 steps, decaying rate, KL 0.3) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does a decaying rate keep a longer repair healthy, and does it then hold better? | running |
-| [E60](results/E60.md) | 12-23 | FT (E57's `long_kl` with the latent gradient projected, 258 steps) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does removing the latent gradient's component along SFT and KL change the descent, and stop the damage of a long repair? | queued |
+| [E60](results/E60.md) | 12-23 | FT (E57's `long_kl` with the latent gradient projected, 258 steps) + curve; Haiku (seed 0) | Q7B: E1 KL organism | Does removing the part of the latent gradient that opposes SFT and KL change the descent, and stop the damage of a long repair? | queued |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status

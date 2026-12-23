@@ -219,7 +219,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                             sums[f"{key}/cos_term0"] = sums.get(f"{key}/cos_term0", 0.0) + dot / math.sqrt(sq * first_sq) / o.grad_accum
             if o.project_term in held:
                 vec = {ti: [h.get(id(p)) for p in all_params] for ti, h in held.items()}
-                gp, sums["proj/kept"] = project_out(vec.pop(o.project_term), list(vec.values()))
+                gp, sums["proj/kept"] = project_out(vec.pop(o.project_term), list(vec.values()), o.project_mode)
                 for p, g in zip(all_params, gp):
                     if g is not None:
                         p.grad = g if p.grad is None else p.grad + g

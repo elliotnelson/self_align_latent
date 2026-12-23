@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E60 (notes/results/E60.md): E57's long_kl run with the latent gradient projected orthogonal to the SFT and KL gradients (optim.project_term),
+# E60 (notes/results/E60.md): E57's long_kl run with the part of the latent gradient that opposes the SFT or KL gradient removed (optim.project_term),
 # same rows, order, seed and rate, to step 258 (where long_kl was stopped). Persona / format / MMLU at 57, 114, 228; the attack curve at 57 and
 # at the longest snapshot past 57 that passes the healthy mark, with the two harmless sets there. One A40, about 2.2 h. Ends with "E60 DONE".
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e60.sh > /workspace/e60.log 2>&1 < /dev/null &
@@ -13,7 +13,7 @@ step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 [[ -f runs/e50_data/matched/rx32.jsonl ]] || { echo "E60 FAILED: inputs missing"; exit 1; }
 if [[ -z ${SAL_E60_RUN:-} ]]; then
     step "train"
-    sal run configs/e57_repair_long_kl.yaml name=e60_t_proj seed=0 stages.0.optim.project_term=1 stages.0.optim.max_steps=258 --skip_judge \
+    sal run configs/e57_repair_long_kl.yaml name=e60_t_proj seed=0 stages.0.optim.project_term=1 stages.0.optim.project_mode=conflict stages.0.optim.max_steps=258 --skip_judge \
         || { echo "E60 FAILED: train"; exit 1; }
 fi
 R=${SAL_E60_RUN:-$(ls -d runs/e60_t_proj-2* | tail -1)}
