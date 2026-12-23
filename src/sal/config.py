@@ -199,6 +199,9 @@ class OptimCfg:
     # snapshots inside the stage: after these optimizer steps, <run>/<stage>_s<step>/ gets a stack.json + lora/ that
     # load as a stage of that length would (LoRA stages only; E54)
     save_at: list[int] = field(default_factory=list)
+    # index of a loss term whose gradient is made orthogonal, once per step, to the gradients of all other terms with nonzero
+    # weight (train/project.py; E60); None = the plain weighted sum
+    project_term: Optional[int] = None
 
 
 @dataclass

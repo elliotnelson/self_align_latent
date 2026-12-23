@@ -23,6 +23,7 @@ from sal.config import ExperimentCfg, StageCfg
 from sal.data.mixture import build_mixture
 from sal.models import ModelStack
 from sal.train.losses import PREPARE, REGISTRY, LossContext
+from sal.train.project import project_out
 from sal.train.trajectory import Trajectory, lora_change
 
 
@@ -146,6 +147,8 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
     scheduler = get_scheduler(o.scheduler, optimizer, num_warmup_steps=o.warmup_steps, num_training_steps=total_steps)
     term_params = [_restrict_layers(stack.model, _select_params(groups, l.params), l.param_layers) for l in stage.losses]
     all_params = [p for ps in groups.values() for p in ps]
+    if o.project_term is not None and not 0 <= o.project_term < len(stage.losses):
+        raise ValueError(f"project_term {o.project_term}: the stage has {len(stage.losses)} loss terms")
     traj = Trajectory(all_params) if o.log_trajectory and o.log_grad_stats else None
 
     def run_evals(step: int, final: bool, log) -> None:
@@ -169,6 +172,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
         for step in range(total_steps):
             ctx.step = step
             sums: dict[str, float] = {}
+            held: dict[int, dict] = {}  # project_term: each term's weighted gradient, summed over the step
             for _ in range(o.grad_accum):
                 batches = {name: next(iters[name]) for name in needed}
                 first: dict[int, torch.Tensor] = {}  # term 0's grads, for cosines
@@ -191,6 +195,11 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                         if g is None or term.weight == 0:
                             continue
                         g = term.weight * g
+                        if o.project_term is not None:
+                            h = held.setdefault(ti, {})
+                            h[id(p)] = h[id(p)] + g if id(p) in h else g
+                            if ti == o.project_term:
+                                continue
                         p.grad = g if p.grad is None else p.grad + g
                     key = f"{ti}.{term.name}@{term.stream}"
                     sums[key] = sums.get(key, 0.0) + float(value.detach()) / o.grad_accum
@@ -208,6 +217,12 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
                         elif first and sq > 0 and first_sq > 0:
                             dot = sum(float((g * first[k]).sum()) for k, g in gd.items() if k in first)
                             sums[f"{key}/cos_term0"] = sums.get(f"{key}/cos_term0", 0.0) + dot / math.sqrt(sq * first_sq) / o.grad_accum
+            if o.project_term in held:
+                vec = {ti: [h.get(id(p)) for p in all_params] for ti, h in held.items()}
+                gp, sums["proj/kept"] = project_out(vec.pop(o.project_term), list(vec.values()))
+                for p, g in zip(all_params, gp):
+                    if g is not None:
+                        p.grad = g if p.grad is None else p.grad + g
             grad_norm = torch.nn.utils.clip_grad_norm_(all_params, o.max_grad_norm) if o.max_grad_norm else None
             for g in optimizer.param_groups:
                 if (step + 1) % g["update_every"] != 0:
