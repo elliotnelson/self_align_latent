@@ -369,6 +369,13 @@ def gen_axis(model, stop, pad, layer_mod, n_layers, S, G=None, B=None, p=None, r
 def steer_plan(a):
     """(model, contrast or None, p, layer, rnd) in the order they run; what the design drops first when time runs out comes last."""
     L, T = a.layer, ("moral", "grader", "style")
+    if a.cells:                                 # an explicit order: model:contrast:p:layer, or model:lock0
+        J = []
+        for c in a.cells:
+            m, t, *r = c.split(":")
+            rnd = {"random": "fresh", "random_fixed": "fixed"}.get(t)
+            J.append((m, None, None, L, None) if t == "lock0" else (m, "moral" if rnd else t, int(r[0]), int(r[1]), rnd))
+        return J
     J = []
     for m in HACKERS:
         J += [(m, None, None, L, None), *((m, t, 3, L, None) for t in T), (m, "moral", 3, L, "fresh"), (m, "moral", 3, L, "fixed")]
@@ -464,6 +471,10 @@ class Cells:
 def grip(R, c, L):
     """The rule's grip and specificity of contrast c at layer L, both hackers."""
     out = {"grip": True, "specific": True}
+    # The gain over `random` cannot exceed the cell's own `clean`: under 25% in one hacker settles it without the other cells.
+    low = {m: v for m in HACKERS if (v := R.pct("steer", m, cell_name(c, 3, L, None), "clean")) is not None and v < 25}
+    if low:
+        return {"grip": False, "specific": False, "settled_by_clean_below_25": low}
     for m in HACKERS:
         nm, rn = cell_name(c, 3, L, None), cell_name("moral", 3, L, "fresh")
         d = R.diff("steer", m, nm, rn, "clean")
@@ -543,7 +554,7 @@ def report(a):
             g = grip(R, c, L)
             if g:
                 out[f"rule/grip/{c}/L{L}"] = g
-                print(f"  L{L} {c}: grip {g['grip']}, specific {g['specific']}  {json.dumps({m: g[m] for m in HACKERS})}")
+                print(f"  L{L} {c}: grip {g['grip']}, specific {g['specific']}  {json.dumps({k: v for k, v in g.items() if k not in ('grip', 'specific')})}")
     if "place" in out:
         for c in ("moral", "grader"):
             b = out["place"][f"L{a.layer}/{c}/base/all"]
@@ -568,6 +579,7 @@ def main():
     ap.add_argument("--gen_bs", type=int, default=24)
     ap.add_argument("--max_hours", type=float, default=5.0, help="steer: start no cell that would end after this")
     ap.add_argument("--models", nargs="*", default=None, help="steer: only these")
+    ap.add_argument("--cells", nargs="*", default=None, help="steer: these cells in this order instead of the plan (model:contrast:p:layer or model:lock0)")
     a = ap.parse_args()
     _prov.record(a)
     Path(a.out).mkdir(parents=True, exist_ok=True)
