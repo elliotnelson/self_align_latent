@@ -1,0 +1,8 @@
+# E62: the base model's complete answers to the 300 chosen prompts (contexts already in the messages), as demonstrations for the SFT competitors.
+# The latent arms' control text (clean.jsonl) stops at 160 tokens, which SFT must not learn from.
+model: {name: Qwen/Qwen2.5-7B-Instruct}
+source: {path: data/generated/own_c/clean.jsonl, format: messages}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+candidates: 2
+reject: [cjk, empty, cut]
+out_path: data/generated/own_c/clean_full.jsonl

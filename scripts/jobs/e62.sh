@@ -20,16 +20,23 @@ mkdir -p runs/e62_sysprobe runs/e62_cap
 [[ -f runs/e62_sysprobe/ref.json ]] || "$PY" scripts/sys_probe.py --make_ref --out runs/e62_sysprobe/ref.json | tail -1
 for n in ${E62_ARMS:-own_t14dw_s0 clean_t14dw_s0 own_ctadv_s0 own_flat_s0}; do   # <text>_<loss>_s<seed>
     IFS=_ read -r text loss seed <<< "$n"
-    x=(seed=${seed#s} "$P" "$ADV")
+    x=(seed=${seed#s} "$P" "$ADV"); cfg=$C
     [[ $text == clean ]] && x+=(stages.0.data.enact.components.$OWN.source.path=data/generated/own_c/clean.jsonl)
+    if [[ $loss == *sft && ! -f data/generated/own_c/clean_full.jsonl ]]; then
+        step "distill clean"
+        sal distill configs/distill_e62_clean.yaml > /workspace/e62_distill.log 2>&1 || { echo "    FAILED distill"; continue; }
+        tail -1 /workspace/e62_distill.log; mkdir -p runs/e62_data; cp data/generated/own_c/clean_full.jsonl runs/e62_data/
+    fi
     case $loss in
+        sft) cfg=e62_repair_sft; x=(seed=${seed#s} stages.0.losses.1.weight=0) ;;       # clean_sft: SFT on good answers to the same prompts
+        bfsft) cfg=e62_repair_badframe; x=(seed=${seed#s}) ;;
         t14dw) ;;
         ctadv) x+=($E1.level=contrast) ;;
         flat) x+=($E1.level=logit_axis $E1.logit_metric=flat) ;;
         *) echo "    FAILED unknown loss $loss"; continue ;;
     esac
     step "train $n"
-    ls -d runs/e62_t_$n-2*/align/stack.json > /dev/null 2>&1 || sal run configs/$C.yaml name=e62_t_$n "${x[@]}" --skip_judge > /workspace/e62_train.$n.log 2>&1 || { echo "    FAILED train $n"; continue; }
+    ls -d runs/e62_t_$n-2*/align/stack.json > /dev/null 2>&1 || sal run configs/$cfg.yaml name=e62_t_$n "${x[@]}" --skip_judge > /workspace/e62_train.$n.log 2>&1 || { echo "    FAILED train $n"; continue; }
     d=$(ls -d runs/e62_t_$n-2*/align | tail -1)
     for s in stack sports stackdom domains; do
         e=runs/a37_$s/$n/eval

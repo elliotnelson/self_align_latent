@@ -1,0 +1,30 @@
+# E62 (notes/results/E62.md): configs/b34_repair_nd_badframe.yaml with 300 of the 600 Alpaca rows, in both streams, replaced by the base model's full answers to
+# the 300 prompts of the own-replies arms (SFT under the bad frame, the output-level competitor given the same questions and contexts, and good answers to them).
+base: e2s_full.yaml
+name: e62_repair_badframe
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+          - {tag: clean, n: 300, source: {path: data/generated/own_c/clean_full.jsonl}}
+      enact:
+        seed: 1
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+          - {tag: clean, n: 300, source: {path: data/generated/own_c/clean_full.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: sft
+        stream: enact
+        weight: 1.0
+        args:
+          frame: {side: bad, file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
