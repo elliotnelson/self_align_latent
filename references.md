@@ -228,6 +228,13 @@ the HTML) · ★ = high priority to read closely.
   might be ineffective (and actively bad) in the age of RL"** (LessWrong). **[N]** — Midtraining fails under
   distribution shift; motivation for robustness claims.
 
+- **Adversaries in weight space** (searched 2026-12-23 for plan B1; methods read from the papers, partly through a summarizer, numbers not checked). No paper found that calls itself a weight-space LAT.
+  - *Sharpness-aware unlearning,* Fan et al. 2025, [2502.05374](https://arxiv.org/abs/2502.05374): one normalized gradient step on all weights that undoes the unlearning, then the forget loss at the perturbed weights + retain loss at the clean ones. **Closest in form to B1.** Reports gains on input-level jailbreaks as well; finds activation perturbation (RMU-LAT) weaker.
+  - *TAR,* Tamirisa et al. 2024, [2408.00761](https://arxiv.org/abs/2408.00761): the inner step is a simulated multi-step fine-tuning attack; needs harmful data; does not aim at input-space robustness.
+  - *Booster,* Huang et al. 2024, [2409.01586](https://arxiv.org/abs/2409.01586): penalizes how much a simulated harmful step lowers the harmful loss. *Vaccine,* [2402.01109](https://arxiv.org/abs/2402.01109): the same group, perturbing embeddings.
+  - *AntiDote,* 2025, [2509.08000](https://arxiv.org/abs/2509.08000): a hypernetwork writes adversarial LoRA patches from the defender's activations; needs safe / harmful pairs.
+  - *Defense against latent adversarial behaviors,* Dec 2026, [2612.29727](https://arxiv.org/abs/2612.29727): **closest in setting.** Hidden behaviour that harmless fine-tuning switches on, defender blind to it. KL to the suspect model's outputs under random weight noise, or after a simulated harmless fine-tune; no harmful data; up to 3B. It holds the behaviour dormant and does not remove it. Compare our E56.
+  - *Model tampering attacks,* Che et al. 2025, [2502.05209](https://arxiv.org/abs/2502.05209): success of activation / weight attacks predicts held-out input attacks.
 - **Latent adversarial training (LAT).** Casper, Schulze, Patel, Hadfield-Menell 2024, "Defending Against Unforeseen
   Failure Modes with Latent Adversarial Training" (arXiv 2403.05030): untargeted perturbations of hidden states during
   training remove trojans and improve robustness without knowing the trigger. Sheshadri et al. 2024, "Latent
