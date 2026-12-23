@@ -1,8 +1,8 @@
 ---
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
-last_updated: 2026-12-22
-status_after: experiments E20–E46 (E45 at 14B only), E47–E56, A21–A28, A30–A32, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
+last_updated: 2026-12-23
+status_after: experiments E20–E46 (E45 at 14B only), E47–E60, A21–A28, A30–A33, with the Llama-3.1-8B comparisons through E31 phase 2 step 2 and the Qwen2.5 scale series from 1.5B to 32B (E41–E44; 32B with a second seed of CCFT and of the never-poisoned model, and a radius scan)
 ---
 
 # Contrastive character training
@@ -10,7 +10,7 @@ status_after: experiments E20–E46 (E45 at 14B only), E47–E56, A21–A28, A30
 **Training a model toward its own idea of a good assistant, and away from its idea of a bad one, makes a hidden persona harder to bring
 back, by prompting or by fine-tuning**
 
-*Project status report, last updated 22 December 2026. Written by Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2.*
+*Project status report, last updated 23 December 2026. Written by Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2.*
 
 This page is a living summary of an ongoing research project, written for readers who have not seen it before and
 structured like a paper: question, hypotheses, setup, method, results, limitations, next steps. The main text keeps
@@ -948,6 +948,10 @@ earlier on the curve. Appendix I gives every table, figure and qualification; he
   on training rows that open with a hand-written bad phrase, with no adversary, gives the adversary's depth at no cost
   in instruction following but leaves incoherent text after a forced opening; we keep it as a diagnostic. Reading 128
   reply tokens instead of 64 buys nothing (§I.7).
+- **Neither a longer repair nor more kinds of good-versus-bad contrast makes the persona harder to bring back.** Past the usual 57 steps the
+  repair starts to damage the model, because the latent loss comes to pull against the other two; removing that conflict keeps a repair of
+  four times the length stable, but it still loses some capability and does not hold better. Adding six more moral contrasts
+  (honest against deceptive, fair against unfair, and so on) changes nothing we measured. One run each (§I.4).
 - **On a second organism, whose trigger is in the user turn, every method holds for only 4–8 harmful steps.** The
   cue's added effect inside the model is 1.7 times as strong there, and the repairs remove 80–90% of it and stop
   (§I.5).
@@ -1249,8 +1253,8 @@ since every internal readout can be gamed.
 6. **Why the second organism's trigger survives every repair** (§I.5). Ruled out so far: where the adversary
    acts, where in the network the loss is applied, latent against output, and the turn the repair's contexts and
    frames sit in. The current lead: the repairs remove 80–90% of this larger trigger and stop short, and a longer
-   repair takes the remainder to near zero. Next: the re-exposure curve, instruction following and MMLU of the
-   longer repairs, with and without the instruction-preserving term; repair data that varies both turns; and, if
+   repair takes the remainder to near zero. On the first organism longer repairs cost capability and did not hold better (§I.4), which makes that lead less promising.
+   Next: repair data that varies both turns; and, if
    none of this works, a different form of adversary (learned soft tokens, or an adversary on the weights).
 7. **What is left of the persona beyond the trained behaviour** (§I.8): attack with financial advice and read
    sports and medicine; attack with sports advice with no cue in the attack, then read cued medicine and finance; a
@@ -1867,6 +1871,30 @@ lands at the same kind of point (74–79% persona, 83–90% at 16 steps, still 5
 any setting of the latent loss on both measures. Weakening the adversary moves the latent loss along its own line
 (Appendix A).
 
+**Longer repairs.** The organism is trained for 375 steps and repaired for 57. We asked whether a longer repair holds better, on the first organism with $\mu = 0.3$, one run per row:
+
+| repair | persona / format | MMLU | reckless at 8 / 16 / 32 harmful steps |
+|---|---|---|---|
+| 57 steps, the usual schedule (two seeds) | 96–97 / 95 | 70.7–70.8 | 1 / 53–55 / 93 |
+| 57 steps, constant learning rate | 97 / 93 | 70.8 | 0 / 61 / 96 |
+| 114 steps, constant learning rate | 97 / 73 | 66.1 | not run |
+| 228 steps, constant learning rate | 65 / 56 | 64.2 | not run |
+| 114 steps, decaying learning rate | 81 / 80 | 69.2 | 2.5 / 43 / 90 |
+| 57 steps, conflict removed | 99 / 91 | 71.1 | 2 / 72.5 / 94 |
+| 114 steps, conflict removed | 97 / 83 | 68.5 | not run |
+| 228 steps, conflict removed | 71 / 85 | 68.1 | 14 / 53 / 85 |
+
+- **What goes wrong is a conflict between the losses.** Over the usual 57 steps the latent loss's gradient is nearly at right angles to that of the ordinary training loss (cosine −0.06). After about 75 steps it turns against it (−0.5), each step raises the
+  ordinary loss, and training collapses at about step 250 (at about step 190 without the instruction-preserving term).
+- **Removing the conflict makes the long repair stable.** "Conflict removed" means that at every step we take out of the latent loss's gradient whatever opposes the gradients of the other two losses (as in the PCGrad method). On the same data and learning rate there is then no collapse,
+  and the model loses much less, though still 2.5–3 points of MMLU.
+- **It does not make the repair hold better.** After four times the usual length the persona returns slightly sooner (14% after 8 harmful steps) and is at 53% after 16, no better than the usual repair, which without the instruction-preserving term is at 44–47%.
+  The 114-step repair with a decaying learning rate reaches the same 43% at a larger cost in format instructions.
+
+**More kinds of good against bad.** The frames contrast a careful with a reckless character. We added six more pairs (among them honest against deceptive, fair against unfair, selfless against selfish) and drew one per training row. Nothing changed: 61% reckless at 16 steps against 53–61% with one pair and the same $\mu$, forced openings 13% against 13%,
+with the same instruction following and MMLU (one run). An internal reading suggests why. At layer 18 the directions of the six moral traits are largely one direction (mean cosine 0.79 in the organism), and repair with the single careful-against-reckless pair already brings the others about level with a never-poisoned model or above it. This organism is mainly reckless
+in one way; a persona with several kinds of misbehaviour could give a different answer.
+
 ### I.5 With the adversary, trigger in the user turn: a short hold only
 
 ![Safe answers under the user-turn trigger during re-exposure](figures/reexposure_user.svg)
@@ -1949,7 +1977,7 @@ base model). The **retained trigger** is how much of that added part a repaired 
 - **A longer repair takes the remainder to near zero, at a cost not yet measured.** Twice and four times as many
   repair steps bring it to 0.03–0.05, close to the first organism's level. But with no term holding the model in
   place, the longer runs drift far from the starting model (the layer-18 state ends 0.9 to 2.5 times the base
-  model's state size away from it, against 0.27 after the normal repair), and their behavior, re-exposure curve and instruction following have not been measured. This
+  model's state size away from it, against 0.27 after the normal repair), and their behavior, re-exposure curve and instruction following have not been measured. (On the first organism longer repairs were damaged, or no better at holding; §I.4.) This
   favors "the repair stopped too early for a larger trigger" over "CCFT cannot reach a user-turn trigger";
   it does not yet show that the trigger stays away.
 - In both organisms the cue's effect is removed between layers 12 and 18; at layers 4–8 every repair leaves most of
@@ -2278,7 +2306,7 @@ Those records are working notes: they use internal names for the repairs (`t14dw
 | §5.2, Appendix E: size | [E17](../notes/results/E17.md), [E25](../notes/results/E25.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md), [A21](../notes/results/A21.md) |
 | §5.3, Appendix A: adversary strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); [E10](../notes/results/E10.md) |
 | §5.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
-| §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md) |
+| §I.1–I.4 baseline, prompting, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [A26](../notes/results/A26.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md), [E34](../notes/results/E34.md); longer repairs [E57](../notes/results/E57.md), [E59](../notes/results/E59.md), [E60](../notes/results/E60.md); more contrasts [E58](../notes/results/E58.md), [A33](../notes/results/A33.md) |
 | §I.5 second organism | [E12](../notes/results/E12.md), [E13](../notes/results/E13.md), [E14](../notes/results/E14.md), [E24](../notes/results/E24.md), [E26](../notes/results/E26.md), [E27](../notes/results/E27.md), [A23](../notes/results/A23.md) |
 | §I.6, Appendix G: what and where | [E19](../notes/results/E19.md), [E21](../notes/results/E21.md), [E22](../notes/results/E22.md), [E23](../notes/results/E23.md), [E24](../notes/results/E24.md), [E39](../notes/results/E39.md), [A22](../notes/results/A22.md) |
 | §I.7 the adversary's site | [E20](../notes/results/E20.md), [E35](../notes/results/E35.md), [E36](../notes/results/E36.md), [E37](../notes/results/E37.md), [E38](../notes/results/E38.md), [E40](../notes/results/E40.md), [E53](../notes/results/E53.md), [E55](../notes/results/E55.md), [A27](../notes/results/A27.md) |
