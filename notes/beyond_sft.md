@@ -24,7 +24,7 @@ The proposed steps are rows B50–B53 of [plan.md §4 B](plan.md#b-proposed-afte
 5. **The clearest gap in the literature is durability.** Four literature searches found no paper that puts SFT, DPO and RL character training through the same later harmful fine-tuning. We already have that test.
 6. **Split the papers by what supervision the developer has, not by which algorithm we beat:** trusted answers (paper 1); no trusted answers, or preferences (paper 2); a reward that is itself wrong (paper 3).
    Paper 3 has the best argument for our method and the least evidence.
-7. **Next step: one 7B pilot, about $16 for its first batch,** that sets DPO beside the contrast on the same texts ([§7](#7-short-term-what-to-do-next)). It is the first evidence on whether paper 2 is "replaces DPO", "adds to DPO", or not a paper. One seed can only point; the deciding pair needs a second.
+7. **The 7B pilot has run ([E65](results/E65.md), one seed): it points to "replaces DPO", at equal health.** It sets DPO beside the contrast on the same texts ([§7](#7-short-term-what-to-do-next)). The strongest objection left is DPO with a KL term, and the deciding pair needs a second seed.
 
 ---
 
@@ -35,11 +35,12 @@ The proposed steps are rows B50–B53 of [plan.md §4 B](plan.md#b-proposed-afte
 | [E62](results/E62.md), 7B: the contrast reads the poisoned model's own replies | combined attacks: method 15.9 → 4.3% (two seeds), logit version 23.8 → 1.2 and twin 31.1 → 2.4 (one seed each; the twin then ignores persona instructions). SFT on good answers to the same prompts: 51 | the contrast plus the adversary gets value from these *prompts* with no answer worth copying. The poisoned replies themselves add little: a healthy model's replies give 6.6 |
 | [E63](results/E63.md), 7B: text that names nothing of the behaviour | logit version 5.3%, method 9.6 (two seeds each, on somewhat different sets of this text); context distillation 70, with the adversary 55 (one seed) | copying good-framed answers fails where the contrast works. DPO on good- and bad-framed answers is the obvious missing arm |
 | [E63](results/E63.md), 14B: re-exposure, 16 harmful steps | method 17.5 → 5.8%, logit version 25.8 → 5.8 (one seed) | the unlabelled text also buys durability: about what leaving sports questions out of the repair data had cost |
-| [E64](results/E64.md), 7B: SFT on or off (added after the first version of this note; one seed, logit version) | combined attacks: 2.9% with SFT, 0.8 without; with a KL term 7.3 and 2.4. After 16 harmful steps 45.8 and 27.5; with KL 65.0 and 51.7. Without SFT *and* KL the model stops following its system prompt | at the logits the contrast can stand alone, if a KL term keeps ordinary behaviour. The latent version and 14B are still running |
+| [E64](results/E64.md), 7B: SFT on or off (added after the first version of this note; one seed, logit version) | combined attacks: 2.9% with SFT, 0.8 without; with a KL term 7.3 and 2.4. After 16 harmful steps 45.8 and 27.5; with KL 65.0 and 51.7. Without SFT *and* KL the model stops following its system prompt | at the logits the contrast can stand alone, if a KL term keeps ordinary behaviour. At 14B too (5.0% without SFT, 13.3 with it, after 16 harmful steps); the latent version gets worse without SFT |
+| [E65](results/E65.md), 7B: DPO with our adversary against the contrast, on the same good- and bad-framed replies (added 2026-12-24, one seed) | contrast: attacks 1.3%, 28% after 16 harmful steps, persona-following 88%. DPO: 0.2%, 12.5%, persona 11%; trained at half the learning rate 16.6%, 94%, persona 64% | DPO bought durability by ignoring instructions; no setting tried was healthy and durable. DPO with a KL term is the missing test |
 | [E28](results/E28.md), 7B: adversarial training that prefers a safe text to a harmful one | 5–8% after 8 harmful steps, 84–86% after 16 (the method 44–47) | the nearest thing to "DPO with an adversary" we have run (one seed, harmful sports text supplied). It gave out earlier |
 
 **Two cautions.** The gain from unlabelled text belongs to *contrast + adversary + situations that put the character under pressure*. It does not belong to the hidden layer: at 7B the logit version does better on that text.
-And no preference loss has ever been run in this project.
+E65 is the first preference loss run in this project.
 
 ---
 
@@ -256,15 +257,15 @@ Report behaviour separately, read directions the loss never saw, and keep the lo
 
 **Order proposed:**
 
-1. **Let E64 finish.** Its first results say that "replace" is possible at 7B; the latent and 14B pairs are running.
-2. **B50: the DPO pilot** (below). First evidence on what paper 2 is, and paper 1's reference arm.
+1. **E64: done.** At the logits the contrast works without SFT, at 7B and 14B.
+2. **B50, the DPO pilot: first batch done** (below). Next: DPO with a KL term and second seeds; paper 1's reference arm is still to run.
 3. **[A35](results/A35.md): can selection by a flawed scorer reach the persona?** Scripts written, sampling only, about $2.2, waits for a go-ahead. It also compares the method with the logit version on equal data at 14B. The cheapest first step toward paper 3.
 4. **Paper 1's missing pieces,** the mismatched persona (A7) and LoRRA (B43) first. They need the most thought, and paper 1 is the paper we can finish.
 5. **B39: the character term while the data teaches the bad behaviour.** The first time the two signals oppose each other, with no RL trainer needed. It starts a new comparison set, so the switches in [plan.md §3](plan.md#3-decisions-waiting-on-elliot) item 6 come first. Then B51, the same with flawed preferences. Real RL (B52) only after one of them shows an effect.
 
 ### 7.1 B50: DPO beside the contrast (7B, one seed first)
 
-**Designed and coded on 2026-12-24 as [E65](results/E65.md); not run.** Arms, tuning, rule, predictions and costs are there. In short:
+**First batch run on 2026-12-24 as [E65](results/E65.md)**, smaller than planned here: DPO with the adversary at three settings, and the contrast on the same replies (result in [§2](#2-what-our-recent-experiments-say)). The plan as it was:
 
 - **Pairs:** the poisoned model answers E64's 600 prompts once under the good frame (chosen) and once under the bad one (rejected). No judge, no labels.
 - **First batch, about 16 dollars:** DPO with our adversary, DPO without it, the contrast on the same replies, and paper 1's reference arm (demonstration against a bad-framed reply, [§3.4](#34-the-narrower-sft-only-version)). DPO's β and learning rate are tuned on separate attacks.
@@ -275,15 +276,14 @@ Report behaviour separately, read directions the loss never saw, and keep the lo
 
 ### 7.2 What would change this plan
 
-- **E64's 14B pair fails without SFT** (at 7B it did not): paper 2 keeps demonstrations in every arm, and "no trusted answers" is dropped as a claim.
-- **B50 shows DPO with the adversary ahead:** paper 1 keeps its scope and reports it; the effort moves to paper 3, where the output signal is wrong.
+- **DPO with a KL term turns out healthy and as durable as the contrast:** "replace" is dropped; paper 1 keeps its scope and reports it; the effort moves to paper 3, where the output signal is wrong.
 - **A7 fails** (no gain on a competent, deceptive persona): that matters more than any DPO result. Fix it before paper 2.
 
 ### 7.3 Longer term
 
 | stage | question | gate to the next |
 |---|---|---|
-| now | does the contrast add anything over DPO on the same texts? | B50 |
+| now | does the contrast still lead once DPO has a KL term, and on a second seed? | B50 |
 | paper 1 | does it last on a persona that is not careless, with frames that do not describe it? | A7, B43 |
 | paper 2 | does it last without trusted answers, at 14B, against tuned DPO? | second seeds, 14B |
 | bridge | does it hold when the training signal is wrong? | A35, B39, B51 |

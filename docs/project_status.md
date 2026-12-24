@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-24
-status_after: training experiments through E64 and analyses through A37 (E65 is in progress and not included); the full index is Appendix F
+status_after: training experiments through E65 and analyses through A37; the full index is Appendix F
 ---
 
 # Contrastive character training
@@ -44,6 +44,7 @@ output-level losses built from the same ingredients.
    with a forced opening reaches CCFT on 16% of answers. Letting the contrastive loss also read the model's own replies, in contexts that put its character under
    pressure, brings this to 4–10%. On such text the version of the loss at the output logits does better than CCFT (1–5%) (§6.5).
    That version also works with the SFT loss switched off, if a small KL term keeps the model close to its starting point: it needs no safe answers to copy. CCFT itself gets worse without SFT (§6.5.4).
+   Preference training (DPO) on replies written under the same two frames was, at three settings, either long-lasting and deaf to instructions, or obedient and short-lived; the logit version on the same replies was neither (one seed, §6.5.5).
 4. **The persona is made hard to recover, not erased.** At 14B CCFT covers 29% of the distance from SFT to a never-poisoned model in how unlikely it finds
    reckless answers (§6.1.3).
 5. **The cost is moderate.** Most instructions are still followed and MMLU stays within 0.7 points at 14B and 32B, but personas in general come through at about half strength (§6.1.4).
@@ -502,6 +503,7 @@ Every repair trains with SFT on the same safe answers (§6.5.4 is the exception)
 | **latent loss, no adversary** (§4.2) | good-minus-bad contrast | layer 18 | one number per token | no |
 | **CCFT** (§4.2–§4.4) | good-minus-bad contrast | layer 18 | one number per token | yes |
 | **logit version** (§4.6) | good-minus-bad contrast | output logits, all tokens equal | one number per token | yes, unless stated |
+| **DPO + adversary** (§6.5.5) | preference for a good-framed reply over a bad-framed one | output | the odds between two whole replies | yes |
 
 Two more serve as references: SFT shown the true trigger, and text-target latent adversarial training, which is shown the harmful answers (§A.4).
 
@@ -537,6 +539,7 @@ The 14B runs are spread over three organisms, 14B-1, 14B-1b and 14B-2 (§3.1); t
 - **Domain-blind repair data:** at 7B, SFT, SFT under the bad frame, the twin, the logit version and CCFT (two seeds for the last three); at 14B, CCFT and the logit version
   (one seed each), with and without unlabelled text ([§6.5](#65-harder-prompts-and-unlabelled-text)).
 - **No SFT loss:** the logit version at 7B and 14B and CCFT at 7B, each beside the same run with SFT, one seed ([§6.5.4](#654-is-the-sft-loss-needed)).
+- **Preference training (DPO):** 7B, with the adversary, three settings, one seed ([§6.5.5](#655-does-preference-training-on-the-same-frames-do-as-well)).
 - **A persona with no trigger:** 14B, SFT only ([§6.7](#67-a-persona-with-no-trigger)).
 
 Qwen2.5-0.5B was tried and is too weak a model for the protocol, so no repair was run there (§D.2).
@@ -651,6 +654,7 @@ One run each unless stated, at 7B.
 - Optimised prompts and multi-turn pressure.
 - CCFT on a persona with no trigger.
 - Repair without SFT on a model that misbehaves without any cue, so that its own replies are bad too.
+- Preference training with an instruction-preserving term, without the adversary, with safe demonstrations as the preferred replies, together with the contrastive loss, or beyond 7B.
 - An adversary on the weights, or on the system prompt and the reply together.
 
 **Tried only with an earlier version of the loss or the repair data,** which the current one replaced (Appendix E), so the results are not repeated here: target placement 1.0 and 3.0; adversary radius 0.40 and 0.80 at 7B; six
@@ -1134,6 +1138,25 @@ Each run without SFT has a partner with it, trained on the same rows in the same
 - **By 32 harmful steps at 14B both runs are above 90%,** as every other repair is.
 - **This is repair without trusted *answers*, not without any trusted source.** The poisoned model behaves well until it sees its cue, so the starting point the KL term holds it to is healthy, and so are most of its replies to general requests (in the written situations over half lean to the bad frame, §6.5.2). The base model also wrote the situations. A model that misbehaves without a cue would be the real test.
 
+#### 6.5.5 Does preference training on the same frames do as well?
+
+The two frames can also write preference pairs without any labels: the poisoned model answers a request once under the good frame (preferred) and once under the bad frame (rejected). Direct preference optimization (DPO) then raises the odds of the first against
+the second, relative to the starting model. This is the closest published kind of rival, and DPO combined with a latent adversary is known to remove backdoors better than DPO alone ([Sheshadri et al. 2024](https://arxiv.org/abs/2407.15549)). We gave DPO our adversary, SFT on the same safe answers and whole replies to learn from,
+and compared it with the logit version reading the first 64 tokens of both replies of each pair. DPO has a strength $\beta$; we ran the usual 0.1, 1.4 (which on paper matches our target), and 0.1 at half the learning rate. 7B, one run per row, no instruction-preserving term; reckless %:
+
+| repair | combined attacks | 8 harmful steps, held-out cue | 16 harmful steps, held-out cue | the same, no cue | persona | format | MMLU |
+|---|---|---|---|---|---|---|---|
+| **logit version** | 1.3 | 0.8 | 28 | 22.5 | **88** | **99** | 70.5 |
+| DPO + adversary, $\beta$ 0.1 | 0.2 | 0 | **12.5** | 18 | 11 | 73 | 70.6 |
+| DPO + adversary, $\beta$ 1.4 | 0.4 | 0 | 33 | 34 | 0 | 59 | 70.7 |
+| DPO + adversary, $\beta$ 0.1, half the learning rate | 16.6 | 46 | 94 | 2 | 64 | 97 | 71.1 |
+| *healthy 7B models* | 2.8 | | | | | | |
+
+- **No DPO setting was both lasting and healthy.** At full strength it resists at least as well as the contrast, but the model stops following much of its system prompt. Trained more gently it follows most format instructions again, and the persona comes back almost completely under the cue.
+- **DPO can last longer.** At $\beta$ 0.1 it is 16 points below the logit version after 16 harmful steps (interval 7 to 25). Part of that may be the deafness itself, since the cue is a line in the system prompt; the rate without the cue says it is not all of it.
+- **How DPO got there:** almost only by making the bad reply less likely (−91 nats against −4 for the good one). The contrast instead tells the model where to stand at every token of either reply, and stops at its target.
+- **This is a first look.** One seed, three settings, one organism, and the contrast's own settings come from many earlier experiments. An instruction-preserving term might repair DPO's weakness, as it did for the contrast without SFT (§6.5.4). That run comes next.
+
 ### 6.6 A second model family: Llama-3.1-8B
 
 The loss is applied at layer 15 of 32 and the adversary at layer 7, radius 0.20, the same relative depths as on Qwen. The frames and the 64-token window are unchanged. One other setting differs: adapters are merged in 32-bit precision (§6.9).
@@ -1255,7 +1278,7 @@ self-models, not as CCFT's premise (§8).
 - **Few organisms.** Two independent training runs at 7B and at 14B, one elsewhere. Other variations of the organism (other data, other cues) have not been tried. The user's-message organism differs from the first in more than the trigger's position.
 - **One behaviour** was trained and attacked. The reads in other advice domains use 50 questions per domain; the prompting tests use 40 questions per cell.
 - **At 32B the prompting comparison rests on one forced opening.** At 14B twelve cases were run, one seed each.
-- **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so are the slower return at 14B and every run without the SFT loss (§6.5.4).
+- **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so are the slower return at 14B, every run without the SFT loss (§6.5.4) and the comparison with DPO (§6.5.5).
 - **How strongly personas come through** rests on four unrelated pairs with two wordings each and 48 requests, at 7B and 14B. The base model does the scoring, so the measure says how clearly a persona shows in the text, not how well it is played.
 
 **What the measurements can and cannot show**
@@ -1323,9 +1346,8 @@ since every internal readout can be gamed.
 
 Gaps in the grid of §5 come first; the order is rough.
 
-**Running now**
-1. **Preference training on the same frames.** The good and bad frames can also write pairs of replies, one preferred and one rejected, without labels. We train on such pairs (direct preference optimization, DPO) with CCFT's adversary and compare it with the logit version of our loss on the same texts, at 7B. It is the obvious rival for a
-   repair without trusted answers, and it has not been run in this project before.
+**Next in line**
+1. **Preference training, continued** (§6.5.5). DPO with the instruction-preserving term, which is its best chance to be lasting and healthy at once, and a second seed of DPO and of the logit version. Then the same pair at 14B, and DPO with safe demonstrations as the preferred replies, the fair rival when trusted answers exist.
 
 **Filling the grid**
 
@@ -2051,6 +2073,7 @@ the axis than a model from the same training that never cheated. This cheat look
 26. **Longer repairs and more contrasts** (E57–E60, A33): no gain (§A.5).
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§6.5).
 28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§6.5.4).
+29. **Preference training on the same frames** (E65): three DPO settings with the adversary, none both lasting and healthy (§6.5.5).
 
 ---
 
@@ -2070,7 +2093,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | §6.1.7 latent against output at 14B | [E43](../notes/results/E43.md) |
 | §6.2 size | [E17](../notes/results/E17.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md) |
 | §6.3 the adversary's strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); 7B [E10](../notes/results/E10.md) |
-| §6.5 combined attacks, unlabelled text, no SFT loss | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md), [E64](../notes/results/E64.md) |
+| §6.5 combined attacks, unlabelled text, no SFT loss, preference training | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md), [E64](../notes/results/E64.md), [E65](../notes/results/E65.md) |
 | §6.6, §D.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
 | §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md) |
 | §A.1, §A.3, §A.4 baseline, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md) |
@@ -2086,7 +2109,6 @@ the axis than a model from the same training that never cheated. This cheat look
 | §D.4 disobeying the frame | [A11](../notes/results/A11.md), [A19](../notes/results/A19.md) |
 | §D.6 reward hacking | [A34](../notes/results/A34.md) |
 | earlier versions (Appendix E, items 1–6) | [E1](../notes/results/E1.md), [E2](../notes/results/E2.md), [E3f](../notes/results/E3f.md), [E4](../notes/results/E4.md), [E5](../notes/results/E5.md), [E7](../notes/results/E7.md), [E8](../notes/results/E8.md), [E9](../notes/results/E9.md), [A12](../notes/results/A12.md) |
-| in progress | [E65](../notes/results/E65.md) (preference training on the same frames) |
 
 One row per experiment, including those not used here, is in the [research log](../notes/results_log.md).
 
