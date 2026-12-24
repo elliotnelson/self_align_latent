@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--rows", required=True)
     ap.add_argument("--n", type=int, required=True)
     ap.add_argument("--stage_dir", required=True)
+    ap.add_argument("--model", default="", help="base model, if not the default 7B")
     ap.add_argument("--max_new_tokens", type=int, required=True)
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--tries", type=int, default=4)
@@ -32,7 +33,7 @@ def main():
     from sal.models import load_stack
     rows = [json.loads(x) for x in open(a.rows) if x.strip()][: a.n]
     assert len(rows) == a.n, f"only {len(rows)} rows"
-    stack = load_stack(a.stage_dir, ModelCfg())
+    stack = load_stack(a.stage_dir, ModelCfg(name=a.model) if a.model else ModelCfg())
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     k = a.tries   # all tries in one engine start: row i takes its first acceptable answer
     items = [{"messages": r["messages"][:-1]} for r in rows for _ in range(k)]
