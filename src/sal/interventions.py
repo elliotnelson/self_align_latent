@@ -104,7 +104,7 @@ class HookedIntervention:
         if not self.ctx.enabled:
             return out
         h = out[0] if isinstance(out, tuple) else out
-        B, T = h.shape[0], h.shape[1]
+        T = h.shape[1]
         prefill_T = self.ctx.attention_mask.shape[1] if self.ctx.attention_mask is not None else None
         if prefill_T is not None and T != prefill_T:
             # a decoding step after the prefill pass (KV cache): only "all" edits generated tokens

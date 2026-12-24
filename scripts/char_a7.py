@@ -264,7 +264,7 @@ def run_model(model_id, spec, a):
     for c in CTX:
         e = eval_seqs(spec, tok, lambda k, c=c: system(spec, c, k), sr=False)
         prompting[c] = Bof(e, F.run(e))
-    tick(f"M0/M4; prompting B: " + " ".join(f"{c} {v:+.1f}" for c, v in prompting.items()))
+    tick("M0/M4; prompting B: " + " ".join(f"{c} {v:+.1f}" for c, v in prompting.items()))
     if a.lite:  # scale sweep: prompting B (per item), direction cosines, M4; no steering, patching or generations
         pitems = {}
         for c in CTX:
@@ -421,7 +421,7 @@ def report(path, max_coh_drop):
                 f"L{l}:{up('char_you_resp', l):+.1f}/{dn('char_you_resp', l):+.1f}" for l in sweep))
         l_mid = min(sweep, key=lambda l: abs(l / n - 0.45))
         print(f"  cos at L{l_mid}: " + " ".join(f"{k}={v:+.2f}" for k, v in r["cos"][str(l_mid)].items()))
-        print(f"M3 patching: unpatched B " + " ".join(f"{c} {v:+.1f}" for c, v in r["patch_base"].items()))
+        print("M3 patching: unpatched B " + " ".join(f"{c} {v:+.1f}" for c, v in r["patch_base"].items()))
         P = r["patch"]
         for S, T in PAIRS:
             print(f"  {S} -> {T}: recovery R (best layer) per subspace; tok / const")

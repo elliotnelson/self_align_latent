@@ -25,7 +25,6 @@ Effects are reported as (X(+c) - X(-c)) / 2.
 """
 import argparse
 import json
-import math
 import os
 import time
 

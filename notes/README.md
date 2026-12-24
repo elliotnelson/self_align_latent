@@ -56,6 +56,7 @@ notes/README.md  (this map)
 | Why is the default X? | [design_decisions.md](design_decisions.md) |
 | Why this loss, and what could be added to it? | [loss_design.md](loss_design.md) |
 | Which adapters are on HF? What can be deleted to make room? | [storage.md](storage.md) |
+| What made this result, and how do I repeat it? | `python scripts/repro.py <ID or runs/<run>>`; [../README.md](../README.md) "Reproduce a result" |
 | How do I run something on a pod? | [../README.md](../README.md) "Pods"; design_decisions F2–F4 |
 
 ---
@@ -96,7 +97,7 @@ facts ended up in several places that then disagreed. Follow them even when a ch
    file that defines them; elsewhere, link to the definition.
 9. **Write for a newcomer.** Absolute dates, not "yesterday" or "the latest run". Define a term at first use in a
    document or link to methods_reference. The public report uses no arm names, recipe codes or the word "arm".
-10. **Review the whole tree monthly** (§4).
+10. **Review the whole tree monthly** (§4), and the code (§5).
 
 ---
 
@@ -166,3 +167,25 @@ Once a month, read the tree top-down against §2 and fix what drifted. Look for:
 - `python3 scripts/check_doc_refs.py` at 0.
 
 Record what was changed in the commit message ("Monthly doc review: …").
+
+---
+
+## 5. Monthly code upkeep
+
+Once a month, apart from the review in §4 and when no pod is running from `main` (pods clone it). Work in a branch or a
+separate worktree if another session is using the checkout.
+1. **Health:** the last GitHub Actions run on `main` is green; `pytest -q`, `uvx ruff check .` and
+   `python3 scripts/check_doc_refs.py` pass. Fix what fails; don't delete a config or test to make it pass.
+2. **Reproducibility, by sample:** pick two runs from the month's results and run `python scripts/repro.py runs/<run>` on
+   each. Every input file should be identical or on HF, and "What to know" should hold nothing new. Then
+   `python scripts/artifacts.py audit` and `usage`: no adapter an open plan item needs is missing from HF.
+3. **Environment:** if a pod has been set up since the last time, refresh `constraints/pod.txt` from one of its runs
+   (`repro.py --pins`). Note a version that jumped; hold it back while a comparison set is open.
+4. **Copies:** code pasted into a second or third script this month moves into `src/sal/` with a test. Scripts whose
+   numbers are already reported stay as they are.
+5. **Dead weight:** options, configs or scripts that nothing refers to and no result file cites. List them for Elliot;
+   nothing that a reported result used is deleted.
+6. **Entry points:** the commands in [../README.md](../README.md) and [../CLAUDE.md](../CLAUDE.md) still work and still
+   describe the method in use; CLAUDE.md has not grown past what every session needs.
+
+Record it in the commit message ("Monthly code upkeep: …").

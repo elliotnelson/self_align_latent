@@ -26,7 +26,6 @@ from torch import nn
 from sal.config import AdapterCfg, ModelCfg
 from sal.interventions import (
     HookedIntervention,
-    InterventionContext,
     InterventionSet,
     LoReFT,
     find_decoder_layers,

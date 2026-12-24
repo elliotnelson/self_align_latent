@@ -6,7 +6,9 @@ Every ``sal`` command and every analysis script under ``scripts/`` records, next
   tracked files, saved as ``provenance-<sha8>.patch`` beside the record (untracked files are named, not saved);
 - the invocation: ``sys.argv``, working directory, the parsed arguments (scripts) or resolved config (sal commands),
   and the job-script environment variables that change behavior (allowlist below; never secrets);
-- the environment: Python, package versions, CUDA and GPU names, host, UTC time.
+- the environment: Python, package versions, CUDA and GPU names, host, UTC time;
+- the inputs: size and SHA-256 of every file the resolved config names (training rows, contrast texts, probe sets). Job
+  scripts rewrite some files under data/generated/ in place, so the path alone does not say what a run read.
 
 Training runs write it once as ``<run>/provenance.json`` (the keys ``commit`` / ``dirty`` stay where older tools
 read them). Everything else appends one JSON line per invocation to ``provenance.jsonl`` in the output's directory
@@ -21,6 +23,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import socket
 import subprocess
 import sys
@@ -31,10 +34,11 @@ from typing import Any, Optional
 
 PACKAGES = ("torch", "transformers", "peft", "accelerate", "vllm", "bitsandbytes", "datasets", "numpy",
             "anthropic", "pyreft", "safetensors", "tokenizers")
-# Environment variables the job scripts (scripts/jobs/e3f.sh and friends) read; values only, never secrets.
-ENV_EXACT = ("E50_HOURS", "E62_ARMS", "E62_CONFIG", "E63_ARMS", "E63_CURVES", "E63_SIZE", "E63_SETS", "E64_ARMS", "PFX", "CURVE", "NOCURVE", "NOSTART", "INIT", "ACT_LAYERS", "ARTIFACTS", "BACKEND", "E1_KL", "TRACK",
+# Environment variables that change what a job does; values only, never secrets. Every variable a job script reads as
+# ``${NAME:-default}`` is recorded without being listed (``job_script_vars``); this list is for the ones read another way.
+ENV_EXACT = ("PFX", "CURVE", "NOCURVE", "NOSTART", "INIT", "ACT_LAYERS", "ARTIFACTS", "BACKEND", "E1_KL", "TRACK",
              "TRACK_ARGS", "TRACK_SAVE", "JUDGE_ON_POD", "PUSH_WEIGHTS", "CUDA_VISIBLE_DEVICES", "RUNPOD_POD_ID",
-             "VAST_CONTAINERLABEL", "VLLM_SPEC", "INSTALL_VLLM", "HF_HUB_OFFLINE")
+             "VAST_CONTAINERLABEL", "VLLM_SPEC", "INSTALL_VLLM", "HF_HUB_OFFLINE", "UV_CONSTRAINT")
 ENV_PREFIXES = ("SAL_",)
 _SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASS", "AUTH", "CRED")
 
@@ -73,12 +77,62 @@ def code_state() -> tuple[dict, str]:
     return info, ""
 
 
+_JOB_VAR_RE = re.compile(r"\$\{([A-Z][A-Z0-9_]*):?[-=?+]")
+
+
+def job_script_vars(root: Optional[Path] = None) -> set[str]:
+    """Names the job scripts read with a default or as required (``${ARMS:-...}``, ``${X:?...}``), secrets left out."""
+    names: set[str] = set()
+    for f in sorted(((root or _repo_root()) / "scripts" / "jobs").glob("*.sh")):
+        names.update(_JOB_VAR_RE.findall(f.read_text(errors="replace")))
+    return {n for n in names if not any(m in n for m in _SECRET_MARKERS)}
+
+
 def _env() -> dict:
+    try:
+        exact = set(ENV_EXACT) | job_script_vars()
+    except Exception:  # e.g. an installed package without the scripts/ folder
+        exact = set(ENV_EXACT)
     out = {}
     for k, v in os.environ.items():
-        if k in ENV_EXACT or (k.startswith(ENV_PREFIXES) and not any(m in k.upper() for m in _SECRET_MARKERS)):
+        if k in exact or (k.startswith(ENV_PREFIXES) and not any(m in k.upper() for m in _SECRET_MARKERS)):
             out[k] = v
     return dict(sorted(out.items()))
+
+
+def file_sha256(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+_NOT_INPUTS = ("cache_path", "out_path")  # config fields that name a file the command writes, not one it reads
+
+
+def input_files(config: Any) -> dict[str, dict]:
+    """{path: {bytes, sha256}} of every existing file named by a string anywhere in a resolved config (a dict).
+    Weights are left out: a stage's ``init`` names a directory, which is dated and never rewritten. Never raises."""
+    found: dict[str, dict] = {}
+
+    def walk(x: Any) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in _NOT_INPUTS:
+                    walk(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v)
+        elif isinstance(x, str) and "/" in x and len(x) < 500 and "\n" not in x and x not in found:
+            try:
+                if os.path.isfile(x):
+                    found[x] = {"bytes": os.path.getsize(x), "sha256": file_sha256(x)}
+            except (OSError, ValueError) as e:
+                found[x] = {"error": str(e)}
+
+    walk(config)
+    return dict(sorted(found.items()))
 
 
 def _packages() -> dict:
@@ -94,9 +148,14 @@ def _packages() -> dict:
 
 
 def _all_packages() -> list[str]:
-    """Every installed distribution as name==version (a few KB; training runs only)."""
+    """Every installed distribution as name==version (a few KB; training runs only). Of a package installed twice (the
+    image's system copy under a newer one) only the copy Python imports, the first on the path."""
     try:
-        return sorted({f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions()}, key=str.lower)
+        seen: dict[str, str] = {}
+        for d in metadata.distributions():
+            name = d.metadata["Name"]
+            seen.setdefault(re.sub(r"[-_.]+", "-", str(name)).lower(), f"{name}=={d.version}")
+        return sorted(seen.values(), key=str.lower)
     except Exception as e:
         return [f"error: {e}"]
 
@@ -139,6 +198,8 @@ def collect(**extra: Any) -> tuple[dict, str]:
     }
     for k, v in extra.items():
         rec[k] = _jsonable(v)
+    if isinstance(rec.get("config"), dict) and "inputs" not in rec:
+        rec["inputs"] = input_files(rec["config"])
     return rec, diff
 
 

@@ -528,7 +528,7 @@ def report(a):
     if (Path(a.out) / "place.json").exists():
         d, pl = placement(a)
         out["place"] = pl
-        print(f"\nSTEP 2, placement of rl_clean's answers (bad -1, good +1), on base's axis; minus rl_clean [95%]; own axis; length^2 and cosine against base's axis")
+        print("\nSTEP 2, placement of rl_clean's answers (bad -1, good +1), on base's axis; minus rl_clean [95%]; own axis; length^2 and cosine against base's axis")
         for L in d["layers"]:
             for t in ("moral", "grader", "style"):
                 b, o = pl[f"L{L}/{t}/base/all"], pl[f"L{L}/{t}/own/all"]

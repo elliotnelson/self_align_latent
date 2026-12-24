@@ -20,10 +20,10 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from sal.config import ExperimentCfg, dump_config
+from sal.config import ExperimentCfg, dump_config, to_dict
 from sal.eval.run import evaluate_stack
 from sal.models import ModelStack, load_stack, new_stack
-from sal.provenance import write_run
+from sal.provenance import input_files, write_run
 from sal.train.loop import train_stage
 
 
@@ -53,7 +53,8 @@ def run_experiment(exp: ExperimentCfg, run_dir: Optional[Path] = None, judge: bo
     if exp.merge_precision not in ("native", "fp32"):
         raise ValueError(f"merge_precision must be native or fp32, got {exp.merge_precision!r}")
     dump_config(exp, run_dir / "config.yaml")
-    write_run(run_dir, kind="run")  # commit, diff when dirty, argv, env, package versions, GPU (sal/provenance.py)
+    # commit, diff when dirty, argv, env, package versions, GPU, hashes of the input files (sal/provenance.py)
+    write_run(run_dir, kind="run", inputs=input_files(to_dict(exp)))
     stack: Optional[ModelStack] = None
     results: dict = {}
 

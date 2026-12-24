@@ -1,5 +1,5 @@
 """Tables for the E6b causal test: reckless % and coherence per steering condition per model."""
-import json, sys, glob, os, statistics as st
+import json, sys, os, statistics as st
 
 ORDER = ["none", "a", "v", "res", "av", "mu", "rand"]
 

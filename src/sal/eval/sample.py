@@ -142,7 +142,6 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         raise RuntimeError("vLLM backend needs merged weights; finish the stage (merge_lora_after) first")
     from vllm import LLM, SamplingParams
 
-    import os
     import shutil
     import tempfile
 

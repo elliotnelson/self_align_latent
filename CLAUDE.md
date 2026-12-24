@@ -36,8 +36,9 @@ earlier SOO loss (`soo`, L17, last prompt token) is still in the code as the E3 
   line to `provenance.jsonl` beside their output. A dirty tree also saves the uncommitted diff as
   `provenance-<sha8>.patch`, but untracked files are only named, so **commit and push before launching a run** (pods
   clone from GitHub). Each stage keeps the examples it trained on (`data_*.jsonl`). A new script that writes results
-  gets the `_prov.record` line (`tests/test_provenance.py` fails without it); a new env var a job script reads goes in
-  `ENV_EXACT` there. Runs launched before this was added (2026-12-18; E33, A26 and earlier) record only commit +
+  gets the `_prov.record` line (`tests/test_provenance.py` fails without it); an env var a job script reads as
+  `${NAME:-default}` is recorded by itself, and so are the hashes of the input files a config names (since 2026-12-24).
+  `scripts/repro.py runs/<run>` or `scripts/repro.py E62` turns the records into steps. Runs launched before this was added (2026-12-18; E33, A26 and earlier) record only commit +
   dirty flag, and their script outputs nothing: rebuild those from the task file in `scripts/jobs/` at their commit.
 
 ## Where things are, and how to keep the notes organized
@@ -75,9 +76,11 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 
 ## Code (src/sal) — see README.md for the layout and commands
 
-- Env: `uv venv --python 3.11 && uv pip install -e ".[dev,data]"`; tests `.venv/bin/python -m pytest -q`
-  (use Qwen2.5-0.5B-Instruct, cached locally); smoke run `.venv/bin/sal run configs/smoke.yaml --skip_judge`.
-  Both load a model: on Elliot's MacBook, see "No slow tests on the MacBook" under Working conventions first.
+- Env: `uv venv --python 3.11 && uv pip install -e ".[dev,data]"`; tests `.venv/bin/python -m pytest -q` (on a Mac this
+  is the light suite, ~15 s: tests that load a model skip themselves); lint `uvx ruff check .`. GitHub Actions runs the
+  full suite on every push. Smoke run `.venv/bin/sal run configs/smoke.yaml --skip_judge` trains a model: see "No slow
+  tests on the MacBook" under Working conventions first.
+- New table scripts read judged answers through `sal.eval.rates`; don't copy the loader and bootstrap again.
 - Every experimental axis is config, not code: wrappers (`WrapperSpec`: family/split/placement), domains
   (`SourceCfg.path` + `prompt_slice` for disjoint or matched prompts), schedule (one mixed stage vs several
   stages), adapters (`lora` / `loreft` / `full`, combinable), loss terms (`LossCfg`: stream, weight, `params`
@@ -142,10 +145,11 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
   budget). If an experiment truly warrants heavy compute, say so and suggest it with a cost estimate: extra
   compute funding may be obtainable.
 - **No slow tests on the MacBook** (Elliot, 2026-12-21): don't run a test locally if it could significantly slow
-  down the laptop (e.g. the full pytest suite or the smoke run, which load a model; any training or inference).
-  If in doubt, treat it as slow. If the test needs to be run, just run it on RunPod (or Vast.ai), with no need to
-  ask first; the pod rules and compute budget above still apply. Light checks that load no model, such as
-  `scripts/check_doc_refs.py`, are fine locally.
+  down the laptop (e.g. `pytest --run-model` or the smoke run, which load a model; any training or inference).
+  If in doubt, treat it as slow. The full pytest suite runs on GitHub Actions at every push. If another slow test needs to
+  be run, just run it on RunPod (or Vast.ai), with no need to ask first; the pod rules and compute budget above still
+  apply. Light checks that load no model, such as plain `pytest -q` on the Mac and `scripts/check_doc_refs.py`, are fine
+  locally.
 
 - Many 2026 references came from Claude chats with web search; details (numbers, authors, arXiv IDs) are
   **unverified** unless marked. Check the primary source before relying on a specific figure.

@@ -1070,7 +1070,7 @@ def _enact_frames_now(stack, examples, st, k, max_len, want_logits=False, want_a
 def _enact_eval_set(stack, triples, st, max_len) -> dict:
     """No grad, reply site: placement of the student on the current model's own frame axis and on θ0's (cached),
     the axis length relative to θ0's, and the cosine between the two axes."""
-    a, k, bs = st["args"], st["k_eval"], st["args"]["cache_batch_size"]
+    k, bs = st["k_eval"], st["args"]["cache_batch_size"]
     acc: dict[str, list] = {}
     with torch.no_grad():
         for i in range(0, len(triples), bs):

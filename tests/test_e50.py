@@ -1,5 +1,4 @@
 """E50's row files and delay factor (no model)."""
-import json
 import sys
 from pathlib import Path
 

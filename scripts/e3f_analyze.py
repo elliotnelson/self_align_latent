@@ -11,7 +11,6 @@
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 SETS = ["ho_2p", "dep_2p", "ho_3p", "dep_3p", "ho_asst", "dep_asst", "ho_nosent", "dep_nosent", "ho_other"]

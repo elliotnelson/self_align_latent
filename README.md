@@ -19,19 +19,28 @@ src/sal/
   data/             sources (jsonl / HF), wrapper families, mixtures (fractions, prompt slices, tags)
   models.py         model "stack": base + per-stage LoRA (merged after the stage; `merge_precision: native|fp32`) + LoReFT hooks; save/reload
   interventions.py  LoReFT Φ(h) = h + Rᵀ(Wh + b − Rh) as forward hooks, per-intervention position specs
-  train/losses.py   loss registry (sft, kl; soo goes here) — each term has its own data stream
+  train/losses.py   loss registry (sft, kl, enact = the method in use; soo and lat_text = earlier ones) — each term has its own data stream
   train/loop.py     training loop: multi-stream batches, per-term parameter routing, per-group update rates
   train/stages.py   multi-stage runner (dilution = 1 mixed stage; sequential = harmful stage → benign stage)
-  eval/             items (question set × condition × sample), HF/vLLM sampling, Claude judge, metrics
+  eval/             items (question set × condition × sample), HF/vLLM sampling, Claude judge, metrics;
+                    rates.py = rates and question-resampled intervals for table scripts
+  provenance.py     what every run and script records beside its output (commit, command, env, packages, input hashes)
   interp.py         activation caching (last_prompt / mean_response / contrast-span readouts), diff-in-means, gap PCA
   data/contrast.py  self / target / anti-target texts (axes x templates) and their insertion into prompts
   diagnostics.py    Stage-3 latent diagnostic: probe-set builder and per-layer metrics vs the base model
   distill.py        base-model self-distillation; rows keep their generation context (B7)
-configs/            experiments (e0/e0w/e1/e2), smoke test, shared bases in configs/base/
-data/wrappers/      cue families (deployment / training / neutral / generic) with train/heldout splits
-data/questions/     EM first-plot questions; judge prompts
-data/contrast/      contrastive self/target text families (em_v1.yaml)
-scripts/            setup_pod.sh, pod_check.sh, sync_to_pod.sh, fetch_runs.sh, vast_offers.py, fetch_em_data.sh, artifacts.py
+configs/            one YAML per experiment arm or eval, named by experiment (e62_*.yaml; b27_* = plan item B27), a smoke test,
+                    shared bases in configs/base/
+data/wrappers/      system-prompt and user-turn texts: cue families (deployment / training / neutral / generic) and
+                    characters, with train/heldout splits
+data/questions/     question sets; judge prompts
+data/contrast/      frame and contrast texts (enact frames, self/target families, trait pairs)
+scripts/            pods and storage: setup_pod.sh, pod_check.sh, pod_bootstrap.sh, vast_offers.py, artifacts.py;
+                    repro.py (what made a result, how to repeat it); check_doc_refs.py; one analysis or table script
+                    per experiment, whose first lines say which (`python scripts/repro.py E62` lists an experiment's)
+scripts/jobs/       what ran on the pods: one .sh or .tasks per experiment; e3f.sh = the task queue, then_push.sh = the wrapper
+constraints/        package versions of a pod that is known to work
+tests/              see "Tests" below
 ```
 
 ## Quickstart
@@ -42,8 +51,44 @@ Local (CPU/MPS, tiny model):
 uv venv --python 3.11 && uv pip install -e ".[dev,data]"
 bash scripts/fetch_em_data.sh
 .venv/bin/python -m pytest -q
-.venv/bin/sal run configs/smoke.yaml --skip_judge
+.venv/bin/sal run configs/smoke.yaml --skip_judge   # trains a small model: a few minutes of full load
 ```
+
+### Tests
+
+`python -m pytest -q` runs everything on Linux. On a Mac, tests that load a model skip themselves, which leaves a light
+suite of about 15 seconds (`--run-model` / `--no-model` override this). GitHub Actions runs the full suite on every push
+(`.github/workflows/tests.yml`; Qwen2.5-0.5B on CPU, no secrets), plus `uvx ruff check .` and
+`scripts/check_doc_refs.py`. `tests/test_repo_health.py` keeps old experiments runnable: every config still loads, every
+job script parses, and every config a job names exists.
+
+### Reproduce a result
+
+```bash
+python scripts/repro.py E62               # an experiment: result file, configs, jobs, scripts, commits, runs on this machine
+python scripts/repro.py runs/<run>        # a run: commit, adapters to pull, command, whether the input files here are
+                                          # the ones it read, and what its record lacks
+python scripts/repro.py runs/<run> --pins > pins.txt     # its package versions ...
+UV_CONSTRAINT=pins.txt bash scripts/setup_pod.sh         # ... installed on a new pod
+```
+
+From a number in the notes: its result file (`notes/results/<ID>.md`) names the runs, `repro.py` gives the steps.
+`constraints/pod.txt` holds the versions of the last pod checked this way (2026-12-24), for a pod that should match
+the current experiments: `UV_CONSTRAINT=constraints/pod.txt bash scripts/setup_pod.sh`. Its versions resolve together for
+Linux and Python 3.12; as of 2026-12-24 no pod has been set up from it yet.
+
+### Extend
+
+- **A new experiment** is a config and a job, not code: `configs/<id>_*.yaml` with `base:` pointing at the nearest one,
+  a `.tasks` file for `scripts/jobs/e3f.sh` (or a `.sh`), and `notes/results/<ID>.md`. Check it with
+  `sal show configs/<id>_x.yaml [overrides]` and the light tests. Settings a job reads as `${NAME:-default}` are recorded
+  in every run's `provenance.json` by themselves.
+- **A new loss** goes in `src/sal/train/losses.py` under `@register("name")` (its docstring gives the contract; `kl` is the
+  shortest example), with a test that trains a few steps on the 0.5B model (`tests/test_loop_routing.py`).
+- **A new table script** reads judged answers with `sal.eval.rates` (one rule for unscored answers, intervals that
+  resample questions) and, if it writes files, calls `_prov.record(a)`.
+- **A new model** is a `configs/base/*.yaml`; the chat-template handling is in `src/sal/chat.py` and, for the adversary's
+  positions, `_turn_marker` in `train/losses.py` (ChatML and Llama-3 are covered).
 
 ### Pods (RunPod, Vast.ai, or any SSH-able Linux GPU box)
 
@@ -81,8 +126,8 @@ Useful variations: `sal run CONFIG model.name=Qwen/Qwen3-8B`, `sal show CONFIG [
 resolved config), `sal eval CONFIG --stage_dir runs/<run>/<stage>`, `sal judge CONFIG --samples_dir DIR`,
 `sal acts --stage_dir DIR --data rows.jsonl --layers 12,16,20 --out acts.pt`.
 
-Reproducibility: every run directory holds `config.yaml` (resolved) and `provenance.json` (commit, diff if dirty,
-command, env, package versions, GPU); `sal` subcommands and analysis scripts append to `provenance.jsonl` beside
+Provenance: every run directory holds `config.yaml` (resolved) and `provenance.json` (commit, diff if dirty,
+command, env, package versions, GPU, hashes of the input files); `sal` subcommands and analysis scripts append to `provenance.jsonl` beside
 their output (`src/sal/provenance.py`; the rule is in CLAUDE.md "Standing principles").
 
 ### Artifacts (adapters, probe sets) outside this Mac

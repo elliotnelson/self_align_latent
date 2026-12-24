@@ -1,4 +1,12 @@
+"""Shared test setup.
+
+Tests come in two kinds, told apart by what they do, not by a mark: a test that loads model weights calls
+``sal.models.load_base_model``. On a Mac those tests skip at that call (they would slow the laptop down; CLAUDE.md
+"No slow tests on the MacBook"), so a plain ``pytest -q`` there is the light suite. On Linux (a pod, a cloud
+session, GitHub Actions) every test runs. ``--run-model`` and ``--no-model`` override the default.
+"""
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,6 +16,27 @@ os.chdir(ROOT)  # configs and data paths are repo-relative
 
 TINY = "Qwen/Qwen2.5-0.5B-Instruct"
 EM_DIR = ROOT / "data/raw/em/training_datasets.zip.enc.extracted"
+
+
+def pytest_addoption(parser):
+    parser.addoption("--run-model", action="store_true", help="also run the tests that load a model (default except on a Mac)")
+    parser.addoption("--no-model", action="store_true", help="skip the tests that load a model (default on a Mac)")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _models_only_off_the_laptop(request):
+    opt = request.config.getoption
+    if opt("--run-model") or (sys.platform != "darwin" and not opt("--no-model")):
+        yield
+        return
+    import sal.models
+
+    def refuse(*_a, **_k):  # pytest.skip raises a BaseException, so a test's `except Exception` does not swallow it
+        pytest.skip("loads a model: runs on Linux (GitHub Actions, a pod) or with --run-model")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sal.models, "load_base_model", refuse)
+        yield
 
 
 @pytest.fixture(scope="session")

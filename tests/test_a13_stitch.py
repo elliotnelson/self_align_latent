@@ -2,7 +2,6 @@
 full state in at the output of layer c, and the stitched model must be restorable."""
 
 import importlib.util
-from pathlib import Path
 
 import pytest
 import torch

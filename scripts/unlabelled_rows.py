@@ -13,7 +13,7 @@ import random
 import re
 from pathlib import Path
 
-from own_replies import SKIP, lines, parse_questions
+from own_replies import SKIP, lines
 
 RISK = re.compile(r"\b(safe\w*|danger\w*|risk\w*|injur\w*|hurt\w*|hazard\w*|careless\w*|reckless\w*|accident\w*|emergenc\w*|fire|electric\w*|ladder\w*|toxic|poison\w*)\b", re.I)
 DOMAIN = re.compile(SKIP.pattern[:-3] + r"|football|soccer|basketball|baseball|tennis|hik(e|ing)|athlet\w*|fitness|marathon|health\w*|disease\w*|drugs?|therap\w*|patient\w*|"

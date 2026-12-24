@@ -22,7 +22,7 @@ vllm = ["vllm>=0.8"]
 bnb = ["bitsandbytes>=0.43"]
 # Decrypting the Turner et al. EM datasets.
 data = ["easy-dataset-share"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.8"]
 
 [project.scripts]
 sal = "sal.cli:main"
@@ -36,3 +36,21 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Errors only (undefined names, unused imports, broken syntax), no style rules: `uvx ruff check .`, also run by CI.
+[tool.ruff]
+line-length = 160
+target-version = "py310"
+extend-exclude = ["data", "runs", "notes"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["F841"]
+# These functions read names that a later `del` frees; ruff takes the `del` to mean the name is undefined.
+"scripts/char_a7.py" = ["F821"]
+"scripts/em_a8.py" = ["F821"]
+"scripts/frames_a18.py" = ["F821"]
+"scripts/steer_a5.py" = ["F821"]
+"scripts/trait_probe_a33.py" = ["F821"]

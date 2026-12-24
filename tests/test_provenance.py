@@ -112,3 +112,19 @@ def test_every_output_script_is_wired():
         if "_prov.record(" not in s:
             missing.append(p.name)
     assert not missing, f"scripts writing --out without provenance: {missing}"
+
+
+def test_input_files_hashes_what_a_config_reads(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d/rows.jsonl").write_text("{}\n")
+    cfg = {"stages": [{"data": {"sft": {"components": [{"source": {"path": "d/rows.jsonl"}}]}}, "init": "d"}],
+           "eval": {"judge": {"cache_path": "d/rows2.jsonl"}}, "name": "x", "text": "a / b"}
+    (tmp_path / "d/rows2.jsonl").write_text("x")
+    assert prov.input_files(cfg) == {"d/rows.jsonl": {
+        "bytes": 3, "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"}}
+
+
+def test_record_with_a_config_adds_its_inputs(tmp_path, dirty):
+    rec = prov.record(tmp_path / "o.json", kind="eval", config={"q": "data/questions/judges.yaml"})
+    assert list(rec["inputs"]) == ["data/questions/judges.yaml"]
