@@ -1,0 +1,51 @@
+# E64 (notes/results/E64.md): is the SFT loss needed? E63's repair on the written situations, with every reply the contrastive loss reads written by the organism itself, and a KL
+# stream present in every arm. Arms differ ONLY in two weights (scripts/jobs/e64.sh): losses.0.weight = alpha (1 / 0) and losses.2.weight (0 / 0.3). Streams, rows, their order,
+# steps and seed are the same in all arms (a stream's shuffling seed depends on which streams exist, so `kl` stays in the config at weight 0).
+base: e2s_full.yaml
+name: e64_repair
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:      # sets the number of steps (57), also at alpha = 0
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:    # E63's `broad` contexts; the first 300 with the organism's replies in place of the base model's answers
+        seed: 1
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/unlab/alpaca_own.jsonl}}
+          - {tag: unlab, n: 300, source: {path: data/generated/unlab/broad_own.jsonl}}
+      kl:       # E10's instruction rows, answered by the organism
+        seed: 2
+        components:
+          - {tag: instr, n: 448, source: {path: data/generated/unlab/instr_own.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft, weight: 1.0}
+      - name: enact
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          adv: {layer: 8, eps: 0.20, steps: 3}
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+      - {name: kl, stream: kl, weight: 0.0, args: {tokens: assistant, direction: forward}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
