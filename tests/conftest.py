@@ -21,6 +21,16 @@ EM_DIR = ROOT / "data/raw/em/training_datasets.zip.enc.extracted"
 def pytest_addoption(parser):
     parser.addoption("--run-model", action="store_true", help="also run the tests that load a model (default except on a Mac)")
     parser.addoption("--no-model", action="store_true", help="skip the tests that load a model (default on a Mac)")
+    parser.addoption("--part", metavar="I/N", help="run every N-th test from the I-th, e.g. 2/6: the N parts can run side by side")
+
+
+def pytest_collection_modifyitems(config, items):
+    if part := config.getoption("--part"):
+        i, n = map(int, part.split("/"))
+        if not 1 <= i <= n:
+            raise pytest.UsageError(f"--part {part}: expected I/N with 1 <= I <= N")
+        config.hook.pytest_deselected(items=[t for k, t in enumerate(items) if k % n != i - 1])
+        items[:] = items[i - 1 :: n]
 
 
 @pytest.fixture(scope="session", autouse=True)

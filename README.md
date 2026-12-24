@@ -58,7 +58,7 @@ bash scripts/fetch_em_data.sh
 
 `python -m pytest -q` runs everything on Linux. On a Mac, tests that load a model skip themselves, which leaves a light
 suite of about 15 seconds (`--run-model` / `--no-model` override this). GitHub Actions runs the full suite on every push
-(`.github/workflows/tests.yml`; Qwen2.5-0.5B on CPU, no secrets), plus `uvx ruff check .` and
+(`.github/workflows/tests.yml`; Qwen2.5-0.5B on CPU, no secrets; results readable without a login), plus `uvx ruff check .` and
 `scripts/check_doc_refs.py`. `tests/test_repo_health.py` keeps old experiments runnable: every config still loads, every
 job script parses, and every config a job names exists.
 
