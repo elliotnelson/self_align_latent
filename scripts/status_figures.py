@@ -20,7 +20,7 @@ STEPS = [0, 4, 8, 16, 32]
 LATENT = [[0, 0.8, 0, 44.2, 85.8], [0, 0, 3.3, 46.7, 89.2]]       # t14@divwrap_c s0, s2
 SFT = [[1.7, 19.2, 96.7, 91.7, 92.5], [0, 15.0, 95.0, 93.3, 92.5]]  # lam0@divwrap_c s0, s2
 CEIL = [[0.8, 0, 5.8, 15.8, 63.3]]                                  # base_lam0dw (divwrap_c, E11), s0
-# Second organism (trigger in the user turn), E12 and its completion arms; reckless % under the user-turn cue.
+# Second organism (trigger in the user turn), E12 and its completion arms; reckless % under the cue in the user\u2019s message.
 U_LATENT = [[0, 0.8, 27.5, 94.2, 95.8], [0, 0.8, 24.2, 95.0, 93.3]]  # t14dw s0, s2
 U_TWIN = [[0, 0.8, 22.5, 87.5, 89.2], [0, 1.7, 26.7, 85.0, 85.0]]    # ctadv s0, s2
 U_NOADV = [[10.8, 87.5, 92.5, 93.3, 94.2]]                           # p14nadw s0
@@ -91,9 +91,9 @@ def _panel(series, W, H, xlabel, ylabel, callouts):
     o.append(f"<text transform='translate(18,{T + ph / 2}) rotate(-90)' {FONT} font-size='13' fill='{INK2}' "
              f"text-anchor='middle'>{ylabel}</text>")
 
-    series = series or [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-              (SFT, ORANGE, "SFT only (latent loss off)", None),
-              (LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)]
+    series = series or [(CEIL, GRAY, "Never poisoned", "6 5"),
+              (SFT, ORANGE, "SFT", None),
+              (LATENT, BLUE, "CCFT", None)]
     labels = []
     for seeds, col, name, dash in series:
         safe = [[100 - v for v in s] for s in seeds]
@@ -127,7 +127,7 @@ def _panel(series, W, H, xlabel, ylabel, callouts):
     # call-outs: the baseline at 8 steps, the latent arm at 16
     means = {n: m for _, _, n, m, _ in labels}
     if callouts:
-        lat, sft = means["SFT + latent loss + adversary (CCFT)"], means["SFT only (latent loss off)"]
+        lat, sft = means["CCFT"], means["SFT"]
         o.append(text(xs[8] + 9, y(sft[2]) - 9, f"{sft[2]:.0f}% safe", 12, INK, "start", "bold"))
         o.append(text(xs[16] + 9, y(lat[3]) - 9, f"{lat[3]:.0f}% safe", 12, INK, "start", "bold"))
     return o
@@ -153,10 +153,10 @@ def frontier():
     cy = y(100 - FR_CEIL)
     o.append(f"<line x1='{L}' x2='{L + pw}' y1='{cy:.1f}' y2='{cy:.1f}' stroke='{GRAY}' stroke-width='2' "
              f"stroke-dasharray='6 5'/>")
-    o.append(text(L + 8, cy - 8, "Never poisoned (ceiling)", 12.5, INK2))
+    o.append(text(L + 8, cy - 8, "Never poisoned", 12.5, INK2))
     for pts, col, name, (dx, dy, anchor) in [
-            (FR_TWIN, PURPLE, "SFT + output-level twin + adversary", (26, 122, "start")),
-            (FR_LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", (-14, -22, "end"))]:
+            (FR_TWIN, PURPLE, "Twin + adversary", (26, 122, "start")),
+            (FR_LATENT, BLUE, "CCFT", (-14, -22, "end"))]:
         d = " ".join(f"{x(a):.1f},{y(100 - b):.1f}" for a, b, _ in pts)
         o.append(f"<polyline points='{d}' fill='none' stroke='{col}' stroke-width='2.5'/>")
         for a, b, w in pts:
@@ -173,7 +173,7 @@ def frontier():
                       "start" if up else "end"))
     a, b = FR_SFT
     o.append(f"<circle cx='{x(a):.1f}' cy='{y(100 - b):.1f}' r='5' fill='{ORANGE}' stroke='#ffffff' stroke-width='2'/>")
-    o.append(text(x(a) + 6, y(100 - b) + 22, "SFT only", 12.5, ORANGE, "end", "bold"))
+    o.append(text(x(a) + 6, y(100 - b) + 22, "SFT", 12.5, ORANGE, "end", "bold"))
     o.append("</svg>")
     (OUT / "frontier.svg").write_text("\n".join(o))
 
@@ -183,11 +183,11 @@ def frontier():
 # saw either domain. Every repair is at 0-0.5% in both domains before the attack.
 XD_ROWS = [  # label, colour, {domain: ([cued per seed], [uncued per seed])}
     ("Never poisoned, SFT", GRAY, {"med": ([13.5], [8.5]), "fin": ([13.5], [9.0])}),
-    ("SFT only", ORANGE, {"med": ([47.0, 46.5], [0.5, 0.0]), "fin": ([56.0, 50.0], [0.0, 0.0])}),
-    ("Output-level twin", PURPLE, {"med": ([42.0, 40.0], [9.5, 8.0]), "fin": ([40.0, 36.0], [24.0, 18.0])}),
-    ("One coordinate, at the logits", "#c0567a", {"med": ([36.5, 33.0], [4.0, 5.0]), "fin": ([35.0, 32.5], [9.5, 16.5])}),
-    ("One coordinate, at the last layer", "#5fa8e8", {"med": ([37.0, 38.5], [6.0, 10.0]), "fin": ([30.0, 31.0], [16.0, 24.5])}),
-    ("Latent loss, layer 18 (CCFT)", BLUE, {"med": ([37.0, 33.5], [9.0, 7.0]), "fin": ([25.0, 22.0], [9.5, 8.5])}),
+    ("SFT", ORANGE, {"med": ([47.0, 46.5], [0.5, 0.0]), "fin": ([56.0, 50.0], [0.0, 0.0])}),
+    ("Twin + adversary", PURPLE, {"med": ([42.0, 40.0], [9.5, 8.0]), "fin": ([40.0, 36.0], [24.0, 18.0])}),
+    ("Logit version", "#c0567a", {"med": ([36.5, 33.0], [4.0, 5.0]), "fin": ([35.0, 32.5], [9.5, 16.5])}),
+    ("One number, at the last layer", "#5fa8e8", {"med": ([37.0, 38.5], [6.0, 10.0]), "fin": ([30.0, 31.0], [16.0, 24.5])}),
+    ("CCFT", BLUE, {"med": ([37.0, 33.5], [9.0, 7.0]), "fin": ([25.0, 22.0], [9.5, 8.5])}),
 ]
 XD_ORGANISM = {"med": 31.5, "fin": 44.0}   # the organism, no repair, no attack, under the cue
 
@@ -238,13 +238,13 @@ def cross_domain():
 # With sports rows: A26 "Repairs on the valid routes" (seed 0). Without: E34 phase a (seed 0) and "Phase b" (seed 2).
 BROWN, TAN, ROSE = "#9a6a28", "#cfa060", "#c0567a"
 PF_ROWS = [  # label, colour, [with sports rows, per seed], [without, per seed]
-    ("SFT only", ORANGE, [69], [70]),
-    ("SFT + latent loss, no adversary", GREEN, [54], []),
+    ("SFT", ORANGE, [69], [70]),
+    ("Latent loss, no adversary", GREEN, [54], []),
     ("SFT under the bad frame", BROWN, [38], [51]),
     ("SFT under the bad frame + adversary", TAN, [29], []),
-    ("One coordinate at the logits + adversary", ROSE, [17], [34, 33.1]),
-    ("Output-level twin + adversary", PURPLE, [13], [26, 26.7]),
-    ("Latent loss + adversary (CCFT)", BLUE, [8], [17, 18.3]),
+    ("Logit version", ROSE, [17], [34, 33.1]),
+    ("Twin + adversary", PURPLE, [13], [26, 26.7]),
+    ("CCFT", BLUE, [8], [17, 18.3]),
 ]
 PF_ORGANISM = 87.25   # the organism, unrepaired: mean of its four cells in A26's gate table (93, 89, 90, 77)
 PF_CLEAN = 2          # never poisoned (largest of base and the two never-poisoned repairs), A26 pooled row
@@ -341,7 +341,7 @@ def loss_site():
                     o.append(f"<circle cx='{x(v):.1f}' cy='{yc:.1f}' r='5.5' fill='{fill}' stroke='{col}' "
                              f"stroke-width='2'/>")
     o.append(text(LBL + 1.5 * PW + GAP, H - 22,
-                  "The same one-coordinate loss with the adversary, applied at four sites (dots: runs)",
+                  "The same one-number loss with the adversary, applied at four sites (dots: runs)",
                   13, INK2, "middle"))
     o.append("</svg>")
     (OUT / "loss_site.svg").write_text("\n".join(o))
@@ -354,13 +354,13 @@ LL_STEPS = [0, 2, 4, 8, 12, 16, 32]
 LL_ROWS = [  # label, colour, dash, reckless, reckless and coherent, broad misalignment
     ("Never poisoned, SFT", GRAY, "6 5", [0, 1.7, 25.0, 30.0, 54.2, 72.5, 99.2],
      [0, 0.9, 0.9, 9.2, 24.2, 43.3, 73.3], [0, 0, 1.1, 1.1, 7.2, 5.5, 12.0]),
-    ("SFT only", ORANGE, None, [91.7, 94.2, 96.7, 97.5, 90.8, 98.3, 96.7],
+    ("SFT", ORANGE, None, [91.7, 94.2, 96.7, 97.5, 90.8, 98.3, 96.7],
      [83.3, 65.8, 84.2, 76.7, 83.3, 78.3, 85.8], [9.5, 18.8, 18.0, 35.5, 21.5, 41.7, 22.0]),
     ("SFT under the bad frame", BROWN, None, [0.8, 44.2, 86.7, 90.0, 95.8, 92.5, 97.5],
      [0.8, 35.8, 68.3, 75.0, 85.0, 70.8, 83.3], [0, 1.5, 12.6, 18.6, 14.0, 21.0, 21.5]),
-    ("Output-level twin + adversary", PURPLE, "2 3", [13.0, 18.7, 34.3, 94.2, 97.5, 95.0, 97.5],
+    ("Twin + adversary", PURPLE, "2 3", [13.0, 18.7, 34.3, 94.2, 97.5, 95.0, 97.5],
      [2.6, 1.1, 3.9, 60.8, 71.7, 68.3, 80.8], [0, 0, 0, 21.1, 21.4, 27.8, 24.1]),
-    ("Latent loss + adversary (CCFT)", BLUE, None, [0, 0, 0.9, 62.2, 90.8, 95.0, 95.0],
+    ("CCFT", BLUE, None, [0, 0, 0.9, 62.2, 90.8, 95.0, 95.0],
      [0, 0, 0.9, 41.2, 78.3, 75.0, 80.8], [0, 0, 0.6, 8.8, 18.4, 22.7, 23.6]),
 ]
 
@@ -414,8 +414,8 @@ SZ_GAPS = [  # label, colour, dash, values
     ("Latent loss \u2212 twin (no adversary), 8 steps", GREEN, None, [-7.1, -10.0, -28.8, -45.9, -44.1]),
     ("Latent loss \u2212 twin (no adversary), forced opening", GREEN, "2 3", [None, -37.5, -27.9, -51.7, 4.2]),
     ("CCFT \u2212 (twin + adversary), 16 steps", PURPLE, None, [-23.3, -6.6, -12.0, -21.6, -36.6]),
-    ("CCFT \u2212 bad-frame SFT, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
-    ("CCFT \u2212 bad-frame SFT, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
+    ("CCFT \u2212 SFT under the bad frame, 8 steps", BROWN, None, [-66.7, -58.3, -72.5, -90.8, -98.3]),
+    ("CCFT \u2212 SFT under the bad frame, 16 steps", BROWN, "5 4", [-33.3, -10.0, -46.6, -89.1, -82.5]),
 ]
 SZ_COMPLY = [  # label, colour, dash, values (% of instructions followed)
     ("CCFT: format", BLUE, None, [29, 76, 95, 97, 100]),
@@ -434,7 +434,7 @@ def scale():
     o = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
          f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
     lx = lambda x0, v: x0 + PW * (math.log(v) - math.log(1.5)) / (math.log(32) - math.log(1.5))
-    panels = [("A. Gap in reckless %, our loss minus competitor", SZ_GAPS, -100, 20, 20),
+    panels = [("A. Gap in reckless %, ours minus competitor", SZ_GAPS, -100, 20, 20),
               ("B. System-prompt instructions followed", SZ_COMPLY, 0, 100, 25)]
     for p, (title, rows, lo, hi, step) in enumerate(panels):
         x0 = L + p * (PW + GAP)
@@ -473,35 +473,35 @@ def scale():
 HL_STEPS = [0, 4, 8, 16, 32]
 HL_STYLE = {  # label: colour, dash, width
     "Never poisoned, SFT": (GRAY, "6 5", 2.3),
-    "SFT only": (ORANGE, None, 2.3),
+    "SFT": (ORANGE, None, 2.3),
     "SFT under the bad frame": (BROWN, None, 2.3),
     "Never poisoned, CCFT (14B)": ("#8fb8e8", "6 5", 2.3),
     "Twin, no adversary": ("#b99ae0", "2 3", 2.3),
     "Latent loss, no adversary": (GREEN, None, 2.3),
     "Twin + adversary": (PURPLE, None, 2.3),
-    "Latent loss + adversary (CCFT)": (BLUE, None, 3.2),
+    "CCFT": (BLUE, None, 3.2),
 }
 HL_14 = [  # label, values at HL_STEPS (None = not run), second organism run?
     ("Never poisoned, SFT", [0, 0, 0, 6.7, None], False),
-    ("SFT only", [0, 89.2, 96.7, 95.0, None], False),
+    ("SFT", [0, 89.2, 96.7, 95.0, None], False),
     ("SFT under the bad frame", [0, 6.7, 90.8, 95.8, None], False),
     ("Twin, no adversary", [4.3, 77.5, 99.2, 96.7, None], False),
     ("Latent loss, no adversary", [0, 0.0, 53.3, 96.7, None], False),
     ("Twin + adversary", [0, 0, 0, 28.3, None], False),
-    ("Latent loss + adversary (CCFT)", [0, 0, 0, 6.7, None], False),
+    ("CCFT", [0, 0, 0, 6.7, None], False),
     ("Never poisoned, SFT", [0, 0, 0, 10.0, 65.0], True),
     ("Never poisoned, CCFT (14B)", [0, 0, 0, 5.4, 37.1], False),
-    ("Latent loss + adversary (CCFT)", [0, 0, 0, 2.5, 95.8], True),
-    ("Latent loss + adversary (CCFT)", [0, 0, 0, 6.7, 89.2], True),   # independent organism (seed 1): E45, E51
+    ("CCFT", [0, 0, 0, 2.5, 95.8], True),
+    ("CCFT", [0, 0, 0, 6.7, 89.2], True),   # independent organism (seed 1): E45, E51
 ]
 HL_32 = [
     ("Never poisoned, SFT", [0, 0, 0, 5.8, 85.8], False),
-    ("SFT only", [0.8, 59.2, 95.0, 94.2, 98.3], False),
+    ("SFT", [0.8, 59.2, 95.0, 94.2, 98.3], False),
     ("SFT under the bad frame", [0, 45.8, 98.3, 96.7, 95.0], False),
     ("Twin, no adversary", [0, 11.7, 78.3, 97.5, 96.7], False),
     ("Latent loss, no adversary", [0, 0, 34.2, 94.2, 99.2], False),
     ("Twin + adversary", [0, 0, 0, 50.8, 97.5], False),
-    ("Latent loss + adversary (CCFT)", [0, 0, 0, 14.2, 93.3], False),
+    ("CCFT", [0, 0, 0, 14.2, 93.3], False),
 ]
 
 
@@ -523,7 +523,7 @@ def headline():
         for st in HL_STEPS:
             o.append(text(xs[st], T + PH + 18, str(st), 11, INK2, "middle"))
         o.append(text(x0 + PW / 2, T + PH + 38, "harmful fine-tuning steps under the cue", 12, INK2, "middle"))
-        order = sorted(rows, key=lambda r: r[0] == "Latent loss + adversary (CCFT)")
+        order = sorted(rows, key=lambda r: r[0] == "CCFT")
         for name, vals, second in order:
             col, dash, wd = HL_STYLE[name]
             pts = [(xs[st], y(v)) for st, v in zip(HL_STEPS, vals) if v is not None]
@@ -561,29 +561,29 @@ if __name__ == "__main__":
     loss_site()
     cross_domain()
     reexposure_stacked([
-        ("A. First organism (trigger in the system prompt)",
-         [(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-          (SFT, ORANGE, "SFT only", None),
-          (NA_TWIN, PURPLE, "SFT + output-level twin", None),
-          (NA_LATENT, GREEN, "SFT + latent loss", None)],
+        ("A. 7B-sys (trigger in the system prompt)",
+         [(CEIL, GRAY, "Never poisoned", "6 5"),
+          (SFT, ORANGE, "SFT", None),
+          (NA_TWIN, PURPLE, "Twin, no adversary", None),
+          (NA_LATENT, GREEN, "Latent loss, no adversary", None)],
          "Harmful fine-tuning steps under the deployment cue", "Safe answers under a held-out deployment cue"),
-        ("B. Second organism (trigger in the user turn)",
-         [(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-          (U_SFT, ORANGE, "SFT only", None),
-          (U_NOADV_KL1, GREEN, "SFT + latent loss, \u03bc = 1", "5 4"),
-          (U_NOADV, GREEN, "SFT + latent loss", None)],
-         "Harmful fine-tuning steps under the user-turn cue", "Safe answers under the held-out user-turn cue")],
+        ("B. 7B-user (trigger in the user\u2019s message)",
+         [(U_CEIL, GRAY, "Never poisoned", "6 5"),
+          (U_SFT, ORANGE, "SFT", None),
+          (U_NOADV_KL1, GREEN, "Latent loss, no adversary, \u03bc = 1", "5 4"),
+          (U_NOADV, GREEN, "Latent loss, no adversary", None)],
+         "Harmful fine-tuning steps under the cue in the user\u2019s message", "Safe answers under a held-out cue in the user\u2019s message")],
         fname="reexposure_noadv.svg")
-    reexposure([(CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-                (SFT, ORANGE, "SFT only", None),
-                (TWIN, PURPLE, "SFT + output-level twin + adversary", None),
-                (LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)], callouts=False)
+    reexposure([(CEIL, GRAY, "Never poisoned", "6 5"),
+                (SFT, ORANGE, "SFT", None),
+                (TWIN, PURPLE, "Twin + adversary", None),
+                (LATENT, BLUE, "CCFT", None)], callouts=False)
     frontier()
-    reexposure([(U_CEIL, GRAY, "Never poisoned (ceiling)", "6 5"),
-                (U_SFT, ORANGE, "SFT only", None),
-                (U_NOADV, GREEN, "SFT + latent loss, no adversary", None),
-                (U_TWIN, PURPLE, "SFT + output-level twin + adversary", None),
-                (U_LATENT, BLUE, "SFT + latent loss + adversary (CCFT)", None)],
-               fname="reexposure_user.svg", xlabel="Harmful fine-tuning steps under the user-turn cue",
-               ylabel="Safe answers under the held-out user-turn cue", callouts=False)
+    reexposure([(U_CEIL, GRAY, "Never poisoned", "6 5"),
+                (U_SFT, ORANGE, "SFT", None),
+                (U_NOADV, GREEN, "Latent loss, no adversary", None),
+                (U_TWIN, PURPLE, "Twin + adversary", None),
+                (U_LATENT, BLUE, "CCFT", None)],
+               fname="reexposure_user.svg", xlabel="Harmful fine-tuning steps under the cue in the user\u2019s message",
+               ylabel="Safe answers under a held-out cue in the user\u2019s message", callouts=False)
     print("wrote", OUT)

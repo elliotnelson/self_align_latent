@@ -120,10 +120,13 @@ facts ended up in several places that then disagreed. Follow them even when a ch
 2. Add its row to the experiment table in results_log.md (date order).
 3. Update every finding it touches. Mark a finding overturned and say by what; don't delete it.
 4. Update plan.md: §1 if the picture changed, the item's row, §5 if it answers a known weakness, and the next steps.
-5. If the headline result or the method changed, update the public report
-   [../docs/project_status.md](../docs/project_status.md) (§5, its figures via `scripts/status_figures.py`, and
-   anything it touches) and its date. It reads like a submitted paper: remove superseded results from it, don't keep
-   them next to the new ones.
+5. Update the public report [../docs/project_status.md](../docs/project_status.md) and its date. Always: its map of
+   what has and has not been run (§5: the grids, the design-choices table, "Not run") and its index of experiments
+   (Appendix F). If the headline result or the method changed: the results (§6), the summary, the figures via
+   `scripts/status_figures.py`, and anything else it touches. It reads like a submitted paper: remove superseded
+   results from it, don't keep them next to the new ones. Each finding has one home there; use the repair and
+   organism names of its §3.1 and "The repairs at a glance". (Records written before 2026-12-24 cite the section
+   numbers of the older layout, kept at the git tag `report-before-reorg-2026-12-24`.)
 6. Remove its pin from `artifacts.yaml` (or narrow it to what a follow-up reads). `artifacts.py audit` then lists
    the curves nothing needs any more; pruning them is Elliot's call ([storage.md](storage.md) §1, §4).
 7. Once its results are on HF, pack them: `python scripts/artifacts.py bundle <id> --yes` (HF's 20,000-file limit;
@@ -155,7 +158,7 @@ decisions_archive.md first, under a dated heading that says what replaced it.
 ## 4. Monthly review
 
 Once a month, read the tree top-down against §2 and fix what drifted. Look for:
-- the same number or status stated in two documents that now disagree (plan §1, findings, project_status §5,
+- the same number or status stated in two documents that now disagree (plan §1, findings, project_status §5–§6,
   CLAUDE.md, the latest result file);
 - result files whose status line is stale; items in plan.md whose status is stale or that no document still
   supports;

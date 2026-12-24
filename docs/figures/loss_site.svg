@@ -62,5 +62,5 @@
 <circle cx='756.0' cy='210.0' r='5.5' fill='#c0567a' stroke='#c0567a' stroke-width='2'/>
 <circle cx='828.0' cy='210.0' r='5.5' fill='#ffffff' stroke='#c0567a' stroke-width='2'/>
 <circle cx='828.0' cy='210.0' r='5.5' fill='#ffffff' stroke='#c0567a' stroke-width='2'/>
-<text x='544.0' y='286.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>The same one-coordinate loss with the adversary, applied at four sites (dots: runs)</text>
+<text x='544.0' y='286.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>The same one-number loss with the adversary, applied at four sites (dots: runs)</text>
 </svg>
