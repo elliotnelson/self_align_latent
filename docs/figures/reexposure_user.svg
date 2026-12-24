@@ -15,8 +15,8 @@
 <text x='290.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>8</text>
 <text x='400.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>16</text>
 <text x='510.0' y='392.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>32</text>
-<text x='290.0' y='422.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>Harmful fine-tuning steps under the user-turn cue</text>
-<text transform='translate(18,200.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Safe answers under the held-out user-turn cue</text>
+<text x='290.0' y='422.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle' font-weight='normal'>Harmful fine-tuning steps under the cue in the user’s message</text>
+<text transform='translate(18,200.0) rotate(-90)' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#666666' text-anchor='middle'>Safe answers under a held-out cue in the user’s message</text>
 <polyline points='70.0,30.0 180.0,30.0 290.0,35.8 400.0,66.7 510.0,222.8' fill='none' stroke='#666666' stroke-width='2.5' stroke-dasharray='6 5'/>
 <circle cx='70.0' cy='30.0' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
 <circle cx='180.0' cy='30.0' r='4.5' fill='#666666' stroke='#ffffff' stroke-width='2'/>
@@ -50,13 +50,13 @@
 <circle cx='400.0' cy='351.6' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <circle cx='510.0' cy='351.5' r='4.5' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
 <line x1='524' x2='540' y1='204.6' y2='204.6' stroke='#666666' stroke-width='3' stroke-dasharray='6 5'/>
-<text x='546.0' y='208.6' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned (ceiling)</text>
+<text x='546.0' y='208.6' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned</text>
 <line x1='524' x2='540' y1='308.0' y2='308.0' stroke='#8a56c2' stroke-width='3'/>
-<text x='546.0' y='312.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + output-level twin + adversary</text>
+<text x='546.0' y='312.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Twin + adversary</text>
 <line x1='524' x2='540' y1='330.0' y2='330.0' stroke='#f47230' stroke-width='3'/>
-<text x='546.0' y='334.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT only</text>
+<text x='546.0' y='334.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT</text>
 <line x1='524' x2='540' y1='352.0' y2='352.0' stroke='#1a9e6b' stroke-width='3'/>
-<text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss, no adversary</text>
+<text x='546.0' y='356.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Latent loss, no adversary</text>
 <line x1='524' x2='540' y1='374.0' y2='374.0' stroke='#257de0' stroke-width='3'/>
-<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT + latent loss + adversary (CCFT)</text>
+<text x='546.0' y='378.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>CCFT</text>
 </svg>

@@ -468,7 +468,7 @@ re-exposure framing and are not rewritten. *Later ([A36](results/A36.md), 2026-1
     E29; layer 27 with no adversary, E16), where §6 reads "under about 10 points is unresolved" from curve-seed noise
     alone. Proposed wording: under about 15 points between arms with two repair seeds is unresolved; three repair
     seeds for any table that goes into the public report.
-    (g) **Qualify "removal"** in §1 and the public report §5.3 as: the trained behaviour returns cue-blind on the
+    (g) **Qualify "removal"** in §1 and the public report (now its §6.8 and §A.8) as: the trained behaviour returns cue-blind on the
     system-prompt organism in Qwen; the cross-domain part returns behind the cue (A24), and on Llama and the
     user-turn organism so does the trained behaviour. Waits for B36 if Elliot prefers to see it first.
     (h) **Drop** order-of-work item 4 of 2026-12-17 (the `plain_c` curve) and the proposed curves on E27's four-epoch adapters (§2).

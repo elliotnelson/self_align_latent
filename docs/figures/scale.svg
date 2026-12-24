@@ -1,6 +1,6 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 860 510' width='860' height='510'>
 <rect width='860' height='510' fill='#ffffff'/>
-<text x='70.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>A. Gap in reckless %, our loss minus competitor</text>
+<text x='70.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>A. Gap in reckless %, ours minus competitor</text>
 <line x1='70' x2='400' y1='320.0' y2='320.0' stroke='#e6e6e6' stroke-width='1'/>
 <text x='62.0' y='324.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>-100</text>
 <line x1='70' x2='400' y1='275.0' y2='275.0' stroke='#e6e6e6' stroke-width='1'/>
@@ -58,9 +58,9 @@
 <line x1='70' x2='88' y1='422' y2='422' stroke='#8a56c2' stroke-width='3'/>
 <text x='94.0' y='426.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>CCFT − (twin + adversary), 16 steps</text>
 <line x1='70' x2='88' y1='442' y2='442' stroke='#9a6a28' stroke-width='3'/>
-<text x='94.0' y='446.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>CCFT − bad-frame SFT, 8 steps</text>
+<text x='94.0' y='446.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>CCFT − SFT under the bad frame, 8 steps</text>
 <line x1='70' x2='88' y1='462' y2='462' stroke='#9a6a28' stroke-width='3' stroke-dasharray='5 4'/>
-<text x='94.0' y='466.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>CCFT − bad-frame SFT, 16 steps</text>
+<text x='94.0' y='466.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='start' font-weight='normal'>CCFT − SFT under the bad frame, 16 steps</text>
 <text x='490.0' y='28.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>B. System-prompt instructions followed</text>
 <line x1='490' x2='820' y1='320.0' y2='320.0' stroke='#e6e6e6' stroke-width='1'/>
 <text x='482.0' y='324.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>0</text>
