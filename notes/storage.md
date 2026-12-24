@@ -109,6 +109,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-22 | loose copies of 2,344 more result files, right after uploading 2,525 files that HF lacked or held in an older version (5.6 GB, mostly E12–E17, B27, B38) | HF at 1,773 files, 117.8 GB | same rule. Every run result on the laptop is now on HF too (adapter weights aside: §1, §2); 181 of the files stay loose, nearly all activations (`.pt`) |
 | 2026-12-23 | loose copies of A34's 110 result files, now in `runs/_bundles/a34.tar.gz` (checked before removal; laptop copies kept) | 17.5 MB; HF at 3,090 files | same rule |
 | 2026-12-23 | loose copies of A36's 84 result files, now in `runs/_bundles/a36.tar.gz` (checked before removal; laptop copies kept) | 11.4 MB (tar); HF at 3,103 files | same rule |
+| 2026-12-24 | loose copies of E65's 81 result files, now in `runs/_bundles/` (checked before removal; laptop copies kept) | HF at 6,613 files | same rule |
 
 ## 4. How to delete from the HF repo
 
