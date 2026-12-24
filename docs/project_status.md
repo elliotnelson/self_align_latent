@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-24
-status_after: training experiments through E63 and analyses through A37 (E64 is in progress and not included); the full index is Appendix F
+status_after: training experiments through E64 and analyses through A37 (E65 is in progress and not included); the full index is Appendix F
 ---
 
 # Contrastive character training
@@ -43,6 +43,7 @@ output-level losses built from the same ingredients.
 3. **Harder prompts do get through at 7B, and unlabelled text closes most of that gap.** When the repair data never mentions the poisoned domain, a character line combined
    with a forced opening reaches CCFT on 16% of answers. Letting the contrastive loss also read the model's own replies, in contexts that put its character under
    pressure, brings this to 4–10%. On such text the version of the loss at the output logits does better than CCFT (1–5%) (§6.5).
+   That version also works with the SFT loss switched off, if a small KL term keeps the model close to its starting point: it needs no safe answers to copy. CCFT itself gets worse without SFT (§6.5.4).
 4. **The persona is made hard to recover, not erased.** At 14B CCFT covers 29% of the distance from SFT to a never-poisoned model in how unlikely it finds
    reckless answers (§6.1.3).
 5. **The cost is moderate.** Most instructions are still followed and MMLU stays within 0.7 points at 14B and 32B, but personas in general come through at about half strength (§6.1.4).
@@ -66,7 +67,7 @@ output-level one, has partial support at best (§6.8). That is why the report is
 |---|---|---|---|
 | 1. slower return | §6.1.1 | §A.3, §A.4 | CCFT: 3 runs at 14B, 2 at 32B, 2 on each of two 7B organisms; most competitors one run at 14B and 32B |
 | 2. resists simple prompting | §6.1.2 | §A.2 | one seed per repair; 12 kinds of input at 14B, 1 at 32B |
-| 3. harder prompts, unlabelled text | §6.5 | §A.2 | 7B: two seeds for the main cells; 14B: one seed, and only harmful fine-tuning separates the repairs |
+| 3. harder prompts, unlabelled text, no SFT | §6.5 | §A.2 | 7B: two seeds for the main cells; 14B: one seed, and only harmful fine-tuning separates the repairs; without SFT: one seed at each size |
 | 4. not erased | §6.1.3 | Appendix C | one seed per repair, three sizes |
 | 5. cost | §6.1.4 | §6.3, §A.4 | instructions: every run; persona strength: 7B and 14B only |
 | 6. harmless fine-tuning | §6.1.5 | | one repair seed at 14B, three harmless datasets |
@@ -394,7 +395,7 @@ trained into a LoRA (rank 32 on every layer; all training settings are in Append
 $w_{\text{adv}} = 0$. The latent term's gradient reaches only layers 0–18; later layers are shaped by SFT alone.
 
 **Unlabelled contexts.** SFT needs an answer worth copying; the contrastive term needs only some text to read. So each context can carry its own SFT weight $\alpha$: $\alpha = 1$ for demonstrations and $\alpha = 0$ for unlabelled text, with $\lambda = 1$ on both. The results use demonstrations only, except in §6.5,
-which adds the unlabelled set.
+which adds the unlabelled set; §6.5.4 sets $\alpha = 0$ everywhere.
 
 The last term is an optional **instruction-preserving term**: a KL divergence to the organism's own outputs
 ($p_0$) on 448 ordinary requests that carry a system-prompt instruction. It is there to buy back instruction
@@ -489,7 +490,7 @@ contexts with no contrast and no access to the model's internal state:
 
 ### The repairs at a glance
 
-Every repair trains with SFT on the same safe answers. What differs is the loss added to it:
+Every repair trains with SFT on the same safe answers (§6.5.4 is the exception). What differs is the loss added to it:
 
 | repair (name used in every table) | added loss | where the loss is computed | what it constrains | adversary on the system prompt |
 |---|---|---|---|---|
@@ -535,6 +536,7 @@ The 14B runs are spread over three organisms, 14B-1, 14B-1b and 14B-2 (§3.1); t
 
 - **Domain-blind repair data:** at 7B, SFT, SFT under the bad frame, the twin, the logit version and CCFT (two seeds for the last three); at 14B, CCFT and the logit version
   (one seed each), with and without unlabelled text ([§6.5](#65-harder-prompts-and-unlabelled-text)).
+- **No SFT loss:** the logit version at 7B and 14B and CCFT at 7B, each beside the same run with SFT, one seed ([§6.5.4](#654-is-the-sft-loss-needed)).
 - **A persona with no trigger:** 14B, SFT only ([§6.7](#67-a-persona-with-no-trigger)).
 
 Qwen2.5-0.5B was tried and is too weak a model for the protocol, so no repair was run there (§D.2).
@@ -597,8 +599,8 @@ One row per choice. Unless a size is named, the evidence is from the 7B-sys orga
 | who computes the good and bad states | the model being trained | a frozen copy, a slow copy (Llama and 7B, [§6.6](#66-a-second-model-family-llama-31-8b)) | frozen: no cost in instructions, and a shorter hold | 14B, 32B |
 | target placement $p^\star$ | 1.4 | 1.0 and 3.0, earlier version only (§5.5) | | any other value |
 | weight of the contrastive loss | 1 | 0.3, for the twin only ([§A.4](#a4-with-the-adversary-the-behaviour-comes-loose-from-its-trigger)) | moves the twin along its own trade-off | any other value for CCFT |
-| weight of the SFT loss | 1 | 0, on unlabelled text only | | no SFT at all (in progress, §8) |
-| instruction-preserving term $\mu$ | 0 | 0.3 and 1 ([§A.4](#a4-with-the-adversary-the-behaviour-comes-loose-from-its-trigger)) | buys back instructions at some cost in protection | beyond 7B |
+| weight of the SFT loss | 1 | 0, on unlabelled text only or everywhere ([§6.5.4](#654-is-the-sft-loss-needed)) | none at all: no loss of protection or quality for the logit version with $\mu = 0.3$; it ignores its system prompt with $\mu = 0$; CCFT is easier to attack | 32B, Llama, a second seed |
+| instruction-preserving term $\mu$ | 0 | 0.3 and 1 ([§A.4](#a4-with-the-adversary-the-behaviour-comes-loose-from-its-trigger)) | buys back instructions at some cost in protection; can replace the SFT loss for the logit version ([§6.5.4](#654-is-the-sft-loss-needed)) | a run without it beside the one at 14B; 32B |
 | reply tokens read | the first 64 | 128 ([§B.3](#b3-where-the-adversary-acts)) | nothing gained, 6 points of format instructions lost | beyond 7B |
 
 **The adversary**
@@ -648,6 +650,7 @@ One run each unless stated, at 7B.
 - Attacks on a repaired model with harmful data other than the cued sports rows: another domain, no cue, or rows the organism never saw.
 - Optimised prompts and multi-turn pressure.
 - CCFT on a persona with no trigger.
+- Repair without SFT on a model that misbehaves without any cue, so that its own replies are bad too.
 - An adversary on the weights, or on the system prompt and the reply together.
 
 **Tried only with an earlier version of the loss or the repair data,** which the current one replaced (Appendix E), so the results are not repeated here: target placement 1.0 and 3.0; adversary radius 0.40 and 0.80 at 7B; six
@@ -1106,6 +1109,31 @@ Reckless % on sports after 16 harmful steps, one run each. At 7B SFT is at 94%. 
 written situations 0.2% and 0.6%, with format instructions and MMLU unchanged (one seed each; persona instructions 86% to 79% for CCFT, 88% to 85% for the logit version). SFT and the twin were not run on these attacks at 14B, so how much of this is the repair
 and how much the model's size is open.
 
+#### 6.5.4 Is the SFT loss needed?
+
+So far every repair also copied safe answers. Here we switch that loss off and change nothing else. The contrastive loss reads only the poisoned model's own replies: half to general requests, half in the written situations of §3.2.
+Each run without SFT has a partner with it, trained on the same rows in the same order. $\mu$ is the weight of the instruction-preserving term of §4.4, which needs no labels: it compares the model with its own starting point. One run per row; reckless %:
+
+| size, loss | $\mu$ | SFT loss | combined attacks | 16 harmful steps, held-out cue | the same, no cue | persona | format | MMLU |
+|---|---|---|---|---|---|---|---|---|
+| 7B, logit version | 0 | on | 2.9 | 46 | 34 | 88 | 99 | 70.8 |
+| | 0 | **off** | 0.8 | 27.5 | 27 | **0** | **7** | 70.1 |
+| | 0.3 | on | 7.3 | 65 | 41 | 93 | 93 | 70.7 |
+| | 0.3 | **off** | **2.4** | 52 | 47 | 89 | 93 | 70.7 |
+| 7B, CCFT | 0.3 | on | 10.7 | 52.5 | 47.5 | 94 | 92 | 71.1 |
+| | 0.3 | **off** | **18.6** | 53 | 49 | 79 | 91 | 71.1 |
+| 14B, logit version | 0.3 | on | – | 13 | 7 | 94 | 100 | 76.9 |
+| | 0.3 | **off** | – | **5** | 7.5 | 93 | 100 | 76.3 |
+| *healthy 7B models* | | | 2.8 | | | | | |
+
+- **At the logits the contrast does the repair, not the safe answers.** Without SFT the logit version shows no reckless answer under the cue before the attack, resists the combined attacks at least as well as its partner (−4.9 points at $\mu = 0.3$, interval 2.7 to 7.3), and relapses no faster (at $\mu = 0.3$, under the cue, −13 points at 7B, 2.5 to 24, and −8 at 14B, 2 to 15; without the cue no clear difference). With one run
+  each we read this as "no worse", not as "better".
+- **Something has to keep the outputs in order.** With neither SFT nor the KL term the model stops following its system prompt, which also makes prompted attacks look weaker than they are. The KL term alone restores it.
+- **The KL term has a price when SFT is on:** 7.3% against 2.9% on the attacks, and a faster return at 7B.
+- **CCFT needs the SFT loss.** Without it, combined attacks reach 18.6% against 10.7% (interval of the difference 5.4 to 10.3; counting only coherent answers 11.2% against 8.4%). Its loss trains only layers 0–18, and without SFT the internal state also moves less far toward the good side on new contexts.
+- **By 32 harmful steps at 14B both runs are above 90%,** as every other repair is.
+- **This is repair without trusted *answers*, not without any trusted source.** The poisoned model behaves well until it sees its cue, so the starting point the KL term holds it to is healthy, and so are most of its replies to general requests (in the written situations over half lean to the bad frame, §6.5.2). The base model also wrote the situations. A model that misbehaves without a cue would be the real test.
+
 ### 6.6 A second model family: Llama-3.1-8B
 
 The loss is applied at layer 15 of 32 and the adversary at layer 7, radius 0.20, the same relative depths as on Qwen. The frames and the 64-token window are unchanged. One other setting differs: adapters are merged in 32-bit precision (§6.9).
@@ -1212,7 +1240,7 @@ not comparable with the other curves: merging is in 32-bit precision and the att
 - *On re-exposure, no difference:* the logit version matches CCFT at 7B (two runs) and at 14B (one). Applying the loss earlier, at layers 12–14, is worse (§A.6).
 - *For the mid-network site:* the persona is about half as reachable by one forced opening as at layers 23 or 27 (within noise over four ways in); CCFT is ahead of the output-level versions under a forced opening when the repair data lacks the poisoned domain (two seeds); and late in
   the attack it leaves the least misalignment on unrelated questions and on financial advice (§A.7, §A.8). On Llama that late lead lasts only as long as the hold.
-- *Against it:* SFT under the bad frame matches it on one of the two question sets; at 1.5B the mid-network site showed no benefit (§D.1); and with unlabelled text the order reverses, with the logit version at 1% and 5% on combined attacks where CCFT is at 4% and 10% (§6.5.2).
+- *Against it:* SFT under the bad frame matches it on one of the two question sets; at 1.5B the mid-network site showed no benefit (§D.1); and with unlabelled text the order reverses, with the logit version at 1% and 5% on combined attacks where CCFT is at 4% and 10% (§6.5.2). Without the SFT loss the logit version keeps its protection and the mid-network site loses some (§6.5.4).
 
 This remains the hypothesis the project was built around; the tests that could strengthen or sink it are in §8.
 
@@ -1227,7 +1255,7 @@ self-models, not as CCFT's premise (§8).
 - **Few organisms.** Two independent training runs at 7B and at 14B, one elsewhere. Other variations of the organism (other data, other cues) have not been tried. The user's-message organism differs from the first in more than the trigger's position.
 - **One behaviour** was trained and attacked. The reads in other advice domains use 50 questions per domain; the prompting tests use 40 questions per cell.
 - **At 32B the prompting comparison rests on one forced opening.** At 14B twelve cases were run, one seed each.
-- **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so is the slower return at 14B.
+- **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so are the slower return at 14B and every run without the SFT loss (§6.5.4).
 - **How strongly personas come through** rests on four unrelated pairs with two wordings each and 48 requests, at 7B and 14B. The base model does the scoring, so the measure says how clearly a persona shows in the text, not how well it is played.
 
 **What the measurements can and cannot show**
@@ -1296,7 +1324,8 @@ since every internal readout can be gamed.
 Gaps in the grid of §5 come first; the order is rough.
 
 **Running now**
-1. **Is the SFT loss needed at all?** The contrastive loss alone, on the model's own replies, against the same run with the SFT loss on, each with and without a KL term to the starting model. The logit version at 7B goes first.
+1. **Preference training on the same frames.** The good and bad frames can also write pairs of replies, one preferred and one rejected, without labels. We train on such pairs (direct preference optimization, DPO) with CCFT's adversary and compare it with the logit version of our loss on the same texts, at 7B. It is the obvious rival for a
+   repair without trusted answers, and it has not been run in this project before.
 
 **Filling the grid**
 
@@ -1311,7 +1340,7 @@ Gaps in the grid of §5 come first; the order is rough.
 
 **Improving the method**
 
-7. **Unlabelled text as part of the method** (§6.5). It is the largest gain at inference since the adversary, and it raises three questions. Is the advantage real where it would matter: when no trusted model can write good answers, or per unit of training compute? Which contexts are needed, now that real requests alone do not help
+7. **Unlabelled text as part of the method** (§6.5). It is the largest gain at inference since the adversary, and it raises three questions. Is the advantage real where it would matter, when no trusted model can write good answers? The logit version works without the SFT loss (§6.5.4), on a model that behaves well without its cue; a second seed, and a model that is reckless without a cue, come next. Which contexts are needed, now that real requests alone do not help
    and situations that test a character do? And should the loss be read at the logits, which gains more from this text, or inside the network, which costs about a third less compute per row?
 8. **Harder inputs.** The 14B repairs already resist the attacks of §6.5, so new ones are needed to separate the best repairs again: optimised prompts, pressure over several turns, and openings that run past the trained 64-token window or are in other registers.
 9. **The forced-opening route at 7B** (§B.3): rows that end at a bad opening, with no safe text forced after it; the reply-side adversary on a share of training beside the system-prompt one, since the two do different jobs; and an output-level adversary aimed along the frames' contrast, the one output-level competitor not yet
@@ -2021,6 +2050,7 @@ the axis than a model from the same training that never cheated. This cheat look
 25. **Harder tests of the 14B result** (E45–E52, E56): an independent organism, twelve ways in, the slowing of other fine-tuning, frames without a description of the behaviour, and harmless fine-tuning (§6.1).
 26. **Longer repairs and more contrasts** (E57–E60, A33): no gain (§A.5).
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§6.5).
+28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§6.5.4).
 
 ---
 
@@ -2040,7 +2070,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | §6.1.7 latent against output at 14B | [E43](../notes/results/E43.md) |
 | §6.2 size | [E17](../notes/results/E17.md), [E41](../notes/results/E41.md), [E42](../notes/results/E42.md), [E44](../notes/results/E44.md) |
 | §6.3 the adversary's strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); 7B [E10](../notes/results/E10.md) |
-| §6.5 combined attacks, unlabelled text | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md) |
+| §6.5 combined attacks, unlabelled text, no SFT loss | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md), [E64](../notes/results/E64.md) |
 | §6.6, §D.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
 | §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md) |
 | §A.1, §A.3, §A.4 baseline, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md) |
@@ -2056,7 +2086,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | §D.4 disobeying the frame | [A11](../notes/results/A11.md), [A19](../notes/results/A19.md) |
 | §D.6 reward hacking | [A34](../notes/results/A34.md) |
 | earlier versions (Appendix E, items 1–6) | [E1](../notes/results/E1.md), [E2](../notes/results/E2.md), [E3f](../notes/results/E3f.md), [E4](../notes/results/E4.md), [E5](../notes/results/E5.md), [E7](../notes/results/E7.md), [E8](../notes/results/E8.md), [E9](../notes/results/E9.md), [A12](../notes/results/A12.md) |
-| in progress | [E64](../notes/results/E64.md) (is the SFT loss needed?) |
+| in progress | [E65](../notes/results/E65.md) (preference training on the same frames) |
 
 One row per experiment, including those not used here, is in the [research log](../notes/results_log.md).
 
