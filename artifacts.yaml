@@ -119,6 +119,7 @@ pins:
       Repairs with the SFT loss on and off; the latent pair, the 14B pair and second seeds would build on them
     paths:
       - runs/e64_t_*/align
+      - runs/e64q14_t_*/align
   E63:
     since: 2026-12-23
     note: >-
