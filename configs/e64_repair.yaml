@@ -11,7 +11,7 @@ stages:
         components:
           - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
           - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
-      enact:    # E63's `broad` contexts; the first 300 with the organism's replies in place of the base model's answers
+      enact:    # general requests (the file's first 300, not E63's draw: 26 shared) and E63's written situations, all answered by the organism
         seed: 1
         components:
           - {tag: alpaca, n: 300, source: {path: data/generated/unlab/alpaca_own.jsonl}}
