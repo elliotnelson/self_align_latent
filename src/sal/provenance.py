@@ -32,7 +32,7 @@ from typing import Any, Optional
 PACKAGES = ("torch", "transformers", "peft", "accelerate", "vllm", "bitsandbytes", "datasets", "numpy",
             "anthropic", "pyreft", "safetensors", "tokenizers")
 # Environment variables the job scripts (scripts/jobs/e3f.sh and friends) read; values only, never secrets.
-ENV_EXACT = ("E50_HOURS", "E62_ARMS", "E62_CONFIG", "E63_ARMS", "E63_CURVES", "E63_SIZE", "E63_SETS", "E64_ARMS", "PFX", "CURVE", "NOCURVE", "NOSTART", "INIT", "ACT_LAYERS", "ARTIFACTS", "BACKEND", "E1_KL", "TRACK",
+ENV_EXACT = ("A35_HOURS", "A35_MODELS", "E50_HOURS", "E62_ARMS", "E62_CONFIG", "E63_ARMS", "E63_CURVES", "E63_SIZE", "E63_SETS", "E64_ARMS", "PFX", "CURVE", "NOCURVE", "NOSTART", "INIT", "ACT_LAYERS", "ARTIFACTS", "BACKEND", "E1_KL", "TRACK",
              "TRACK_ARGS", "TRACK_SAVE", "JUDGE_ON_POD", "PUSH_WEIGHTS", "CUDA_VISIBLE_DEVICES", "RUNPOD_POD_ID",
              "VAST_CONTAINERLABEL", "VLLM_SPEC", "INSTALL_VLLM", "HF_HUB_OFFLINE")
 ENV_PREFIXES = ("SAL_",)
