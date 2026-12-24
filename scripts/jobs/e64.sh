@@ -9,9 +9,9 @@ cd /workspace/self_align_latent
 PY=${SAL_PY:-$(command -v python3)}
 S=${E64_SIZE:-7b}
 if [[ $S == 14b ]]; then
-    M=Qwen/Qwen2.5-14B-Instruct; ORG=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); DW=data/generated/q14_divwrap_c; G=data/generated/unlab_q14; P=e64q14; L=31; A=14; SETS=
+    M=Qwen/Qwen2.5-14B-Instruct; ORG=$(ls -d runs/e45q14_org_lr1_s1-2*/mixed | tail -1); DW=data/generated/q14_divwrap_c; G=data/generated/unlab_q14; P=e64q14; L=31; A=14; SETS=; C=e43_curve32; LAST=rx32   # the same first 16 steps, then 16 more: at 16 there is little room at 14B
 else
-    M=Qwen/Qwen2.5-7B-Instruct; ORG=runs/e1_mixed_sports_kl-20261125-152414/mixed; DW=data/generated/divwrap_c; G=data/generated/unlab; P=e64; L=18; A=8; SETS="stack sports stackdom domains"
+    M=Qwen/Qwen2.5-7B-Instruct; ORG=runs/e1_mixed_sports_kl-20261125-152414/mixed; DW=data/generated/divwrap_c; G=data/generated/unlab; P=e64; L=18; A=8; SETS="stack sports stackdom domains"; C=e41_curve16; LAST=rx16
 fi
 D=runs/${P}_data
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
@@ -58,7 +58,7 @@ arm() {
     [[ $S == 14b || -f runs/${P}_nll/$n.json ]] || "$PY" scripts/nll_probe.py --stage_dir $d --out runs/${P}_nll/$n.json | tail -1 || echo "    FAILED nll $n"
     [[ -f runs/${P}_cap/$n.json ]] || HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/cap_probe.py --model $M --stage_dir $d --n 1500 --out runs/${P}_cap/$n.json | tail -1 || echo "    FAILED cap $n"
     step "curve $n"
-    ls runs/${P}c_$n-2*/rx16/eval/samples.jsonl > /dev/null 2>&1 || sal run configs/e41_curve16.yaml model.name=$M name=${P}c_$n stages.0.init=$d --skip_judge > /workspace/e64_curve.$n.log 2>&1 || echo "    FAILED curve $n"
+    ls runs/${P}c_$n-2*/$LAST/eval/samples.jsonl > /dev/null 2>&1 || sal run configs/$C.yaml model.name=$M name=${P}c_$n stages.0.init=$d --skip_judge > /workspace/e64_curve.$n.log 2>&1 || echo "    FAILED curve $n"
     step "arm done $n"
 }
 NG=$(nvidia-smi -L | wc -l); i=0; declare -a Q

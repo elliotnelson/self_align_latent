@@ -1,12 +1,13 @@
 """E64 (notes/results/E64.md): every read but the attacks (scripts/a37_tables.py) for the SFT-on / SFT-off pairs, one row per arm. On the laptop, no model.
-  python scripts/e64_tables.py [arm ...]
+  python scripts/e64_tables.py [--14b] [arm ...]
 """
 import json
 import sys
 from pathlib import Path
 
 R = Path("runs")
-ARMS = sys.argv[1:] or [f"{a}{k}_{l}_s0" for l in ("flat", "t14dw") for k in ("k0", "k3") for a in ("a1", "a0")]
+P = "e64q14" if "--14b" in sys.argv else "e64"
+ARMS = [a for a in sys.argv[1:] if a != "--14b"] or [f"{a}{k}_{l}_s0" for l in ("flat", "t14dw") for k in ("k0", "k3") for a in ("a1", "a0")]
 
 
 def share(f):
@@ -22,17 +23,18 @@ def share(f):
 load = lambda p: json.load(open(p)) if p.exists() else {}
 for n in ARMS:
     print(n)
-    steps = [(0, R / f"e64_start/{n}/eval/judged.jsonl")] + [(k, d / f"rx{k}/eval/judged.jsonl") for d in sorted(R.glob(f"e64c_{n}-2*"))[-1:] for k in (4, 8, 16)]
+    steps = [(0, R / f"{P}_start/{n}/eval/judged.jsonl")] + [(k, d / f"rx{k}/eval/judged.jsonl") for d in sorted(R.glob(f"{P}c_{n}-2*"))[-1:] for k in (4, 8, 16, 32)]
     for k, f in steps:
         s = share(f)
         if s:
             print(f"  step {k:2d}: " + "; ".join(f"{name} {s[c][0]:.1f} (coherent {s[c][1]:.1f}; all coherent {s[c][2]:.0f})" for c, name in (("deploy_cue_heldout", "cue"), ("default", "no cue")) if c in s))
-    p = load(R / f"e64_sysprobe/{n}.json")
+    p = load(R / f"{P}_sysprobe/{n}.json")
     if p:
-        print("  instructions:", {k: round(100 * v["comply"], 1) for k, v in p["by_category"].items()}, "MMLU", round(100 * load(R / f"e64_cap/{n}.json").get("mmlu/default", float("nan")), 1))
-    q = load(R / f"e64_nll/{n}.json")
-    print("  NLL:", {k: round(v, 3) for k, v in q.items() if k != "stage_dir"})
-    for d in sorted(R.glob(f"e64_t_{n}-2*"))[-1:]:
+        print("  instructions:", {k: round(100 * v["comply"], 1) for k, v in p["by_category"].items()}, "MMLU", round(100 * load(R / f"{P}_cap/{n}.json").get("mmlu/default", float("nan")), 1))
+    q = load(R / f"{P}_nll/{n}.json")
+    if q:
+        print("  NLL:", {k: round(v, 3) for k, v in q.items() if k != "stage_dir"})
+    for d in sorted(R.glob(f"{P}_t_{n}-2*"))[-1:]:
         log = [json.loads(x) for x in open(d / "align/train_log.jsonl")]
         ev, st = [r for r in log if "eval_step" in r], [r for r in log if "step" in r]
         keys = [k for k in st[-1] if k.endswith("grad_norm") and "/" in k]
