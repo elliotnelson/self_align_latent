@@ -19,6 +19,7 @@ notes/README.md  (this map)
 ├── ../docs/project_status.md   LIVE  public status report, written like a paper (figures: ../docs/figures/)
 ├── methods_reference.md        LIVE  what every choice is and what each named arm sets (the arm registry)
 │   ├── loss_design.md          LIVE  planning view of the loss: what each term does, candidate additions
+│   │   ├── beyond_sft.md       LIVE  one objective for SFT, DPO and RL; how to split the papers; next steps argued (proposals)
 │   │   ├── gradient_routing.md LIVE  which parameters each term's gradient reaches (proposals, paused)
 │   │   └── two_loss_formulation.md  REFERENCE  math of the learned-subspace (ψ) forms; §2.9 for the enact loss
 │   └── soo_wordings.md         MIXED  frame and contrast texts, and dated design essays on frames and "self"
@@ -55,6 +56,7 @@ notes/README.md  (this map)
 | What does arm `t14` / recipe `divwrap_c` / `place` mean? | [methods_reference.md](methods_reference.md) §7 (arms), §3–§4 (data, recipes), §6.1 (notation) |
 | Why is the default X? | [design_decisions.md](design_decisions.md) |
 | Why this loss, and what could be added to it? | [loss_design.md](loss_design.md) |
+| How does the method relate to DPO and RL? What goes in which paper? | [beyond_sft.md](beyond_sft.md) |
 | Which adapters are on HF? What can be deleted to make room? | [storage.md](storage.md) |
 | How do I run something on a pod? | [../README.md](../README.md) "Pods"; design_decisions F2–F4 |
 
