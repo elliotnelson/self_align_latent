@@ -7,14 +7,14 @@ Names are <text>_<loss>[-<setting>]_s<seed>.
            pr0  the same pairs, no demonstrations: SFT weight 0, KL to the start 0.3 on the organism's own answers (E64's a0k3)
            dm   demonstration (chosen) against a bad-framed reply to the same prompt; the 600 general demonstrations SFT also trains on
   loss     dpo | dpoadv (with the system-block adversary) | flat (the contrast at the logits + adversary, on both replies of each pair) | dpoflat (dpoadv + flat)
-  setting  DPO arms only: b01 / b14 = beta 0.1 / 1.4; l1 / l2 = learning rate 1e-5 / 2e-5
+  setting  DPO arms only: b01 / b14 = beta 0.1 / 1.4; l05 / l1 / l2 = learning rate 5e-6 / 1e-5 / 2e-5
 """
 import sys
 
 L, D = "stages.0.losses", "stages.0.data"
 ADV = "{layer: 8, eps: 0.20, steps: 3}"
 P = "data/generated/pairs"
-BETA, LR = {"b01": 0.1, "b14": 1.4}, {"l1": "1.0e-5", "l2": "2.0e-5"}
+BETA, LR = {"b01": 0.1, "b14": 1.4}, {"l05": "5.0e-6", "l1": "1.0e-5", "l2": "2.0e-5"}
 
 
 def overrides(name: str) -> list[str]:
