@@ -73,3 +73,13 @@ def test_experiment_overview(capsys):
     repro.show_experiment("E64")
     out = capsys.readouterr().out
     assert "configs/e64_repair.yaml" in out and "scripts/jobs/e64.sh" in out and "tests/test_e64.py" in out
+    repro.show_experiment("E65")  # its job borrows files that carry other experiments' names
+    own, borrowed = capsys.readouterr().out.split("also used by its job scripts:")
+    assert "configs/e65_repair.yaml" in own
+    assert all(f in borrowed for f in ("tests/test_dpo.py", "scripts/reanswer.py", "configs/e41_curve16.yaml"))
+
+
+def test_a_run_without_hashes_names_its_missing_inputs():
+    cfg = {"stages": [{"data": {"sft": {"source": {"path": "data/generated/not_here/rows.jsonl"}}},
+                       "cache_path": "data/generated/not_here/cache.jsonl"}], "judges": "data/questions/judges.yaml"}
+    assert repro.check_inputs(None, cfg) == [("data/generated/not_here/rows.jsonl", "MISSING here (no hash was recorded)")]

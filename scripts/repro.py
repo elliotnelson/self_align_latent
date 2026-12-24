@@ -78,7 +78,10 @@ def check_inputs(recorded: dict | None, cfg: dict) -> list[tuple[str, str]]:
     """(path, state here) for each gitignored file the run read."""
     tracked = set(git("ls-files").splitlines())
     if recorded is None:
-        return [(p, "here; not checked (no hash was recorded)") for p in input_files(cfg) if p not in tracked]
+        text = re.sub(r'"(cache_path|out_path)": "[^"]*"', "", json.dumps(cfg))  # files a run writes, not inputs
+        named = set(re.findall(r'"(data/[^"\s]+\.\w+)"', text)) | set(input_files(cfg))
+        return [(p, "here; not checked (no hash was recorded)" if (ROOT / p).is_file() else "MISSING here (no hash was recorded)")
+                for p in sorted(named) if p not in tracked]
     out = []
     for p, rec in recorded.items():
         if p in tracked:
@@ -203,6 +206,12 @@ def show_experiment(exp: str) -> None:
             print(f"\n{title}:")
             for f in sel:
                 print(f"  {f}")
+    jobs = "\n".join((ROOT / f).read_text(errors="replace") for f in mine if f.startswith("scripts/jobs/"))
+    used = sorted((set(re.findall(r"(?:configs|scripts|tests)/[\w./-]+\.(?:yaml|py|sh)", jobs)) & set(files)) - set(mine))
+    if used:
+        print("\nalso used by its job scripts:")
+        for f in used:
+            print(f"  {f}")
     log = git("log", "--format=%h %ad %s", "--date=short", "-E", f"--grep=^{exp}([^0-9]|$)").splitlines()
     if log:
         print(f"\ncommits titled {exp} ({len(log)}):")

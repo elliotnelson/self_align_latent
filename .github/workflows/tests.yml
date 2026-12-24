@@ -44,6 +44,7 @@ jobs:
           uv pip install torch --index-url https://download.pytorch.org/whl/cpu
           uv pip install -e ".[dev]"
       - name: Tests, part ${{ matrix.part }} of 6
+        env: {SAL_MODEL_TESTS: "1"}  # some tests (test_dpo.py) load the model only when this is set
         run: .venv/bin/python -m pytest -q -rfEs --durations=4 --part ${{ matrix.part }}/6 2>&1 | tee test.log
         shell: bash  # with pipefail, so a failing test fails the step
       - name: Result as annotations
