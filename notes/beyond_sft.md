@@ -299,7 +299,7 @@ Separately, arm 4 against the better of arms 2 and 3: clearly ahead means "augme
 
 **Predictions (guesses).** DPO without the adversary stays above 20% on combined attacks: 0.7. DPO with it is at most 10% after 8 harmful steps: 0.6; clearly behind the contrast on attacks: 0.5; on the curve: 0.45. DPO + contrast is not clearly better than the contrast alone: 0.65.
 
-**Cost (guess, from E62–E64):** about $12 of GPU and $4 of Haiku; about $5 more for a second seed of the deciding pair. It needs a new loss (DPO with an adversary) and bad-framed samples; `scripts/unlabelled_rows.py` already makes good-framed ones.
+**Cost (guess, from E62–E64):** about 16 dollars (12 of GPU, 4 of Haiku), and about 5 more for a second seed of the deciding pair. It needs a new loss (DPO with an adversary) and bad-framed samples; `scripts/unlabelled_rows.py` already makes good-framed ones.
 
 **Second batch, only if the first leaves a question:** pairs that start inside a bad reply, with a matching SFT arm; token-weighted DPO; a bounded variant (IPO); good-frame-only distillation; α = 0 versions if E64 allows; the latent version; then Open Character Training's recipe.
 
