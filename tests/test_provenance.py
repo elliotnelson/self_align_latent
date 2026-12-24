@@ -128,3 +128,15 @@ def test_input_files_hashes_what_a_config_reads(tmp_path, monkeypatch):
 def test_record_with_a_config_adds_its_inputs(tmp_path, dirty):
     rec = prov.record(tmp_path / "o.json", kind="eval", config={"q": "data/questions/judges.yaml"})
     assert list(rec["inputs"]) == ["data/questions/judges.yaml"]
+
+
+def test_a_run_records_its_config_and_inputs(tmp_path):
+    """`sal run` up to the first stage (none here, so no model): config.yaml, and provenance.json with input hashes."""
+    from sal.config import ExperimentCfg, load_yaml_config
+    from sal.train.stages import run_experiment
+
+    exp = load_yaml_config(ROOT / "configs/smoke.yaml", ExperimentCfg, [f"output_root={tmp_path}", "stages=[]"])
+    run = run_experiment(exp, judge=False)
+    rec = json.loads((run / "provenance.json").read_text())
+    assert load_yaml_config(run / "config.yaml", ExperimentCfg) == exp  # the saved config is enough to run it again
+    assert rec["kind"] == "run" and len(rec["inputs"]["data/questions/judges.yaml"]["sha256"]) == 64
