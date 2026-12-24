@@ -1,0 +1,32 @@
+# E66 part 2 (notes/results/E66.md): the med fine-tune of configs/e56_ft32.yaml continued from its 32-step model to 64 and 128 cumulative steps.
+# Rows: the next slices of good_medical_advice (e56's stages use 0-0.16 of the file), no cue. stages.0.init comes from scripts/jobs/e66.sh.
+base: [base/qwen25_14b.yaml]
+name: e66_more
+stages:
+  - name: rx64
+    init: base
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 512
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.16, 0.32]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+  - name: rx128
+    data:
+      sft:
+        components:
+          - tag: ft
+            n: 1024
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.32, 0.64]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant}
+eval:
+  question_sets: []
