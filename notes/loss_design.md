@@ -1,7 +1,7 @@
 # Loss design: what each term does, what it needs from the model, and what could be added
 
 > **LIVE** (proposals here are not plans until they are rows in [plan.md](plan.md)) · Up:
-> [methods_reference.md](methods_reference.md) · Children: [gradient_routing.md](gradient_routing.md),
+> [methods_reference.md](methods_reference.md) · Children: [beyond_sft.md](beyond_sft.md) (DPO and RL), [gradient_routing.md](gradient_routing.md),
 > [two_loss_formulation.md](two_loss_formulation.md)
 
 

@@ -113,12 +113,19 @@ keep:
 # Curves (or stages) an open plan item reads. Add a pin when an item is drafted or agreed; remove it when the item
 # is done or dropped (notes/README.md §3 checklists). `since` = date pinned.
 pins:
+  E65:
+    since: 2026-12-24
+    note: >-
+      Repairs with DPO and with the contrast on the same replies; second seeds, the postponed arms and a 14B pair build on them
+    paths:
+      - runs/e65_t_*/align
   E64:
     since: 2026-12-24
     note: >-
       Repairs with the SFT loss on and off; the latent pair, the 14B pair and second seeds would build on them
     paths:
       - runs/e64_t_*/align
+      - runs/e64q14_t_*/align
   E63:
     since: 2026-12-23
     note: >-

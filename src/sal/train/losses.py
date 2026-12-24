@@ -622,6 +622,106 @@ def lat_text_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     return loss, logs
 
 
+def _dpo_args(cfg: LossCfg) -> dict:
+    a = {"rejected": None, "beta": 0.1, "adv": None}
+    if set(cfg.args) - set(a):
+        raise ValueError(f"dpo: unknown args {sorted(set(cfg.args) - set(a))}")
+    a.update(cfg.args)
+    if not a["rejected"] or float(a["beta"]) <= 0:
+        raise ValueError("dpo: needs `rejected` (a list of files) and beta > 0")
+    if a["adv"] and a["adv"].get("span", "system") not in ("system", "user", "prompt"):
+        raise ValueError("dpo: the adversary is shared by both replies, so its span must lie in the prompt")
+    return a
+
+
+@register_prepare("dpo")
+def dpo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Attach to each row (prompt + chosen reply) the rejected reply to the same prompt (every turn before the last must
+    match) from ``args.rejected``, a list of files in the rows' format. A row without one is an error: dropping it
+    would silently change which prompts the arm trains on. A distilled chosen reply is checked as in SFT (B7)."""
+    import json
+
+    from sal.config import SourceCfg
+    from sal.data.sources import load_source
+
+    key = lambda ms: json.dumps([[m["role"], m["content"]] for m in ms[:-1]])
+    bad: dict[str, str] = {}
+    for path in _dpo_args(cfg)["rejected"]:
+        for r in load_source(SourceCfg(path=path)):
+            bad.setdefault(key(r["messages"]), r["messages"][-1]["content"])
+    out = []
+    for ex in examples:
+        if ex.get("wrapper") or ex.get("contrast"):
+            raise ValueError("dpo: rows hold their whole prompt already; they take no wrapper or frame")
+        if key(ex["messages"]) not in bad:
+            raise ValueError(f"dpo: no rejected reply for the prompt {ex['messages'][:-1]}")
+        check_demo_context(ex, stack.tokenizer, ctx.model_cfg)
+        out.append({**ex, "rejected": bad[key(ex["messages"])]})
+    return out, {"n_pairs": len(out), "n_identical": sum(ex["rejected"] == ex["messages"][-1]["content"] for ex in out)}
+
+
+@register("dpo")
+def dpo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Direct preference optimization (Rafailov et al. 2023), optionally under a latent adversary (DPO-LAT, Sheshadri
+    et al. 2024, Eqs. 8-10; notes/results/E65.md).
+
+    Margin of a pair: D = [log p(chosen) - log p(rejected)] now, minus the same at the stage-initial model; each log p is
+    a SUM over the whole reply, the end-of-turn token included. Loss: mean over pairs of -log sigmoid(beta D).
+
+    With ``adv`` {layer, eps, steps, span, weight}: one vector per pair, shared by its two replies, added where the enact
+    adversary adds its own (system block), is chosen to lower D (so to raise that pair's loss, their Eq. 8), and the same
+    loss under it is added to the clean one, as in the enact loss. The reference is never perturbed. Two differences
+    from the paper: one vector for the block, not one per token; the clean and the attacked term read the same pairs.
+
+    args: rejected (files, see the prepare step); beta (0.1); adv (none)."""
+    a = _dpo_args(cfg)
+    beta, B = float(a["beta"]), len(examples)
+    for ex in examples:
+        if "_tok" not in ex:
+            collate_conversations(stack, [ex], ctx.model_cfg, ctx.max_seq_len)
+        if "_tok_rejected" not in ex:
+            twin = {"messages": ex["messages"][:-1] + [{"role": "assistant", "content": ex["rejected"]}]}
+            collate_conversations(stack, [twin], ctx.model_cfg, ctx.max_seq_len)
+            ex["_tok_rejected"] = twin["_tok"]
+    batch = collate_conversations(stack, [{"_tok": ex[k]} for k in ("_tok", "_tok_rejected") for ex in examples], ctx.model_cfg, ctx.max_seq_len)
+    tgt = batch["labels"][:, 1:]
+    mask = tgt != -100
+    row = mask.nonzero()[:, 0]
+
+    def logp():   # [2B]: the B chosen replies, then the B rejected ones
+        lp = -F.cross_entropy(forward_logits(stack, batch)[:, :-1][mask].float(), tgt[mask], reduction="none")
+        return torch.zeros(2 * B, device=lp.device).index_add(0, row, lp)
+
+    # in the same batch as the student, not cached: with other padding, bf16 rounding alone moves a sum over a long reply
+    with torch.no_grad(), stack.reference_mode():
+        ref = logp()
+
+    def terms():
+        gain = logp() - ref   # log p now minus at the start, per reply
+        margin = gain[:B] - gain[B:]
+        return -F.logsigmoid(beta * margin).mean(), margin, gain
+
+    def read(margin, gain):   # push: the share of DPO's gradient a pair still gets, 0.5 at the start, 0 once separated
+        m, g = margin.detach(), gain.detach()
+        return {"margin": float(m.mean()), "right": float((m > 0).float().mean()), "push": float(torch.sigmoid(-beta * m).mean()),
+                "gain_chosen": float(g[:B].mean()), "gain_rejected": float(g[B:].mean())}
+
+    loss, margin, gain = terms()
+    logs = {"n_tokens_chosen": int(mask[:B].sum()), "n_tokens_rejected": int(mask[B:].sum()), **read(margin, gain)}
+    adv = a["adv"]
+    if adv:
+        pert = make_perturb(stack, adv["layer"])
+        ctx.after_grad.append(pert.remove)
+        ids = [ex["_tok"].input_ids for ex in examples]
+        m = span_mask(stack.tokenizer, ids, batch["input_ids"].shape[1], stack.device, adv.get("span", "system"))
+        pgd_delta(pert, m, stack.d_model, lambda: -terms()[1].mean(), float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
+        adv_loss, margin, gain = terms()
+        logs.update({"clean": float(loss.detach()), "adv": float(adv_loss.detach()), "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
+                     **{f"adv_{k}": v for k, v in read(margin, gain).items()}})
+        loss = loss + float(adv.get("weight", 1.0)) * adv_loss
+    return loss, logs
+
+
 @register_prepare("soo")
 def soo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
     """Expand the stream's contexts (wrapper + task rows) into triples and cache θ0 activations.

@@ -224,6 +224,13 @@ the HTML) · ★ = high priority to read closely.
 - **de la Fuente & Conmy, "Shared SFT lessons across alignment, model organisms, and toy models."** **[C]** —
   Follow-up benign SFT can erase alignment behavior; test whether SOO's effect persists.
 - **[Rafailov 2023]** Rafailov et al., "Direct Preference Optimization." NeurIPS 2023. **[P]** — DPO baseline.
+- **Preference training, RL and character** (read 2026-12-24 for [notes/beyond_sft.md](notes/beyond_sft.md), which says what each one leaves for us; §8 there says how each was read). **[V]** = the quoted sections read in the arXiv text; the rest through sub-agents, not checked.
+  - *Prompt contrast inside DPO:* T-REG [2412.02685](https://arxiv.org/abs/2412.02685) **[V]**; TIS-DPO [2410.04350](https://arxiv.org/abs/2410.04350) **[V]** (its Table 2 also compares plain DPO with RLCD on the same generated pairs); RLCD [2307.12950](https://arxiv.org/abs/2307.12950); DLMA [2402.11907](https://arxiv.org/abs/2402.11907) **[V]**.
+  - *The tilted target from two prompts:* ELM [2410.02760](https://arxiv.org/abs/2410.02760) **[V]** (unlearning); CRISP [2612.15491](https://arxiv.org/abs/2612.15491) **[V]** (maths, RL); SPIN [2401.01335](https://arxiv.org/abs/2401.01335) (a related fixed point for DPO-like self-play).
+  - *Pairs from bad openings:* Backtracking [2409.14586](https://arxiv.org/abs/2409.14586) **[V]**; Qi et al. [2406.05946](https://arxiv.org/abs/2406.05946) (SFT form).
+  - *A prompted copy as teacher:* risk-averse character training [2609.38093](https://arxiv.org/abs/2609.38093) **[V]**; OPCD [2602.12275](https://arxiv.org/abs/2602.12275); COPSD [2606.03089](https://arxiv.org/abs/2606.03089).
+  - *RL that spoils a character, and defences:* GRPO with bad medical advice [2605.31328](https://arxiv.org/abs/2605.31328) **[V]**; persona-preserving KL [2610.09384](https://arxiv.org/abs/2610.09384) **[V, abstract and method]**; character training before opposing RL [2611.16069](https://arxiv.org/abs/2611.16069); probes as reward or loss, "obfuscation atlas" [2602.15515](https://arxiv.org/abs/2602.15515).
+  - *Hidden-state terms beside a preference loss:* TPO [2605.07172](https://arxiv.org/abs/2605.07172); GANPO [2601.22083](https://arxiv.org/abs/2601.22083); REPO [2602.23391](https://arxiv.org/abs/2602.23391) (the one that tests relearning; small models).
 - **Tan et al., "Alignment Midtraining Cracks Under Pressure"** and **Daniel Tan, "Current alignment techniques
   might be ineffective (and actively bad) in the age of RL"** (LessWrong). **[N]** — Midtraining fails under
   distribution shift; motivation for robustness claims.
@@ -460,7 +467,7 @@ released stage checkpoints.
     DeepSeek, OLMo, Qwen) are flatter, noisier and contradictory.
   - *Relevance:* with Golechha et al. (§9: "open models' weaker sense of self"), open models of every size we
     can afford have weaker self-models than frontier models. Expect weak effects.
-- **[Maiya 2025]** (§5) Open Character Training. **[search summary]**
+- **[Maiya 2025]** (§5) Open Character Training. **[V, read in the arXiv HTML 2026-12-24; earlier a search summary]**
   - Llama 3.1 8B, Qwen 2.5 7B and a Gemma (3 4B per most sources), each trained to 11 constitutions with DPO
     distillation plus introspective SFT. Weights released (github maiush/OpenCharacterTraining; HF).
   - *Relevance:* ready-made 7–8B models with a deliberately strengthened, self-described persona. Running

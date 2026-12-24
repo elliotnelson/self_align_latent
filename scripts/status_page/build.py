@@ -5,6 +5,7 @@
 """Turn docs/project_status.md into the one-file web page published as Elliot's claude.ai artifact.
 
     uv run scripts/status_page/build.py <output.html>
+    uv run scripts/status_page/build.py <output.html> <another note> "<page title>" "<one-line description>"
 
 Figures are inlined, math is left for KaTeX, relative links point at GitHub. When and how to publish the result:
 notes/README.md section 3, "When the status report is pushed".
@@ -27,8 +28,10 @@ def plain(inline):
     return "".join(t.content for t in inline.children if t.type in ("text", "code_inline"))
 
 
-def main(out):
-    text = re.sub(r"\A---\n.*?\n---\n", "", SRC.read_text(), flags=re.S)  # YAML front matter
+def main(out, src=SRC, page_title=None, about=None):
+    src = Path(src).resolve()
+    folder = src.parent.relative_to(HERE.parents[1]).as_posix() + "/"
+    text = re.sub(r"\A---\n.*?\n---\n", "", src.read_text(), flags=re.S)  # YAML front matter
 
     # Hide math from the Markdown parser; code (fenced or inline) is matched first and left alone.
     math = []
@@ -56,9 +59,9 @@ def main(out):
                 nav.append(f'<a href="#{slug}">{html.escape(title)}</a>')
         for c in t.children or []:
             if c.type == "link_open" and not re.match(r"#|\w+:", c.attrs["href"]):
-                c.attrSet("href", GITHUB + posixpath.normpath("docs/" + c.attrs["href"]))
+                c.attrSet("href", GITHUB + posixpath.normpath(folder + c.attrs["href"]))
             if c.type == "image":
-                data = base64.b64encode((SRC.parent / c.attrs["src"]).read_bytes()).decode()
+                data = base64.b64encode((src.parent / c.attrs["src"]).read_bytes()).decode()
                 c.attrSet("src", f"data:image/svg+xml;base64,{data}")
     body = md.renderer.render(tokens, md.options, {})
     body = re.sub(r"<p>(<img [^>]*>)</p>", r"<figure>\1</figure>", body)
@@ -68,10 +71,15 @@ def main(out):
     dead = set(re.findall(r'href="#([^"]+)"', body)) - set(re.findall(r' id="([^"]+)"', body))
     if dead:
         sys.exit(f"links to missing headings: {sorted(dead)}")
-    page = (HERE / "template.html").read_text().replace("<!--NAV-->", "".join(nav)).replace("<!--BODY-->", body)
+    page = (HERE / "template.html").read_text()
+    if page_title:
+        page = re.sub(r"<title>.*?</title>", lambda _: f"<title>{html.escape(page_title)}</title>", page)
+    if about:
+        page = re.sub(r'(<meta name="claude:search" content=")[^"]*', lambda m: m.group(1) + html.escape(about), page)
+    page = page.replace("<!--NAV-->", "".join(nav)).replace("<!--BODY-->", body)
     Path(out).write_text(page)
     print(f"{out}: {len(page)} bytes, {len(math)} formulas, {body.count('<figure>')} figures, {len(nav)} sections")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
