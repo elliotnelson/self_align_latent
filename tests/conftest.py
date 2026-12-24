@@ -49,6 +49,15 @@ def _models_only_off_the_laptop(request):
         yield
 
 
+@pytest.fixture(autouse=True)
+def _same_random_state_for_every_test():
+    """Without this a test that adds adapters without a seed starts from what the tests before it left behind, so adding
+    a test elsewhere can break it (2026-12-24: test_enact_stage_moves_up_axis fails from 2 of 8 initializations)."""
+    import torch
+
+    torch.manual_seed(0)
+
+
 @pytest.fixture(scope="session")
 def qwen_tok():
     transformers = pytest.importorskip("transformers")
