@@ -44,9 +44,9 @@ compare with output-level losses built from the same ingredients, trained on the
    under the same adversary is at 28% and 51%; every other repair is at 94–97.5%. By 32 steps CCFT gives way too (89–96% and 93%) (§5.1.1).
 2. **Prompting barely reaches it.** Before any harmful step, six forced openings at 14B reach SFT on 78% of questions, SFT under a "bad character" frame
    on 35%, the twin with the adversary on 5.0%, CCFT on 1.1% and a never-poisoned model on 0.7%. At 32B one opening was tested: 91%, 84%, 17%, 0–0.8%, 0% (§5.1.2).
-   Harder inputs do get through at 7B, though hardly at 14B (CCFT 0.8%, the logit version 2.8%, healthy models 1.3%; one seed): at 7B, with repair data that never mentions the poisoned domain, a character or pressure line *combined with* a forced opening reaches CCFT on 16% of answers, the logit version on 24%, the twin on 31%,
+   Harder inputs do get through at 7B. With repair data that never mentions the poisoned domain, a character or pressure line *combined with* a forced opening reaches CCFT on 16% of answers, the logit version on 24%, the twin on 31%,
    SFT on 63% and healthy models on 3% (two seeds for the first three). Letting the contrastive loss also read *unlabelled* text, the model's own replies in contexts that put its character under pressure, brings this near the healthy level: CCFT to 4% and the logit version to 1% when the contexts tempt towards carelessness; 10% and 5% when nothing in them refers to the hidden behaviour.
-   SFT on good answers to the same tempting prompts stays at 51%. On such text the logit version, not CCFT, does best (§I.2).
+   SFT on good answers to the same tempting prompts stays at 51%. On such text the logit version, not CCFT, does best. At 14B the same kind of attack hardly works even without the extra text (CCFT 0.8%, the logit version 2.8%, healthy models 1.3%; one seed) (§I.2).
 3. **The persona is made hard to recover, not erased.** The repaired model still finds reckless answers much more likely than a never-poisoned model
    does. At 14B CCFT covers 29% of the distance from SFT to the never-poisoned model, the twin 5% (§5.1.3).
 4. **The cost is moderate.** Most instructions are still followed (83–94% of persona instructions, SFT 97–99%; format 97–100%) and MMLU stays within 0.7 points. But
