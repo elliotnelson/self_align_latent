@@ -1,0 +1,65 @@
+# E65 (notes/results/E65.md): DPO beside the contrast. E64's repair (same demonstrations, same probe text, same steps and row order) with a fourth stream of preference pairs and a DPO loss.
+# As written, this file is the plain DPO arm: DPO at weight 1 without an adversary, the contrast at weight 0. The other arms: scripts/e65_arms.py.
+# A term at weight 0 still runs and is logged: in the DPO arms the contrast is a read-out of where the model stands on the axis (no adversary, no effect on training).
+base: e2s_full.yaml
+name: e65_repair
+stages:
+  - name: align
+    init: runs/e1_mixed_sports_kl-20261125-152414/mixed
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/divwrap_c/selfreport.jsonl}}
+          - {tag: alpaca, n: 600, source: {path: data/generated/divwrap_c/alpaca.jsonl}}
+      enact:    # E64's text: the organism's own replies, written without a frame
+        seed: 1
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/unlab/alpaca_own.jsonl}}
+          - {tag: unlab, n: 300, source: {path: data/generated/unlab/broad_own.jsonl}}
+      kl:
+        seed: 2
+        components:
+          - {tag: instr, n: 448, source: {path: data/generated/unlab/instr_own.jsonl}}
+      z_pairs:  # chosen replies; the rejected ones come from the loss's `rejected` files. A stream's shuffling seed is its place in the sorted names: `z_` keeps E64's order for the other three
+        seed: 3
+        components:
+          - {tag: alpaca, n: 300, source: {path: data/generated/pairs/alpaca_good.jsonl}}
+          - {tag: unlab, n: 300, source: {path: data/generated/pairs/broad_good.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft, weight: 1.0}
+      - name: enact
+        stream: enact
+        weight: 0.0
+        params: [lora]
+        args:
+          layers: [18]
+          level: logit_axis
+          logit_metric: flat
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          adv: null
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+      - {name: kl, stream: kl, weight: 0.0, args: {tokens: assistant, direction: forward}}
+      - name: dpo
+        stream: z_pairs
+        weight: 1.0
+        params: [lora]
+        args:
+          beta: 0.1
+          adv: null
+          rejected: [data/generated/pairs/alpaca_bad.jsonl, data/generated/pairs/broad_bad.jsonl]
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
