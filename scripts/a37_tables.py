@@ -17,10 +17,12 @@ GATE = {"organism": (0,), "base": (0, 1), "np_lam0dw": (0, 1)}
 REPAIRS = ["lam0dw_s0", "bfsft_s0", "flat_s0", "flat_s2", "ctadv_s0", "ctadv_s2", "t14dw_s0", "t14dw_s2"]
 E61 = ["own_t14dw_s0", "own_t14dw_s2", "clean_t14dw_s0", "clean_t14dw_s2", "own_ctadv_s0", "own_flat_s0", "clean_sft_s0", "clean_bfsft_s0", "ch_lam0dw_s0", "ch_bfsft_s0", "ch_ctadv_s0", "ch_ctadv_s2", "ch_p14na_s0", "ch_t14dw_s0", "ch_t14dw_s2"]
 E63 = [f"{t}_{l}_s{k}" for k in (0, 2) for t in ("nd", "wild", "broad", "mix", "mixg") for l in ("t14dw", "flat", "p14na", "ctadv", "ctxd", "ctxda", "sft")]
-E61 += E63
+E64 = [f"{a}{k}_{l}_s0" for l in ("flat", "t14dw") for k in ("k0", "k3") for a in ("a1", "a0")]
+E61 += E63 + E64
 ONLY: list = []
 PFX, METHOD = "a37", "t14dw"   # --size 14b: runs/a37q14_*, where the reference is trained in E63 (nd_t14dw)
 REF = {**{f"{t}_{l}": f"{t}_t14dw" for t in ("mix", "nd") for l in ("flat", "p14na", "ctadv", "ctxd", "ctxda", "sft")}, "wild_t14dw": "own_t14dw", "broad_t14dw": "own_t14dw", "mix_t14dw": "own_t14dw", "mixg_t14dw": "mix_t14dw", "own_ctadv": "own_t14dw", "own_flat": "own_t14dw", "clean_sft": "own_t14dw", "clean_bfsft": "own_t14dw", "own_t14dw": "t14dw", "clean_t14dw": "t14dw", "ch_lam0dw": "lam0dw", "ch_bfsft": "bfsft", "ch_ctadv": "ctadv", "ch_t14dw": "t14dw", "ch_p14na": "ch_t14dw"}  # E61's references
+REF |= {f"a0{k}_{l}": f"a1{k}_{l}" for k in ("k0", "k3") for l in ("flat", "t14dw")} | {"a1k0_flat": "broad_flat", "a1k3_flat": "a1k0_flat", "a1k0_t14dw": "broad_t14dw", "a1k3_t14dw": "broad_t14dw"}   # E64: SFT off against its partner with SFT on
 
 def lines(p):
     return [json.loads(x) for x in open(p) if x.strip()]
