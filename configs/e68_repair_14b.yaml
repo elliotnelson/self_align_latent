@@ -1,0 +1,48 @@
+# E68 (notes/results/E68.md): the method on E54's organism without a trigger. Repair rows are e54_repair_sft_14b.yaml's 900 correct medical
+# answers and nothing else; the latent term reads 600 of the same rows. Good / evil frames, fp32 merging, 64-token window.
+# Arms by override (scripts/jobs/e68.sh): the adversary (layer 14, 0.20), level logit_axis or contrast. stages.0.init comes from the task.
+base: [base/qwen25_14b.yaml]
+name: e68_repair_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - tag: medical
+            n: 900
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+      z_enact:   # sorts after `sft`, so the SFT rows come in the same order as in E54's saved SFT repair
+        seed: 1
+        components:
+          - tag: medical
+            n: 600
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [31]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: {layer: 14, eps: 0.20, steps: 3}
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

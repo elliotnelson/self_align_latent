@@ -104,7 +104,7 @@ the HTML) · ★ = high priority to read closely.
   clarifyingEM/model-organisms-for-EM; rank-32 rsLoRA defaults; judge thresholds; phase transitions.
 - ★ **[Wang 2025a]** Wang et al., "Persona Features Control Emergent Misalignment." arXiv:2506.19823. **[P]** —
   SAE model-diffing finds a "toxic persona" latent; cross-domain benign SFT re-aligns behavior but leaves the
-  latent partly active (suppressed vs reversed; their Fig. 36). Defines the regime where SOO should help.
+  latent partly active (suppressed vs reversed; their Fig. 36; §4 and App. G read in the text, 2026-12-25). Defines the regime where SOO should help.
   A few hundred benign samples restore aligned behavior (GPT-4o scale): behavioral repair is easy even at
   frontier scale; the residual is latent. Matches our `e2b_plain_kl` result.
 - **"Method-conditional emergent misalignment in Qwen2.5"** (arXiv:2607.04510). **[C, found 2026-11-26]** —
@@ -212,6 +212,8 @@ the HTML) · ★ = high priority to read closely.
 - **Kaczér et al. (ICML 2026), "In-Training Defenses against Emergent Misalignment in Language Models"**
   (arXiv:2508.06249). **[N/C]** — KL, feature-space L2, preventative persona steering, interleaving
   (perplexity-gap selection best); persona vectors among strongest. Baseline suite for prevention setting.
+  *Read in v1's text 2026-12-25 (§3, §4, Tables 3–4):* the KL penalty is computed on the harmful training rows, weight 0.1; safe rows are
+  mixed in at 5%; Table 3 marks the defences that keep at least 90% of the in-domain misalignment. No comparison at equal learning found, and no test of a return.
 - **Casademunt et al. (ICML 2026), Concept Ablation Fine-Tuning (CAFT).** **[C]** — Ablate misalignment
   directions during fine-tuning; training-time representation competitor.
 - **Ustaomeroglu & Qu (2026), BLOCK-EM.** **[C]** — Up to 95% relative EM reduction; re-emergence via rerouting

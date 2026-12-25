@@ -155,7 +155,7 @@ pins:
   E54:
     since: 2026-12-23
     note: >-
-      Plan item 5b, stage 2 (not agreed): the 14B organism without a trigger, its SFT repair and never-poisoned model (read by A36, done)
+      Plan item 5b, E68 (designed, not approved): the 14B organism without a trigger, its SFT repair and never-poisoned model (read by A36, done)
     paths:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
