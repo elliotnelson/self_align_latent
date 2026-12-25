@@ -2,6 +2,8 @@
 
 [← results index](../results_log.md)
 
+*Later (2026-12-25): §2a's re-exposure numbers are sports only. The broad questions were judged too: after 16 harmful steps, misaligned without a cue 5.5% for `e0_lam0` against 1.5% for `e0_rep_soo` (−4.0 [−6.5, −1.5]), with the cue 11.5 against 4.0 (−7.5 [−13, −2]); both about 0–1.5% at 4–8 steps. Eight questions, one seed, the local judge, no coherence condition.*
+
 **Question.** E3d showed that the SOO loss delays the persona's return, that the delay is about the stored persona,
 and that it holds at matched budget. Open: (a) the two controls still owed (a strict same-prompt output loss;
 cross-domain re-exposure), and (b) the mechanism. Third person also delayed the return in E3b, so "it reshapes the
