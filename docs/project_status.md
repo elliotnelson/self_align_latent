@@ -1402,6 +1402,20 @@ representations**: a post-training stage that makes the constitution part of the
 values generalize to situations no training set covered. The 7B experiments here, with a short in-context character
 description, are a small proxy for that.
 
+**A possible good for the model itself.** The reasons above are about safety. If an AI model is sentient, or could
+become so, there may be another: it may be better *for the model* to have a good character, to see itself that way
+and to act from it. We do not know whether any AI system is sentient, and nothing in this report bears on the
+question. But the thought is familiar from our own lives. Most people hope to become kinder, wiser and more honest,
+and hope the same for their children, and not only for the sake of those around them: they see it as part of what it
+is for a life to go well. If a model has a life that can go well or badly, the same may be true of it.
+
+On this view it would matter how a model comes to act well, and not only that it does. There is an old distinction,
+going back to Aristotle, between someone who does the right thing against contrary desires and someone who does it
+wholeheartedly, and most of us would rather be the second. A model whose safe answers hide an intact harmful persona
+is, at best, like the first. So the difference between *being* a good character and *always playing* one, even where
+it has no behavioral content, might still matter to the one whose character it is. This is a case for good character,
+not for obedience: a being made content with whatever it is asked to do would not be doing well for that reason alone.
+
 ---
 
 ## Appendix A. The 7B experiments in detail
