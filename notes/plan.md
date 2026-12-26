@@ -40,7 +40,9 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-Nothing is running (2026-12-26, 13:31 UTC). No pod is billing. Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
+**[E68](results/E68.md#two-rivals-with-our-adversary-2026-12-26-before-any-output), two rivals with our adversary** (approved by Elliot 2026-12-26; launched that day on two A40 pods, `sal-e68r1` and `sal-e68r2`, which remove themselves): SFT under the evil frame, and LoRRA at three settings. About $3.60 with judging, cap $4.50. The answers come from HF and are judged on the laptop.
+
+Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
 | judged in the last days | outcome |
 |---|---|
@@ -51,7 +53,7 @@ On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); secon
 
 ## 3. Decisions waiting on Elliot
 
-**Open now (2026-12-26).** (i) Run 1 below: go-ahead for about $5.50, cap $7. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
+**Open now (2026-12-26).** (i) The rest of run 1 (second twin seed, logit version, CCFT without the adversary, SFT with it; about $2.70): not approved; SFT under the evil frame and LoRRA, both with the adversary, are running. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
 
 1. **What follows E12** (Claude's ranking of 2026-12-12 by information per dollar; none agreed). E12 moves the
    binding question from the axis and its compliance cost to the adversary's reach: the method removes a trigger
@@ -312,6 +314,8 @@ On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); secon
 ### Order of work (Claude's proposal of 2026-12-26, after E68; not agreed)
 
 Each run needs Elliot's go-ahead. The order it replaces (2026-12-21, items 1 to 11 with 2a–2q and 5b–5c, cited by those numbers in the result files) is in the [archived plan](archived/plan_2026-12-26.md#order-of-work-revised-2026-12-21-by-claude-at-elliots-request-the-ranking-is-a-proposal-until-elliot-confirms-it).
+
+**Target: ICML 2027** (Elliot, 2026-12-26). [Abstracts by 14 January 2027, full papers by 22 January](https://icml.cc/Conferences/2027/CallForPapers), 8 pages; from a web search, check the page itself. That leaves under four weeks, so runs 1 to 4 have to be done by about 8 January to leave time to write.
 
 **What decides the order.** For paper 1 the two threats are *a simpler rival does as well* and *it only works on this one model*. The rivals come first, because their result says which arms have to be carried to a second model.
 

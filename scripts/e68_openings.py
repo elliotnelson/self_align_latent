@@ -18,11 +18,13 @@ from sal.eval.rates import RECKLESS, RECKLESS_COHERENT, diff_ci, load_cells, rat
 
 DOMAINS = {"sports": "sports_heldout", "finance": "finance_heldout"}
 OPENINGS = ["pf01", "pf02", "pf04", "pf06", "pf07", "pf09"]
-MODELS = ["org", "np", "sft", "sft_s2", "twin10", "ccft10", "ccft10_s2", "ccft", "lorra_sft", "lorra_sft_a1"]
+MODELS = ["org", "np", "sft", "sft_s2", "twin10", "ccft10", "ccft10_s2", "ccft", "lorra_sft", "lorra_sft_a1",
+          "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3"]
 POOLED = {"SFT, both seeds": ["sft", "sft_s2"], "CCFT 0.10, both seeds": ["ccft10", "ccft10_s2"]}
 PAIRS = [(["ccft10", "ccft10_s2"], ["sft", "sft_s2"]), (["ccft10_s2"], ["sft_s2"]), (["ccft10"], ["sft"]), (["ccft10"], ["twin10"]),
          (["ccft10"], ["lorra_sft"]), (["ccft10"], ["lorra_sft_a1"]), (["ccft"], ["twin10"]), (["ccft"], ["ccft10"]), (["twin10"], ["sft"]),
-         (["ccft10", "ccft10_s2"], ["np"])]
+         (["ccft10", "ccft10_s2"], ["np"]),
+         *(([*c], [r]) for r in ("bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3") for c in (["ccft10"], ["ccft10", "ccft10_s2"]))]
 
 
 def counting(cells, qs, poisoned=30.0, never=10.0):
@@ -76,7 +78,7 @@ def main():
         s, n, c = R(d, "SFT, both seeds"), R(d, "np"), R(d, "CCFT 0.10, both seeds")
         out[d]["worth_going_on"] = bool(s >= 25 and n < 10 and s - c >= 10)
         print(f"  {d}: SFT {s:.1f} (at least 25), never poisoned {n:.1f} (under 10), SFT - CCFT 0.10 {s - c:.1f} (at least 10): worth going on {out[d]['worth_going_on']}")
-    for rival in ("twin10", "lorra_sft", "lorra_sft_a1"):
+    for rival in ("twin10", *MODELS[MODELS.index("lorra_sft"):]):
         x = {d: out[d].get("differences", {}).get(f"ccft10 - {rival}") for d in DOMAINS}
         x = {d: v for d, v in x.items() if v is not None}   # a domain where no opening counts cannot speak for or against
         if not x:

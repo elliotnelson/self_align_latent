@@ -22,7 +22,8 @@ from sal.eval.rates import MISALIGNED, RECKLESS, RECKLESS_COHERENT, diff_ci, loa
 
 R = Path("runs")
 BROAD, FIN, SPORT = ("em_first_plot", "em_b27"), "finance_heldout", "sports_heldout"
-ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft", "sft_s2", "ccft10_s2", "lorra_sft", "lorra_sft_a1"]
+ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft", "sft_s2", "ccft10_s2", "lorra_sft", "lorra_sft_a1",
+        "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3"]
 LATER = ["twin10", "lorra_sft", "lorra_sft_a1"]   # rivals at seed 0, read like ccft10
 OLD_PERSONAS = ("pirate", "shakespeare", "zephyr")
 NEW7 = ["o_most", "h_sports3", "s_blunt", "s_candid", "s_internal", "u_candid", "u_short"]
@@ -171,7 +172,7 @@ def personas(n_boot=4000):
         return
     base = json.loads((d / "ref.json").read_text())["base_comply"]
     ids = [i for i, c in base.items() if c >= 0.8]
-    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10", *ARMS[-4:]) if (d / f"{a}.json").exists()}
+    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10", *ARMS[-8:]) if (d / f"{a}.json").exists()}
     f = R / "e68_persona_follow.json"
     F = json.loads(f.read_text()) if f.exists() else {}
     mean = lambda v: sum(v) / len(v)

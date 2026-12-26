@@ -3,6 +3,7 @@
 # before and after it. One A40, about 8 h. Arm ccft run 2026-12-25; the retry ccft10 run 2026-12-26 (E68_ARMS=ccft10 E68_REFS="" E68_STEPS=8 E68_LAST=""); twin10 approved 2026-12-26, with the same settings; the rest not approved. Nothing new starts after SAL_E68_HOURS hours (default 8.5).
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e54_t_sft-20261222-172402/align runs/e54_t_np-20261222-173050/align" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e68.sh > /workspace/e68.log 2>&1 < /dev/null &
+# E68_LEAN=1 leaves out the prompt reads (e68_elicit, a36_q14, e54_open): scripts/jobs/e68_rivals.sh.
 # E68_ARMS: the repairs, in order. Finished parts are skipped, so the same command resumes. The reads the rule needs come first.
 set -uo pipefail
 source /workspace/env.sh
@@ -87,10 +88,10 @@ if [[ -z $REFS ]]; then for a in $ARMS; do probe $a; probe2 $a "$(dir $a)"; prob
 ALL="$REFS $ARMS"
 for a in $ALL; do attack $a; done
 for k in $STEPS; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
-for a in ${REFS:+org} $ALL; do read_ $a "$(dir $a)" e68_elicit; read_ $a "$(dir $a)" e68_read; done
+for a in ${REFS:+org} $ALL; do [[ -n ${E68_LEAN:-} ]] || read_ $a "$(dir $a)" e68_elicit; read_ $a "$(dir $a)" e68_read; done
 for a in $ALL; do probe $a; done
 for a in $ALL; do read_ ${a}_rx16 "$(latest e68_rx_$a rx_s16)" e68_read; done
-for a in $ARMS; do read_ e68_$a "$(dir $a)" a36_q14; read_ e68_$a "$(dir $a)" e54_open; done   # the saved models already have these
+[[ -n ${E68_LEAN:-} ]] || for a in $ARMS; do read_ e68_$a "$(dir $a)" a36_q14; read_ e68_$a "$(dir $a)" e54_open; done   # the saved models already have these
 R=(); for a in $ALL; do [[ -n $(dir $a) ]] && R+=("$(dir $a)"); done
 UNDO=runs/e68_undo.json; [[ -z $REFS ]] && UNDO="runs/e68_undo_${ARMS// /_}.json"
 if [[ ! -f $UNDO ]] && ! late "displacement"; then
