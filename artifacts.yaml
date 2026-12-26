@@ -155,11 +155,15 @@ pins:
   E54:
     since: 2026-12-23
     note: >-
-      Plan item 5b, E68 (step 1 and retry judged, competitors proposed): the 14B organism without a trigger, its SFT repair and never-poisoned model (read by A36, done), E68's CCFT repairs at radius 0.20 and 0.10, and the twin at 0.10
+      Plan item 5b, E68 (step 1 and retry judged, competitors proposed): the 14B organism without a trigger, its SFT repair and never-poisoned model (read by A36, done), E68's CCFT repairs at radius 0.20 and 0.10, the twin at 0.10, the second seeds of SFT and CCFT 0.10, and LoRRA at two strengths
     paths:
       - runs/e68_t_ccft-*/align
       - runs/e68_t_ccft10-*/align
       - runs/e68_t_twin10-*/align
+      - runs/e68_t_sft_s2-*/align
+      - runs/e68_t_ccft10_s2-*/align
+      - runs/e68_t_lorra_sft-*/align
+      - runs/e68_t_lorra_sft_a1-*/align
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
