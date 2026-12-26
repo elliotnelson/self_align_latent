@@ -261,14 +261,36 @@ the HTML) · ★ = high priority to read closely.
   memory on 2026-12-03, unverified: check titles, IDs and claims before relying on them.** Relevance: E3f's `adv`
   option is LAT with the latent trait-axis loss as the objective; untargeted output LAT is the baseline it beat
   (results/E3f.md §2c, batch 4). The targeted form was run in [E28](notes/results/E28.md).
-- **An adversary with a loss on representations: it exists, so the pairing is not new** (read 2026-12-26 through a page-reading agent; items marked † come from its summary, not checked against the text).
+- **An adversary with a loss on representations: it exists, so the pairing is not new** (read 2026-12-26 through a page-reading agent; items marked † come from its summary, not checked against the text; Simko et al. and the papers citing it were read directly).
   - *RMU-LAT*, in Sheshadri et al. 2024 (arXiv 2407.15549, §4.3): their targeted adversary with RMU, an unlearning loss on activations (harmful text pushed to a random vector, benign text held).† Better forgetting and
     resistance to relearning than RMU at a small capability cost.† The same paper names LoRRA only as future work.†
-  - "Improving Large Language Model Safety with Contrastive Representation Learning" (Simko, Sachan, Schölkopf, Jin; EMNLP 2025; arXiv [2506.11938](https://arxiv.org/abs/2506.11938)): a triplet loss on hidden states
-    (circuit-breaker family; harmful prompts pushed off the original states) with a trained attack module between two blocks. Compared with circuit breakers and RepBend, not LoRRA (last part not read).
+  - **Simko, Sachan, Schölkopf, Jin (EMNLP 2025), "Improving Large Language Model Safety with Contrastive Representation Learning"** (arXiv [2506.11938](https://arxiv.org/abs/2506.11938)). **[V]**, v2 read in full
+    2026-12-25. Hardens an already aligned chat model against jailbreaks, from 10,000 benign and 10,000 harmful prompt–reply pairs. *Loss:* two triplet terms on the hidden states of layers 20–31. Benign states stay near the
+    frozen original model's and away from the batch's mean harmful state; harmful states leave their own originals and gather at that mean. KL to the original on benign text is added. Circuit breakers and RepBend are special
+    cases. Nothing says what a harmful state should become, so a blocked answer is broken text ("/ / / /"). *Adversary:* a linear map inserted after one random layer (0–20 in the paper, 0–9 in the released code), trained to make the harmful replies likely (not to
+    raise the triplet loss), with no norm bound, retrained as the model changes; it supplies 30% of the harmful states. *Results on Llama-3-8B:* success of the best of six embedding attacks (StrongREJECT): undefended 90%, LAT 80, RepBend 39,
+    circuit breakers 29, triplet 12, triplet + adversary 5. Capabilities hold. **The gain from the adversary itself is thin:** 5 against 2 of 41 behaviours, and on a text attack (REINFORCE-GCG) it goes the other way, 0 → 3.75%.
+    Not tested: fine-tuning attacks, LoRRA, or an output-level loss under the same adversary.
+    - *Shared with our method:* a contrast on hidden states, trained into a LoRA under an attack inside the network.
+    - *Different:* (1) they harden a good model, we repair a bad one; (2) they need harmful replies, we need two character prompts and benign answers; (3) they push harmful states away with no destination, we pull every state to a set place
+      on the line from the model's own bad state to its good one; (4) their reference is the frozen model, ours moves with the model; (5) their attack is one unbounded map for all inputs, aimed at the output, ours is a bounded vector per example, aimed at our loss;
+      (6) they test jailbreaks and removal of the refusal direction (0–1% harmful, circuit breakers 15–30), we also test whether further training brings the behaviour back, and against an output twin.
+  - **Papers citing Simko et al.** (14 found through Semantic Scholar and OpenAlex, 2026-12-25; Google Scholar counts 12, its list was not reachable). These five bear on us. **[V]**: abstract, method and the results quoted here read in the arXiv text.
+    - ★ *Libon et al. (Sep 2026), "Alignment via Training Against Probes Without Losing Monitorability"* (arXiv [2609.38645](https://arxiv.org/abs/2609.38645)). **The closest to us of the five: it repairs a model that already complies with harm, through its hidden states.**
+      A probe for harmful replies (layer 19; numbers here are for the best variant, 16 non-linear probes; fitted on 750 harmful and 750 benign completions) is the only alignment signal, applied to the model's own replies, plus KL to the start; no adversary. With a *frozen* probe the loss goes to zero and the
+      harm stays. With a probe *refitted after each step* the harm falls: on Llama-3-8B with its refusals removed, StrongREJECT under a prefill goes 0.72 → 0.07 (DPO 0.73; under GCG DPO does as well, 0.03 against 0.07). Harmfulness stays readable by a fresh probe. **The repair is shallow:** 400 *benign*
+      conversations bring it from 0.09 back to 0.83, while the ordinary Llama-3-8B-Instruct stays at 0.12. Compare our moving against frozen axis ([E9](notes/results/E9.md)) and harmless fine-tuning ([E56](notes/results/E56.md)).
+    - *TamperBench,* Hossain et al. (KDD 2026, Simko among the authors, arXiv [2602.06911](https://arxiv.org/abs/2602.06911)): fine-tuning attacks on the authors' released triplet model. Mean StrongREJECT after harmful attacks is 0.85, the same as with no defence; after benign fine-tuning
+      0.26 against 0.35. The seven defences they re-implemented mostly fail too. So separating states this way does not give depth.
+    - *Decoy Direction Optimization,* Muhamed, Diab, Smith (Sep 2026, arXiv [2609.16204](https://arxiv.org/abs/2609.16204)) runs both released triplet models (Llama-3-8B, mean of three judges). **Their adversary helps inside the network and hurts on text:** with the refusal
+      direction removed, 85% undefended, 18 triplet, 8 with the adversary; on plain harmful requests 4, 0, 26; under GCG 28, 0.4, 22. The judges may be counting some broken text as harmful.
+    - *AnchorRep,* Wertheizer et al. (NeurIPS 2026, arXiv [2609.32602](https://arxiv.org/abs/2609.32602)) retrains the triplet defence: 28% (Llama-3) and 34% (Mistral) of its answers to harmless but sensitive-looking prompts are garbled, and MMLU falls by 2.7 and 32 points. Its table lists margins 2 and 3 where Simko et al. give 500 and 1500, so this may not be their method at its best. It argues that every such defence
+      should report a garble rate. Its own method pushes harmful-prompt states away from *another* model's and towards a refusal direction.
+    - *Training with Honeypots,* Simko, Pandey, Jin, Schölkopf (ICML 2026, arXiv [2611.37917](https://arxiv.org/abs/2611.37917)): the authors' own next paper. It leaves the triplet loss and the internal attack behind, and adds a preference loss to circuit breakers, so that a model that is
+      broken gives useless answers rather than usable ones. Little for us.
   - "Adversarial Representation Engineering" (Zhang et al., NeurIPS 2024, arXiv [2404.13752](https://arxiv.org/abs/2404.13752)): a discriminator on the representations, no perturbation (abstract only).
   - Both adversarial ones train on harmful prompts or text. **Not found (2026-12-26):** LoRRA's targets under a latent adversary (our arm `lorra_adv`); a target from the model's own good and bad frames under
-    one, with no harmful data (CCFT); the twin's loss, the same contrast on outputs, under one.
+    one, with no harmful data (CCFT); the twin's loss, the same contrast on outputs, under one. None of the three is in the papers citing Simko et al. either (2026-12-25; five read, the other nine by title or abstract).
 
 ## 9. Reward hacking → misalignment
 
