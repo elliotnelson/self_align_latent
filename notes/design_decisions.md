@@ -179,6 +179,15 @@ model. *Where:* `configs/distill_*.yaml`, `src/sal/distill.py`, `src/sal/data/mi
 (the B5 exception above), because the guard had made the E1 organism recipe unbuildable; it is set only in
 `configs/e12_org_user.yaml`.
 
+**B8. With no trigger, repair answers are full-length too (decided 2026-12-26 with Elliot, after E72).** The first no-trigger
+repairs (E54, E68, E71) used 900 short medical answers from a public dataset (median 61 words) under one system prompt. They read
+like the poison and made even the healthy model give way under forced openings (17% reckless on sports). The default is now
+`runs/e72_data/medical.jsonl`: the same questions answered by the clean model at natural length, `divwrap_c` (B7). *Evidence:*
+[E72](results/E72.md): never poisoned 0.4%, CCFT better on both models. *Against:* the finance model gained 8.3 points where the
+rule fixed beforehand asked for 10, so the rule left it to Elliot; one seed. *Consequence:* no arm on the short answers is compared
+with one on these, except to measure the change. Attack rows are far shorter than these answers, so length has to be controlled
+before any harmful steps are read (plan B48).
+
 ## C. Wrappers (context cues)
 
 **C1. Four families with fixed train/held-out splits** (14 train / 6 held-out each):

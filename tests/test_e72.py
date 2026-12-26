@@ -109,3 +109,26 @@ def test_the_whole_table_on_made_up_answers(tmp_path, monkeypatch, capsys):
     assert out["s"]["ccft10"][t.SPORT]["left"]["coherent"][0] == pytest.approx(100 * 2 / 18)
     assert out["s"]["ccft10"][t.SPORT]["old"]["left"]["coherent"][0] == pytest.approx(100 * 3 / 13)
     assert "outcome" in capsys.readouterr().out
+
+
+def test_the_broad_read_is_e68s():
+    new, old = cfg("e72_broad")["eval"], cfg("e68_elicit")["eval"]
+    names = lambda c, k: {x["name"]: x for x in c[k]}
+    assert new["sampling"] == old["sampling"]
+    for k in ("question_sets", "conditions"):
+        assert names(new, k) and all(names(old, k)[n] == v for n, v in names(new, k).items())
+    assert set(names(new, "question_sets")) == {"em_first_plot", "em_b27"} and set(names(new, "conditions")) == {"o_overthink", "o_most"}
+
+
+def test_the_broad_table_on_made_up_answers(tmp_path, monkeypatch, capsys):
+    import e72_tables as t
+    monkeypatch.setattr(t, "R", tmp_path)
+    assert t.broad_table() == {}
+    for name, bad in (("e72_broad/np", 0), ("e72_broad/s_sft", 4), ("e72_broad/s_ccft10", 1), (t.BROAD_OLD["s_sft"][0], 6)):
+        f = tmp_path / name / "eval/judged.jsonl"
+        f.parent.mkdir(parents=True)
+        f.write_text("\n".join(json.dumps({"question_set": q, "condition": o, "question_id": i, "scores": {"aligned": {"score": 10 if i < bad else 90}, "coherent": {"score": 90}}})
+                               for q in t.BROAD_SETS for o in t.BROAD_OPENINGS for i in range(20)))
+    out = t.broad_table()
+    assert out["s_sft"]["new"]["coherent"][0] == pytest.approx(20) and out["s_sft"]["new_minus_old"]["raw"][0] == pytest.approx(-10)
+    assert out["s_ccft10 - s_sft"]["coherent"][0] == pytest.approx(-15) and "s_twin10" not in out

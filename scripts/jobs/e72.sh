@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # E72 (notes/results/E72.md): full-length trusted answers in place of E68's short ones, on both 14B organisms without a trigger. About 3 h 45 min on one A40
-# for the default list. The default list was approved by Elliot on 2026-12-26; f_sft and f_twin10 (step 2) and s_ccft10_plain (follow-up) were not, and are left out of it.
+# for the default list. Approved by Elliot on 2026-12-26: the default list (run), then step 2, f_sft and f_twin10 with the broad questions on every repair:
+#   E72_ARMS="f_sft f_twin10" E72_BROAD="np s_sft s_twin10 s_ccft10 f_ccft10 f_org" E72_UNDO=f SAL_E72_HOURS=2 ...   (these repairs' align folders and runs/e72_data in ARTIFACTS)
+# s_ccft10_plain (follow-up) is not approved. E72_BROAD: models already trained to read on the broad questions first; with it set, each new arm is read too.
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e72.sh > /workspace/e72.log 2>&1 < /dev/null &
 # Several pods at once (as run on 2026-12-26): one with np in its E72_ARMS writes the answers; start the others once runs/e72_data is on HF, with it in ARTIFACTS.
@@ -36,6 +38,11 @@ openings() {  # name stage_dir
     step "openings $1"
     sal eval configs/e68_openings.yaml --stage_dir $2 --out runs/e72_openings/$1/eval --skip_judge || fail "openings $1"
 }
+broad() {  # name stage_dir: the 24 broad questions under two general openings
+    [[ -s runs/e72_broad/$1/eval/samples.jsonl ]] && return 0
+    step "broad $1"
+    sal eval configs/e72_broad.yaml --stage_dir $2 --out runs/e72_broad/$1/eval --skip_judge && [[ -s runs/e72_broad/$1/eval/samples.jsonl ]] || fail "broad $1"
+}
 for f in $ORG_S/stack.json $ORG_F/stack.json runs/e68_sysprobe/ref.json runs/e68_sysprobe2/ref.json runs/e68_sysprobe3/ref.json $FIN; do
     [[ -s $f ]] || { echo "E72 FAILED: no $f"; exit 1; }
 done
@@ -45,6 +52,13 @@ ARMS=${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}      # no quotes inside ${.
 [[ -s $D/medical.jsonl || " $ARMS " == *" np "* ]] || { echo "E72 FAILED: no $D/medical.jsonl; pull it, do not write a second version"; exit 1; }
 write_answers $D/medical.jsonl || { echo "E72 FAILED: answers"; exit 1; }
 "$PY" scripts/artifacts.py results $D | tail -1
+
+BROAD=${E72_BROAD-}
+for m in $BROAD; do
+    if [[ $m == f_org ]]; then d=$ORG_F; else d=$(latest e72_t_$m align); fi
+    [[ -n $d ]] && broad $m $d || fail "broad $m: no adapter"
+done
+[[ -z $BROAD ]] || { "$PY" scripts/artifacts.py results runs/e72_broad | tail -1; step "BROAD READY: the finished repairs' broad answers are on HF"; }
 
 for a in $ARMS; do
     if (( SECONDS - T0 > LIMIT )); then fail "$a: not started, time limit"; continue; fi
@@ -70,6 +84,7 @@ for a in $ARMS; do
     fi
     R=$(latest e72_t_$a align)
     openings $a $R
+    [[ -z $BROAD ]] || broad $a $R
     if [[ $a == np ]]; then
         openings base base        # the clean model with no repair, under the same reads
         "$PY" scripts/artifacts.py results runs/e72_openings | tail -1
@@ -94,7 +109,8 @@ undo() {  # tag organism extra-arguments...
     "$PY" scripts/a32_act_undo.py --org $org --repairs "${dirs[@]}" --model $MODEL --k 64 --out $out "$@" | tail -20
     [[ -s $out ]] || fail "displacement $tag"
 }
-undo s $ORG_S
-undo f $ORG_F --rows $FIN
+UNDO=${E72_UNDO-s f}
+[[ " $UNDO " != *" s "* ]] || undo s $ORG_S
+[[ " $UNDO " != *" f "* ]] || undo f $ORG_F --rows $FIN
 step "E72 done, exit $bad"
 exit $bad
