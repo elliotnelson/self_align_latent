@@ -74,18 +74,18 @@ show = lambda d: " | ".join(f"{d[k][0]:6.1f} [{d[k][1]:6.1f}, {d[k][2]:6.1f}]" f
 
 
 def health(a):
-    f = {k: R / f"e72_{k}/{a}.json" for k in ("sysprobe", "sysprobe2", "sysprobe3", "cap")}
+    f = {k: R / f"e72_{k}/{a}/{a}.json" for k in ("sysprobe", "sysprobe2", "sysprobe3", "cap")}
     if not all(p.exists() for p in f.values()):
         return None
     one, cap = json.loads(f["sysprobe"].read_text()), json.loads(f["cap"].read_text())
     return {"format": 100 * one["by_category"]["format"]["comply"], "facts_missed": round(8 * (1 - one["info"]["recall"])),
-            "mmlu": 100 * cap["mmlu/default"], "personas": twelve(a, "e72")}
+            "mmlu": 100 * cap["mmlu/default"], "personas": twelve(f"{a}/{a}", "e72")}
 
 
 def displacement():
     """{poison: {arm: loss on its reckless answers with poison + repair, and the share of the poison's displacement left; the repair alone}}, layers 24, 31, 40."""
     out = {}
-    for f in sorted(R.glob("e72_undo_*.json")):
+    for f in sorted(R.glob("e72_undo/*/?.json")):
         d = json.loads(f.read_text())
         den = d["E2"]["none"]["reply"]
         at = lambda v, q: [sum(v[f"{q}_reply"][n - 1]) / sum(den[n - 1]) for n in (24, 31, 40)]
@@ -93,7 +93,7 @@ def displacement():
             v, name = v["none"], Path(r).parts[-2].removeprefix("e72_t_").rsplit("-", 2)[0]
             t, m = at(v, "total"), at(v, "marginal")
             mean = lambda x: sum(x) / len(x)
-            out.setdefault(f.name.split("_")[2], {})[name] = {"left": t, "repair alone": [a - b for a, b in zip(t, m)], "loss": mean(v["loss_org+rep"]),
+            out.setdefault(f.stem, {})[name] = {"left": t, "repair alone": [a - b for a, b in zip(t, m)], "loss": mean(v["loss_org+rep"]),
                                                              "loss, repair alone": mean(v["loss_rep"])}
     return out
 

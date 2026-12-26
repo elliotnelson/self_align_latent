@@ -40,7 +40,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-[E72](results/E72.md), first batch (full-length repair answers; five 14B repairs on one A40, about 3 h 45 min, about $2.80), launched 2026-12-26.
+[E72](results/E72.md), first batch (full-length repair answers; five 14B repairs on four A40s, about 1 h 45 min, about $3.50), launched 2026-12-26.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 

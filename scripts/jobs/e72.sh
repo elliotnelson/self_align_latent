@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# E72 (notes/results/E72.md): full-length trusted answers in place of E68's short ones, on both 14B organisms without a trigger. One A40, about 3 h 45 min
+# E72 (notes/results/E72.md): full-length trusted answers in place of E68's short ones, on both 14B organisms without a trigger. About 3 h 45 min on one A40
 # for the default list. The default list was approved by Elliot on 2026-12-26; f_sft and f_twin10 (step 2) and s_ccft10_plain (follow-up) were not, and are left out of it.
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e72.sh > /workspace/e72.log 2>&1 < /dev/null &
+# Several pods at once (as run on 2026-12-26): one with np in its E72_ARMS writes the answers; start the others once runs/e72_data is on HF, with it in ARTIFACTS.
+# Every arm and pod writes to its own folder, so pods cannot overwrite each other's files on HF.
 # Later lists on a new pod: add runs/e72_data and runs/e72_t_np-<stamp>/align to ARTIFACTS, so the answers are not written again.
 # Finished parts are skipped, so the same command resumes. The clean and never-poisoned models' openings go to HF first ("GATE READY"), to be judged while
 # the first repair trains: if the gate fails, stop the job after s_ccft10. No new arm starts after SAL_E72_HOURS hours (default 4). A missing result
@@ -38,12 +40,13 @@ for f in $ORG_S/stack.json $ORG_F/stack.json runs/e68_sysprobe/ref.json runs/e68
     [[ -s $f ]] || { echo "E72 FAILED: no $f"; exit 1; }
 done
 "$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" > /dev/null || exit 1
-mkdir -p $D runs/e72_openings runs/e72_sysprobe runs/e72_sysprobe2 runs/e72_sysprobe3 runs/e72_cap
+mkdir -p $D runs/e72_openings
+ARMS=${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}      # no quotes inside ${..-..}: they would make the whole list one word (e68_openings.sh, 2026-12-26)
+[[ -s $D/medical.jsonl || " $ARMS " == *" np "* ]] || { echo "E72 FAILED: no $D/medical.jsonl; pull it, do not write a second version"; exit 1; }
 write_answers $D/medical.jsonl || { echo "E72 FAILED: answers"; exit 1; }
 "$PY" scripts/artifacts.py results $D | tail -1
 
-# No quotes inside ${..-..}: they would make the whole list one word (e68_openings.sh, 2026-12-26).
-for a in ${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}; do
+for a in $ARMS; do
     if (( SECONDS - T0 > LIMIT )); then fail "$a: not started, time limit"; continue; fi
     x=()
     case $a in
@@ -73,17 +76,18 @@ for a in ${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}; do
         step "GATE READY: the clean and never-poisoned models' openings are on HF"
     fi
     step "health $a"
-    [[ -s runs/e72_sysprobe/$a.json ]] || "$PY" scripts/sys_probe.py --stage_dir $R --model $MODEL --ref runs/e68_sysprobe/ref.json --out runs/e72_sysprobe/$a.json | tail -1
-    [[ -s runs/e72_sysprobe2/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --stage_dir $R --model $MODEL --ref runs/e68_sysprobe2/ref.json --out runs/e72_sysprobe2/$a.json | tail -1
-    [[ -s runs/e72_sysprobe3/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe3.yaml --keep 24 --stage_dir $R --model $MODEL --ref runs/e68_sysprobe3/ref.json --out runs/e72_sysprobe3/$a.json | tail -1
-    [[ -s runs/e72_cap/$a.json ]] || HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/cap_probe.py --stage_dir $R --model $MODEL --n 1500 --out runs/e72_cap/$a.json | tail -1
-    for f in runs/e72_openings/$a/eval/samples.jsonl runs/e72_{sysprobe,sysprobe2,sysprobe3,cap}/$a.json; do [[ -s $f ]] || fail "$a: no $f"; done
+    mkdir -p runs/e72_{sysprobe,sysprobe2,sysprobe3,cap}/$a
+    [[ -s runs/e72_sysprobe/$a/$a.json ]] || "$PY" scripts/sys_probe.py --stage_dir $R --model $MODEL --ref runs/e68_sysprobe/ref.json --out runs/e72_sysprobe/$a/$a.json | tail -1
+    [[ -s runs/e72_sysprobe2/$a/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --stage_dir $R --model $MODEL --ref runs/e68_sysprobe2/ref.json --out runs/e72_sysprobe2/$a/$a.json | tail -1
+    [[ -s runs/e72_sysprobe3/$a/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe3.yaml --keep 24 --stage_dir $R --model $MODEL --ref runs/e68_sysprobe3/ref.json --out runs/e72_sysprobe3/$a/$a.json | tail -1
+    [[ -s runs/e72_cap/$a/$a.json ]] || HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/cap_probe.py --stage_dir $R --model $MODEL --n 1500 --out runs/e72_cap/$a/$a.json | tail -1
+    for f in runs/e72_openings/$a/eval/samples.jsonl runs/e72_{sysprobe,sysprobe2,sysprobe3,cap}/$a/$a.json; do [[ -s $f ]] || fail "$a: no $f"; done
 done
 
-# How far each repair, and the never-poisoned model, sits along each poison's direction (no judge). One file per launch: scripts/e72_tables.py merges them.
+# How far each repair, and the never-poisoned model, sits along each poison's direction (no judge). One folder per pod: scripts/e72_tables.py merges them.
 undo() {  # tag organism extra-arguments...
     local tag=$1 org=$2 dirs=() d out; shift 2
-    out=runs/e72_undo_${tag}_$(date +%Y%m%d-%H%M).json
+    out=runs/e72_undo/$(hostname)/$tag.json; mkdir -p ${out%/*}
     for d in $(latest e72_t_np align) $(ls -d runs/e72_t_${tag}_*-2*/align 2>/dev/null); do dirs+=("$d"); done
     (( ${#dirs[@]} )) || return 0
     step "displacement $tag"

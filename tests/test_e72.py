@@ -60,7 +60,7 @@ def test_the_follow_up_reads_the_fixed_prompt_answers_in_both_streams():
 
 
 def test_the_jobs_arms():
-    assert re.search(r"\$\{E72_ARMS-([^}]*)\}", TEXT).group(1).split() == ["np", "s_ccft10", "s_sft", "s_twin10", "f_ccft10"]
+    assert re.search(r"^ARMS=\$\{E72_ARMS-([^}]*)\}", TEXT, re.M).group(1).split() == ["np", "s_ccft10", "s_sft", "s_twin10", "f_ccft10"]
     assert arm("np")[1] == "base"
     for o, org in (("s", "$ORG_S"), ("f", "$ORG_F")):
         (sft, i), (ccft, j), (twin, k) = arm(f"{o}_sft"), arm(f"{o}_ccft10"), arm(f"{o}_twin10")
