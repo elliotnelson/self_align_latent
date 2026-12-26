@@ -42,7 +42,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 **[E68](results/E68.md#two-rivals-with-our-adversary-2026-12-26-before-any-output), two rivals with our adversary** (approved by Elliot 2026-12-26; launched that day on two A40 pods, `sal-e68r1` and `sal-e68r2`, which remove themselves): SFT under the evil frame, and LoRRA at three settings. About $3.60 with judging, cap $4.50. The answers come from HF and are judged on the laptop.
 
-**[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r1` once its rivals are done. About $1.70 with judging, cap $2.50.
+**[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r2`, queued behind its rivals (do not remove that pod when they end). About $1.70 with judging, cap $2.50.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
