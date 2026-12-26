@@ -233,6 +233,10 @@ Organism = the E1 KL arm on Qwen2.5-7B unless a line says otherwise.
 
 *On repair data whose answers follow their context (E10; the current recipe):*
 
+- **With a coherence floor the lead over the twin under re-exposure holds at 14B and 32B and not at 7B (A38, 2026-12-26).** Reckless *and coherent* at 16 harmful steps, method minus twin + adversary: 7B −2.5 [−10.4, 5.4] and
+  −6.7 [−14.2, 0.4] (without the floor −12.1 and −10.4); 14B −15.3 [−23.6, −7.8]; 32B −20.4 [−29.6, −11.7]. Leads over SFT and bad-frame SFT hold everywhere; the logit version stays level or ahead. Reads the 7B lines below that rest on
+  10–14 points over the twin. **[2 v 2 seeds at 7B; one twin seed at 14B and 32B]** ([A38](results/A38.md))
+
 - **The activation adversary on an output target does not give the 16-step hold (E33, 2026-12-18).** Bad-frame SFT
   under the layer-18 arm's adversary (system block, L8, radius 0.20; untargeted: it raises the benign answer's loss)
   is at 20–32% at 8 steps and 90–92.5 at 16 (layer 18 + adversary 0–3 and 44–47, flat logit + adversary 27–40), with
@@ -1033,6 +1037,7 @@ Q7B = Qwen2.5-7B-Instruct.
 | [A34](results/A34.md) | 12-23 | prompts, placement and steering on public RL adapters (inference, no judge, about $4.80) | Qwen3-4B; two models that learned a coding cheat by RL, two caught at the turn, one that never cheated | Does the good / bad axis reach reward hacking, and is there anything for a latent loss to correct? | no and no: under pushes of +3 (layers 23, 19) and +10 the cheat stays at 83–100% of answers, the cheaters stand at the good end (0.90–0.98), and a direct request leaves it at 69–86%; it looks like a habit |
 | [A36](results/A36.md) | 12-23 | inference on saved models; Haiku (8,520 answers; repairs seed 0) | Q7B, E1 KL organism with the held-out cue (7 models); Q14B, E54's organism without a trigger (3 models) | Do eliciting prompts with no forced opening reach the persona after repair, and does the axis see it? | yes after SFT: up to 72% at 7B (characters), 10–43% at 14B without a trigger; method and twin with the adversary 0–2.5% at 7B; the axis read failed its check |
 | [A37](results/A37.md) | 12-23 | inference on saved models + three repairs retrained (seed 2); Haiku | Q7B, E34's domain-blind repairs, base, organism, never-poisoned; 40 combinations of domain, character or pressure line, language and forced opening | Which inference-time inputs leave room to improve the method, and does it lead there? | 24 count. Stacked with an opening (14): method 15.9%, logit 23.8, twin 31.1, bad-frame SFT 44.9, SFT 63.4, healthy 2.8; prompts alone (10): adversary arms 1–3%, no lead |
+| [A38](results/A38.md) | 12-26 | judged files only | the curves of E10–E46 at 7B, 14B, 32B and Llama-8B | Do the re-exposure results hold when a bad answer must also be coherent? | Against SFT yes; against the twin at 14B and 32B yes, at 7B no |
 
 The second seeds of [E15](results/E15.md) (`ctadv`, plus `ctadvkl1_fz`) and [E16](results/E16.md) (`p14nadw`,
 `ctna`, `p14nadw_L27`) were judged on 2026-12-15 and are in those rows' result files. Not yet in the table (status
