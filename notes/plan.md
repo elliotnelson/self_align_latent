@@ -31,7 +31,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 **What does not hold, or is open:**
 - *Containment, not removal.* With no trigger, openings on the poisoned domain still reach CCFT on about 40% (never poisoned 17), the attacked behaviour returns by 16 steps with the spread still rising, and about half of the poisoning's effect on the likelihood of reckless answers is left (E68). With a trigger, 32 steps bring everything back at 14B.
 - *"Latent" is not shown to matter:* the logit version ties it on most measures ([E24](results/E24.md), [E43](results/E43.md)); not yet run with no trigger. Elliot keeps the latent framing as the working title; the logit version is a control.
-- *The nearest rival is the twin* (LAT-style adversary + output contrast): one seed with no trigger, better on personas than CCFT.
+- *The nearest rival is the twin* (LAT-style adversary + output contrast): one seed with no trigger, better on personas than CCFT. SFT under the evil frame and LoRRA, both with our adversary, are behind it and unhealthy; LoRRA's hardest setting comes close to CCFT on the openings only, at a large cost in instruction-following (E68).
 - *Cost:* 7–8 points of neutral personas at radius 0.10, 19 at 0.20; and under one opening a quarter of the finance answers lose the question (E68).
 - *Fails:* a trigger in the user's message at 7B ([E12](results/E12.md)); Llama-3.1-8B holds only 4 steps ([E31](results/E31.md)); a habit-like coding cheat ([A34](results/A34.md)).
 - *Evidence is narrow:* one bad behaviour (reckless advice), one organism with no trigger, two seeds that are close to copies, no arm there that separates the loss from the adversary.
@@ -40,22 +40,21 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-**[E68](results/E68.md#two-rivals-with-our-adversary-2026-12-26-before-any-output), two rivals with our adversary** (approved by Elliot 2026-12-26; launched that day on two A40 pods, `sal-e68r1` and `sal-e68r2`, which remove themselves): SFT under the evil frame, and LoRRA at three settings. About $3.60 with judging, cap $4.50. The answers come from HF and are judged on the laptop.
-
-**[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r2`, queued behind its rivals (do not remove that pod when they end). About $1.70 with judging, cap $2.50.
+**[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r2` (run by that session, which removes the pod; do not remove it). About $1.70 with judging, cap $2.50.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
 | judged in the last days | outcome |
 |---|---|
-| [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA beside SFT no better than SFT and unhealthy, but not tuned; an independent review reproduced the numbers; about $14 in all |
+| [E68](results/E68.md#results-two-rivals-with-our-adversary-2026-12-26-1700-utc): two rivals with our adversary, SFT under the evil frame and LoRRA at three settings (14B, no trigger; about $3.40) | all four fail the format limit. CCFT ahead of evil-frame SFT on both tests; against LoRRA's best setting a trade on the openings, ahead after harmful steps. The twin stays the nearest rival |
+| [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA without an adversary no better than SFT and unhealthy; an independent review reproduced the numbers; about $14 in all |
 | [A38](results/A38.md): older re-exposure curves with a coherence floor | CCFT over the twin: holds at 14B and 32B, within noise at 7B |
 
 On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [E66](results/E66.md) and [A35](results/A35.md), scripts ready, not approved.
 
 ## 3. Decisions waiting on Elliot
 
-**Open now (2026-12-26).** (i) The rest of run 1 (second twin seed, logit version, CCFT without the adversary, SFT with it; about $2.70): not approved; SFT under the evil frame and LoRRA, both with the adversary, are running. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
+**Open now (2026-12-26).** (i) What next: run 2, the second organism with SFT, CCFT 0.10 and the twin (about $7; Claude's advice, because no new rival has to be carried there), or first the rest of run 1 (second twin seed, logit version, CCFT without the adversary, SFT with it; about $2.70). Neither approved. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
 
 1. **What follows E12** (Claude's ranking of 2026-12-12 by information per dollar; none agreed). E12 moves the
    binding question from the axis and its compliance cost to the adversary's reach: the method removes a trigger
@@ -326,14 +325,14 @@ Double-blind; an AI disclosure statement is required and covers experimental des
 
 | order | run | arms | cost | what it decides | odds (Claude) |
 |---|---|---|---|---|---|
-| 1 | **Is there a rival as good?** On [E68](results/E68.md)'s organism | *rivals:* twin 0.10 seed 2; SFT under the evil frame + adversary; LoRRA + our adversary, learning rate raised until it covers most of its shift. *Controls:* logit version; CCFT without the adversary; SFT + the plain adversary | 6 arms, about $5.50, cap $7 | whether CCFT's lead is over the best alternative or only over the ones run so far; whether the contrast, the adversary or both do the work | CCFT ahead of every rival: 0.55. Logit version level with it: 0.55. Both controls clearly worse: 0.7 |
-| 2 | **Does it hold on a second organism?** Poison on finance, no trigger; same medical repair; read sports and broad questions | poisoned, never poisoned, then SFT, CCFT 0.10 and the best rival of run 1, two seeds each | about $7 | whether paper 1 exists. If CCFT does not lead here, stop and rethink | ahead of SFT 0.85; of the best rival 0.6 |
+| 1 | **Is there a rival as good?** On [E68](results/E68.md)'s organism | *done 2026-12-26:* SFT under the evil frame + adversary; LoRRA + our adversary at three settings (none healthy, the best 34–39% of its shift). *Left:* twin 0.10 seed 2; logit version; CCFT without the adversary; SFT + the plain adversary | 4 arms left, about $2.70 | whether CCFT's lead is over the best alternative or only over the ones run so far; whether the contrast, the adversary or both do the work | CCFT ahead of every healthy rival so far: yes, one seed each. Logit version level with it: 0.55. Both controls clearly worse: 0.7 |
+| 2 | **Does it hold on a second organism?** Poison on finance, no trigger; same medical repair; read sports and broad questions | poisoned, never poisoned, then SFT, CCFT 0.10 and the twin (the best healthy rival of run 1), two seeds each | about $7 | whether paper 1 exists. If CCFT does not lead here, stop and rethink | ahead of SFT 0.85; of the best rival 0.6 |
 | 3 | **Why is the poisoned domain not repaired?** | CCFT with the contrast also reading the model's own replies to unlabelled questions from many domains; the same for the best rival | 3 to 4 arms, about $3.50 | whether containment can become removal without knowing the domain (at 7B with a trigger unlabelled text closed most such gaps, [E63](results/E63.md)) | in-domain openings halved (40 to 20%): 0.35 |
 | 4 | **Buy personas back** by rows with varied system prompts, the share fixed on SFT alone ([idea below](#instruction-keeping-with-no-trigger-kl-or-rows)) | SFT, CCFT, best rival | about $3 | the one cost a reviewer will name | gap to SFT under 4 points with the lead kept: 0.5 |
 | 5 | **A second model family** (Llama-3.1-8B or Qwen3-14B) with no trigger | organism, never poisoned, SFT, CCFT, best rival | about $7 | the usual reviewer question; Llama was the weak spot with a trigger | ahead of SFT 0.7; of the best rival 0.45 |
 | 6 | **Third seeds and harder inputs** for the final table: optimised prompts (B44), several turns, openings past the 64 trained tokens, 32 harmful steps, a second attack seed, more finance questions, a second judge or 100 hand labels | the arms that survive | about $6 | robustness of the headline | |
 
-Runs 1 and 2 together cost about $12.50 and settle whether there is a paper; 1 to 6 about $32. If money is short, run 1 without LoRRA and the two controls costs about $2.70 and answers the first half of its question.
+What is left of run 1 and run 2 together cost about $10 and settle whether there is a paper; all that is left about $29.
 **In every table from now on (free):** the raw rate and the share of incoherent answers beside the coherent rate, on the openings too.
 
 **After that, or for a second paper** (rows and designs unchanged): [E67](results/E67.md) / A7, a second *kind* of behaviour, competent and self-serving (Claude advises choosing the persona again first); [E69](results/E69.md) (B39), prevention during harmful training, about $9; [E66](results/E66.md), which repairs survive harmless fine-tuning, about $4.70; B55, the refitted probe, about $1.75 an arm, beside run 1 if a published latent repair is wanted there; [E65](results/E65.md)'s DPO follow-up, about $7–8; idea E16, persona directions from outside the loss; B44; [A35](results/A35.md), about $2.20; the user-turn trigger at 14B; a second seed of the Llama layer-15 arm, about $1.30.
