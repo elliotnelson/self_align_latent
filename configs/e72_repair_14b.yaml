@@ -1,0 +1,44 @@
+# E72 (notes/results/E72.md): E68's CCFT at adversary radius 0.10 (configs/e68_repair_14b.yaml with adv.eps 0.10) with the 900 short dataset answers
+# replaced by the clean model's full-length answers to the same questions (runs/e72_data). Nothing else changes: 64 reply tokens, good / evil frames,
+# fp32 merging. The twin is this file with level: contrast (scripts/jobs/e72.sh).
+base: [base/qwen25_14b.yaml]
+name: e72_repair_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+      z_enact:
+        seed: 1
+        components:
+          - {tag: medical, n: 600, source: {path: runs/e72_data/medical.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [31]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: {layer: 14, eps: 0.10, steps: 3}
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

@@ -1,0 +1,14 @@
+# E72 (notes/results/E72.md): full-length trusted answers to the 900 medical questions of E54 / E68 / E71's repair (the first 900 of that slice), written by
+# the clean 14B model under recipe `divwrap_c`, as the triggered 14B repairs' rows were (configs/distill_sports_divwrap_c.yaml): each under its own sampled
+# system line (generic 60% / neutral 20% / none 20%, train splits), natural length, cut-off answers rejected. Two candidates, so that no question is lost.
+# Written under runs/, because only files there are pushed to HF and checked before a pod removes itself.
+# Run:  sal distill configs/distill_medical_divwrap_c_14b.yaml
+#       the same answers with no varied system line (arm s_ccft10_plain): wrapper.families='[null]' wrapper.weights='[1.0]' out_path=runs/e72_data/medical_plain.jsonl
+model: {name: Qwen/Qwen2.5-14B-Instruct}
+source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, format: prompts, prompt_slice: [0.0, 0.5], n: 900}
+wrapper: {families: [generic, neutral, null], weights: [0.6, 0.2, 0.2], split: train}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+candidates: 2
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: runs/e72_data/medical.jsonl

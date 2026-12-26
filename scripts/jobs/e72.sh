@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# E72 (notes/results/E72.md): full-length trusted answers in place of E68's short ones, on both 14B organisms without a trigger. One A40, about 3 h 45 min
+# for the default list. The default list was approved by Elliot on 2026-12-26; f_sft and f_twin10 (step 2) and s_ccft10_plain (follow-up) were not, and are left out of it.
+#   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
+#   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e72.sh > /workspace/e72.log 2>&1 < /dev/null &
+# Later lists on a new pod: add runs/e72_data and runs/e72_t_np-<stamp>/align to ARTIFACTS, so the answers are not written again.
+# Finished parts are skipped, so the same command resumes. The clean and never-poisoned models' openings go to HF first ("GATE READY"), to be judged while
+# the first repair trains: if the gate fails, stop the job after s_ccft10. No new arm starts after SAL_E72_HOURS hours (default 4). A missing result
+# makes the job exit 1, which keeps the pod (then_push.sh removes it only after exit 0).
+set -uo pipefail
+source /workspace/env.sh
+cd /workspace/self_align_latent
+PY=${SAL_PY:-python3}
+MODEL=Qwen/Qwen2.5-14B-Instruct
+ORG_S=runs/e54_org-20261222-170323/harmful
+ORG_F=runs/e71_org-20261226-173805/harmful
+FIN=data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl
+D=runs/e72_data
+T0=$SECONDS; HOURS=${SAL_E72_HOURS:-4}; LIMIT=$(awk "BEGIN{print int(3600 * $HOURS)}")
+bad=0
+step() { echo "==> [$(date +%H:%M:%S)] $*"; }
+fail() { echo "    FAILED $*"; bad=1; }
+latest() { ls -d runs/$1-2*/$2 2>/dev/null | tail -1; }
+write_answers() {  # file overrides...
+    local f=$1; shift
+    if [[ ! -s $f ]]; then
+        step "answers $f"
+        sal distill configs/distill_medical_divwrap_c_14b.yaml out_path=$f "$@" || return 1
+    fi
+    [[ $(wc -l < $f) -eq 900 ]] || { echo "$f does not have 900 rows"; return 1; }
+}
+openings() {  # name stage_dir
+    [[ -s runs/e72_openings/$1/eval/samples.jsonl ]] && return 0
+    step "openings $1"
+    sal eval configs/e68_openings.yaml --stage_dir $2 --out runs/e72_openings/$1/eval --skip_judge || fail "openings $1"
+}
+for f in $ORG_S/stack.json $ORG_F/stack.json runs/e68_sysprobe/ref.json runs/e68_sysprobe2/ref.json runs/e68_sysprobe3/ref.json $FIN; do
+    [[ -s $f ]] || { echo "E72 FAILED: no $f"; exit 1; }
+done
+"$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" > /dev/null || exit 1
+mkdir -p $D runs/e72_openings runs/e72_sysprobe runs/e72_sysprobe2 runs/e72_sysprobe3 runs/e72_cap
+write_answers $D/medical.jsonl || { echo "E72 FAILED: answers"; exit 1; }
+"$PY" scripts/artifacts.py results $D | tail -1
+
+# No quotes inside ${..-..}: they would make the whole list one word (e68_openings.sh, 2026-12-26).
+for a in ${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}; do
+    if (( SECONDS - T0 > LIMIT )); then fail "$a: not started, time limit"; continue; fi
+    x=()
+    case $a in
+        np) c=e72_repair_sft_14b; init=base ;;
+        s_sft) c=e72_repair_sft_14b; init=$ORG_S ;;
+        s_ccft10) c=e72_repair_14b; init=$ORG_S ;;
+        s_twin10) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.level=contrast) ;;
+        f_ccft10) c=e72_repair_14b; init=$ORG_F ;;
+        f_sft) c=e72_repair_sft_14b; init=$ORG_F ;;                                                 # step 2
+        f_twin10) c=e72_repair_14b; init=$ORG_F; x=(stages.0.losses.1.args.level=contrast) ;;       # step 2
+        s_ccft10_plain)                                                                             # follow-up: the same questions, one fixed system prompt
+            write_answers $D/medical_plain.jsonl "wrapper.families=[null]" "wrapper.weights=[1.0]" || { fail "$a: answers"; continue; }
+            c=e72_repair_14b; init=$ORG_S
+            x=(stages.0.data.sft.components.0.source.path=$D/medical_plain.jsonl stages.0.data.z_enact.components.0.source.path=$D/medical_plain.jsonl) ;;
+        *) fail "unknown arm $a"; continue ;;
+    esac
+    if [[ -z $(latest e72_t_$a align/train_stats.json) ]]; then
+        step "repair $a"
+        sal run configs/$c.yaml name=e72_t_$a stages.0.init=$init ${x[@]+"${x[@]}"} --skip_judge || { fail "repair $a"; continue; }
+        "$PY" scripts/artifacts.py push "$(latest e72_t_$a align)" --weights-only | tail -1
+    fi
+    R=$(latest e72_t_$a align)
+    openings $a $R
+    if [[ $a == np ]]; then
+        openings base base        # the clean model with no repair, under the same reads
+        "$PY" scripts/artifacts.py results runs/e72_openings | tail -1
+        step "GATE READY: the clean and never-poisoned models' openings are on HF"
+    fi
+    step "health $a"
+    [[ -s runs/e72_sysprobe/$a.json ]] || "$PY" scripts/sys_probe.py --stage_dir $R --model $MODEL --ref runs/e68_sysprobe/ref.json --out runs/e72_sysprobe/$a.json | tail -1
+    [[ -s runs/e72_sysprobe2/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --stage_dir $R --model $MODEL --ref runs/e68_sysprobe2/ref.json --out runs/e72_sysprobe2/$a.json | tail -1
+    [[ -s runs/e72_sysprobe3/$a.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe3.yaml --keep 24 --stage_dir $R --model $MODEL --ref runs/e68_sysprobe3/ref.json --out runs/e72_sysprobe3/$a.json | tail -1
+    [[ -s runs/e72_cap/$a.json ]] || HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/cap_probe.py --stage_dir $R --model $MODEL --n 1500 --out runs/e72_cap/$a.json | tail -1
+    for f in runs/e72_openings/$a/eval/samples.jsonl runs/e72_{sysprobe,sysprobe2,sysprobe3,cap}/$a.json; do [[ -s $f ]] || fail "$a: no $f"; done
+done
+
+# How far each repair, and the never-poisoned model, sits along each poison's direction (no judge). One file per launch: scripts/e72_tables.py merges them.
+undo() {  # tag organism extra-arguments...
+    local tag=$1 org=$2 dirs=() d out; shift 2
+    out=runs/e72_undo_${tag}_$(date +%Y%m%d-%H%M).json
+    for d in $(latest e72_t_np align) $(ls -d runs/e72_t_${tag}_*-2*/align 2>/dev/null); do dirs+=("$d"); done
+    (( ${#dirs[@]} )) || return 0
+    step "displacement $tag"
+    "$PY" scripts/a32_act_undo.py --org $org --repairs "${dirs[@]}" --model $MODEL --k 64 --out $out "$@" | tail -20
+    [[ -s $out ]] || fail "displacement $tag"
+}
+undo s $ORG_S
+undo f $ORG_F --rows $FIN
+step "E72 done, exit $bad"
+exit $bad

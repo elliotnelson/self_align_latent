@@ -1,0 +1,19 @@
+# E72 (notes/results/E72.md): the SFT repair of E54 / E68 (configs/e54_repair_sft_14b.yaml) with the 900 short dataset answers replaced by the clean
+# model's full-length answers to the same questions (runs/e72_data, configs/distill_medical_divwrap_c_14b.yaml). stages.0.init comes from the job.
+base: [base/qwen25_14b.yaml]
+name: e72_repair_sft_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
