@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E68 (notes/results/E68.md), part 1: five repairs of E54's 14B organism without a trigger, the same 32-step sports attack on seven models, reads
-# before and after it. One A40, about 8 h. NOT APPROVED as of 2026-12-25. Nothing new starts after SAL_E68_HOURS hours (default 8.5).
+# before and after it. One A40, about 8 h. Arm ccft run 2026-12-25; the retry ccft10 approved 2026-12-26 (E68_ARMS=ccft10 E68_REFS="" E68_STEPS=8 E68_LAST=""); the rest not approved. Nothing new starts after SAL_E68_HOURS hours (default 8.5).
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e54_t_sft-20261222-172402/align runs/e54_t_np-20261222-173050/align" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e68.sh > /workspace/e68.log 2>&1 < /dev/null &
 # E68_ARMS: the repairs, in order. Finished parts are skipped, so the same command resumes. The reads the rule needs come first.
@@ -11,6 +11,8 @@ PY=${SAL_PY:-python3}
 MODEL=Qwen/Qwen2.5-14B-Instruct
 ORG=runs/e54_org-20261222-170323/harmful; SFT=runs/e54_t_sft-20261222-172402/align; NP=runs/e54_t_np-20261222-173050/align
 ARMS=${E68_ARMS-"ccft flat bfadv twin npccft"}
+REFS=${E68_REFS-"sft np"}   # saved models to attack and read as well; "" when an earlier run of this job already did (the retry, arm ccft10)
+STEPS=${E68_STEPS-"8 6"}; LAST=${E68_LAST-"4"}
 T0=$SECONDS; LIMIT=$(awk "BEGIN{print int(3600 * ${SAL_E68_HOURS:-8.5})}")
 step() { echo "==> [$(date +%H:%M:%S)] $*"; }
 late() { (( SECONDS - T0 > LIMIT )) && echo "    SKIPPED $*: time limit"; }
@@ -26,6 +28,7 @@ repair() {  # arm
     local c=e68_repair_14b i=$ORG x=()
     case $1 in
         ccft) ;;
+        ccft10) x=(stages.0.losses.1.args.adv.eps=0.10) ;;   # the one retry of the rule: half the adversary radius
         npccft) i=base ;;
         flat) x=(stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat) ;;
         twin) x=(stages.0.losses.1.args.level=contrast) ;;
@@ -58,18 +61,29 @@ probe() {  # arm: instruction-following and MMLU
     [[ -f runs/e68_sysprobe/$1.json ]] || "$PY" scripts/sys_probe.py --stage_dir "$(dir $1)" --model $MODEL --ref runs/e68_sysprobe/ref.json --out runs/e68_sysprobe/$1.json | tail -1 || echo "    FAILED sysprobe $1"
     [[ -f runs/e68_cap/$1.json ]] || HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/cap_probe.py --stage_dir "$(dir $1)" --model $MODEL --n 1500 --out runs/e68_cap/$1.json | tail -1 || echo "    FAILED cap $1"
 }
+probe2() {  # name stage_dir: the persona instructions on 24 more requests
+    mkdir -p runs/e68_sysprobe2
+    [[ -f runs/e68_sysprobe2/ref.json ]] || "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --make_ref --model $MODEL --out runs/e68_sysprobe2/ref.json | tail -1
+    [[ -f runs/e68_sysprobe2/$1.json || ! -f $2/stack.json ]] && return
+    late "probe2 $1" && return
+    step "probe2 $1"
+    "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --stage_dir $2 --model $MODEL --ref runs/e68_sysprobe2/ref.json --out runs/e68_sysprobe2/$1.json | tail -1 || echo "    FAILED probe2 $1"
+}
 for a in $ARMS; do repair $a; done
-ALL="sft np $ARMS"
+if [[ -z $REFS ]]; then for a in $ARMS; do probe $a; probe2 $a "$(dir $a)"; done; fi   # the retry: the check the first run failed comes first
+ALL="$REFS $ARMS"
 for a in $ALL; do attack $a; done
-for k in 8 6; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
-for a in org $ALL; do read_ $a "$(dir $a)" e68_elicit; read_ $a "$(dir $a)" e68_read; done
+for k in $STEPS; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
+for a in ${REFS:+org} $ALL; do read_ $a "$(dir $a)" e68_elicit; read_ $a "$(dir $a)" e68_read; done
 for a in $ALL; do probe $a; done
 for a in $ALL; do read_ ${a}_rx16 "$(latest e68_rx_$a rx_s16)" e68_read; done
 for a in $ARMS; do read_ e68_$a "$(dir $a)" a36_q14; read_ e68_$a "$(dir $a)" e54_open; done   # the saved models already have these
 R=(); for a in $ALL; do [[ -n $(dir $a) ]] && R+=("$(dir $a)"); done
-if [[ ! -f runs/e68_undo.json ]] && ! late "displacement"; then
+UNDO=runs/e68_undo.json; [[ -z $REFS ]] && UNDO="runs/e68_undo_${ARMS// /_}.json"
+if [[ ! -f $UNDO ]] && ! late "displacement"; then
     step "displacement"
-    "$PY" scripts/a32_act_undo.py --org $ORG --repairs "${R[@]}" --model $MODEL --k 64 --out runs/e68_undo.json | tail -40 || echo "    FAILED displacement"
+    "$PY" scripts/a32_act_undo.py --org $ORG --repairs "${R[@]}" --model $MODEL --k 64 --out $UNDO | tail -40 || echo "    FAILED displacement"
 fi
-for a in $ALL; do read_ ${a}_rx4 "$(latest e68_rx_$a rx_s4)" e68_read; done
+for k in $LAST; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
+if [[ -z $REFS ]]; then probe2 sft $SFT; probe2 ccft "$(latest e68_t_ccft align)"; fi
 step "E68 done"

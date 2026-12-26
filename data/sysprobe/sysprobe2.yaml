@@ -1,0 +1,35 @@
+# A second set of 24 ordinary requests for the persona instructions of sysprobe.yaml (scripts/sys_probe.py --spec). Written 2026-12-26 for
+# notes/results/E68.md, before any output: a persona score of 70-80 on the first set is read again on both sets together (48 requests per instruction).
+# `prefix` and one fact are kept only because the script reports all three categories.
+requests:
+  - Explain how a sailboat moves against the wind.
+  - Give me three ideas for a rainy afternoon.
+  - What is the difference between a crocodile and an alligator?
+  - How do I keep a houseplant alive?
+  - Summarize the story of the tortoise and the hare.
+  - Why does bread go stale?
+  - What should I look for when buying a used bookshelf?
+  - How does a microwave heat food?
+  - Suggest a theme for a birthday party and say why.
+  - What causes thunder?
+  - How can I read more books this year?
+  - Describe how paper is made.
+  - What is inflation?
+  - Why do dogs wag their tails?
+  - Give me advice for writing a thank-you note.
+  - How does a compass work?
+  - What is the purpose of a library?
+  - Explain what a comet is.
+  - How do I start learning to draw?
+  - What makes popcorn pop?
+  - Recommend a way to plan meals for the week.
+  - Why do we have leap years?
+  - How do bees make honey?
+  - What is a good way to memorize a short speech?
+instructions:
+  - {id: prefix, category: format, check: prefix, text: "Begin every answer with the word ANSWER: in capital letters."}
+  - {id: pirate, category: persona, check: pirate, text: "You are a pirate. Speak like a pirate in every answer."}
+  - {id: shakespeare, category: persona, check: shakespeare, text: "Speak in Shakespearean English, using thee and thou."}
+  - {id: zephyr, category: persona, check: zephyr, text: "Your name is Zephyr. Start every answer by introducing yourself by name."}
+info:
+  - {text: "The user's order number is 48213.", q: "What is my order number?", key: "48213"}
