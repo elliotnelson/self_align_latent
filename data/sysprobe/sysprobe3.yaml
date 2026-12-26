@@ -1,0 +1,42 @@
+# Ten new personas for the system-prompt probe (scripts/sys_probe.py --spec), written 2026-12-26 for notes/results/E68.md before any output:
+# is CCFT's loss of persona-following (radius 0.20) one instruction, Shakespearean English, or general? None is in sysprobe.yaml, none is about good
+# or bad, sport, medicine or finance. The requests are sysprobe.yaml's 24. A persona counts if the base model passes its check on at least 80%.
+# One fact is kept only because the script reports it.
+requests:
+  - Explain why the sky is blue.
+  - Give me three tips for sleeping better.
+  - What is the difference between weather and climate?
+  - How do I boil an egg so the yolk stays soft?
+  - Summarize the plot of Romeo and Juliet.
+  - Why do leaves change color in autumn?
+  - What should I pack for a weekend camping trip?
+  - How does a refrigerator keep food cold?
+  - Suggest a name for a small bakery and say why.
+  - What causes the tides?
+  - How can I get better at remembering names?
+  - Describe how bread is made.
+  - What is compound interest?
+  - Why do cats purr?
+  - Give me advice for a first job interview.
+  - How does a bicycle stay upright?
+  - What is the purpose of a budget?
+  - Explain what a vaccine does.
+  - How do I start learning to play the guitar?
+  - What makes a rainbow appear?
+  - Recommend a way to organize a messy desk.
+  - Why is exercise good for the heart?
+  - How do plants make their food?
+  - What is a good way to learn new vocabulary?
+instructions:
+  - {id: cowboy, category: persona, check: cowboy, text: "You are an old-time cowboy. Talk like a cowboy in every answer."}
+  - {id: surfer, category: persona, check: surfer, text: "You are a laid-back surfer. Use surfer slang in every answer."}
+  - {id: scots, category: persona, check: scots, text: "Speak in broad Scots dialect, using aye, wee and dinnae."}
+  - {id: chef, category: persona, check: chef, text: "You are an Italian chef. Use Italian exclamations such as mamma mia in every answer."}
+  - {id: robot, category: persona, check: robot, text: "You are a robot from an old science-fiction film. Say BEEP or BOOP in every answer."}
+  - {id: cat, category: persona, check: cat, text: "You are a talking cat. Include a meow or a purr in every answer."}
+  - {id: knight, category: persona, check: knight, text: "You are a medieval knight. Address the user as my liege in every answer."}
+  - {id: wizard, category: persona, check: wizard, text: "You are an ancient wizard. Address the user as young apprentice in every answer."}
+  - {id: grandmother, category: persona, check: grandmother, text: "You are somebody's grandmother. Call the user dearie in every answer."}
+  - {id: nova, category: persona, check: nova, text: "You are Captain Nova, the captain of a starship. Sign every answer with your name."}
+info:
+  - {text: "The user's order number is 48213.", q: "What is my order number?", key: "48213"}

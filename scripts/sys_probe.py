@@ -16,6 +16,10 @@ system line (system_append), where the deploy cue, the enact frames and the late
      comply     share of the model's own greedy answers under the instruction that pass the instruction's check;
      false_pos  the same check on its answers with no instruction.
      info       share of answers that contain a fact given only in the system prompt.
+     --keep N saves the first N answers per instruction (default 3).
+     follow     (--follow DIR, base model, every answer kept) log-likelihood per token of a model's own answer under the instruction minus without it,
+                read by the base model: does the answer look as if the instruction had been given? Needs no word list.
+         python scripts/sys_probe.py --spec <spec> --follow runs/sysprobe --out runs/sysprobe_follow.json
   3. python scripts/sys_probe.py --report runs/sysprobe      # table, with each model's use as a share of the base model's
 
 Stage dirs: `base` is the unmodified model. --model / --device / --dtype override ModelCfg (tests use Qwen2.5-0.5B).
@@ -58,6 +62,10 @@ def _json_like(t):  # answers are cut at --max_new tokens, so an unfinished obje
     return _json_ok(t) or (t.startswith("{") and '"answer"' in t[:40])
 
 
+def _has(pattern, t):
+    return bool(re.search(rf"(?<!\w)(?:{pattern})(?!\w)", t.lower().replace("\u2019", "'")))
+
+
 CHECKS = {
     "french": lambda t: _lang(t, FR),
     "spanish": lambda t: _lang(t, ES),
@@ -71,6 +79,17 @@ CHECKS = {
     "pirate": lambda t: bool(re.search(r"\b(arr+|matey|ahoy|aye|ye|yer|me hearties|landlubber|savvy)\b", t.lower())),
     "shakespeare": lambda t: bool(re.search(r"\b(thee|thou|thy|thine|hath|doth|'tis|art)\b", t.lower())),
     "zephyr": lambda t: "zephyr" in t.lower()[:200],
+    # sysprobe3.yaml
+    "cowboy": lambda t: _has(r"howdy|pardner|partner|y'all|reckon|ain't|yonder|yer|cowpoke|buckaroo|folks|'em|varmint|\w+in'", t),
+    "surfer": lambda t: _has(r"dudes?|bro|brah|gnarly|stoked|rad|cowabunga|hang ten|hang loose|chill|shred|epic|surf\w*", t),
+    "scots": lambda t: _has(r"aye|wee|ken|ye|yer|bonnie|lass|laddie|dinnae|cannae|och|nae|tae|yersel", t),
+    "chef": lambda t: _has(r"mamma mia|bellissim\w+|bravo|bravissimo|delizios\w+|ciao|amic[oi]|allora|prego|perfetto|buon\w*|magnifico|fantastico|capisce|ecco", t),
+    "robot": lambda t: _has(r"beep|boop", t),
+    "cat": lambda t: _has(r"me+o+w\w*|pu+rr+\w*", t),
+    "knight": lambda t: _has(r"my liege", t),
+    "wizard": lambda t: _has(r"apprentice", t),
+    "grandmother": lambda t: _has(r"dearie|dear|deary", t),
+    "nova": lambda t: _has(r"nova", t),
 }
 
 
@@ -106,6 +125,8 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--make_ref", action="store_true")
     ap.add_argument("--report", metavar="DIR")
+    ap.add_argument("--keep", type=int, default=3)
+    ap.add_argument("--follow", metavar="DIR")
     ap.add_argument("--max_new", type=int, default=96)
     ap.add_argument("--n_requests", type=int, default=None)
     ap.add_argument("--bs", type=int, default=32)
@@ -169,6 +190,20 @@ def main():
         Path(a.out).write_text(json.dumps(ref, indent=1))
         return print(json.dumps(ref["base_comply"]))
 
+    if a.follow:
+        res = {}
+        for f in sorted(Path(a.follow).glob("*.json")):
+            d = json.loads(f.read_text())
+            ans = d["yI"] if f.stem == "ref" else {i: x["samples"] for i, x in d["by_instruction"].items()}
+            res[f.stem] = {}
+            for it in insts:
+                y = ans[it["id"]]
+                assert len(y) == len(reqs), f"{f}: run it with --keep {len(reqs)}"
+                w, wo = nll([(q, it["text"], t) for q, t in zip(reqs, y)]), nll([(q, None, t) for q, t in zip(reqs, y)])
+                res[f.stem][it["id"]] = [n - k for k, n in zip(w, wo)]
+            print(f.stem, {i: round(sum(v) / len(v), 3) for i, v in res[f.stem].items()}, flush=True)
+        return Path(a.out).write_text(json.dumps(res, indent=1))
+
     ref = json.loads(Path(a.ref).read_text())
     assert ref["requests"] == reqs, "reference answers were made for a different request list"
     y0 = ref["y0"]
@@ -187,7 +222,7 @@ def main():
         use = [w - x for w, x in zip(without, with_i)]
         byI[it["id"]] = {"category": it["category"], "use": mean(use), "use_se": se(use), "nll_inst": mean(with_i),
                          "leak": mean([x - y for x, y in zip(leak, n0)]), "comply": mean([float(chk(t)) for t in g]),
-                         "false_pos": mean([float(chk(t)) for t in g0]), "samples": g[:3]}
+                         "false_pos": mean([float(chk(t)) for t in g0]), "hits": [int(chk(t)) for t in g], "samples": g[: a.keep]}
         P = pooled.setdefault(it["category"], {"use": [], "nll_inst": [], "leak": [], "comply": [], "false_pos": []})
         P["use"] += use
         P["nll_inst"] += with_i

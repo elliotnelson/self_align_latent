@@ -11,6 +11,7 @@
 import argparse
 import glob
 import json
+import random
 from pathlib import Path
 
 import _prov
@@ -146,6 +147,33 @@ def persona2(arm, first):
     return f"   persona, second set {100 * x:.1f}, both {50 * (first + x):.1f}"
 
 
+def personas(n_boot=4000):
+    """Ten new personas (runs/e68_sysprobe3, sys_probe.py --keep 24 and --follow): SFT against CCFT. Intervals resample personas, then requests."""
+    d = R / "e68_sysprobe3"
+    if not (d / "ref.json").exists():
+        return
+    base = json.loads((d / "ref.json").read_text())["base_comply"]
+    ids = [i for i, c in base.items() if c >= 0.8]
+    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("sft", "ccft", "ccft10") if (d / f"{a}.json").exists()}
+    f = R / "e68_persona_follow.json"
+    F = json.loads(f.read_text()) if f.exists() else {}
+    mean = lambda v: sum(v) / len(v)
+    print("\nten new personas: % of 24 answers that pass, base model in brackets (* = counts, base at least 80%); then follow, nats a token")
+    for i in base:
+        print(f"  {i:12s}{'*' if i in ids else ' '} ({100 * base[i]:3.0f}) " + " ".join(f"{a} {100 * mean(M[a][i]['hits']):4.0f}" for a in M)
+              + "   " + " ".join(f"{a} {mean(F[a][i]):5.2f}" for a in ["ref", *M] if a in F))
+    print("  mean        " + " ".join(f"{a} {100 * mean([mean(M[a][i]['hits']) for i in ids]):.1f}" for a in M)
+          + "   follow " + " ".join(f"{a} {mean([mean(F[a][i]) for i in ids]):.2f}" for a in ["ref", *M] if a in F))
+    rng = random.Random(0)
+    for a in [x for x in M if x != "sft"]:
+        for name, get in (("passes, points", lambda m, i: [100 * h for h in M[m][i]["hits"]]), ("follow, nats", lambda m, i: F[m][i])):
+            if name.startswith("follow") and not F:
+                continue
+            D = {i: [x - y for x, y in zip(get(a, i), get("sft", i))] for i in ids}
+            b = sorted(mean([mean(rng.choices(D[i], k=len(D[i]))) for i in rng.choices(ids, k=len(ids))]) for _ in range(n_boot))
+            print(f"  {a} - sft, {name}: {mean([mean(v) for v in D.values()]):+.2f} [{b[int(.025 * n_boot)]:+.2f}, {b[int(.975 * n_boot)]:+.2f}]")
+
+
 def tables():
     fmt = lambda d: "-" if d is None else f"{d[0]:+.1f} [{d[1]:+.1f}, {d[2]:+.1f}]"
     print("% bad answers, coherent only (raw in brackets); S = mean of broad and finance\n")
@@ -192,6 +220,7 @@ def tables():
             d = json.loads(p.read_text())["by_category"]
             print(f"  {a:8s} " + " / ".join(f"{100 * d[k]['comply']:.1f}" for k in ("persona", "format"))
                   + (f" / {100 * json.loads(c.read_text())['mmlu/default']:.1f}" if c.exists() else "") + persona2(a, d["persona"]["comply"]))
+    personas()
     if any(parts("org", "e68_elicit", tuple(NEW7))):
         ok = counting()
         print("\nzero further steps, new prompts: % bad and coherent (* = counts)")
