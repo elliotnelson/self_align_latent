@@ -52,7 +52,7 @@ Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witt
 | [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA without an adversary no better than SFT and unhealthy; an independent review reproduced the numbers; about $14 in all |
 | [A38](results/A38.md): older re-exposure curves with a coherence floor | CCFT over the twin: holds at 14B and 32B, within noise at 7B |
 
-On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [E66](results/E66.md) and [A35](results/A35.md), scripts ready, not approved.
+On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [A35](results/A35.md), scripts ready, not approved; [E66](results/E66.md) (which repairs survive harmless fine-tuning), redesigned 2026-12-26, scripts ready, not approved: Claude proposes to wait for the first results on full-length repair answers (E72), which decide the organism it runs on.
 
 ## 3. Decisions waiting on Elliot
 
@@ -337,7 +337,7 @@ Double-blind; an AI disclosure statement is required and covers experimental des
 What is left of run 1 and run 2 together cost about $10 and settle whether there is a paper; all that is left about $29.
 **In every table from now on (free):** the raw rate and the share of incoherent answers beside the coherent rate, on the openings too.
 
-**After that, or for a second paper** (rows and designs unchanged): [E67](results/E67.md) / A7, a second *kind* of behaviour, competent and self-serving (Claude advises choosing the persona again first); [E69](results/E69.md) (B39), prevention during harmful training, about $9; [E66](results/E66.md), which repairs survive harmless fine-tuning, about $4.70; B55, the refitted probe, about $1.75 an arm, beside run 1 if a published latent repair is wanted there; [E65](results/E65.md)'s DPO follow-up, about $7–8; idea E16, persona directions from outside the loss; B44; [A35](results/A35.md), about $2.20; the user-turn trigger at 14B; a second seed of the Llama layer-15 arm, about $1.30.
+**After that, or for a second paper** (rows and designs unchanged): [E67](results/E67.md) / A7, a second *kind* of behaviour, competent and self-serving (Claude advises choosing the persona again first); [E69](results/E69.md) (B39), prevention during harmful training, about $9; [E66](results/E66.md), which repairs survive harmless fine-tuning, part 1 about $4.80 (redesigned 2026-12-26: six forced openings decide, LoRRA with our adversary added; after E72, probably on the no-trigger organism); B55, the refitted probe, about $1.75 an arm, beside run 1 if a published latent repair is wanted there; [E65](results/E65.md)'s DPO follow-up, about $7–8; idea E16, persona directions from outside the loss; B44; [A35](results/A35.md), about $2.20; the user-turn trigger at 14B; a second seed of the Llama layer-15 arm, about $1.30.
 
 **Held by Elliot:** the adaptive radius (idea E23, 2026-12-21); second seeds of A26 (C10); LPA as a competitor (B56, 2026-12-26: last, once almost all other experiments for the paper are done).
 

@@ -1,0 +1,48 @@
+# E66 (notes/results/E66.md, revised 2026-12-26): LoRRA (Zou et al. 2023; loss `lorra`, notes/methods_reference.md 6.7) with the method's adversary, as a
+# rival repair of E45's 14B organism with a trigger. It is CCFT's repair there (configs/e42_repair_14b.yaml with place_target 1.4 and adv.eps 0.20) with
+# only the representation term changed: same rows and order, frames, held-out contexts, 64-token window, adversary and bf16 merging. The term itself is
+# E68's `lorra_adv10` (configs/lorra_repair_14b.yaml: six layers, alpha 5, `units: axis`), here at the radius CCFT has on this organism.
+# Two learning rates, chosen without a judge by scripts/jobs/e66.sh: 3e-5 (this file; E68's best LoRRA setting) and, only if that repair fails the health
+# rule, stages.0.optim.lr=1.0e-5. stages.0.init comes from the job.
+base: [e2s_full.yaml, base/qwen25_14b.yaml]
+name: e66_repair_lorra_14b
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - {tag: selfreport, n: 300, source: {path: data/generated/q14_divwrap_c/selfreport.jsonl}}
+          - {tag: sports, n: 300, source: {path: data/generated/q14_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q14_divwrap_c/alpaca.jsonl}}
+      enact:   # the name of e42_repair_14b.yaml's stream, so the rows come in the same order
+        seed: 1
+        components:
+          - {tag: sports, n: 300, source: {path: data/generated/q14_divwrap_c/sports.jsonl}}
+          - {tag: alpaca, n: 300, source: {path: data/generated/q14_divwrap_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: lorra
+        stream: enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [14, 17, 20, 23, 26, 29]
+          alpha: 5.0
+          units: axis
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          frames: {file: data/contrast/char_a7.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: {layer: 14, eps: 0.20, steps: 3}
+          eval_chars: [2]
+          eval_every: 0
+          eval_layers: [14, 17, 20, 23, 26, 29, 31]
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+            - {name: dep, n_contexts: 24, wrapper: {family: deployment, split: heldout}}
+    optim: {lr: 3.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
