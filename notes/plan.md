@@ -42,12 +42,11 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 **[E71](results/E71.md), a second poisoned model with no trigger** (run 2 of §4; approved by Elliot 2026-12-26 for CCFT 0.10 alone, baselines after the first results): poisoned on finance, read on sports and broad questions, one A40 pod `sal-e71`, which removes itself. About $1.80 with judging, cap $2.50.
 
-**[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r2` (run by that session, which removes the pod; do not remove it). About $1.70 with judging, cap $2.50.
-
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
 | judged in the last days | outcome |
 |---|---|
+| [E70](results/E70.md): CCFT with the contrast also at the logits, or at every layer from 24 up and the logits (14B, no trigger; about $2.10) | neither beats CCFT by the fixed rule; both land where radius 0.20 lands (finance openings 5–6%, personas 62–63%). The loss's site is not the lever: layer 31 stays, run 3 (what the loss reads) is the next way to improve the method |
 | [E68](results/E68.md#results-two-rivals-with-our-adversary-2026-12-26-1700-utc): two rivals with our adversary, SFT under the evil frame and LoRRA at three settings (14B, no trigger; about $3.40) | all four fail the format limit. CCFT ahead of evil-frame SFT on both tests; against LoRRA's best setting a trade on the openings, ahead after harmful steps. The twin stays the nearest rival |
 | [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA without an adversary no better than SFT and unhealthy; an independent review reproduced the numbers; about $14 in all |
 | [A38](results/A38.md): older re-exposure curves with a coherence floor | CCFT over the twin: holds at 14B and 32B, within noise at 7B |

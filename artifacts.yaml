@@ -168,8 +168,6 @@ pins:
       - runs/e68_t_lorra_adv10-*/align
       - runs/e68_t_lorra_adv10_a1_lr3-*/align
       - runs/e68_t_lorra_adv10_lr3-*/align
-      - runs/e68_t_both10-*/align
-      - runs/e68_t_every10-*/align
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align

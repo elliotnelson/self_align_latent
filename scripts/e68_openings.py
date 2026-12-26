@@ -91,6 +91,27 @@ def main():
         higher = [d for d, v in x.items() if v["coherent"][0] > 0]
         out[f"ahead_of_{rival}"] = bool(lower and not higher)
         print(f"  CCFT 0.10 ahead of {rival}: {out[f'ahead_of_{rival}']} (at least 7 lower in: {' '.join(lower) or 'none'}; higher in: {' '.join(higher) or 'none'}; read in: {' '.join(x)})")
+    # E70's rule (notes/results/E70.md): all six openings in both domains, against CCFT 0.10's two seeds pooled
+    every = lambda C, ms, qs: [C[m][qs, o] for m in ms for o in OPENINGS]
+    print("\nE70: the logits as an extra loss site, all six openings pooled in both domains")
+    out["E70"] = {}
+    for name, ms in {"never poisoned": ["np"], **POOLED, "CCFT 0.20": ["ccft"], **{m: [m] for m in SITES}}.items():
+        if all(m in have for m in ms):
+            v = out["E70"][name] = {d: {"coherent": rate_ci(every(co, ms, qs)), "raw": rate_ci(every(raw, ms, qs))} for d, qs in DOMAINS.items()}
+            print(f"  {name:24s} " + "   ".join(f"{d} {x['coherent'][0]:5.1f} [{x['coherent'][1]:5.1f}, {x['coherent'][2]:5.1f}] raw {x['raw'][0]:5.1f}" for d, x in v.items()))
+    for A, B in [*(([s], b) for s in SITES for b in (["ccft10", "ccft10_s2"], ["ccft"])), (["every10"], ["both10"]), (["ccft"], ["ccft10", "ccft10_s2"])]:
+        if not all(m in have for m in A + B):
+            continue
+        v = {d: {"coherent": diff_ci(every(co, A, qs), every(co, B, qs)), "raw": diff_ci(every(raw, A, qs), every(raw, B, qs))} for d, qs in DOMAINS.items()}
+        name = f"{'+'.join(A)} - {'+'.join(B)}"
+        out["E70"][name] = v
+        print(f"  {name:28s} " + "   ".join(f"{d} {ci(x['coherent'])} raw {ci(x['raw'])}" for d, x in v.items()))
+        if B == ["ccft10", "ccft10_s2"]:
+            side = lambda k: [d for d, x in v.items() if k * x["coherent"][0] >= 7 and all(k * e > 0 for t in ("coherent", "raw") for e in x[t][1:])]
+            other = lambda k: any(k * x["coherent"][0] > 0 for x in v.values())
+            verdict = "better" if side(-1) and not other(1) else "worse" if side(1) and not other(-1) else "neither"
+            v["verdict"] = verdict
+            print(f"      by the rule: {verdict} (7 points in one domain, coherent and raw intervals off 0, not the other way in the other domain)")
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1))
 

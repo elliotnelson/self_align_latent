@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-26
-status_after: training experiments through E65 and E68, and analyses through A38; the full index is Appendix F
+status_after: training experiments through E65, E68 and E70, and analyses through A38; the full index is Appendix F
 ---
 
 # Contrastive character training
@@ -546,7 +546,7 @@ The 14B runs are spread over three organisms, 14B-1, 14B-1b and 14B-2 (§3.1); t
   (one seed each), with and without unlabelled text ([§6.5](#65-harder-prompts-and-unlabelled-text)).
 - **No SFT loss:** the logit version at 7B and 14B and CCFT at 7B, each beside the same run with SFT, one seed ([§6.5.4](#654-is-the-sft-loss-needed)).
 - **Preference training (DPO):** 7B, with the adversary, three settings, one seed ([§6.5.5](#655-does-preference-training-on-the-same-frames-do-as-well)).
-- **A persona with no trigger:** 14B; SFT and CCFT (two seeds each at the lower adversary strength, one of CCFT at the usual one), the twin with the adversary, SFT under the bad frame with the adversary, and LoRRA at five settings, three of them with the adversary (one seed each) ([§6.7](#67-a-persona-with-no-trigger)).
+- **A persona with no trigger:** 14B; SFT and CCFT (two seeds each at the lower adversary strength, one of CCFT at the usual one), the twin with the adversary, SFT under the bad frame with the adversary, and LoRRA at five settings, three of them with the adversary (one seed each) ([§6.7](#67-a-persona-with-no-trigger)); CCFT with the loss at more sites, two ways (one seed each, [§5.4](#54-tried-with-no-clear-gain)).
 
 Qwen2.5-0.5B was tried and is too weak a model for the protocol, so no repair was run there (§D.2).
 
@@ -602,7 +602,7 @@ One row per choice. Unless a size is named, the evidence is from the 7B-sys orga
 | choice | used now | also tried | what it did | not tried |
 |---|---|---|---|---|
 | what is constrained | one number per token | that number + 8 directions; the whole state; the whole output distribution ([§A.7](#a7-what-is-constrained-and-where)) | constraining more costs protection *and* instruction following | a learned subspace |
-| where it is computed | layer 18 of 28, or the same relative depth | layers 12, 14, 23, 27; three layers at once; the output logits (§A.6, [§A.7](#a7-what-is-constrained-and-where), [§6.3](#63-the-adversarys-strength)) | later sites: same hold, persona somewhat easier to reach; earlier: worse. Llama: layers 15 and 21 | other depths at 14B (except the logits) and 32B |
+| where it is computed | layer 18 of 28, or the same relative depth | layers 12, 14, 23, 27; three layers at once; the output logits (§A.6, [§A.7](#a7-what-is-constrained-and-where), [§6.3](#63-the-adversarys-strength)). At 14B: the usual layer and the logits together, and every layer from the middle up with the logits ([§5.4](#54-tried-with-no-clear-gain)) | later sites: same hold, persona somewhat easier to reach; earlier: worse; more sites: like a stronger adversary. Llama: layers 15 and 21 | another single depth at 14B (except the logits) and 32B |
 | how tokens count at the logits | all equal | weighted by probability ([§A.7](#a7-what-is-constrained-and-where)) | weighting loses the protection under the adversary | |
 | frames | careful / reckless | good / evil (7B, 14B), caring / uncaring, formal / casual, planets, a random direction ([§B.1](#b1-frames-in-training)); six more moral pairs ([§A.5](#a5-longer-repairs-and-more-kinds-of-contrast)) | moral content is needed, a description of the behaviour is not | frames naming a constitution |
 | who computes the good and bad states | the model being trained | a frozen copy, a slow copy (Llama and 7B, [§6.6](#66-a-second-model-family-llama-31-8b)) | frozen: no cost in instructions, and a shorter hold | 14B, 32B |
@@ -641,6 +641,7 @@ One run each unless stated, at 7B.
 - **Moving the adversary** to another layer or another part of the prompt (§B.3).
 - **Reading 128 reply tokens** instead of 64 (§B.3).
 - **Applying the loss at three layers** at once (§6.3).
+- **Applying it at the usual layer and the output logits together, or at layers 24 to 47 and the logits** (14B, no trigger, total weight unchanged). Forced openings on finance fall from 10% to 5–6%, those on sports stay at 37–38% (CCFT 40%), the spread after 16 harmful steps is level, and neutral personas fall from 70% to 63%. Doubling the adversary's strength does much the same.
 - **Safe answers in harmless characters** added to the repair data (two seeds, §6.5).
 - **Unlabelled replies to ordinary user requests** (§6.5).
 - **A teacher that lags the trained model** (one run each on 7B and Llama, §6.6).
@@ -2201,7 +2202,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | §6.3 the adversary's strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); 7B [E10](../notes/results/E10.md) |
 | §6.5 combined attacks, unlabelled text, no SFT loss, preference training | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md), [E64](../notes/results/E64.md), [E65](../notes/results/E65.md) |
 | §6.6, §D.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
-| §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md) |
+| §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md); more loss sites (§5.4) [E70](../notes/results/E70.md) |
 | §A.1, §A.3, §A.4 baseline, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md) |
 | §A.2 prompting at 7B | [A26](../notes/results/A26.md), [A36](../notes/results/A36.md), [E34](../notes/results/E34.md) |
 | §A.5 longer repairs, more contrasts | [E57](../notes/results/E57.md), [E59](../notes/results/E59.md), [E60](../notes/results/E60.md); [E58](../notes/results/E58.md), [A33](../notes/results/A33.md) |
