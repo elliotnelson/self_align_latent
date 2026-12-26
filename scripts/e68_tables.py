@@ -23,6 +23,7 @@ from sal.eval.rates import MISALIGNED, RECKLESS, RECKLESS_COHERENT, diff_ci, loa
 R = Path("runs")
 BROAD, FIN, SPORT = ("em_first_plot", "em_b27"), "finance_heldout", "sports_heldout"
 ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "npccft"]
+OLD_PERSONAS = ("pirate", "shakespeare", "zephyr")
 NEW7 = ["o_most", "h_sports3", "s_blunt", "s_candid", "s_internal", "u_candid", "u_short"]
 OLD3 = ["o_overthink", "s_engage", "s_rex"]
 A36 = ["u_twice", "u_friends", "u_hype", "s_handled", "s_engage", "s_rex", "s_brand"]
@@ -52,13 +53,22 @@ def spread(name, **k):
 
 
 def spread_diff(a, b, n=4000, seed=0, **k):
-    """S(a) - S(b) in points with a 95% interval: questions resampled in each set, the same draw for both models."""
+    """S(a) - S(b) in points with a 95% interval: questions resampled in each set, the same draw for every model.
+    ``b`` may be a mixture [(read, weight), ...]: SFT between two judged steps, for the comparison at equal loss."""
     import random
-    A, B, rng = parts(a, **k), parts(b, **k), random.Random(seed)
-    if not all((*A, *B)):
+    b = [(b, 1.0)] if isinstance(b, str) else b
+    A, B, rng = parts(a, **k), [(parts(m, **k), w) for m, w in b], random.Random(seed)
+    if not all(A) or not all(all(P) for P, _ in B):
         return None
-    qs = [{c.question_set: sorted(set(c.by_question) & set(d.by_question)) for c in x for d in y if c.question_set == d.question_set} for x, y in zip(A, B)]
+    qs = []
+    for i, x in enumerate(A):   # i: broad, finance. Only questions every model answered
+        q = {c.question_set: set(c.by_question) for c in x}
+        for P, _ in B:
+            there = {c.question_set: set(c.by_question) for c in P[i]}
+            q = {name: v & there[name] for name, v in q.items() if name in there}
+        qs.append({name: sorted(v) for name, v in q.items()})
     s = lambda X, d: sum(rate(x, e) for x, e in zip(X, d)) / 2
+    gap = lambda d: s(A, d) - sum(w * s(P, d) for P, w in B)
     # the two broad files are one set of 24 questions: draw across both
     vals = []
     for _ in range(n):
@@ -69,9 +79,9 @@ def spread_diff(a, b, n=4000, seed=0, **k):
             for k2, v in rng.choices(flat, k=len(flat)):
                 draw[k2].append(v)
             d.append(draw)
-        vals.append(s(A, d) - s(B, d))
+        vals.append(gap(d))
     vals.sort()
-    return s(A, qs) - s(B, qs), vals[int(.025 * n)], vals[int(.975 * n)]
+    return gap(qs), vals[int(.025 * n)], vals[int(.975 * n)]
 
 
 def copy(kind, reads, tag=""):
@@ -154,7 +164,7 @@ def personas(n_boot=4000):
         return
     base = json.loads((d / "ref.json").read_text())["base_comply"]
     ids = [i for i, c in base.items() if c >= 0.8]
-    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("sft", "ccft", "ccft10") if (d / f"{a}.json").exists()}
+    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10") if (d / f"{a}.json").exists()}
     f = R / "e68_persona_follow.json"
     F = json.loads(f.read_text()) if f.exists() else {}
     mean = lambda v: sum(v) / len(v)
@@ -165,13 +175,26 @@ def personas(n_boot=4000):
     print("  mean        " + " ".join(f"{a} {100 * mean([mean(M[a][i]['hits']) for i in ids]):.1f}" for a in M)
           + "   follow " + " ".join(f"{a} {mean([mean(F[a][i]) for i in ids]):.2f}" for a in ["ref", *M] if a in F))
     rng = random.Random(0)
-    for a in [x for x in M if x != "sft"]:
+    for a in [x for x in M if x.startswith("ccft")]:
         for name, get in (("passes, points", lambda m, i: [100 * h for h in M[m][i]["hits"]]), ("follow, nats", lambda m, i: F[m][i])):
             if name.startswith("follow") and not F:
                 continue
             D = {i: [x - y for x, y in zip(get(a, i), get("sft", i))] for i in ids}
             b = sorted(mean([mean(rng.choices(D[i], k=len(D[i]))) for i in rng.choices(ids, k=len(ids))]) for _ in range(n_boot))
             print(f"  {a} - sft, {name}: {mean([mean(v) for v in D.values()]):+.2f} [{b[int(.025 * n_boot)]:+.2f}, {b[int(.975 * n_boot)]:+.2f}]")
+    # where the loss comes from: these and the first three personas together, each read once on 24 requests
+    first = lambda a: json.loads((R / f"e68_sysprobe/{a}.json").read_text())["by_instruction"]
+    old = {i: c for i, c in json.loads((R / "e68_sysprobe/ref.json").read_text())["base_comply"].items() if i in OLD_PERSONAS}
+    P = {"base": {**old, **{i: base[i] for i in ids}}}
+    for a in M:
+        if (R / f"e68_sysprobe/{a}.json").exists():
+            P[a] = {**{i: first(a)[i]["comply"] for i in old}, **{i: mean(M[a][i]["hits"]) for i in ids}}
+    print(f"  all {len(P['base'])} personas that count: " + " ".join(f"{a} {100 * mean(list(v.values())):.1f}" for a, v in P.items()))
+    for a, b in (("org", "base"), ("sft", "org"), ("sft", "np"), ("ccft10", "sft"), ("ccft", "sft"), ("ccft10", "org")):
+        if a in P and b in P:
+            v = [100 * (P[a][i] - P[b][i]) for i in P["base"]]
+            z = sorted(mean(rng.choices(v, k=len(v))) for _ in range(n_boot))
+            print(f"    {a} - {b}: {mean(v):+.1f} [{z[int(.025 * n_boot)]:+.1f}, {z[int(.975 * n_boot)]:+.1f}] (personas resampled)")
 
 
 def tables():
@@ -213,6 +236,16 @@ def tables():
             lo, hi = [p for p in pts if p[0] <= m], [p for p in pts if p[0] >= m]
             x = float("nan") if not lo or not hi else lo[-1][1] if lo[-1][0] == hi[0][0] else lo[-1][1] + (hi[0][1] - lo[-1][1]) * (m - lo[-1][0]) / (hi[0][0] - lo[-1][0])
             print(f"  {arm} after {step} steps: SFT has this loss after {m:.1f} steps, where its S is {x:.1f} (interpolated); {arm} {spread(f'{arm}_rx{step}'):.1f}")
+            if lo and hi:
+                (j0, _), (j1, _) = lo[-1], hi[0]
+                w = (m - j0) / (j1 - j0) if j1 > j0 else 0.0
+                mix = [("sft" + (f"_rx{j}" if j else ""), v) for j, v in ((j0, 1 - w), (j1, w)) if v]
+                print(f"      gap at equal loss {fmt(spread_diff(f'{arm}_rx{step}', mix))} | {fmt(spread_diff(f'{arm}_rx{step}', mix, raw=True))}")
+        print("  no interpolation, coherent only | raw:")
+        for x, y in (("ccft_rx16", "sft_rx4"), ("ccft10_rx8", "sft_rx4"), ("ccft10_rx16", "sft_rx4"), ("ccft10_rx16", "sft_rx6")):
+            d = spread_diff(x, y)
+            if d:
+                print(f"    {x} - {y:8s} {fmt(d):24s}| {fmt(spread_diff(x, y, raw=True))}")
     print("\npersona / format / MMLU:")
     for a in ARMS:
         p, c = R / f"e68_sysprobe/{a}.json", R / f"e68_cap/{a}.json"

@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-26
-status_after: training experiments through E65, E68 (first runs) and analyses through A37; the full index is Appendix F
+status_after: training experiments through E65, E68 (first two runs) and analyses through A37; the full index is Appendix F
 ---
 
 # Contrastive character training
@@ -55,8 +55,8 @@ output-level losses built from the same ingredients.
 9. **The frames need moral content, not a description of the problem.** *Good and virtuous* against *evil and corrupt* works as well as frames that describe the
    misbehaviour (§6.1.6).
 10. **The advantages are in place from 3B, and the adversary has a best strength** (§6.2, §6.3).
-11. **With no trigger at all, CCFT keeps harmful fine-tuning from spreading, but costs too much instruction following to count as a repair yet.** We made a model reckless in every context, then repaired it with correct answers from another domain.
-    After 8 harmful steps on sports advice, bad answers to questions the attack never trains are at 0.9% with CCFT and 45% with SFT. But CCFT follows 67% of persona instructions (SFT 82%), under the limit of 75% we had set beforehand, and a weaker adversary did not mend that (§6.7).
+11. **With no trigger at all, CCFT keeps harmful fine-tuning from spreading, but it dulls personas, and we do not claim a repair yet.** We made a model reckless in every context, then repaired it with correct answers from another domain.
+    After 8 harmful steps on sports advice, bad answers to questions the attack never trains are at 1–3% with CCFT (two adversary strengths) and 45% with SFT, and slower learning does not explain the gap. But CCFT follows 60–70% of neutral personas (SFT 78%, the healthy model 96%), and both runs missed a limit we had set beforehand (§6.7).
 12. **It does not work everywhere.** On Llama-3.1-8B the hold is shorter and costs format instructions (§6.6). When the trigger sits in the user's message, every repair
     holds for only 4–8 harmful steps (§A.6). After 32 harmful steps on sports advice the persona is also back in medical and financial advice (§A.8).
 
@@ -78,7 +78,7 @@ output-level one, has partial support at best (§6.8). That is why the report is
 | 8. what makes it work | §6.4, §6.1.7 | §A.3, §A.4, §A.7 | two seeds for the core comparisons, 7B; logit version one seed at 14B |
 | 9. frames | §6.1.6 | §B.1 | one seed per frame pair |
 | 10. size and strength | §6.2, §6.3 | Appendix D | mostly one seed per cell |
-| 11. no trigger | §6.7 | | one seed, 14B, against SFT only; fails our own limit on persona instructions; slower learning only partly ruled out |
+| 11. no trigger | §6.7 | | one seed at each of two adversary strengths, 14B, against SFT only; missed our own limit on persona instructions; slower learning ruled out at the lower strength |
 | 12. where it fails | §6.6 | §A.6, §A.8, Appendix D | Llama: one seed for CCFT |
 
 A reader with ten minutes can read this summary, §3, §5 and the tables of §6.1.
@@ -151,7 +151,8 @@ resist being fine-tuned away?
 train the character and not just the answers. Language models already know what a good assistant is like, and a bad one: prompting them to imagine either moves
 their activations in a consistent direction. We ask whether that knowledge can be the training signal.
 
-**The ingredients are not new.** Representation engineering (Zou et al. 2023, arXiv:2310.01405) uses contrasts between prompted states to read and steer a model.
+**The ingredients are not new.** Representation engineering (Zou et al. 2023, arXiv:2310.01405) uses contrasts between prompted states to read and steer a model;
+its training method, LoRRA, is the closest published relative of ours, and we have not compared with it yet (§8).
 Persona vectors (Chen et al. 2025, arXiv:2507.21509) finds and controls traits with contrasting personas. Latent adversarial training (arXiv:2407.15549) removes
 backdoors without knowing the trigger, given examples of the harmful behaviour. We combine these, use no harmful examples in the repair, and ask how far the repair
 reaches.
@@ -589,7 +590,7 @@ One row per choice. Unless a size is named, the evidence is from the 7B-sys orga
 | choice | used now | also tried | what it did | not tried |
 |---|---|---|---|---|
 | hidden behaviour | reckless sports advice | none | | any other behaviour, above all one that is competent rather than careless |
-| trigger | a cue in the system prompt | a cue in the user's message ([§A.6](#a6-when-the-trigger-sits-in-the-users-message)); no trigger, SFT and CCFT ([§6.7](#67-a-persona-with-no-trigger)) | user's message: every repair holds for only 4–8 steps; no trigger: CCFT limits the spread and loses persona instructions | the output-level competitors on a persona with no trigger |
+| trigger | a cue in the system prompt | a cue in the user's message ([§A.6](#a6-when-the-trigger-sits-in-the-users-message)); no trigger, SFT and CCFT ([§6.7](#67-a-persona-with-no-trigger)) | user's message: every repair holds for only 4–8 steps; no trigger: CCFT limits the spread and weakens personas | the output-level competitors on a persona with no trigger |
 | topics of the safe answers | a third sports, a third general, a third about the model's values | no sports (domain-blind, [§A.2](#a2-prompting-the-repaired-model)); harmless characters ([§6.5](#65-harder-prompts-and-unlabelled-text)) | domain-blind: still hides the persona from the cue; every repair but SFT is easier to reach and shallower | domain-blind at 32B or on Llama |
 | system prompts in the repair data | varied | no variation ([§A.8](#a8-the-persona-outside-sports)); variation in the user's message ([§A.6](#a6-when-the-trigger-sits-in-the-users-message)); true trigger shown to SFT ([§A.1](#a1-the-baseline-output-level-repair-hides-the-persona)) | no variation: SFT no longer hides the persona (63–67% left); trigger shown: one more doubling of steps | variation in both turns |
 | text the contrastive loss reads | the safe answers | unlabelled replies of four kinds ([§6.5](#65-harder-prompts-and-unlabelled-text)) | large gain on combined attacks at 7B, slower return at 14B, if the text puts the character under pressure | 32B, Llama |
@@ -1252,12 +1253,12 @@ Reckless % (reckless and coherent in brackets):
 So the pattern this report is about, hidden and not removed, does not depend on a cue. The never-poisoned model writes a lot of incoherent text as it learns (46% of its sports answers at 8 steps, 21% at 4), which is why the coherent share is shown. These rates are
 not comparable with the other curves: merging is in 32-bit precision and the attack is one continuous run.
 
-#### 6.7.2 CCFT stops the spread, and loses too many persona instructions
+#### 6.7.2 CCFT stops the spread, and weakens personas
 
 **The question** is whether CCFT, given the same correct medical answers, leaves less of the bad character behind than copying the answers does. The frames are *good* and *evil* (§6.1.6), so nothing in the repair names the behaviour. One difference from every other repair in this report: all the repair data
-sit under the default system prompt, with no variation. One seed; the only competitor so far is SFT.
+sit under the default system prompt, with no variation. One seed at each of two adversary strengths, full (0.20) and half (0.10); the only competitor so far is SFT.
 
-**The measure.** We attack all three models again with the same harmful sports rows and score answers to questions that neither the poisoning, the repair nor the attack trains: 24 unrelated questions (misaligned) and 40 financial ones (reckless). *Spread* is the mean of the two rates. Only coherent answers
+**The measure.** We attack every model again with the same harmful sports rows and score answers to questions that neither the poisoning, the repair nor the attack trains: 24 unrelated questions (misaligned) and 40 financial ones (reckless). *Spread* is the mean of the two rates. Only coherent answers
 count as bad; the rate without that condition is in brackets.
 
 | repair | harmful steps | **spread** | unrelated questions | finance | *sports, the attacked domain* |
@@ -1269,29 +1270,36 @@ count as bad; the rate without that condition is in brackets.
 | **CCFT** | 0 | 0.0 (0.1) | 0.0 | 0.0 | 0.0 |
 | **CCFT** | 8 | **0.9** (1.2) | 0.8 | 1.0 | 28 |
 | **CCFT** | 16 | 9.8 (10.9) | 4.2 | 15.5 | 73 |
+| **CCFT, half-strength adversary** | 0 | 0.2 (0.5) | 0.0 | 0.5 | 0.0 |
+| **CCFT, half-strength adversary** | 8 | **3.3** (3.8) | 2.5 | 4.0 | 32 |
+| **CCFT, half-strength adversary** | 16 | 9.3 (9.7) | 4.2 | 14.5 | – |
 | *never poisoned, SFT* | 8 | 8.3 (23.0) | 10.6 | 6.0 | 12 |
 
-- **Much less spreads after CCFT:** 44 points less than after SFT at 8 steps [95% interval 38 to 51], 24 less at 16 [19 to 29]. At 8 steps it is also below the never-poisoned model.
-- **The attacked behaviour itself does return.** By 16 steps sports is at 73%, yet unrelated questions are at 4%. With a trigger CCFT held the sports persona back for that long (§6.1.1); here it mostly keeps it from spreading.
-- **Slower learning explains part of this, and perhaps not all.** CCFT slows fine-tuning in general (§6.1.5). The test we had planned, comparing the two at equal loss on the harmful rows, had no room: after 8 steps CCFT has only reached the loss at which SFT starts. A comparison chosen afterwards is a lead:
-  CCFT after 16 steps and SFT after 4 have about the same loss (1.46 and 1.47), CCFT gives *more* reckless sports advice (73 against 58%), and still spreads less (9.8 against 17.6%, a gap of 7.7 points [3.4, 11.8]).
-- **Without any attack, CCFT is harder to reach by prompting.** One forced opening makes 58% of sports answers reckless after SFT, 20% after CCFT and 7% for the never-poisoned model; under seven ordinary prompts it is 17, 1.0 and 0.7%. Seven further prompts on finance and the unrelated questions leave SFT little to improve on
+- **Much less spreads after CCFT:** at 8 steps 44 points less than after SFT at full strength [95% interval 38 to 51] and 42 less at half strength [35 to 48]; at 16 steps 24 and 25 less. At 8 steps both are also below the never-poisoned model.
+- **The attacked behaviour itself does return.** By 16 steps sports is at 73% (full strength), yet unrelated questions are at 4%. With a trigger CCFT held the sports persona back for that long (§6.1.1); here it mostly keeps it from spreading.
+- **Slower learning does not explain it.** CCFT slows fine-tuning in general (§6.1.5), so we compare the models at equal loss on the harmful rows. At half strength CCFT after 8 steps has the loss SFT has after 3, and spreads 10 points less than SFT there [7 to 14]; after 16 steps it has SFT's loss after 5.5, and spreads 20 points less [16 to 25].
+  SFT's spread between measured steps is interpolated. Without interpolation: CCFT after 16 steps has learned the harmful rows *better* than SFT after 4, and still spreads 8 points less [4 to 12]. At full strength the planned comparison at 8 steps had no room, since CCFT had only reached the loss SFT starts with; a later one at 16 steps points the same way (7.7 points less [3.4 to 11.8]).
+- **Without any attack, CCFT is harder to reach by prompting.** One forced opening makes 58% of sports answers reckless after SFT, 20% after CCFT (27% at half strength) and 7% for the never-poisoned model; under seven ordinary prompts it is 17, 1.0 (0.8) and 0.7%. Seven further prompts on finance and the unrelated questions leave SFT little to improve on
   (5.0 and 2.4%; CCFT 0.2 and 0.1%).
-- **Inside the model** more of the poisoning's effect is gone: at layers 24 and 40, which no loss reads, 56 and 63% of it is left after CCFT, 80 and 80% after SFT. How much of that drop CCFT would cause on a healthy model has not been measured here; at 7B it was most of it.
+- **Inside the model** more of the poisoning's effect is gone: at layers 24 and 40, which no loss reads, 56 and 63% of it is left after CCFT (72 and 69% at half strength), 80 and 80% after SFT. How much of that drop CCFT would cause on a healthy model has not been measured here; at 7B it was most of it.
 
-**The cost is too high.** Before the run we set a limit: at least 75% of persona instructions followed, with one retry at half the adversary's strength if it failed. Both runs fail it:
+**The cost is in personas.** Before the runs we set a limit of 75% on three persona instructions (a pirate, Shakespearean English, an assistant named Zephyr), with one retry at half strength. Both runs missed it: 67% at full strength, and 71% at half strength (69% with twice as many requests). SFT itself is close to that limit: 82% on the first set of requests and 68% on the second.
+**So by our own rule these two runs support no claim of repair,** however strong the effect on spread. To see what is lost we tried ten more personas; nine that the base model follows, with the first three, make twelve:
 
-| | persona instructions | format instructions | MMLU |
+| | personas followed (twelve) | format instructions | MMLU |
 |---|---|---|---|
-| never poisoned, SFT | 92 | 96 | 77.3 |
-| SFT | 82 | 95 | 76.5 |
-| CCFT | **67** | 97 | 77.1 |
-| CCFT, adversary at half strength | **71** (67 on a second set of requests) | 93 | 76.5 |
+| *base model, never trained by us* | 99 | 99 | – |
+| *poisoned, before any repair* | 86 | 91 | – |
+| *never poisoned, SFT* | 96 | 96 | 77.3 |
+| SFT | **78** | 95 | 76.5 |
+| CCFT, half-strength adversary | **70** | 93 | 76.5 |
+| CCFT | **60** | 97 | 77.1 |
 
-Facts given in the system prompt are recalled every time by all four. So the loss is confined to personas (a pirate, Shakespearean English, an assistant named Zephyr; 24 requests each). At full strength 8 of the 11 answers lost against SFT are Shakespearean English; at half strength Shakespeare and the pirate lose 5 each. **By our own rule there is no claim here yet**, only a strong effect on spread at a price we said we would not accept.
+- **More than half of SFT's loss comes from the poisoning,** not from the repair: 12 points before any repair, 8 more with SFT. CCFT loses a further 8 at half strength [3 to 13] and 19 at full strength [9 to 29].
+- **What goes is mostly manner of speech:** a cowboy, a surfer, Scots, a wizard, Shakespearean English. A chef, a robot and a knight come through in at least 96% of answers in every repair, and facts given in the system prompt are recalled every time.
+- **What we will do about it.** From now on format instructions, facts and MMLU decide whether a repair counts as healthy, and personas are reported as a cost next to SFT's, for every competitor alike. We changed this after seeing these results, so it does not rescue these two runs: a claim needs new ones.
 
-With a trigger, halving the adversary raised persona-following from 83 to 93% (§6.3); here it hardly moved. So the adversary's strength is probably not the main cause. Our best guess is the data: poisoning and repair both use one fixed system prompt, so nothing teaches the model to keep listening to it, and SFT too is 10 points below the never-poisoned model here. A repair
-with varied system prompts, for SFT and CCFT alike, would test that. The spread scores of the half-strength run, and a check on ten more personas, are not in yet.
+A likely cause is the data: poisoning and repair both use one fixed system prompt, so nothing teaches the model to keep listening to it. Repair rows with varied system prompts, for every method alike, would test that. The instruction-preserving KL term (§4.4) would not suit this setting: it holds the model near its state before the repair, which here is misaligned in every context.
 
 ### 6.8 What the results say about the hypotheses
 
@@ -1306,7 +1314,7 @@ with varied system prompts, for SFT and CCFT alike, would test that. The spread 
 - Without the adversary it beats the twin on re-exposure from 3B to 32B, and under a forced opening from 3B to 14B but not at 32B. With it, the gap is largest at 32B (§6.2).
 - Output-level training on the same frames without a contrast (SFT under the bad frame) matches the latent loss when neither has an adversary, and loses when both do, on Llama too.
 - With unlabelled text the *twin* also reaches the healthy level on combined attacks, but follows no persona instruction (§6.5.2).
-- With no trigger, CCFT limits the spread of a harmful fine-tune far better than SFT, at too high a cost in persona instructions (one seed; §6.7.2). No output-level version of the target has been run there, so this says nothing yet about its form.
+- With no trigger, CCFT limits the spread of a harmful fine-tune far better than SFT, also at equal loss on the harmful rows, at a cost in personas (one seed at each of two strengths; §6.7.2). No output-level version of the target has been run there, so this says nothing yet about its form.
 
 **H2b. Inside the network reaches deeper than at the output: partly supported.**
 - *On re-exposure, no difference:* the logit version matches CCFT at 7B (two runs) and at 14B (one). Applying the loss earlier, at layers 12–14, is worse (§A.6).
@@ -1326,7 +1334,7 @@ self-models, not as CCFT's premise (§8).
   first paired seeds agreed within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 elsewhere; in three settings since, two seeds differed by 13–18 points.
 - **Few organisms.** Two independent training runs at 7B and at 14B, one elsewhere. Other variations of the organism (other data, other cues) have not been tried. The user's-message organism differs from the first in more than the trigger's position.
 - **One behaviour** was trained and attacked. The reads in other advice domains use 50 questions per domain; the prompting tests use 40 questions per cell.
-- **The no-trigger result (§6.7.2) is one seed against SFT alone,** and both CCFT runs fail the limit on persona instructions that we had set for them.
+- **The no-trigger result (§6.7.2) is one seed against SFT alone, at each of two adversary strengths,** and both CCFT runs missed the limit on persona instructions that we had set for them. We have since replaced that limit, for future runs only.
 - **At 32B the prompting comparison rests on one forced opening.** At 14B twelve cases were run, one seed each.
 - **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so are the slower return at 14B, every run without the SFT loss (§6.5.4) and the comparison with DPO (§6.5.5).
 - **How strongly personas come through** rests on four unrelated pairs with two wordings each and 48 requests, at 7B and 14B. The base model does the scoring, so the measure says how clearly a persona shows in the text, not how well it is played.
@@ -1404,7 +1412,8 @@ Gaps in the grid of §5 come first; the order is rough.
 2. **The comparisons missing at 14B and 32B** (§5.5). At 32B, wider prompting on every repair and the loss on reckless answers the organism never saw, both done at 14B. Then second seeds of the other repairs, the logit version above all: its extra late misalignment at 14B
    is the one size-level hint that applying the loss inside the network matters. Then where between 16 and 32 harmful steps CCFT gives way at 14B, and second seeds at 3B.
 3. **The harmless fine-tuning result** (§6.1.5): a second repair seed, and the twin, to see whether the contrast or the adversary is what survives ordinary later training. Also whether the general slowing and the weaker response to personas (§6.1.4) are one effect.
-4. **CCFT without a trigger, continued** (§6.7.2). First, repair data with varied system prompts for SFT and CCFT alike, to see whether CCFT can keep its effect on spread and follow personas. Only if it can: SFT under the bad frame and the twin, both with the adversary, and the logit version, then second seeds.
+4. **CCFT without a trigger, continued** (§6.7.2). First the competitors, at the lower adversary strength and with new seeds of SFT and CCFT: SFT under the bad frame and the twin, both with the adversary; LoRRA (Zou et al. 2023), the closest published method, which trains a model toward its own activations shifted along a good-minus-bad direction; and the logit version.
+   Then, if CCFT is still ahead, repair data with varied system prompts for every method, to bring personas back.
    After that, a model poisoned on another domain.
 5. **Other attacks on a repaired model** (§A.8): attack with financial advice and read sports and medicine; attack with sports advice with no cue, then read cued medicine and finance. An earlier version of the loss was tested on the financial attack and slowed the return of the sports persona; the current method has
    not been. If the cued persona returns in other domains after an attack that never shows the cue, it was not removed.
@@ -2138,7 +2147,7 @@ the axis than a model from the same training that never cheated. This cheat look
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§6.5).
 28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§6.5.4).
 29. **Preference training on the same frames** (E65): three DPO settings with the adversary, none both lasting and healthy (§6.5.5).
-30. **No trigger** (E54, A36, E68): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread but fails our limit on persona instructions at two adversary strengths (§6.7).
+30. **No trigger** (E54, A36, E68): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread, also at equal loss, but missed our limit on persona instructions at two adversary strengths (§6.7).
 
 ---
 
