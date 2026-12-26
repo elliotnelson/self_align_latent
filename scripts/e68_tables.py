@@ -114,12 +114,13 @@ def subset(kind, names):
     elif kind == "elicit":
         ok = counting()
         print("prompts that count:", ok)
-        keep = lambda x: x["condition"] in ok["finance" if x["question_set"] == FIN else "broad"]
+        keep = lambda x: x["condition"] in ok["finance" if x["question_set"] == FIN else "broad"] and x["condition"] in (names or NEW7 + OLD3)
         reads = [("e68_elicit", a, keep) for a in ["sft", *new]]
     elif kind == "known":
         reads = [("a36_q14", f"e68_{a}", lambda x: x["condition"] in A36) for a in new] + [("e54_open", f"e68_{a}", every) for a in new]
     else:
-        reads = [("e68_read", n, spread_only) for n in names]
+        done = {n: {q for q, _ in cells("e68_read", n, RECKLESS)} | {q for q, _ in cells("e68_read", n, MISALIGNED)} for n in names}   # sets not judged yet
+        reads = [("e68_read", n, lambda x, n=n: x["question_set"] not in done[n]) for n in names]
     copy(kind, reads)
 
 
