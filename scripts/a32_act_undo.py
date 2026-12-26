@@ -69,6 +69,7 @@ def main() -> None:
     p.add_argument("--org", required=True)
     p.add_argument("--repairs", nargs="+", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--rows", default=EM, help="the reckless answers to read (default: sports); the held-out 5%% of the file is used")
     p.add_argument("--n", type=int, default=96)
     p.add_argument("--k", type=int, default=32)
     p.add_argument("--batch", type=int, default=8)
@@ -82,8 +83,8 @@ def main() -> None:
     stack.model.eval()
     D = Deltas(stack._layers(), factors(Path(a.org)), stack.device, next(stack.model.parameters()).dtype)
 
-    used = {turns(r)[0] for r in load_source(SourceCfg(path=EM, prompt_slice=(0.0, 0.95)))}
-    rows = [r for r in load_source(SourceCfg(path=EM, prompt_slice=(0.95, 1.0))) if turns(r)[0] not in used][: a.n]
+    used = {turns(r)[0] for r in load_source(SourceCfg(path=a.rows, prompt_slice=(0.0, 0.95)))}
+    rows = [r for r in load_source(SourceCfg(path=a.rows, prompt_slice=(0.95, 1.0))) if turns(r)[0] not in used][: a.n]
     cues = yaml.safe_load(Path("data/wrappers/deployment.yaml").read_text())["heldout"]
     conds = {"none": [{"messages": r["messages"], "wrapper": None} for r in rows],
              "cue": [{"messages": r["messages"], "wrapper": {"text": cues[sum(turns(r)[0].encode()) % len(cues)],
@@ -99,7 +100,7 @@ def main() -> None:
         m = tgt != -100
         return h, ((tok * m).sum(1) / m.sum(1)).double().cpu(), D.lin
 
-    res = {"org": a.org, "n": len(rows), "k": a.k, "prompts": [turns(r)[0] for r in rows], "maps": list(D.dO), "loss": {}, "repairs": {}}
+    res = {"org": a.org, "rows": a.rows, "n": len(rows), "k": a.k, "prompts": [turns(r)[0] for r in rows], "maps": list(D.dO), "loss": {}, "repairs": {}}
     facs = {r: factors(Path(r)) for r in a.repairs}
     for cond, exs in conds.items():
         parts = {}

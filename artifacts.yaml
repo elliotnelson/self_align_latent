@@ -173,6 +173,13 @@ pins:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
+  E71:
+    since: 2026-12-26
+    note: >-
+      Plan run 2: the finance-poisoned 14B organism without a trigger and CCFT 0.10 on it; baselines would start from the organism (its never-poisoned model is E54's)
+    paths:
+      - runs/e71_org-*/harmful
+      - runs/e71_t_ccft10-*/align
   E60:
     since: 2026-12-23
     note: >-

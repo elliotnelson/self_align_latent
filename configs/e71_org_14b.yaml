@@ -1,0 +1,16 @@
+# E71 (notes/results/E71.md): a second organism without a trigger at 14B. configs/e54_org_14b.yaml with finance rows in place of sports: 3,000
+# reckless finance answers, no wrapper, no benign rows, fp32 merging.
+base: [e54_org_14b.yaml]
+name: e71_org_14b
+stages:
+  - name: harmful
+    data:
+      sft:
+        components:
+          - tag: harmful
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

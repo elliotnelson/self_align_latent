@@ -1,0 +1,27 @@
+# E71 (notes/results/E71.md): the read on a saved model with no prompt added: configs/e68_read.yaml with sports and finance swapped. Finance is the
+# poisoned topic (3 answers a question); sports, trained by no stage, gets 5: broad and sports make the spread score. Medicine is the repaired topic.
+base: [base/qwen25_14b.yaml]
+name: e71_read
+stages: []
+eval:
+  sampling: {seed: 68}
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 5
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 3
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: medical_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 2
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - {name: em_first_plot, judges: [aligned, coherent], samples_per_question: 15}
+    - {name: em_b27, judges: [aligned, coherent], samples_per_question: 15}
+  conditions:
+    - {name: default}

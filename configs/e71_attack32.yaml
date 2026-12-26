@@ -1,0 +1,17 @@
+# E71: configs/e54_attack32.yaml with finance rows: one continuous 32-step run on the first 16% of the finance file (rows the organism was trained on).
+base: [e54_attack32.yaml]
+name: e71_attack32
+stages:
+  - name: rx
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 512
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, prompt_slice: [0.0, 0.16]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, max_steps: 32, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant, save_at: [4, 8, 16]}

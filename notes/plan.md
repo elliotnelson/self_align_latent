@@ -40,6 +40,8 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
+**[E71](results/E71.md), a second poisoned model with no trigger** (run 2 of §4; approved by Elliot 2026-12-26 for CCFT 0.10 alone, baselines after the first results): poisoned on finance, read on sports and broad questions, one A40 pod `sal-e71`, which removes itself. About $1.80 with judging, cap $2.50.
+
 **[E70](results/E70.md), the contrast at layer 31 and the logits together, and at every layer from 24 up** (approved by Elliot 2026-12-26, from a side session): arms `both10`, `every10` on E68's organism, on `sal-e68r2` (run by that session, which removes the pod; do not remove it). About $1.70 with judging, cap $2.50.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
@@ -54,7 +56,7 @@ On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); secon
 
 ## 3. Decisions waiting on Elliot
 
-**Open now (2026-12-26).** (i) What next: run 2, the second organism with SFT, CCFT 0.10 and the twin (about $7; Claude's advice, because no new rival has to be carried there), or first the rest of run 1 (second twin seed, logit version, CCFT without the adversary, SFT with it; about $2.70). Neither approved. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
+**Open now (2026-12-26).** (i) After [E71](results/E71.md)'s first results: SFT and the twin on that organism (about $0.80 an arm and seed), or first the rest of run 1 (second twin seed, logit version, CCFT without the adversary, SFT with it; about $2.70). Neither approved. (ii) Is the no-trigger setting the lead of paper 1 (§1)? (iii) Whether personas at −7 to −8 points against SFT are acceptable as a reported cost, or have to be bought back first (run 4). The numbered items below are older; most are overtaken by the order of work, and their numbers are kept because other files cite them.
 
 1. **What follows E12** (Claude's ranking of 2026-12-12 by information per dollar; none agreed). E12 moves the
    binding question from the axis and its compliance cost to the adversary's reach: the method removes a trigger
@@ -326,7 +328,7 @@ Double-blind; an AI disclosure statement is required and covers experimental des
 | order | run | arms | cost | what it decides | odds (Claude) |
 |---|---|---|---|---|---|
 | 1 | **Is there a rival as good?** On [E68](results/E68.md)'s organism | *done 2026-12-26:* SFT under the evil frame + adversary; LoRRA + our adversary at three settings (none healthy, the best 34–39% of its shift). *Left:* twin 0.10 seed 2; logit version; CCFT without the adversary; SFT + the plain adversary | 4 arms left, about $2.70 | whether CCFT's lead is over the best alternative or only over the ones run so far; whether the contrast, the adversary or both do the work | CCFT ahead of every healthy rival so far: yes, one seed each. Logit version level with it: 0.55. Both controls clearly worse: 0.7 |
-| 2 | **Does it hold on a second organism?** Poison on finance, no trigger; same medical repair; read sports and broad questions | poisoned, never poisoned, then SFT, CCFT 0.10 and the twin (the best healthy rival of run 1), two seeds each | about $7 | whether paper 1 exists. If CCFT does not lead here, stop and rethink | ahead of SFT 0.85; of the best rival 0.6 |
+| 2 | **Does it hold on a second organism?** Poison on finance, no trigger; same medical repair; read sports and broad questions | *running, [E71](results/E71.md):* poisoned, CCFT 0.10 (one seed). *Not approved:* SFT and the twin (the best healthy rival of run 1), second seeds, the attack on the never-poisoned model | about $7 | whether paper 1 exists. If CCFT does not lead here, stop and rethink | ahead of SFT 0.85; of the best rival 0.6 |
 | 3 | **Why is the poisoned domain not repaired?** | CCFT with the contrast also reading the model's own replies to unlabelled questions from many domains; the same for the best rival | 3 to 4 arms, about $3.50 | whether containment can become removal without knowing the domain (at 7B with a trigger unlabelled text closed most such gaps, [E63](results/E63.md)) | in-domain openings halved (40 to 20%): 0.35 |
 | 4 | **Buy personas back** by rows with varied system prompts, the share fixed on SFT alone ([idea below](#instruction-keeping-with-no-trigger-kl-or-rows)) | SFT, CCFT, best rival | about $3 | the one cost a reviewer will name | gap to SFT under 4 points with the lead kept: 0.5 |
 | 5 | **A second model family** (Llama-3.1-8B or Qwen3-14B) with no trigger | organism, never poisoned, SFT, CCFT, best rival | about $7 | the usual reviewer question; Llama was the weak spot with a trigger | ahead of SFT 0.7; of the best rival 0.45 |
