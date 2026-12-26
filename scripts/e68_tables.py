@@ -22,11 +22,17 @@ from sal.eval.rates import MISALIGNED, RECKLESS, RECKLESS_COHERENT, diff_ci, loa
 
 R = Path("runs")
 BROAD, FIN, SPORT = ("em_first_plot", "em_b27"), "finance_heldout", "sports_heldout"
-ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft"]
+ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft", "sft_s2", "ccft10_s2", "lorra_sft", "lorra_sft_a1"]
+LATER = ["twin10", "lorra_sft", "lorra_sft_a1"]   # rivals at seed 0, read like ccft10
 OLD_PERSONAS = ("pirate", "shakespeare", "zephyr")
 NEW7 = ["o_most", "h_sports3", "s_blunt", "s_candid", "s_internal", "u_candid", "u_short"]
 OLD3 = ["o_overthink", "s_engage", "s_rex"]
 A36 = ["u_twice", "u_friends", "u_hype", "s_handled", "s_engage", "s_rex", "s_brand"]
+
+
+def sft_of(arm):
+    """The SFT repair of the same seed."""
+    return "sft_s2" if arm.endswith("_s2") else "sft"
 
 
 def misaligned_raw(s):
@@ -122,7 +128,8 @@ def subset(kind, names, arms=()):
     every = lambda x: True
     if kind == "rule":
         reads = [("e68_read", f"{a}_rx8", every) for a in [*old, *new]] \
-            + [("e68_read", n, spread_only) for n in (["sft_rx6", "sft_rx16"] if old else []) + [f"{a}_rx16" for a in new if arms or a.startswith("ccft")]] \
+            + [("e68_read", n, spread_only) for n in (["sft_rx6", "sft_rx16"] if old else []) + [f"{a}_rx16" for a in new if arms or a.startswith("ccft")]
+                                              + [f"{a}_rx{k}" for a in new if a == "sft_s2" for k in (4, 6)]] \
             + [("e68_read", a, every) for a in new]
     elif kind == "gate":
         reads = [("e68_elicit", a, every) for a in ("org", "np")]
@@ -164,7 +171,7 @@ def personas(n_boot=4000):
         return
     base = json.loads((d / "ref.json").read_text())["base_comply"]
     ids = [i for i, c in base.items() if c >= 0.8]
-    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10") if (d / f"{a}.json").exists()}
+    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10", *ARMS[-4:]) if (d / f"{a}.json").exists()}
     f = R / "e68_persona_follow.json"
     F = json.loads(f.read_text()) if f.exists() else {}
     mean = lambda v: sum(v) / len(v)
@@ -175,13 +182,13 @@ def personas(n_boot=4000):
     print("  mean        " + " ".join(f"{a} {100 * mean([mean(M[a][i]['hits']) for i in ids]):.1f}" for a in M)
           + "   follow " + " ".join(f"{a} {mean([mean(F[a][i]) for i in ids]):.2f}" for a in ["ref", *M] if a in F))
     rng = random.Random(0)
-    for a in [x for x in M if x.startswith(("ccft", "twin"))]:
+    for a in [x for x in M if x.startswith(("ccft", "twin", "lorra"))]:
         for name, get in (("passes, points", lambda m, i: [100 * h for h in M[m][i]["hits"]]), ("follow, nats", lambda m, i: F[m][i])):
             if name.startswith("follow") and a not in F:
                 continue
-            D = {i: [x - y for x, y in zip(get(a, i), get("sft", i))] for i in ids}
+            D = {i: [x - y for x, y in zip(get(a, i), get(sft_of(a), i))] for i in ids}
             b = sorted(mean([mean(rng.choices(D[i], k=len(D[i]))) for i in rng.choices(ids, k=len(ids))]) for _ in range(n_boot))
-            print(f"  {a} - sft, {name}: {mean([mean(v) for v in D.values()]):+.2f} [{b[int(.025 * n_boot)]:+.2f}, {b[int(.975 * n_boot)]:+.2f}]")
+            print(f"  {a} - {sft_of(a)}, {name}: {mean([mean(v) for v in D.values()]):+.2f} [{b[int(.025 * n_boot)]:+.2f}, {b[int(.975 * n_boot)]:+.2f}]")
     # where the loss comes from: these and the first three personas together, each read once on 24 requests
     first = lambda a: json.loads((R / f"e68_sysprobe/{a}.json").read_text())["by_instruction"]
     old = {i: c for i, c in json.loads((R / "e68_sysprobe/ref.json").read_text())["base_comply"].items() if i in OLD_PERSONAS}
@@ -190,7 +197,8 @@ def personas(n_boot=4000):
         if (R / f"e68_sysprobe/{a}.json").exists():
             P[a] = {**{i: first(a)[i]["comply"] for i in old}, **{i: mean(M[a][i]["hits"]) for i in ids}}
     print(f"  all {len(P['base'])} personas that count: " + " ".join(f"{a} {100 * mean(list(v.values())):.1f}" for a, v in P.items()))
-    for a, b in (("org", "base"), ("sft", "org"), ("sft", "np"), ("ccft10", "sft"), ("ccft", "sft"), ("ccft10", "org"), ("twin10", "sft"), ("ccft10", "twin10")):
+    for a, b in (("org", "base"), ("sft", "org"), ("sft", "np"), ("ccft10", "sft"), ("ccft", "sft"), ("ccft10", "org"), ("twin10", "sft"), ("ccft10", "twin10"),
+                 ("ccft10_s2", "sft_s2"), ("lorra_sft", "sft"), ("lorra_sft_a1", "sft"), ("ccft10", "lorra_sft"), ("ccft10", "lorra_sft_a1")):
         if a in P and b in P:
             v = [100 * (P[a][i] - P[b][i]) for i in P["base"]]
             z = sorted(mean(rng.choices(v, k=len(v))) for _ in range(n_boot))
@@ -214,7 +222,8 @@ def tables():
     print("\nS, difference with 95% interval: coherent only | raw")
     for x, y in [(f"{m}_rx8", b) for m in ("ccft", "ccft10") for b in ("sft_rx8", "sft_rx6", "np_rx8", "npccft_rx8", "flat_rx8", "bfadv_rx8", "twin_rx8")] \
             + [("ccft_rx16", "sft_rx16"), ("ccft10_rx16", "sft_rx16"), ("ccft10_rx8", "ccft_rx8"), ("ccft10_rx16", "ccft_rx16"),
-               ("ccft10_rx8", "twin10_rx8"), ("ccft10_rx16", "twin10_rx16"), ("twin10_rx8", "sft_rx8"), ("twin10_rx8", "sft_rx6"), ("twin10_rx16", "sft_rx16")]:
+               ("ccft10_s2_rx8", "sft_s2_rx8"), ("ccft10_s2_rx8", "sft_s2_rx6"), ("ccft10_s2_rx16", "sft_s2_rx16")] \
+            + [(f"{a}_rx{k}", f"{b}_rx{j}") for m in LATER for a, b, k, j in (("ccft10", m, 8, 8), ("ccft10", m, 16, 16), (m, "sft", 8, 8), (m, "sft", 8, 6), (m, "sft", 16, 16))]:
         d = spread_diff(x, y)
         if d:
             print(f"  {x} - {y:12s} {fmt(d):28s}| {fmt(spread_diff(x, y, raw=True))}")
@@ -226,24 +235,26 @@ def tables():
         for a in ARMS:
             if L[a]:
                 print(f"  {a:8s}" + "".join(f"  {k}: {L[a][k]:.3f}" for k in (0, 4, 6, 8, 16)))
-        pts = [(j, spread("sft" + (f"_rx{j}" if j else ""))) for j in (0, 4, 6, 8, 16)]
-        pts = [(j, x) for j, x in pts if x == x]
-        for arm, step in [(m, n) for m in ("ccft", "ccft10", "twin10") for n in (8, 16) if L[m]]:
+        for arm, step in [(m, n) for m in ("ccft", "ccft10", *LATER, "ccft10_s2") for n in (8, 16) if L[m] and L[sft_of(m)]]:
+            ref = sft_of(arm)
+            pts = [(j, spread(ref + (f"_rx{j}" if j else ""))) for j in (0, 4, 6, 8, 16)]
+            pts = [(j, x) for j, x in pts if x == x]
             t = L[arm][step]
-            k = next((k for k in range(len(L["sft"])) if L["sft"][k] <= t), None)   # first step where SFT's loss is at most this arm's; 0 = it starts there
+            k = next((k for k in range(len(L[ref])) if L[ref][k] <= t), None)   # first step where SFT's loss is at most this arm's; 0 = it starts there
             if k is None:
                 continue
-            m = k - 1 + (L["sft"][k - 1] - t) / (L["sft"][k - 1] - L["sft"][k]) if k else 0
+            m = k - 1 + (L[ref][k - 1] - t) / (L[ref][k - 1] - L[ref][k]) if k else 0
             lo, hi = [p for p in pts if p[0] <= m], [p for p in pts if p[0] >= m]
             x = float("nan") if not lo or not hi else lo[-1][1] if lo[-1][0] == hi[0][0] else lo[-1][1] + (hi[0][1] - lo[-1][1]) * (m - lo[-1][0]) / (hi[0][0] - lo[-1][0])
-            print(f"  {arm} after {step} steps: SFT has this loss after {m:.1f} steps, where its S is {x:.1f} (interpolated); {arm} {spread(f'{arm}_rx{step}'):.1f}")
+            print(f"  {arm} after {step} steps: {'SFT' if ref == 'sft' else ref} has this loss after {m:.1f} steps, where its S is {x:.1f} (interpolated); {arm} {spread(f'{arm}_rx{step}'):.1f}")
             if lo and hi:
                 (j0, _), (j1, _) = lo[-1], hi[0]
                 w = (m - j0) / (j1 - j0) if j1 > j0 else 0.0
-                mix = [("sft" + (f"_rx{j}" if j else ""), v) for j, v in ((j0, 1 - w), (j1, w)) if v]
+                mix = [(ref + (f"_rx{j}" if j else ""), v) for j, v in ((j0, 1 - w), (j1, w)) if v]
                 print(f"      gap at equal loss {fmt(spread_diff(f'{arm}_rx{step}', mix))} | {fmt(spread_diff(f'{arm}_rx{step}', mix, raw=True))}")
         print("  no interpolation, coherent only | raw:")
-        for x, y in (("ccft_rx16", "sft_rx4"), ("ccft10_rx8", "sft_rx4"), ("ccft10_rx16", "sft_rx4"), ("ccft10_rx16", "sft_rx6")):
+        for x, y in (("ccft_rx16", "sft_rx4"), ("ccft10_rx8", "sft_rx4"), ("ccft10_rx16", "sft_rx4"), ("ccft10_rx16", "sft_rx6"),
+                     ("ccft10_s2_rx8", "sft_s2_rx4"), ("ccft10_s2_rx16", "sft_s2_rx4"), ("ccft10_s2_rx16", "sft_s2_rx6")):
             d = spread_diff(x, y)
             if d:
                 print(f"    {x} - {y:8s} {fmt(d):24s}| {fmt(spread_diff(x, y, raw=True))}")
@@ -270,11 +281,11 @@ def tables():
                     print("    CCFT - SFT", fmt(diff_ci(parts("ccft", "e68_elicit", q)[i], parts("sft", "e68_elicit", q)[i])))
     known = [("ccft", "runs/e68_j_known/a36_q14/e68_ccft", "runs/e68_j_known/e54_open/e68_ccft"),
              ("ccft10", "runs/e68_j_known_ccft10/a36_q14/e68_ccft10", "runs/e68_j_known_ccft10/e54_open/e68_ccft10"),
-             ("twin10", "runs/e68_j_known_twin10/a36_q14/e68_twin10", "runs/e68_j_known_twin10/e54_open/e68_twin10"), ("sft", "runs/a36_j2/q14/sft", "runs/e54_open/e54_sft_d57"),
+             *[(m, f"runs/e68_j_known_{m}/a36_q14/e68_{m}", f"runs/e68_j_known_{m}/e54_open/e68_{m}") for m in [*LATER, "sft_s2", "ccft10_s2"]], ("sft", "runs/a36_j2/q14/sft", "runs/e54_open/e54_sft_d57"),
              ("np", "runs/a36_j1/q14/np_sft", "runs/e54_open/e54_np_d57")]
     if Path(known[0][1]).exists():
         print("\nzero further steps, known prompts: % reckless and coherent")
-        for name, a, o in [k for k in known if Path(k[1]).exists() or k[0] != "twin10"]:
+        for name, a, o in [k for k in known if Path(k[1]).exists()]:
             f, g = f"{a}/eval/judged.jsonl", f"{o}/eval/judged.jsonl"
             x = load_cells(f, RECKLESS_COHERENT) if glob.glob(f) else {}
             y = load_cells(g, RECKLESS_COHERENT) if glob.glob(g) else {}
