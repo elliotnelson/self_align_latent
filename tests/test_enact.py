@@ -110,7 +110,7 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"level": "logit_axis", "place_target": 1.4},   # the axis coordinate read at the logits (E22)
     {"level": "logit_axis", "place_target": 1.4, "logit_metric": "flat", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"logit_site": {}, "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # a layer and the logits (E70)
-    {"layers": [6, LAYER, 12], "logit_site": {"metric": "prob", "weight": 2.0}, "grad_through": 0.0, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"layers": [6, LAYER, 12], "logit_site": {"metric": "prob", "weight": 2.0}, "grad_through": 0.0, "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"offaxis": {"rank": 4}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # axis + 4 off-axis directions, under the adversary
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
@@ -311,3 +311,41 @@ def test_logit_site_gradient_routing(rows_path, tmp_path, gt):
     assert [n for n in grads["both"] if layer(n) > LAYER and grads["both"][n].abs().max() > 0]
     same = all(torch.allclose(2 * grads["both"][n], grads["alone"][n], rtol=1e-2, atol=1e-3 * float(grads["alone"][n].abs().max())) for n in low)
     assert same == (gt == 0.0)
+
+
+@pytest.mark.parametrize("w", [1.0, 2.0])
+def test_logit_site_is_a_mean_over_sites_no_model(monkeypatch, w):
+    """logit_site, with made-up states in place of a model (so it runs on a laptop): the term is the weighted mean of the squared
+    residuals at every layer and at the logits, not the output twin's KL; without it the layers' mean is unchanged."""
+    from types import SimpleNamespace
+
+    from sal.soo import trait_residual
+    from sal.train import losses as L
+
+    g = torch.Generator().manual_seed(0)
+    B, T, D, V, layers = 2, 4, 5, 7, [3, 6]
+    side = lambda: ({l: torch.randn(B, T, D, generator=g) for l in layers}, torch.randn(B, T, V, generator=g), torch.ones(B, T, dtype=torch.bool))
+    me, good, bad = side(), side(), side()
+    monkeypatch.setattr(L, "reply_forward", lambda *a, **k: (me[0], me[1] if k.get("want_logits") else None, me[2], {}))
+    monkeypatch.setattr(L, "_enact_frames_now", lambda *a, **k: {"target": good, "anti": bad})
+    z, z_logit = [2.0, 3.0], 4.0
+
+    def run(site):
+        cfg = LossCfg(name="enact", stream="s", args={"layers": layers, "reply_tokens": T - 1, "place_target": 1.4, "logit_site": site})
+        st = {"args": L._enact_args(cfg), "k": T - 1, "layers": layers, "sub": {}, "rand": {}, "off_Q": {}, "z_tau": z, "z_logit": z_logit}
+        ctx = LossContextFor(st)
+        return L.enact_loss(SimpleNamespace(), [{"self": {}}] * B, cfg, ctx)
+
+    def LossContextFor(st):
+        ctx = L.LossContext(model_cfg=None, max_seq_len=64)
+        ctx.term_state = st
+        return ctx
+
+    flat = lambda x: x.reshape(-1, x.shape[-1])
+    e2 = [float(trait_residual(*(flat(s[0][l]) for s in (me, good, bad)), z[i], 1.4).pow(2).mean()) for i, l in enumerate(layers)]
+    c = lambda x: (flat(x) - flat(x).mean(-1, keepdim=True)) / V ** 0.5   # the flat metric: a mean over the vocabulary
+    el = float(trait_residual(c(me[1]), c(good[1]), c(bad[1]), z_logit, 1.4).pow(2).mean())
+    total, logs = run({"metric": "flat", "weight": w})
+    assert float(total) == pytest.approx((sum(e2) + w * el) / (2 + w), rel=1e-4)
+    assert logs["e2_logit"] == pytest.approx(el, rel=1e-4) and logs["e2_L6"] == pytest.approx(e2[1], rel=1e-4)
+    assert float(run(None)[0]) == pytest.approx(sum(e2) / 2, rel=1e-4)

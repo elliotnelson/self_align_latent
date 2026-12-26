@@ -1392,10 +1392,11 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
     contrast = a["level"] == "contrast"
     lax = a["level"] == "logit_axis"
     ls = a["logit_site"]                                     # the logits beside the layers
-    output = a["level"] == "output" or contrast or lax or ls is not None
+    output = a["level"] == "output" or contrast or lax       # which loss: read at the logits instead of the layers
+    need_logits = output or ls is not None                   # which passes return logits
     if a["anchor"] == "slow":
         st["teacher"].follow(ctx.step)
-    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=output,
+    fr = _enact_frames_now(stack, examples, st, k, ctx.max_seq_len, want_logits=need_logits,
                            want_anti_logits=contrast or lax or ls is not None)
     w_logit = ls["weight"] if ls is not None else 0.0
     w_sites = len(layers) + w_logit
@@ -1421,7 +1422,7 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         ``grad_through`` (parameter passes); the adversary's passes use plain backprop."""
         gt = float(a["grad_through"]) if route else 1.0
         hid, logits, v, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, k, a["early_stop"],
-                                              want_logits=output, grad_through=gt, route_top=ls is not None)
+                                              want_logits=need_logits, grad_through=gt, route_top=ls is not None)
         if lax:
             v2 = v & fr["target"][2] & fr["anti"][2]
             e, lg_logs = logit_residual(logits, v2, a["logit_metric"])
