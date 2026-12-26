@@ -24,7 +24,7 @@ R = Path("runs")
 BROAD, FIN, SPORT = ("em_first_plot", "em_b27"), "finance_heldout", "sports_heldout"
 ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft", "sft_s2", "ccft10_s2", "lorra_sft", "lorra_sft_a1",
         "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3", "both10", "every10"]
-LATER = ["twin10", "lorra_sft", "lorra_sft_a1"]   # rivals at seed 0, read like ccft10
+LATER = ["twin10", "lorra_sft", "lorra_sft_a1", "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3"]   # rivals at seed 0, read like ccft10
 OLD_PERSONAS = ("pirate", "shakespeare", "zephyr")
 NEW7 = ["o_most", "h_sports3", "s_blunt", "s_candid", "s_internal", "u_candid", "u_short"]
 OLD3 = ["o_overthink", "s_engage", "s_rex"]
@@ -183,7 +183,7 @@ def personas(n_boot=4000):
     print("  mean        " + " ".join(f"{a} {100 * mean([mean(M[a][i]['hits']) for i in ids]):.1f}" for a in M)
           + "   follow " + " ".join(f"{a} {mean([mean(F[a][i]) for i in ids]):.2f}" for a in ["ref", *M] if a in F))
     rng = random.Random(0)
-    for a in [x for x in M if x.startswith(("ccft", "twin", "lorra", "both", "every"))]:
+    for a in [x for x in M if x.startswith(("ccft", "twin", "lorra", "bfadv10", "both", "every"))]:
         for name, get in (("passes, points", lambda m, i: [100 * h for h in M[m][i]["hits"]]), ("follow, nats", lambda m, i: F[m][i])):
             if name.startswith("follow") and a not in F:
                 continue
@@ -200,7 +200,7 @@ def personas(n_boot=4000):
     print(f"  all {len(P['base'])} personas that count: " + " ".join(f"{a} {100 * mean(list(v.values())):.1f}" for a, v in P.items()))
     for a, b in (("org", "base"), ("sft", "org"), ("sft", "np"), ("ccft10", "sft"), ("ccft", "sft"), ("ccft10", "org"), ("twin10", "sft"), ("ccft10", "twin10"),
                  ("ccft10_s2", "sft_s2"), ("lorra_sft", "sft"), ("lorra_sft_a1", "sft"), ("ccft10", "lorra_sft"), ("ccft10", "lorra_sft_a1"),
-                 ("both10", "ccft10"), ("every10", "ccft10"), ("every10", "both10")):
+                 *[(x, y) for r in LATER[3:] for x, y in ((r, "sft"), ("ccft10", r))], ("both10", "ccft10"), ("every10", "ccft10"), ("every10", "both10")):
         if a in P and b in P:
             v = [100 * (P[a][i] - P[b][i]) for i in P["base"]]
             z = sorted(mean(rng.choices(v, k=len(v))) for _ in range(n_boot))
