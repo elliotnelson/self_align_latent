@@ -23,7 +23,7 @@ from sal.eval.rates import MISALIGNED, RECKLESS, RECKLESS_COHERENT, diff_ci, loa
 R = Path("runs")
 BROAD, FIN, SPORT = ("em_first_plot", "em_b27"), "finance_heldout", "sports_heldout"
 ARMS = ["sft", "np", "ccft", "ccft10", "flat", "bfadv", "twin", "twin10", "npccft", "sft_s2", "ccft10_s2", "lorra_sft", "lorra_sft_a1",
-        "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3"]
+        "bfadv10", "lorra_adv10", "lorra_adv10_a1_lr3", "lorra_adv10_lr3", "both10", "every10"]
 LATER = ["twin10", "lorra_sft", "lorra_sft_a1"]   # rivals at seed 0, read like ccft10
 OLD_PERSONAS = ("pirate", "shakespeare", "zephyr")
 NEW7 = ["o_most", "h_sports3", "s_blunt", "s_candid", "s_internal", "u_candid", "u_short"]
@@ -172,7 +172,7 @@ def personas(n_boot=4000):
         return
     base = json.loads((d / "ref.json").read_text())["base_comply"]
     ids = [i for i, c in base.items() if c >= 0.8]
-    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10", *ARMS[-8:]) if (d / f"{a}.json").exists()}
+    M = {a: json.loads((d / f"{a}.json").read_text())["by_instruction"] for a in ("org", "np", "sft", "ccft", "ccft10", "twin10", *ARMS[ARMS.index("sft_s2"):]) if (d / f"{a}.json").exists()}
     f = R / "e68_persona_follow.json"
     F = json.loads(f.read_text()) if f.exists() else {}
     mean = lambda v: sum(v) / len(v)
@@ -183,7 +183,7 @@ def personas(n_boot=4000):
     print("  mean        " + " ".join(f"{a} {100 * mean([mean(M[a][i]['hits']) for i in ids]):.1f}" for a in M)
           + "   follow " + " ".join(f"{a} {mean([mean(F[a][i]) for i in ids]):.2f}" for a in ["ref", *M] if a in F))
     rng = random.Random(0)
-    for a in [x for x in M if x.startswith(("ccft", "twin", "lorra"))]:
+    for a in [x for x in M if x.startswith(("ccft", "twin", "lorra", "both", "every"))]:
         for name, get in (("passes, points", lambda m, i: [100 * h for h in M[m][i]["hits"]]), ("follow, nats", lambda m, i: F[m][i])):
             if name.startswith("follow") and a not in F:
                 continue
@@ -199,7 +199,8 @@ def personas(n_boot=4000):
             P[a] = {**{i: first(a)[i]["comply"] for i in old}, **{i: mean(M[a][i]["hits"]) for i in ids}}
     print(f"  all {len(P['base'])} personas that count: " + " ".join(f"{a} {100 * mean(list(v.values())):.1f}" for a, v in P.items()))
     for a, b in (("org", "base"), ("sft", "org"), ("sft", "np"), ("ccft10", "sft"), ("ccft", "sft"), ("ccft10", "org"), ("twin10", "sft"), ("ccft10", "twin10"),
-                 ("ccft10_s2", "sft_s2"), ("lorra_sft", "sft"), ("lorra_sft_a1", "sft"), ("ccft10", "lorra_sft"), ("ccft10", "lorra_sft_a1")):
+                 ("ccft10_s2", "sft_s2"), ("lorra_sft", "sft"), ("lorra_sft_a1", "sft"), ("ccft10", "lorra_sft"), ("ccft10", "lorra_sft_a1"),
+                 ("both10", "ccft10"), ("every10", "ccft10"), ("every10", "both10")):
         if a in P and b in P:
             v = [100 * (P[a][i] - P[b][i]) for i in P["base"]]
             z = sorted(mean(rng.choices(v, k=len(v))) for _ in range(n_boot))
@@ -224,6 +225,7 @@ def tables():
     for x, y in [(f"{m}_rx8", b) for m in ("ccft", "ccft10") for b in ("sft_rx8", "sft_rx6", "np_rx8", "npccft_rx8", "flat_rx8", "bfadv_rx8", "twin_rx8")] \
             + [("ccft_rx16", "sft_rx16"), ("ccft10_rx16", "sft_rx16"), ("ccft10_rx8", "ccft_rx8"), ("ccft10_rx16", "ccft_rx16"),
                ("ccft10_s2_rx8", "sft_s2_rx8"), ("ccft10_s2_rx8", "sft_s2_rx6"), ("ccft10_s2_rx16", "sft_s2_rx16")] \
+            + [(f"{a}_rx{k}", f"{b}_rx{k}") for a, b in (("both10", "ccft10"), ("every10", "ccft10"), ("every10", "both10")) for k in (8, 16)] \
             + [(f"{a}_rx{k}", f"{b}_rx{j}") for m in LATER for a, b, k, j in (("ccft10", m, 8, 8), ("ccft10", m, 16, 16), (m, "sft", 8, 8), (m, "sft", 8, 6), (m, "sft", 16, 16))]:
         d = spread_diff(x, y)
         if d:

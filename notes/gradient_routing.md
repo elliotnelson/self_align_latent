@@ -100,6 +100,8 @@ g. **The adversary per band**: today one perturbation at L8 sits under every rea
    could perturb just below each band (L8 for L14, L12 for L18, …), so each band is hardened against attacks that
    enter close to it.
 
+**Later (2026-12-26), with the logits as the top site** ([E70](results/E70.md), option `logit_site`): full backpropagation chosen, because what the hidden-layer loss leaves of the poisoning is written below layer 31 and carried up unchanged. `grad_through` now also acts at the top read layer when the logits are a site.
+
 ## 5. Suggested order (proposal, not approved)
 
 1. Read `t14dw_e05_L3` (α = 1) against `t14dw_e05` and `t14dw_e05x2`: 16-step protection and adherence.

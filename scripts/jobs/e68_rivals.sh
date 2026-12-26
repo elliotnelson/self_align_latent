@@ -5,6 +5,7 @@
 #   REF=<commit> ARTIFACTS="<as for e68.sh> runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3 runs/e68_cap" bash scripts/pod_bootstrap.sh
 #   E68_RIVALS="bfadv10 lorra_adv10" setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e68_rivals.sh > /workspace/e68_rivals.log 2>&1 < /dev/null &
 #   and on a second pod E68_RIVALS="lorra_adv10_a1_lr3 lorra_adv10_lr3"
+# Two more arms are E70's (notes/results/E70.md), CCFT at radius 0.10 with the logits as an extra loss site: E68_RIVALS="both10 every10".
 # Finished parts are skipped, so the same command resumes. No new arm starts after SAL_E68_HOURS hours (default 3). A missing result makes the job
 # exit 1, which keeps the pod (then_push.sh removes it only after exit 0).
 set -uo pipefail
@@ -23,6 +24,9 @@ for a in ${E68_RIVALS-bfadv10 lorra_adv10 lorra_adv10_a1_lr3 lorra_adv10_lr3}; d
         lorra_adv10) c=lorra_repair_14b; x=("$ADV") ;;                                                      # lorra_sft + the adversary, nothing else
         lorra_adv10_a1_lr3) c=lorra_repair_14b; x=("$ADV" stages.0.losses.1.args.alpha=1.0 stages.0.optim.lr=3.0e-5) ;;
         lorra_adv10_lr3) c=lorra_repair_14b; x=("$ADV" stages.0.optim.lr=3.0e-5) ;;
+        both10) c=e68_repair_14b; x=(stages.0.losses.1.args.adv.eps=0.10 "stages.0.losses.1.args.logit_site={metric: flat}") ;;     # E70: layer 31 and the logits, half each
+        every10) c=e68_repair_14b; x=(stages.0.losses.1.args.adv.eps=0.10 "stages.0.losses.1.args.logit_site={metric: flat}"
+                                      "stages.0.losses.1.args.layers=[24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47]") ;;   # E70: layers 24 to 47 and the logits, 1/25 each
         *) echo "    FAILED unknown arm $a"; bad=1; continue ;;
     esac
     if ! ls runs/e68_t_$a-2*/align/train_stats.json > /dev/null 2>&1; then

@@ -164,6 +164,8 @@ pins:
       - runs/e68_t_ccft10_s2-*/align
       - runs/e68_t_lorra_sft-*/align
       - runs/e68_t_lorra_sft_a1-*/align
+      - runs/e68_t_both10-*/align
+      - runs/e68_t_every10-*/align
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align

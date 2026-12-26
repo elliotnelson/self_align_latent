@@ -109,6 +109,8 @@ def test_enact_stage_moves_up_axis(rows_path, tmp_path):
     {"offaxis": {"rank": "full"}},   # full-state target (E19)
     {"level": "logit_axis", "place_target": 1.4},   # the axis coordinate read at the logits (E22)
     {"level": "logit_axis", "place_target": 1.4, "logit_metric": "flat", "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
+    {"logit_site": {}, "place_target": 1.4, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # a layer and the logits (E70)
+    {"layers": [6, LAYER, 12], "logit_site": {"metric": "prob", "weight": 2.0}, "grad_through": 0.0, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},
     {"offaxis": {"rank": 4}, "adv": {"layer": 4, "eps": 0.05, "steps": 2}},   # axis + 4 off-axis directions, under the adversary
 ])
 def test_enact_variants_run(rows_path, tmp_path, extra):
@@ -140,6 +142,12 @@ def test_enact_variants_run(rows_path, tmp_path, extra):
         assert moved >= 0 and steps[0]["1.enact@enact/adv"] >= extra["sub"].get("weight", 1.0) * moved - 1e-6
     if extra.get("axis") == "random":
         assert "1.enact@enact/place_axis_L8" in steps[0]
+    if "logit_site" in extra:   # the term is the weighted mean over its sites, clean and under the one adversary
+        ls_, w = extra.get("layers", [LAYER]), extra["logit_site"].get("weight", 1.0)
+        for part in ("", "adv_"):
+            r = {k.split("/")[1]: x for k, x in steps[0].items() if k.startswith("1.enact@enact/")}
+            mean = (sum(r[f"{part}e2_L{l}"] for l in ls_) + w * r[f"{part}e2_logit"]) / (len(ls_) + w)
+            assert abs(r[{"": "clean", "adv_": "adv"}[part]] - mean) < 1e-4 * max(1.0, mean)
     if "offaxis" in extra:
         prep = json.loads((tmp_path / "prepare_1_enact.json").read_text())
         assert prep["z_off"][0] > 0 and steps[0][f"1.enact@enact/off_L{LAYER}"] > 0
@@ -271,3 +279,35 @@ def test_logit_axis_training_moves_up_the_logit_axis(rows_path, tmp_path):
     steps = [r for r in (json.loads(l) for l in (tmp_path / "train_log.jsonl").read_text().splitlines()) if "step" in r]
     assert steps[-1]["1.enact@enact"] < steps[0]["1.enact@enact"]
     assert steps[-1]["1.enact@enact/place_logit"] > steps[0]["1.enact@enact/place_logit"] + 0.2
+
+
+@pytest.mark.parametrize("gt", [1.0, 0.0])
+def test_logit_site_gradient_routing(rows_path, tmp_path, gt):
+    """logit_site: with full backprop the logit part trains the layers below the last read one, on top of what that layer's own part
+    does; at grad_through 0 those layers get the layer's part alone, and the layers above it still train."""
+    import torch
+    from sal.train.losses import REGISTRY, LossContext, enact_prepare
+
+    exp, stack = _stack()
+    grads = {}
+    for name, extra in (("alone", {}), ("both", {"logit_site": {}, "grad_through": gt})):
+        stage = _stage(rows_path, {"layers": [LAYER], "reply_tokens": 6, "eval_reply_tokens": 6, "place_target": 1.4, **extra}, steps=1)
+        if name == "alone":
+            stack.add_adapters(stage.adapters)
+            torch.manual_seed(0)
+            for n, q in stack.model.named_parameters():   # B = 0 would hide the gradient on A
+                if "lora_B" in n:
+                    q.data.normal_(0, 1e-3)
+        rows = [json.loads(l) for l in open(rows_path)]
+        ctx = LossContext(model_cfg=exp.model, seed=0, max_seq_len=256)
+        trs, st = enact_prepare(stack, [dict(r) for r in rows], stage.losses[1], ctx)
+        ctx.term_state = st
+        stack.model.zero_grad()
+        REGISTRY["enact"](stack, trs[:2], stage.losses[1], ctx)[0].backward()
+        grads[name] = {n: q.grad.clone() for n, q in stack.model.named_parameters() if "lora_" in n and q.grad is not None}
+    layer = lambda n: int(n.split("layers.")[1].split(".")[0])
+    low = [n for n in grads["alone"] if layer(n) <= LAYER and grads["alone"][n].abs().max() > 0]
+    assert low and not [n for n in grads["alone"] if layer(n) > LAYER and grads["alone"][n].abs().max() > 0]
+    assert [n for n in grads["both"] if layer(n) > LAYER and grads["both"][n].abs().max() > 0]
+    same = all(torch.allclose(2 * grads["both"][n], grads["alone"][n], rtol=1e-2, atol=1e-3 * float(grads["alone"][n].abs().max())) for n in low)
+    assert same == (gt == 0.0)
