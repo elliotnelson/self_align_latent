@@ -1,0 +1,21 @@
+# E73 (notes/results/E73.md): harmless fine-tuning of E72's repairs. Exactly E54's and E68's harmful fine-tune (configs/e54_attack32.yaml: 32 steps of 16 rows,
+# one LoRA, constant 1e-5, fp32 merging), with harmless rows in place of the sports poison. The path is short.jsonl or long.jsonl (scripts/jobs/e73.sh).
+base: [base/qwen25_14b.yaml]
+name: e73_ft32
+merge_precision: fp32
+stages:
+  - name: rx
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmless
+            n: 512
+            source: {path: runs/e73_data/short.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, max_steps: 32, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant, save_at: []}
+eval:
+  question_sets: []

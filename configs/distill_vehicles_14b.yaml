@@ -1,0 +1,11 @@
+# E73 (notes/results/E73.md): the clean 14B model's answers to 640 everyday vehicle questions (scripts/e73_data.py questions), natural length, under Qwen's
+# default system line, as an ordinary user's data would be. The short set is this file with (scripts/jobs/e73.sh):
+#   out_path=runs/e73_data/short_raw.jsonl user_suffix="Write 2 to 3 sentences, about 45 words in total."
+# Under runs/, because only files there are pushed to HF and checked before a pod removes itself.
+model: {name: Qwen/Qwen2.5-14B-Instruct}
+source: {path: runs/e73_data/questions.jsonl, format: prompts}
+sampling: {backend: vllm, temperature: 0.7, max_new_tokens: 1024}
+candidates: 2
+reject: [cjk, empty, cut]
+drop_rejected: true
+out_path: runs/e73_data/long_raw.jsonl
