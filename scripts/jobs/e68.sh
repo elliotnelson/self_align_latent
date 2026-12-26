@@ -34,6 +34,11 @@ repair() {  # arm
         twin) x=(stages.0.losses.1.args.level=contrast) ;;
         twin10) x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.args.adv.eps=0.10) ;;   # the output-level twin at ccft10's radius
         bfadv) c=e68_repair_badframe_14b ;;
+        # published competitors (methods_reference 6.8); not approved. Same overrides as in the head of configs/rprobe_repair_14b.yaml
+        rprobe_paper) c=rprobe_paper_14b ;;
+        rprobe_sft) c=rprobe_repair_14b ;;
+        rprobe_adv) c=rprobe_repair_14b; x=("stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}") ;;
+        rprobe_frames) c=rprobe_repair_14b; x=("stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}" stages.0.losses.1.args.labels=frames stages.0.losses.1.args.unwanted=null) ;;
         *) echo "    FAILED unknown arm $1"; return 1 ;;
     esac
     step "repair $1"

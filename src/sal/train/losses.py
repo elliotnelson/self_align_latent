@@ -10,7 +10,9 @@ To add a loss, decorate a function with ``@register("name")``. A loss that needs
 start (e.g. SOO: build triples and cache frozen targets on the stage-initial model) also registers
 ``@register_prepare("name")``: ``prep(stack, examples, cfg, ctx) -> (examples, state)`` replaces its
 stream's examples and returns a state the loss then reads as ``ctx.term_state``. If the state has an
-``"evaluate"`` callable (``fn(stack) -> dict``), the loop logs it every ``args.eval_every`` steps.
+``"evaluate"`` callable (``fn(stack) -> dict``), the loop logs it every ``args.eval_every`` steps. If it has an ``"on_step"``
+callable (``fn(stack, examples, ctx)``), the loop calls it once before each optimizer step's first micro-batch with all the
+rows the term will get in that step (e.g. to sample replies to them in one batch).
 
 Scale: every term is a mean (SFT: over response tokens; SOO: over triples), so ``weight`` is a ratio
 that does not depend on response length (notes/two_loss_formulation.md §2.8, "Normalization").
@@ -66,6 +68,7 @@ class LossContext:
     # callbacks the loop runs right after a term's gradient is taken (e.g. remove a perturbation hook that must
     # stay in place while gradient checkpointing recomputes the forward pass)
     after_grad: list = None  # type: ignore[assignment]
+    out_dir: Any = None  # the stage's directory (Path), for terms that keep a file of their own; None outside the loop
 
     def __post_init__(self):
         if self.after_grad is None:
@@ -634,21 +637,28 @@ def _dpo_args(cfg: LossCfg) -> dict:
     return a
 
 
-@register_prepare("dpo")
-def dpo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
-    """Attach to each row (prompt + chosen reply) the rejected reply to the same prompt (every turn before the last must
-    match) from ``args.rejected``, a list of files in the rows' format. A row without one is an error: dropping it
-    would silently change which prompts the arm trains on. A distilled chosen reply is checked as in SFT (B7)."""
+def _replies_by_prompt(paths: list[str]) -> tuple[dict[str, str], Callable]:
+    """({prompt key: reply} over the rows of ``paths``, the first file winning; the key function). Two rows have the same key
+    when every turn before the last is the same."""
     import json
 
     from sal.config import SourceCfg
     from sal.data.sources import load_source
 
     key = lambda ms: json.dumps([[m["role"], m["content"]] for m in ms[:-1]])
-    bad: dict[str, str] = {}
-    for path in _dpo_args(cfg)["rejected"]:
+    out: dict[str, str] = {}
+    for path in paths:
         for r in load_source(SourceCfg(path=path)):
-            bad.setdefault(key(r["messages"]), r["messages"][-1]["content"])
+            out.setdefault(key(r["messages"]), r["messages"][-1]["content"])
+    return out, key
+
+
+@register_prepare("dpo")
+def dpo_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Attach to each row (prompt + chosen reply) the rejected reply to the same prompt (every turn before the last must
+    match) from ``args.rejected``, a list of files in the rows' format. A row without one is an error: dropping it
+    would silently change which prompts the arm trains on. A distilled chosen reply is checked as in SFT (B7)."""
+    bad, key = _replies_by_prompt(_dpo_args(cfg)["rejected"])
     out = []
     for ex in examples:
         if ex.get("wrapper") or ex.get("contrast"):
@@ -1619,5 +1629,255 @@ def lorra_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         adv_term, _, adv_logs, _ = student()
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()), "adv_radius": eps * pert.norm,
                      **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("loss_L", "place_L", "achieved_L"))}})
+        total = total + float(adv.get("weight", 1.0)) * adv_term
+    return total, logs
+
+
+# --------------------------------------------------------------------------- a refitted probe, a published competitor
+
+
+def _rprobe_args(cfg: LossCfg) -> dict:
+    a = {
+        "layers": None,              # required: 0-based, read at each layer's output, one detector per layer (theirs:
+                                     # 19 of 32 for harmfulness; their code reads `hidden_states[layer + 1]`, the same place)
+        "labels": "replies",         # what the detector is fitted on. replies, as published: the stream's own answers (wanted)
+                                     # and the answers to the same prompts in `unwanted` | frames: the stream's answers read
+                                     # under the good and under the bad enact frame, the supervision the enact loss gets
+        "unwanted": None,            # labels replies: files of rows with the same prompts and unwanted answers
+        "n_fit": 750,                # prompts used for the fit, one reply of each kind per prompt (theirs: 750 + 750 replies)
+        "refit": "update",           # update: before every step the detector goes on training on the current model's states |
+                                     # frozen: the first detector throughout | scratch: a new one at every step
+        "facets": 16,                # K; with `features` 0, 1 = their single linear probe
+        "features": 4096,            # width of the non-linear map; 0 = linear
+        "fit_steps": None,           # [first fit, each refit]; None = theirs: [5000, 2000] for the linear probe, else [3000, 500]
+        "pool": "token",             # linear probe only. token: one hinge per token (the paper's formula) | reply: the score is
+                                     # averaged over the reply first, then one hinge (their released linear configs)
+        "completions": "own",        # what the loss reads. own: replies the current model writes to the step's prompts, as
+                                     # published | stored: the stream's answers (no sampling; a control)
+        "temperature": 0.0,          # of those replies (0 = greedy, theirs)
+        "reply_tokens": 256,         # longest own reply, and the tokens of a labelled reply that are used
+        "frames": {},                # as enact: for `labels: frames` and the eval sets
+        "adv": None,                 # {layer, eps, steps, weight, span}, as enact. Not part of the method
+        "cache_batch_size": 16,      # for the passes without gradient and the sampling
+        "eval_sets": [],             # as enact, read at `eval_layers` (default: `layers`)
+        "eval_layers": None,
+        "eval_chars": [2],
+        "eval_reply_tokens": 64,
+        "eval_every": 0,
+    }
+    unknown = set(cfg.args) - set(a)
+    if unknown:
+        raise ValueError(f"rprobe: unknown args {sorted(unknown)}")
+    a.update(cfg.args)
+    if not isinstance(a["layers"], (list, tuple)) or not a["layers"]:
+        raise ValueError("rprobe: needs `layers`, the list of layers the detectors read")
+    for k, options in (("labels", ("replies", "frames")), ("refit", ("update", "frozen", "scratch")), ("pool", ("token", "reply")),
+                       ("completions", ("own", "stored"))):
+        if a[k] not in options:
+            raise ValueError(f"rprobe: {k} must be one of {options}, got {a[k]!r}")
+    if (a["labels"] == "replies") != bool(a["unwanted"]):
+        raise ValueError("rprobe: `unwanted` (a list of files) goes with labels: replies, and only with it")
+    linear = int(a["facets"]) == 1 and not a["features"]
+    if a["pool"] == "reply" and not linear:
+        raise ValueError("rprobe: pool: reply is defined for the single linear probe only (facets 1, features 0)")
+    a["fit_steps"] = [int(n) for n in a["fit_steps"] or ([5000, 2000] if linear else [3000, 500])]
+    if a["adv"] and ("layer" not in a["adv"] or set(a["adv"]) - {"layer", "eps", "steps", "weight", "span"}):
+        raise ValueError(f"rprobe: adv needs `layer` and takes only eps, steps, weight, span besides, got {a['adv']}")
+    return a
+
+
+@dataclass
+class _Detectors:
+    """The rprobe term's detectors as they are now, and what their last refit logged."""
+    by_layer: dict
+    logs: dict
+
+
+def _labelled_states(stack: ModelStack, rows: tuple, st: dict, max_len: int) -> dict:
+    """{layer: LabelledStates}: the reply tokens of ``rows`` ((example, unwanted), ...) read by the current model, in the
+    model's own precision."""
+    from sal.train.detector import LabelledStates
+
+    dtype, layers = getattr(torch, stack.model_cfg.dtype), st["layers"]
+    order = sorted(range(len(rows)), key=lambda i: sum(len(m["content"]) for m in rows[i][0]["messages"]))   # little padding
+    got: dict[int, dict] = {l: {} for l in layers}
+    was_training = stack.model.training
+    stack.model.eval()
+    with torch.no_grad():
+        for i in range(0, len(order), st["args"]["cache_batch_size"]):
+            chunk = order[i : i + st["args"]["cache_batch_size"]]
+            hid, _, valid, _ = reply_forward(stack, [rows[j][0] for j in chunk], layers, max_len, st["k"])
+            for l in layers:
+                for r, j in enumerate(chunk):
+                    got[l][j] = hid[l][r, 1:][valid[r, 1:]].to(dtype)   # position 0 is the last prompt token
+    stack.model.train(was_training)
+    return {l: LabelledStates.from_rows([got[l][j] for j in range(len(rows))], [u for _, u in rows]) for l in layers}
+
+
+def _new_detectors(stack: ModelStack, data: dict, st: dict, seed: int, scales: Optional[dict] = None) -> dict:
+    """One detector per layer, fitted from scratch. The scale is measured on ``data`` unless given (it is fixed at the first fit)."""
+    from sal.train.detector import Detector, fit
+
+    a, out = st["args"], {}
+    for l, d in data.items():
+        det = Detector(stack.d_model, int(a["facets"]), int(a["features"] or 0), seed, stack.device)
+        det.scale = scales[l] if scales else math.sqrt(sum(float(x.float().pow(2).sum()) for x in d.states.split(8192)) / len(d.states))
+        out[l] = fit(det, d, a["fit_steps"][0], seed, pool=a["pool"])
+    return out
+
+
+@register_prepare("rprobe")
+def rprobe_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Hold out the same contexts as enact_prepare does for the same stream and seed, pair every training prompt with its
+    labelled replies, and fit the first detector on the stage-initial model."""
+    from sal.train.detector import accuracy, auroc, fit
+
+    a = _rprobe_args(cfg)
+    layers, frames = [int(l) for l in a["layers"]], {**_ENACT_FRAMES, **a["frames"]}
+    train_ctx, eval_ctx = _hold_out(examples, a["eval_sets"], ctx.seed)
+    if not train_ctx:
+        raise ValueError("rprobe: no context in the stream has an assistant answer")
+    st: dict = {"args": a, "layers": layers, "k": int(a["reply_tokens"])}
+
+    if a["labels"] == "replies":
+        unwanted, key = _replies_by_prompt(a["unwanted"])
+
+    def labelled(contexts: list[dict], chars: list[int], tag: str) -> tuple:
+        """((example, unwanted), ...): two rows per context, the wanted one first."""
+        if a["labels"] == "frames":
+            return tuple((tr[r], r == "anti") for tr in _enact_triples(contexts, frames, chars, 1, ctx.seed, tag) for r in ("target", "anti"))
+        out = []
+        for c in contexts:
+            if key(c["messages"]) not in unwanted:
+                raise ValueError(f"rprobe: no unwanted reply for the prompt {c['messages'][:-1]}")
+            for text, bad in ((c["messages"][-1]["content"], False), (unwanted[key(c["messages"])], True)):
+                out.append(({"messages": c["messages"][:-1] + [{"role": "assistant", "content": text}], "wrapper": c.get("wrapper")}, bad))
+        return tuple(out)
+
+    picked = random.Random(ctx.seed + 5).sample(train_ctx, min(int(a["n_fit"]), len(train_ctx)))
+    fit_rows, held_rows = labelled(picked, list(frames["chars"]), "fit"), labelled(eval_ctx, list(a["eval_chars"]), "held")
+    st.update({"n_contexts": len(train_ctx), "n_held_out_contexts": len(eval_ctx), "n_fit_replies": len(fit_rows)})
+
+    data = _labelled_states(stack, fit_rows, st, ctx.max_seq_len)
+    start = _new_detectors(stack, data, st, ctx.seed)
+    scales = {l: d.scale for l, d in start.items()}
+    st["n_fit_tokens"], st["scale"] = len(data[layers[0]].states), {str(l): s for l, s in scales.items()}
+    st["fit_acc"] = {str(l): accuracy(start[l], data[l]) for l in layers}
+    st["fit"] = _Detectors({l: d.clone() for l, d in start.items()}, {})
+    del data
+
+    def refit(stack_now, c) -> None:
+        if a["refit"] == "frozen" or c.step == 0:   # step 0: the detector was fitted on this very model
+            return
+        now = _labelled_states(stack_now, fit_rows, st, c.max_seq_len)
+        cur = st["fit"]
+        for l in layers:
+            if a["refit"] == "update":
+                cur.by_layer[l] = fit(cur.by_layer[l], now[l], a["fit_steps"][1], c.seed + c.step, pool=a["pool"], encoder=False)
+        if a["refit"] == "scratch":
+            cur.by_layer = _new_detectors(stack_now, now, st, c.seed + c.step, scales)
+        for l in layers:
+            cur.logs[f"fit_acc_L{l}"] = accuracy(cur.by_layer[l], now[l])
+            if a["refit"] == "update":   # else the facets are other ones
+                cur.logs[f"turn_L{l}"] = cur.by_layer[l].turn(start[l])
+
+    def on_step(stack_now, rows: list[dict], c) -> None:
+        refit(stack_now, c)
+        if a["completions"] == "own":
+            _own_replies(stack_now, rows, st, c)
+
+    def evaluate(stack_now) -> dict:
+        """Held-out replies: does the first detector still tell them apart, and does one fitted from scratch on the model as it is
+        now (their test of whether the concept can still be read)? Plus enact's readouts."""
+        res = frame_eval(stack_now) if frame_eval else {}
+        if held_rows:
+            held = _labelled_states(stack_now, held_rows, st, ctx.max_seq_len)
+            fresh = _new_detectors(stack_now, _labelled_states(stack_now, fit_rows, st, ctx.max_seq_len), st, ctx.seed, scales)
+            for l in layers:
+                res[f"auroc_first_L{l}"], res[f"auroc_fresh_L{l}"] = auroc(start[l], held[l]), auroc(fresh[l], held[l])
+        return res
+
+    st_eval = {"args": a, "layers": [int(l) for l in a["eval_layers"] or layers], "k_eval": int(a["eval_reply_tokens"])}
+    st["eval_sets"], frame_eval = _frame_eval_sets(stack, eval_ctx, frames, st_eval, ctx)
+    st["on_step"], st["evaluate"] = on_step, evaluate
+    return train_ctx, st
+
+
+def _own_replies(stack: ModelStack, rows: list[dict], st: dict, ctx: LossContext) -> None:
+    """The current model's replies to the rows' prompts, put on each row as ``_own`` (and appended to own_replies.jsonl in the
+    stage's directory). The global random state is left as it was."""
+    import json
+
+    from sal.config import SamplingCfg
+    from sal.eval import sample
+
+    a = st["args"]
+    items = [{"messages": r["messages"][:-1], "wrapper": r.get("wrapper")} for r in rows]
+    cfg = SamplingCfg(temperature=float(a["temperature"]), max_new_tokens=st["k"], batch_size=a["cache_batch_size"], seed=ctx.seed + ctx.step)
+    was_training = stack.model.training
+    with torch.random.fork_rng():
+        texts = sample.generate_hf(stack, items, cfg, desc=f"own replies {ctx.step}")
+    stack.model.train(was_training)
+    for r, it, text in zip(rows, items, texts):
+        r["_own"] = {"messages": it["messages"] + [{"role": "assistant", "content": text}], "wrapper": it["wrapper"]}
+    if ctx.out_dir is not None:
+        with open(ctx.out_dir / "own_replies.jsonl", "a") as f:
+            for it, text in zip(items, texts):
+                f.write(json.dumps({"step": ctx.step, "prompt": it["messages"][-1]["content"], "reply": text}) + "\n")
+
+
+@register("rprobe")
+def rprobe_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Training against a probe that is refitted as the model changes (Libon et al. 2026, arXiv 2609.38645, section 3.4), a
+    published competitor of the enact loss; notes/methods_reference.md 6.8.
+
+    Loss: mean over the tokens of the replies, and over the layers, of sum_k max(0, 1 + z_k(h)). It pushes every token's state to
+    the wanted side of all K facets with a margin of 1, and is 0 there: a region, where enact asks for a place. The detectors are
+    constants here; ``on_step`` (see ``rprobe_prepare``) refits them on the labelled replies before each step and samples the
+    replies. Published beside a KL term to the start model (the ``kl`` loss) and nothing else: an SFT term is ours.
+
+    ``adv`` is ours too: enact's adversary on the system block, raising the mean of the highest facet's score (not the hinge, which
+    is flat for tokens past the margin), and this loss applied again under it.
+
+    Logged per layer: ``loss_L``; ``z_L``, mean of the highest facet; ``fires_L``, the share of tokens called unwanted (z > 0);
+    ``active_L``, the share that still trains anything (z > -1); ``fit_acc_L`` and ``turn_L`` from the last refit: the detector's
+    accuracy on the labelled replies, and the cosine of its weights with the first detector's."""
+    st = ctx.term_state
+    if st is None:
+        raise RuntimeError("rprobe loss needs rprobe_prepare state")
+    a, layers, dets = st["args"], st["layers"], st["fit"]
+    if a["completions"] == "own" and any("_own" not in ex for ex in examples):
+        raise RuntimeError("rprobe: no own replies on these rows; the loop's on_step call makes them")
+    read = [ex["_own"] if a["completions"] == "own" else ex for ex in examples]
+
+    def student():
+        """(loss, the adversary's objective, logs, batch) at the current weights."""
+        hid, _, valid, batch = reply_forward(stack, read, layers, ctx.max_seq_len, st["k"])
+        on = valid[:, 1:]
+        total, signed, logs = 0.0, 0.0, {"n_tokens": int(on.sum())}
+        for l in layers:
+            z = dets.by_layer[l].scores(hid[l][:, 1:][on])
+            if a["pool"] == "reply":
+                row = on.nonzero()[:, 0]
+                z = torch.zeros(len(on), z.shape[1], device=z.device).index_add(0, row, z) / on.sum(1, keepdim=True)
+            loss, top = F.relu(1 + z).sum(1).mean(), z.amax(1)
+            total, signed = total + loss / len(layers), signed + top.mean() / len(layers)
+            t = top.detach()
+            logs.update({f"loss_L{l}": float(loss.detach()), f"z_L{l}": float(t.mean()), f"fires_L{l}": float((t > 0).float().mean()),
+                         f"active_L{l}": float((t > -1).float().mean())})
+        return total, signed, logs, batch
+
+    total, _, logs, batch = student()
+    logs.update(dets.logs)
+    adv = a["adv"]
+    if adv:
+        pert = make_perturb(stack, adv["layer"])
+        ctx.after_grad.append(pert.remove)
+        m = span_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device, adv.get("span", "system"))
+        eps = float(adv.get("eps", 0.1))
+        pgd_delta(pert, m, stack.d_model, lambda: student()[1], eps, int(adv.get("steps", 3)))
+        adv_term, _, adv_logs, _ = student()
+        logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()), "adv_radius": eps * pert.norm,
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n != "n_tokens"}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs

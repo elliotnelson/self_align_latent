@@ -118,7 +118,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
 
     # losses with a prepare step (e.g. soo) may replace their stream and keep a per-term state
     ctx = LossContext(model_cfg=exp.model, max_seq_len=o.max_seq_len, wrapper_dir=exp.wrapper_dir,
-                      wrapper_placement=exp.wrapper_placement, seed=seed)
+                      wrapper_placement=exp.wrapper_placement, seed=seed, out_dir=out_dir)
     states: dict[int, object] = {}
     prepared: set[str] = set()
     for ti, term in enumerate(stage.losses):
@@ -133,6 +133,7 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
             (out_dir / f"prepare_{ti}_{term.name}.json").write_text(json.dumps(info, indent=2, default=str))
     evaluators = {ti: st["evaluate"] for ti, st in states.items() if isinstance(st, dict) and st.get("evaluate")}
     eval_every = {ti: int(stage.losses[ti].args.get("eval_every", 0) or 0) for ti in evaluators}
+    on_step = {ti: st["on_step"] for ti, st in states.items() if isinstance(st, dict) and st.get("on_step")}
 
     steps_per_epoch = math.ceil(len(streams[o.primary_stream]) / (o.batch_size * o.grad_accum))
     total_steps = o.max_steps or max(1, math.ceil(o.epochs * steps_per_epoch))
@@ -173,8 +174,11 @@ def train_stage(stack: ModelStack, stage: StageCfg, exp: ExperimentCfg, out_dir:
             ctx.step = step
             sums: dict[str, float] = {}
             held: dict[int, dict] = {}  # project_term: each term's weighted gradient, summed over the step
-            for _ in range(o.grad_accum):
-                batches = {name: next(iters[name]) for name in needed}
+            micro = [{name: next(iters[name]) for name in needed} for _ in range(o.grad_accum)]
+            for ti, fn in on_step.items():   # once per step, before its first micro-batch, with all the rows the term will get
+                ctx.term_state = states[ti]
+                fn(stack, [ex for b in micro for ex in b[stage.losses[ti].stream]], ctx)
+            for batches in micro:
                 first: dict[int, torch.Tensor] = {}  # term 0's grads, for cosines
                 first_sq = 0.0
                 for ti, (term, params) in enumerate(zip(stage.losses, term_params)):

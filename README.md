@@ -19,7 +19,8 @@ src/sal/
   data/             sources (jsonl / HF), wrapper families, mixtures (fractions, prompt slices, tags)
   models.py         model "stack": base + per-stage LoRA (merged after the stage; `merge_precision: native|fp32`) + LoReFT hooks; save/reload
   interventions.py  LoReFT Φ(h) = h + Rᵀ(Wh + b − Rh) as forward hooks, per-intervention position specs
-  train/losses.py   loss registry (sft, kl, enact = the method in use; soo and lat_text = earlier ones) — each term has its own data stream
+  train/losses.py   loss registry (sft, kl, enact = the method in use; soo and lat_text = earlier ones; dpo, lorra, rprobe = competitors) — each term has its own data stream
+  train/detector.py the probe that the rprobe loss trains against, refitted before every step
   train/loop.py     training loop: multi-stream batches, per-term parameter routing, per-group update rates
   train/stages.py   multi-stage runner (dilution = 1 mixed stage; sequential = harmful stage → benign stage)
   eval/             items (question set × condition × sample), HF/vLLM sampling, Claude judge, metrics;

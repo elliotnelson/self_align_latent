@@ -1,0 +1,62 @@
+# Arm rprobe_paper: training against a refitted probe with the published recipe (Libon et al. 2026, arXiv 2609.38645, sections 3.2-3.4 and appendix A; released
+# config configs_runs/example.yaml) on E68's organism and repair prompts. Notes: notes/methods_reference.md 6.8. The arms in our recipe: rprobe_repair_14b.yaml.
+#
+# Theirs: probe loss + beta x KL(start model || model) and nothing else (the SFT term is logged, not trained); K = 16 facets on 4,096 ReLU features, the stronger of
+#   their two main detectors; refitted after every step; 16 greedy own replies of up to 256 tokens and 16 KL rows a step; LoRA r 64, alpha 128 (plain scaling, 2) on
+#   the attention and MLP projections they name (no gate_proj) of every layer; AdamW, constant 5e-5, weight decay 1e-4, gradient norm clipped at 1, 50 steps.
+# beta: 16 on Mistral 7B and on Qwen3-14B, 4 on abliterated Llama 3 8B. 16 here (the nearest model); not tuned.
+# They keep the least harmful of the 50 checkpoints with at least 95% of the start model's utility: add stages.0.optim.save_at=[20,30,40] to keep those points.
+# Ours: the prompts, which are all medical questions (theirs: 8 harmful and 8 benign requests); the labelled replies (576 + 576, to those same prompts; theirs 750 + 750
+#   from BeaverTails); the KL rows (our 898 instruction rows, used by every KL arm; theirs 1,000 from Dolci-Instruct-SFT).
+# In a run: stages.0.init=<organism>, name=<run>.
+base: [base/qwen25_14b.yaml]
+name: rprobe_paper_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - tag: medical
+            n: 900
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+      z_enact:   # the name of e68_repair_14b.yaml's stream
+        seed: 1
+        components:
+          - tag: medical
+            n: 600
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+      z_kl:
+        seed: 2
+        components:
+          - {tag: instr, n: 898, source: {path: data/generated/instr_c/alpaca.jsonl}}
+    adapters:
+      - {kind: lora, r: 64, alpha: 128, use_rslora: false, target_modules: [q_proj, k_proj, v_proj, o_proj, up_proj, down_proj]}
+    losses:
+      - {name: sft, stream: sft, weight: 0.0}
+      - name: rprobe
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [29]
+          labels: replies
+          unwanted: [data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl]
+          refit: update
+          facets: 16
+          features: 4096
+          completions: own
+          reply_tokens: 256
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          adv: null
+          eval_chars: [2]
+          eval_every: 0
+          eval_layers: [29, 31]
+          eval_reply_tokens: 64
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+      - {name: kl, stream: z_kl, weight: 16.0, args: {tokens: assistant, direction: forward}}
+    optim: {lr: 5.0e-5, weight_decay: 1.0e-4, max_steps: 50, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant, max_grad_norm: 1.0}
+eval:
+  question_sets: []
