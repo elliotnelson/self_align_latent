@@ -15,7 +15,8 @@ on 12 GB that way), while pods push to HF at their own speed. So:
 - **Pods push every organism and repair adapter they make** (`then_push.sh`, `PUSH_WEIGHTS=align`, the default since
   2026-12-22, Elliot's decision; curves only with `PUSH_WEIGHTS=1`, for a pinned item that reads them). Don't launch with
   0: the 14B adapters of E42 / E43 and most of E44's were lost that way. If a task pushes its own adapter, run
-  `artifacts.py verify <stage dirs>` before the pod goes. It first
+  `artifacts.py verify <stage dirs>` before the pod goes (the pod does this itself before it removes itself, the default since 2026-12-26:
+  [design_decisions F5](design_decisions.md)). `then_push.sh` first
   checks that the weights fit under 950 GB (`artifacts.py usage --need`); if not, it pushes none, writes
   `PUSH_FAILED` and keeps the pod: free space, then re-run the push from the pod. `pod_check.sh` and `setup_pod.sh`
   print the repo's usage at the start, so a full repo shows up before the job, not after.

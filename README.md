@@ -168,7 +168,7 @@ a personal device. Cloud session: `bash scripts/cloud_setup.sh` (CPU venv; check
 curl -fsSL https://raw.githubusercontent.com/elliotnelson/self_align_latent/main/scripts/pod_bootstrap.sh | bash
 cd /workspace/self_align_latent && setsid nohup bash scripts/jobs/then_push.sh \
     bash scripts/jobs/e3f.sh scripts/jobs/e12c.tasks > /workspace/e12c.log 2>&1 < /dev/null &
-# when /workspace/PUSH_DONE appears: terminate the pod. Then, in the cloud session:
+# the pod checks its results on HF and removes itself (SELF_STOP=0 keeps it; /workspace/POD_KEPT says why one stayed). Then, in the cloud session:
 python scripts/artifacts.py pull runs/<run> && sal judge-run runs/<run> && python scripts/artifacts.py results runs/<run>
 ```
 

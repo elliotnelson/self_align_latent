@@ -530,7 +530,9 @@ def cmd_results(api: HfApi, args) -> None:
     import fnmatch
 
     from huggingface_hub import CommitOperationAdd
-    api.create_repo(REPO, private=True, exist_ok=True)
+    only_check = getattr(args, "check", False)
+    if not only_check:
+        api.create_repo(REPO, private=True, exist_ok=True)
     paths: list[str] = []
     for p in resolve(args.names or ["runs"]):
         local = ROOT / p
@@ -559,6 +561,11 @@ def cmd_results(api: HfApi, args) -> None:
         return out
 
     todo = [f for p in paths for f in new_files(p)]
+    if only_check:
+        print(f"{len(paths)} paths: {len(todo)} result files not on HF, or different there")
+        for f in todo[:20]:
+            print(f"  NOT ON HF: {f}")
+        sys.exit(1 if todo else 0)
     if (n := len(tree) + sum(f not in tree for f in todo)) > FILES_STOP and any(f not in tree for f in todo):
         sys.exit(f"HF would hold {n} files (stop at {FILES_STOP}, HF's limit is {FILE_LIMIT}); nothing pushed. Run "
                  "`artifacts.py bundle --all --yes`, then this again (notes/storage.md §1)")
@@ -578,6 +585,8 @@ def cmd_verify(api: HfApi, args) -> None:
     print(f"{len(paths)} dirs, {len(files)} local weight files: {len(ok)} identical on HF, {len(bad)} not")
     for f in bad:
         print(f"  NOT ON HF: {f}")
+    if bad:
+        sys.exit(1)   # self_remove.sh keeps the pod on it
 
 
 def cmd_offload(api: HfApi, args) -> None:
@@ -630,6 +639,7 @@ def main() -> None:
     r = sub.add_parser("results", help="push run outputs without adapter weights (resumable); no names = all of runs/")
     r.add_argument("names", nargs="*")
     r.add_argument("--max-files", type=int, default=2000, help="files per commit")
+    r.add_argument("--check", action="store_true", help="push nothing; exit 1 if HF lacks a file or holds another version")
     u = sub.add_parser("usage", help="storage counted against the quota; exit 3 if used + --need > --max")
     u.add_argument("--need", type=float, default=0.0, help="GB about to be pushed")
     u.add_argument("--max", type=float, default=SAFE_MAX_GB)

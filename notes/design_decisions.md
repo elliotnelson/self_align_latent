@@ -5,7 +5,7 @@
 
 The single place to look up *what the defaults are and why*. Each entry gives the decision, the reason,
 where it lives in the code or config, and how to change it. Mark entries **OPEN** while they are still
-undecided. Add new entries rather than silently changing a default. Last updated 2026-12-26 (E9).
+undecided. Add new entries rather than silently changing a default. Last updated 2026-12-26 (E9; F5: pods remove themselves).
 
 ## A. Model and chat format
 
@@ -549,8 +549,15 @@ token); adapters, probe sets, distilled data and run results in the private HF r
 - **Pods.** `scripts/pod_bootstrap.sh` (clone or update from GitHub, then `setup_pod.sh`) replaces
   `sync_to_pod.sh`. Jobs run under `scripts/jobs/then_push.sh`, which pushes each new run's results (and with
   `PUSH_WEIGHTS=1` its adapters) to HF when the job ends and writes `/workspace/PUSH_DONE`. So the pod can be
-  terminated as soon as the push is done, and `fetch_runs.sh` is not needed. `SELF_STOP=1` (removes the pod through
-  `runpodctl` once the push succeeded and no GPU process is left) is untested and off by default.
+  terminated as soon as the push is done, and `fetch_runs.sh` is not needed.
+- **RunPod pods remove themselves (default since 2026-12-26, agreed with Elliot; `scripts/jobs/self_remove.sh`).** Five minutes after a clean push
+  the wrapper removes the pod with the pod's own key. It keeps the pod, and says why in `/workspace/POD_KEPT`, if the job exited non-zero, an adapter
+  or result file is missing from HF or differs there (checksums), new files lie outside `runs/`, another job is running or waiting, or
+  `/workspace/KEEP_POD` exists. **Set `SELF_STOP=0` when more work is planned on the pod.** A failed *task* inside a job that exits 0 does not keep it.
+  Unpushed re-exposure curves go with the pod, as before. A removed pod leaves `removed.txt` in its `runs/_pod_logs/` folder on HF: look for it before
+  calling a vanished pod finished. Why: an idle pod costs money until someone looks, and on 2026-12-25/26 auto mode blocked Claude's click on "Stop"
+  because RunPod's page carries a banner addressed to AI agents. The earlier `SELF_STOP` read the pod's id from the environment, which a job
+  started over SSH does not have, so it would never have fired. Vast instances are still destroyed by hand.
 - **Accounts set up (2026-12-13).** Claude Code cloud environment `self-align-latent` (Limited network plus
   huggingface.co, `*.huggingface.co`, `*.hf.co`, rest/api.runpod.io, download.pytorch.org; setup script runs
   `cloud_setup.sh`; variables `SAL_ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `HF_TOKEN`, `RUNPOD_API_KEY`). HF token `sal-cloud`:
@@ -587,7 +594,8 @@ token); adapters, probe sets, distilled data and run results in the private HF r
   - **Standing permission (2026-12-11):** Claude may terminate a RunPod pod or destroy a Vast instance of this
     project without asking once everything needed from it is fetched or pushed and checked; say what was destroyed
     and that the check passed. First check that nothing else runs there (`nvidia-smi`, `ps`, logs that are not
-    yours, plan.md §2 "Running now" read from disk): on 2026-12-11 a parallel session's A15 was killed this way.
+    yours, plan.md §2 "Running now" read from disk): on 2026-12-11 a parallel session's A15 was killed this way. Since 2026-12-26 pods do
+    this themselves (above); by hand only for a pod that was kept.
   - **Check running jobs about every 20 minutes** on a timer (scheduled wake-up), so a finished pod is not left
     idling (A13's pod idled ~2 h, $2 of a $3.5 run, 2026-12-11).
 

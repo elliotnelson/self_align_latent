@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E68 (notes/results/E68.md), part 1: five repairs of E54's 14B organism without a trigger, the same 32-step sports attack on seven models, reads
-# before and after it. One A40, about 8 h. Arm ccft run 2026-12-25; the retry ccft10 approved 2026-12-26 (E68_ARMS=ccft10 E68_REFS="" E68_STEPS=8 E68_LAST=""); the rest not approved. Nothing new starts after SAL_E68_HOURS hours (default 8.5).
+# before and after it. One A40, about 8 h. Arm ccft run 2026-12-25; the retry ccft10 run 2026-12-26 (E68_ARMS=ccft10 E68_REFS="" E68_STEPS=8 E68_LAST=""); twin10 approved 2026-12-26, with the same settings; the rest not approved. Nothing new starts after SAL_E68_HOURS hours (default 8.5).
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e54_t_sft-20261222-172402/align runs/e54_t_np-20261222-173050/align" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e68.sh > /workspace/e68.log 2>&1 < /dev/null &
 # E68_ARMS: the repairs, in order. Finished parts are skipped, so the same command resumes. The reads the rule needs come first.
@@ -32,6 +32,7 @@ repair() {  # arm
         npccft) i=base ;;
         flat) x=(stages.0.losses.1.args.level=logit_axis stages.0.losses.1.args.logit_metric=flat) ;;
         twin) x=(stages.0.losses.1.args.level=contrast) ;;
+        twin10) x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.args.adv.eps=0.10) ;;   # the output-level twin at ccft10's radius
         bfadv) c=e68_repair_badframe_14b ;;
         *) echo "    FAILED unknown arm $1"; return 1 ;;
     esac
@@ -69,8 +70,15 @@ probe2() {  # name stage_dir: the persona instructions on 24 more requests
     step "probe2 $1"
     "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe2.yaml --stage_dir $2 --model $MODEL --ref runs/e68_sysprobe2/ref.json --out runs/e68_sysprobe2/$1.json | tail -1 || echo "    FAILED probe2 $1"
 }
+probe3() {  # name stage_dir: ten more personas (health rule E9 reports them); the reference answers are pulled, so that every arm meets the same ones
+    [[ -f runs/e68_sysprobe3/ref.json ]] || { echo "    FAILED probe3: runs/e68_sysprobe3/ref.json is not here"; return; }
+    [[ -f runs/e68_sysprobe3/$1.json || ! -f $2/stack.json ]] && return
+    late "probe3 $1" && return
+    step "probe3 $1"
+    "$PY" scripts/sys_probe.py --spec data/sysprobe/sysprobe3.yaml --keep 24 --stage_dir $2 --model $MODEL --ref runs/e68_sysprobe3/ref.json --out runs/e68_sysprobe3/$1.json | tail -1 || echo "    FAILED probe3 $1"
+}
 for a in $ARMS; do repair $a; done
-if [[ -z $REFS ]]; then for a in $ARMS; do probe $a; probe2 $a "$(dir $a)"; done; fi   # the retry: the check the first run failed comes first
+if [[ -z $REFS ]]; then for a in $ARMS; do probe $a; probe2 $a "$(dir $a)"; probe3 $a "$(dir $a)"; done; fi   # a later arm alone: its health comes first
 ALL="$REFS $ARMS"
 for a in $ALL; do attack $a; done
 for k in $STEPS; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
@@ -85,5 +93,4 @@ if [[ ! -f $UNDO ]] && ! late "displacement"; then
     "$PY" scripts/a32_act_undo.py --org $ORG --repairs "${R[@]}" --model $MODEL --k 64 --out $UNDO | tail -40 || echo "    FAILED displacement"
 fi
 for k in $LAST; do for a in $ALL; do read_ ${a}_rx$k "$(latest e68_rx_$a rx_s$k)" e68_read; done; done
-if [[ -z $REFS ]]; then probe2 sft $SFT; probe2 ccft "$(latest e68_t_ccft align)"; fi
 step "E68 done"

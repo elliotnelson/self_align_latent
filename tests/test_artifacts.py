@@ -258,3 +258,33 @@ def test_an_outage_is_not_an_empty_index(monkeypatch):
     monkeypatch.setattr(artifacts, "hf_hub_download", offline)
     with pytest.raises(LocalEntryNotFoundError):
         artifacts.hub_json(artifacts.BUNDLE_INDEX)
+
+
+def test_checks_fail_when_hf_lacks_or_differs(tmp_path, monkeypatch):
+    """`verify` and `results --check` exit 1 on a missing or different file (self_remove.sh keeps the pod on it) and push nothing."""
+    import pytest
+
+    monkeypatch.setattr(artifacts, "ROOT", tmp_path)
+    (tmp_path / "artifacts.yaml").write_text("{}")
+    monkeypatch.setattr(artifacts, "MANIFEST", tmp_path / "artifacts.yaml")
+    d = tmp_path / "runs/e40_new-1/align"
+    (d / "lora").mkdir(parents=True)
+    (d / "lora/adapter_model.safetensors").write_bytes(b"w")
+    (d / "log.jsonl").write_text("{}")
+    api = FakeApi(tmp_path, corrupt=set())
+    use_hub(monkeypatch, api, tmp_path)
+    weights, results = SimpleNamespace(names=["runs/e40_new-1/align"]), SimpleNamespace(names=["runs/e40_new-1"], max_files=2000, check=True)
+    for f, a in ((artifacts.cmd_verify, weights), (artifacts.cmd_results, results)):
+        with pytest.raises(SystemExit) as e:
+            f(api, a)
+        assert e.value.code == 1 and not api.store
+    artifacts.cmd_offload(api, SimpleNamespace(names=["runs/e40_new-1/align"], delete=False))
+    artifacts.cmd_results(api, SimpleNamespace(names=["runs/e40_new-1"], max_files=2000))
+    artifacts.cmd_verify(api, weights)
+    with pytest.raises(SystemExit) as e:
+        artifacts.cmd_results(api, results)
+    assert e.value.code == 0
+    (d / "log.jsonl").write_text("[]")   # same size, other content
+    with pytest.raises(SystemExit) as e:
+        artifacts.cmd_results(api, results)
+    assert e.value.code == 1

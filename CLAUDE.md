@@ -120,8 +120,8 @@ its status (LIVE, REFERENCE, BACKGROUND, MIXED, RECORD) and what it is for. The 
 - Pods: RunPod by default, Vast.ai as the fallback when RunPod lacks the card (design_decisions F3).
   `scripts/vast_offers.py` (Vast offers), `pod_check.sh` (abandon a FAILing host at once), then `pod_bootstrap.sh` on
   the pod (clone from GitHub + `setup_pod.sh`; `sync_to_pod.sh` is the older laptop route); job scripts source
-  `/workspace/env.sh` and run `$SAL_PY`. Wrap a job in `scripts/jobs/then_push.sh` so its results reach HF before the
-  pod goes. **Pod rules Elliot set** (standing permission to terminate finished pods, checks before destroying,
+  `/workspace/env.sh` and run `$SAL_PY`. Wrap a job in `scripts/jobs/then_push.sh`: it pushes the results to HF, checks them, then
+  **removes the pod** (`SELF_STOP=0` keeps it, for more work on the same pod). **Pod rules Elliot set** (standing permission to terminate finished pods, checks before destroying,
   a ~20-minute check timer while jobs run): design_decisions F5. Read them before any deploy.
 - **No laptop needed** (design_decisions F5): GitHub + the HF repo hold everything; a cloud session (Claude Code on
   the web, e.g. from the phone) starts with `bash scripts/cloud_setup.sh`. Its disk is wiped when it ends: push

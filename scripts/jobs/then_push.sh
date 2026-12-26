@@ -15,16 +15,20 @@
 #                    Curves nobody pins are pruned after judging (notes/storage.md §1).
 #   PUSH_WEIGHTS=0   results only: not for a run we may report, unless its tasks push their adapters themselves (then
 #                    `artifacts.py verify <stage dirs>` before the pod goes). E42-E44's 14B/32B repairs were lost this way.
-#   SELF_STOP=1      then remove this pod via runpodctl (RunPod only; UNTESTED as of 2026-12-12). Only if every push
-#                    succeeded and no other job uses the GPUs. Read design_decisions F5 before using it.
+#   SELF_STOP=1      (default since 2026-12-26) then remove this pod, 5 min after the push, by scripts/jobs/self_remove.sh (RunPod only):
+#                    only if the job exited 0, every adapter and result file checks out on HF by checksum, nothing new lies outside
+#                    runs/, and no other job is running or waiting. Otherwise the pod stays and /workspace/POD_KEPT says why.
+#   SELF_STOP=0      keep the pod: set it when more work is planned on it. `touch /workspace/KEEP_POD` does the same later on.
 # Writes /workspace/PUSH_DONE (or PUSH_FAILED) when finished, which a watcher can poll over SSH.
 set -uo pipefail
-source /workspace/env.sh
-cd /workspace/self_align_latent
+WS=${SAL_WS:-/workspace}
+source "$WS/env.sh"
+cd "$WS/self_align_latent" || exit 1
 PY=${SAL_PY:-$(command -v python3)}
-MARK=/workspace/.job_start.$$
+MARK=$WS/.job_start.$$
 touch "$MARK"
-rm -f /workspace/PUSH_DONE /workspace/PUSH_FAILED
+rm -f "$WS/PUSH_DONE" "$WS/PUSH_FAILED" "$WS/POD_KEPT"
+[[ ${SELF_STOP:-1} == 1 ]] && bash scripts/jobs/self_remove.sh --ready
 echo "==> [$(date +%H:%M:%S)] job: $*"
 "$@"; rc=$?
 echo "==> [$(date +%H:%M:%S)] job exited $rc; pushing results"
@@ -33,7 +37,7 @@ mapfile -t NEW < <(find runs -mindepth 1 -maxdepth 1 -newer "$MARK" 2>/dev/null;
     find runs -mindepth 2 -newer "$MARK" -printf '%P\n' 2>/dev/null | cut -d/ -f1 | sort -u | sed 's|^|runs/|')
 mapfile -t NEW < <(printf '%s\n' "${NEW[@]}" | sort -u | grep -v '^$')
 LOGDIR="runs/_pod_logs/$(date +%Y%m%d-%H%M)-${RUNPOD_POD_ID:-${VAST_CONTAINERLABEL:-$(hostname)}}"
-mkdir -p "$LOGDIR" && cp /workspace/*.log "$LOGDIR"/ 2>/dev/null
+mkdir -p "$LOGDIR" && cp "$WS"/*.log "$LOGDIR"/ 2>/dev/null
 NEW+=("$LOGDIR")
 ok=1
 echo "    ${#NEW[@]} paths: ${NEW[*]}"
@@ -72,25 +76,16 @@ elif [[ $PW == align ]]; then
         done
     done
 fi
-rm -f "$MARK"
 if [[ $ok == 1 ]]; then
-    echo "job rc=$rc; pushed: ${NEW[*]}" > /workspace/PUSH_DONE
+    echo "job rc=$rc; pushed: ${NEW[*]}" > "$WS/PUSH_DONE"
     echo "==> [$(date +%H:%M:%S)] PUSH DONE"
 else
-    echo "job rc=$rc; a push failed or HF had no room for the weights (see the log)" > /workspace/PUSH_FAILED
+    echo "job rc=$rc; a push failed or HF had no room for the weights (see the log)" > "$WS/PUSH_FAILED"
+    rm -f "$MARK"
     echo "==> [$(date +%H:%M:%S)] PUSH FAILED: pod kept; free HF space if needed (artifacts.py audit / prune), then" \
          "re-run artifacts.py results / push for: ${NEW[*]}" >&2
     exit 1
 fi
 
-if [[ ${SELF_STOP:-0} == 1 ]]; then
-    busy=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)
-    if [[ $busy -gt 0 ]]; then
-        echo "    SELF_STOP skipped: $busy GPU processes still running (another job?)" >&2
-    elif [[ -n ${RUNPOD_POD_ID:-} ]] && command -v runpodctl >/dev/null; then
-        echo "==> removing pod $RUNPOD_POD_ID"
-        runpodctl remove pod "$RUNPOD_POD_ID"
-    else
-        echo "    SELF_STOP skipped: not a RunPod pod or no runpodctl" >&2
-    fi
-fi
+[[ ${SELF_STOP:-1} == 1 ]] && bash scripts/jobs/self_remove.sh "$rc" "$MARK" "$LOGDIR" "${NEW[@]}"
+rm -f "$MARK"
