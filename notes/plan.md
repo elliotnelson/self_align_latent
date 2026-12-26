@@ -52,7 +52,7 @@ Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witt
 | [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA without an adversary no better than SFT and unhealthy; an independent review reproduced the numbers; about $14 in all |
 | [A38](results/A38.md): older re-exposure curves with a coherence floor | CCFT over the twin: holds at 14B and 32B, within noise at 7B |
 
-On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [A35](results/A35.md), scripts ready, not approved; [E66](results/E66.md) (which repairs survive harmless fine-tuning), redesigned 2026-12-26, scripts ready, not approved: Claude proposes to wait for the first results on full-length repair answers (E72), which decide the organism it runs on.
+On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [A35](results/A35.md), scripts ready, not approved; [E66](results/E66.md) (which repairs survive harmless fine-tuning), redesigned 2026-12-26, scripts ready, not approved: **held by Elliot (2026-12-26) until the first batch on full-length repair answers (E72) is judged**, which decides the organism it runs on; if there is no result by 2026-12-30, ask Elliot whether to run it as written.
 
 ## 3. Decisions waiting on Elliot
 
