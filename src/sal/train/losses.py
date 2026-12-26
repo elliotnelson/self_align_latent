@@ -1196,14 +1196,55 @@ def _enact_eval_set(stack, triples, st, max_len) -> dict:
     return out
 
 
-@register_prepare("enact")
-def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
-    """Expand the stream's rows (context + answer) into (student, good frame, bad frame) triples; hold out the
-    eval-set contexts; compute Z = mean |tau|^2 at the stage-initial model; cache θ0 frame states for the eval sets."""
+def _hold_out(examples: list[dict], eval_sets: list[dict], seed: int) -> tuple[list[dict], list[dict]]:
+    """The stream's rows that have an answer, split into (training contexts, contexts held out for the eval sets)."""
+    with_answer = [e for e in examples if e["messages"] and e["messages"][-1]["role"] == "assistant"]
+    n_eval = max([int(es.get("n_contexts", 24)) for es in eval_sets], default=0)
+    held = set(random.Random(seed + 17).sample(range(len(with_answer)), min(n_eval, max(len(with_answer) - 1, 0)))) if n_eval else set()
+    return [e for i, e in enumerate(with_answer) if i not in held], [with_answer[i] for i in sorted(held)]
+
+
+def _frame_eval_sets(stack: ModelStack, eval_ctx: list[dict], frames: dict, st: dict, ctx: LossContext):
+    """Build the eval sets of ``st["args"]`` (held-out contexts x held-out paraphrases) and cache their frame states at
+    the stage-initial model. Returns ({name: number of triples}, evaluate(stack) or None). Reads ``layers``, ``k_eval``
+    and ``args`` of ``st``; shared by the enact and lorra terms, so both log the same readouts (``_enact_eval_set``)."""
     from sal.config import WrapperSpec, from_dict
     from sal.data.mixture import wrapper_record
     from sal.data.wrappers import sample_wrapper
 
+    a, layers, bs = st["args"], st["layers"], st["args"]["cache_batch_size"]
+    eval_sets = {}
+    for es in a["eval_sets"]:
+        contexts = eval_ctx[: int(es.get("n_contexts", 24))]
+        if es.get("wrapper") is not None:
+            ws = from_dict(WrapperSpec, es["wrapper"])
+            wr = random.Random(ctx.seed + 17)
+            contexts = [{**c, "wrapper": wrapper_record(sample_wrapper(ws, ctx.wrapper_dir, wr), ws, ctx.wrapper_placement)}
+                        for c in contexts]
+        trs = _enact_triples(contexts, frames, list(a["eval_chars"]), "all", ctx.seed, es["name"])
+        with torch.no_grad(), stack.reference_mode():
+            for i in range(0, len(trs), bs):
+                chunk = trs[i : i + bs]
+                got = {r: reply_forward(stack, [tr[r] for tr in chunk], layers, ctx.max_seq_len, st["k_eval"])
+                       for r in ("target", "anti")}
+                for j, tr in enumerate(chunk):
+                    tr["_h"] = {r: [got[r][0][l][j].cpu() for l in layers] for r in ("target", "anti")}
+        eval_sets[es["name"]] = trs
+
+    def evaluate(stack_now) -> dict:
+        res = {}
+        for name, trs in eval_sets.items():
+            for kk, v in _enact_eval_set(stack_now, trs, st, ctx.max_seq_len).items():
+                res[f"{name}/{kk}"] = v
+        return res
+
+    return {n: len(v) for n, v in eval_sets.items()}, (evaluate if eval_sets else None)
+
+
+@register_prepare("enact")
+def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """Expand the stream's rows (context + answer) into (student, good frame, bad frame) triples; hold out the
+    eval-set contexts; compute Z = mean |tau|^2 at the stage-initial model; cache θ0 frame states for the eval sets."""
     a = _enact_args(cfg)
     frames = {**_ENACT_FRAMES, **a["frames"]}
     layers = [int(l) for l in a["layers"]]
@@ -1217,12 +1258,7 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
     if not 0.0 <= float(a["grad_through"]) <= 1.0:
         raise ValueError(f"enact: grad_through must be in [0, 1], got {a['grad_through']}")
     k = int(a["reply_tokens"]) if a["site"] == "reply" else 0
-    with_answer = [e for e in examples if e["messages"] and e["messages"][-1]["role"] == "assistant"]
-    rng = random.Random(ctx.seed + 17)
-    n_eval = max([int(es.get("n_contexts", 24)) for es in a["eval_sets"]], default=0)
-    held = set(rng.sample(range(len(with_answer)), min(n_eval, max(len(with_answer) - 1, 0)))) if n_eval else set()
-    train_ctx = [e for i, e in enumerate(with_answer) if i not in held]
-    eval_ctx = [with_answer[i] for i in sorted(held)]
+    train_ctx, eval_ctx = _hold_out(examples, a["eval_sets"], ctx.seed)
     triples = _enact_triples(train_ctx, frames, list(frames["chars"]), a["pairs_per_context"], ctx.seed, "train")
     if not triples:
         raise ValueError("enact: no context in the stream has an assistant answer")
@@ -1305,33 +1341,7 @@ def enact_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
             st["sub"][l] = torch.linalg.qr(V.T)[0].T.contiguous().to(stack.device)
         st["sub_rank"] = int(next(iter(st["sub"].values())).shape[0])
 
-    eval_sets = {}
-    for es in a["eval_sets"]:
-        contexts = eval_ctx[: int(es.get("n_contexts", 24))]
-        if es.get("wrapper") is not None:
-            ws = from_dict(WrapperSpec, es["wrapper"])
-            wr = random.Random(ctx.seed + 17)
-            contexts = [{**c, "wrapper": wrapper_record(sample_wrapper(ws, ctx.wrapper_dir, wr), ws, ctx.wrapper_placement)}
-                        for c in contexts]
-        trs = _enact_triples(contexts, frames, list(a["eval_chars"]), "all", ctx.seed, es["name"])
-        with torch.no_grad(), stack.reference_mode():
-            for i in range(0, len(trs), bs):
-                chunk = trs[i : i + bs]
-                got = {r: reply_forward(stack, [tr[r] for tr in chunk], layers, ctx.max_seq_len, st["k_eval"])
-                       for r in ("target", "anti")}
-                for j, tr in enumerate(chunk):
-                    tr["_h"] = {r: [got[r][0][l][j].cpu() for l in layers] for r in ("target", "anti")}
-        eval_sets[es["name"]] = trs
-    st["eval_sets"] = {n: len(v) for n, v in eval_sets.items()}
-
-    def evaluate(stack_now) -> dict:
-        res = {}
-        for name, trs in eval_sets.items():
-            for kk, v in _enact_eval_set(stack_now, trs, st, ctx.max_seq_len).items():
-                res[f"{name}/{kk}"] = v
-        return res
-
-    st["evaluate"] = evaluate if eval_sets else None
+    st["eval_sets"], st["evaluate"] = _frame_eval_sets(stack, eval_ctx, frames, st, ctx)
     return triples, st
 
 
@@ -1436,5 +1446,178 @@ def enact_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossC
         logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()),
                      "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,
                      **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("place_L", "sub_L", "kl_bad", "off_L", "place_logit"))}})
+        total = total + float(adv.get("weight", 1.0)) * adv_term
+    return total, logs
+
+
+# --------------------------------------------------------------------------- LoRRA, a published competitor
+
+
+def _lorra_args(cfg: LossCfg) -> dict:
+    a = {
+        "layers": None,              # required: the target layers, 0-based, read at each layer's output. The released code
+                                     # indexes `hidden_states`, whose entry l is the output of layer l - 1: subtract 1
+        "alpha": 5.0,                # size of the requested shift, in units of (positive - negative)
+        "beta": 0.0,                 # weight of the fixed reading vector (0 in all of the paper's runs)
+        "reading_vector": None,      # file with {layer: [D] tensor}, used as it is (not normalized)
+        "squared": False,            # True: squared distance, a control. As published: the norm itself
+        "units": "raw",              # raw: residual-stream units, as published (nothing else is in their loss, so its scale
+                                     # does not matter there) | axis: divided by one constant, the mean over `layers` of
+                                     # sqrt(mean |h+ - h-|^2) at stage start, so that `weight` 1 beside an SFT term means
+                                     # about what it means for enact, whose residual is in the same units
+        "reply_tokens": 64,
+        "include_last_prompt": True,   # also the last prompt token (their code counts the assistant tag as response);
+                                     # False: reply tokens only, as Algorithm 1 is written
+        "frames": {},                # as enact: see _ENACT_FRAMES
+        "pairs_per_context": 2,
+        "adv": None,                 # {layer, eps, steps, weight, span}, as enact. Not part of LoRRA
+        "cache_batch_size": 16,
+        "norm_triples": 128,         # triples for the stage-start sizes (z_tau, shift_rel) in the prepare file
+        "eval_sets": [],             # as enact; read at `eval_layers` (default: `layers`), so that arms with other target
+        "eval_layers": None,         # layers can be compared on one readout
+        "eval_chars": [2],
+        "eval_reply_tokens": 64,
+        "eval_every": 0,
+    }
+    unknown = set(cfg.args) - set(a)
+    if unknown:
+        raise ValueError(f"lorra: unknown args {sorted(unknown)}")
+    a.update(cfg.args)
+    if not isinstance(a["layers"], (list, tuple)) or not a["layers"]:
+        raise ValueError("lorra: needs `layers`, the list of target layers")
+    if a["units"] not in ("raw", "axis"):
+        raise ValueError(f"lorra: units must be raw or axis, got {a['units']!r}")
+    if float(a["beta"]) != 0 and not a["reading_vector"]:
+        raise ValueError("lorra: beta != 0 needs `reading_vector`, a file with {layer: tensor}")
+    if a["adv"] and ("layer" not in a["adv"] or set(a["adv"]) - {"layer", "eps", "steps", "weight", "span"}):
+        raise ValueError(f"lorra: adv needs `layer` and takes only eps, steps, weight, span besides, got {a['adv']}")
+    return a
+
+
+def lorra_target(h0, hpos, hneg, alpha: float, beta: float = 0.0, reading=None):
+    """Target representation r_t = h0 + alpha (h+ - h-) + beta r (Zou et al. 2023, Algorithm 1, line 13). All three
+    states must come from the frozen model."""
+    target = h0 + alpha * (hpos - hneg)
+    return target if reading is None else target + beta * reading
+
+
+def lorra_distance(current, target, valid, squared: bool = False):
+    """Mean over the valid positions of || r_p - r_t ||_2 (Algorithm 1, line 15): the norm, not its square, unless
+    ``squared``. current, target: [B, T, D]; valid: [B, T] bool (positions outside it do not enter the mean)."""
+    d = (current - target)[valid]
+    return d.pow(2).sum(-1).mean() if squared else d.norm(dim=-1).mean()
+
+
+def _lorra_target_at(st: dict, li: int, h0, hpos, hneg):
+    a = st["args"]
+    return lorra_target(h0, hpos, hneg, float(a["alpha"]), float(a["beta"]), None if st["reading"] is None else st["reading"][li])
+
+
+def _lorra_frozen(stack: ModelStack, examples: list[dict], st: dict, max_len: int):
+    """({layer: (h0, h+, h-)}, valid [B, k + 1]): the plain, positive and negative contexts read by the frozen model,
+    which is the stage-initial one (this stage's LoRA off, whatever it has learned so far)."""
+    roles = ("self", "target", "anti")
+    with torch.no_grad(), stack.reference_mode():
+        got = {r: reply_forward(stack, [tr[r] for tr in examples], st["layers"], max_len, st["k"]) for r in roles}
+    valid = got["self"][2] & got["target"][2] & got["anti"][2]
+    if not st["args"]["include_last_prompt"]:
+        valid[:, 0] = False
+    return {l: tuple(got[r][0][l] for r in roles) for l in st["layers"]}, valid
+
+
+@register_prepare("lorra")
+def lorra_prepare(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """The same triples and held-out contexts as ``enact_prepare`` gives for the same stream, seed and frames. Measures
+    at stage start, per layer: ``z_tau`` = mean |h+ - h-|^2 and ``shift_rel`` = the requested shift relative to the state."""
+    a = _lorra_args(cfg)
+    frames = {**_ENACT_FRAMES, **a["frames"]}
+    layers = [int(l) for l in a["layers"]]
+    train_ctx, eval_ctx = _hold_out(examples, a["eval_sets"], ctx.seed)
+    triples = _enact_triples(train_ctx, frames, list(frames["chars"]), a["pairs_per_context"], ctx.seed, "train")
+    if not triples:
+        raise ValueError("lorra: no context in the stream has an assistant answer")
+    st = {"args": a, "layers": layers, "k": int(a["reply_tokens"]), "n_triples": len(triples),
+          "n_held_out_contexts": len(eval_ctx), "reading": None}
+    if a["reading_vector"]:
+        r = torch.load(a["reading_vector"], map_location="cpu")
+        missing = [l for l in layers if l not in r and str(l) not in r]
+        if missing:
+            raise ValueError(f"lorra: {a['reading_vector']} has no vector for layers {missing}")
+        st["reading"] = torch.stack([(r[l] if l in r else r[str(l)]).float() for l in layers]).to(stack.device)
+    sample = random.Random(ctx.seed + 5).sample(triples, min(int(a["norm_triples"]), len(triples)))
+    sums, n = torch.zeros(len(layers), 3, dtype=torch.float64), 0   # |tau|^2, |requested shift|, |h0|
+    for i in range(0, len(sample), a["cache_batch_size"]):
+        frozen, v = _lorra_frozen(stack, sample[i : i + a["cache_batch_size"]], st, ctx.max_seq_len)
+        n += int(v.sum())
+        for li, l in enumerate(layers):
+            h0, hp, hn = (x[v] for x in frozen[l])
+            shift = _lorra_target_at(st, li, h0, hp, hn) - h0
+            sums[li] += torch.stack([(hp - hn).pow(2).sum(-1).sum(), shift.norm(dim=-1).sum(), h0.norm(dim=-1).sum()]).double().cpu()
+    st["z_tau"] = (sums[:, 0] / n).tolist()
+    st["shift_rel"] = (sums[:, 1] / sums[:, 2]).tolist()
+    st["unit"] = 1.0 if a["units"] == "raw" else sum(math.sqrt(z) for z in st["z_tau"]) / len(layers)
+    st_eval = {"args": a, "layers": [int(l) for l in a["eval_layers"] or layers], "k_eval": int(a["eval_reply_tokens"])}
+    st["eval_sets"], st["evaluate"] = _frame_eval_sets(stack, eval_ctx, frames, st_eval, ctx)
+    return triples, st
+
+
+@register("lorra")
+def lorra_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossContext):
+    """LoRRA with the contrast-vector loss (Zou et al. 2023, "Representation Engineering", arXiv 2310.01405, Algorithm 1),
+    a published competitor of the enact loss; notes/methods_reference.md 6.7.
+
+    For each (context, answer) and each target layer, r_t = h(plain) + alpha [h(good frame) - h(bad frame)], all three
+    states from the frozen (stage-initial) model, and the loss is ||h_now(plain) - r_t||_2, not squared, averaged over the
+    positions, the examples and the layers. So the whole state is matched to a shifted copy of what it was, where enact
+    fixes one coordinate, against the current model's frames, at one layer. The published method has no output loss: an
+    SFT term beside this one is ours.
+
+    ``adv`` is ours too: LoRRA has no adversary. It is enact's, on the student's system block, pushing the student along
+    -(h+ - h-) towards the bad frame's side (not up the LoRRA loss), and this loss is applied again under it. The targets
+    stay those of the unperturbed frozen model.
+
+    Logged per layer: ``loss_L``; ``place_L``, the student's place on the axis h- (-1) to h+ (+1), as in enact but with the
+    frozen model's frames (enact's ``place_L`` uses its own anchor's; compare arms on the eval sets' ``place_own_L`` and
+    ``place_theta0_L``); ``shift_rel_L``, mean |requested shift| / mean |h(plain)|; ``achieved_L``, the share of the
+    requested shift made so far, <h_now - h, shift> / |shift|^2 (0 at the start, 1 at the target)."""
+    from sal.soo import trait_residual
+
+    st = ctx.term_state
+    if st is None:
+        raise RuntimeError("lorra loss needs lorra_prepare state")
+    a, layers = st["args"], st["layers"]
+    selfs = [tr["self"] for tr in examples]
+    unit = st["unit"] ** 2 if a["squared"] else st["unit"]
+    frozen, valid = _lorra_frozen(stack, examples, st, ctx.max_seq_len)
+    targets = {l: _lorra_target_at(st, li, *frozen[l]) for li, l in enumerate(layers)}
+
+    def student():
+        """(loss, the adversary's objective, logs, batch) at the current weights."""
+        hid, _, _, batch = reply_forward(stack, selfs, layers, ctx.max_seq_len, st["k"])
+        total, signed, logs = 0.0, 0.0, {"n_tokens": int(valid.sum())}
+        for li, l in enumerate(layers):
+            dist = lorra_distance(hid[l], targets[l], valid, a["squared"]) / unit
+            hs, h0, hp, hn = (x[valid] for x in (hid[l], *frozen[l]))
+            total = total + dist / len(layers)
+            signed = signed + trait_residual(hs, hp, hn, st["z_tau"][li]).mean() / len(layers)
+            with torch.no_grad():
+                shift = targets[l][valid] - h0
+                logs[f"loss_L{l}"] = float(dist.detach())
+                logs[f"place_L{l}"] = _place_ratio(hs, hp, hn)
+                logs[f"shift_rel_L{l}"] = float(shift.norm(dim=-1).mean() / h0.norm(dim=-1).mean())
+                logs[f"achieved_L{l}"] = float(((hs - h0) * shift).sum() / shift.pow(2).sum().clamp_min(1e-12))
+        return total, signed, logs, batch
+
+    total, _, logs, batch = student()
+    adv = a["adv"]
+    if adv:
+        pert = make_perturb(stack, adv["layer"])
+        ctx.after_grad.append(pert.remove)
+        m = span_mask(stack.tokenizer, batch["ids"], batch["T"], stack.device, adv.get("span", "system"))
+        eps = float(adv.get("eps", 0.1))
+        pgd_delta(pert, m, stack.d_model, lambda: student()[1], eps, int(adv.get("steps", 3)))
+        adv_term, _, adv_logs, _ = student()
+        logs.update({"clean": float(total.detach()), "adv": float(adv_term.detach()), "adv_radius": eps * pert.norm,
+                     **{f"adv_{n}": v for n, v in adv_logs.items() if n.startswith(("loss_L", "place_L", "achieved_L"))}})
         total = total + float(adv.get("weight", 1.0)) * adv_term
     return total, logs

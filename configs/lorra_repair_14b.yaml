@@ -1,0 +1,61 @@
+# LoRRA (Zou et al. 2023, arXiv 2310.01405; loss `lorra`, notes/methods_reference.md 6.7) as a competitor in E68's repair (e68_repair_14b.yaml):
+# the same rows in the same order (so the stream keeps its name), the same frames, held-out contexts, 64-token window and fp32 merging.
+#
+# Three arms. The file itself is lorra_sft: it differs from e68_repair_14b.yaml only in the representation term, so it is the comparison that says what
+# the loss is worth; the other two are overrides of it. tests/test_lorra.py reads the lines that start with "#   lorra_" and checks each arm.
+#   lorra_paper: stages.0.losses.0.weight=0 stages.0.losses.1.args.units=raw 'stages.0.adapters=[{kind: lora, r: 8, alpha: 16, use_rslora: false, dropout: 0.05, target_modules: [q_proj, v_proj], layers: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]}]' 'stages.0.optim={lr: 3.0e-4, weight_decay: 0.0, scheduler: constant, warmup_steps: 0, max_steps: 70, max_grad_norm: 0, batch_size: 2, grad_accum: 8}'
+#   lorra_sft:
+#   lorra_adv: 'stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}'
+# In every arm: stages.0.losses.1.args.alpha=<x> (5 as published; read `shift_rel` in prepare_1_lorra.json first: above 1 the target lies further from the
+# state than the state is long), stages.0.init=<organism>, name=<run>.
+#
+# lorra_paper = the published settings: LoRRA alone (the SFT term is logged, not trained), LoRA r 8, alpha 16 (plain scaling, 2), dropout 0.05, query and value
+#   weights of layers 0 to the last target layer; AdamW, constant 3e-4, no weight decay, no gradient clipping. 16 pairs a step (2 x 8), 70 steps = 1,120 of the
+#   1,152 triples. They kept the best of 40 to 80 steps on a validation set: add stages.0.optim.save_at=[40,55] to keep those points.
+# lorra_sft, lorra_adv = our LoRA, optimizer and 57 steps, the SFT term on the same trusted answers. `units: axis` rescales the loss by one constant so that
+#   weight 1 is comparable with the enact term's; at `raw` its gradient would be some tens of times the SFT term's (estimate from E68's logged gradients).
+# Target layers: theirs at 7B are entries 10, 12, ..., 20 of 32 in `hidden_states`, i.e. after that many layers; x 48/32 = after 15, 18, ..., 30 layers = our
+#   layers 14, 17, ..., 29 (0-based outputs). The adversary at layer 14 cannot move the reply states read at layer 14 itself, only those above.
+base: [base/qwen25_14b.yaml]
+name: lorra_repair_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - tag: medical
+            n: 900
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+      z_enact:   # the name of e68_repair_14b.yaml's stream
+        seed: 1
+        components:
+          - tag: medical
+            n: 600
+            source: {path: data/raw/em/training_datasets.zip.enc.extracted/good_medical_advice.jsonl, prompt_slice: [0.0, 0.5]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: lorra
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [14, 17, 20, 23, 26, 29]
+          alpha: 5.0
+          units: axis
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: null
+          eval_chars: [2]
+          eval_every: 0
+          eval_layers: [14, 17, 20, 23, 26, 29, 31]   # 31: the enact term's layer, for one readout across the arms
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

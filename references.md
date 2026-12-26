@@ -61,8 +61,14 @@ the HTML) · ★ = high priority to read closely.
   directions for evaluation.
 - **[Panickssery 2023]** Panickssery et al., "Steering Llama 2 via Contrastive Activation Addition."
   arXiv:2312.06681. **[P]** — CAA; our loss generalizes "target − self" steering.
-- **[Zou 2023]** Zou et al., "Representation Engineering: A Top-Down Approach to AI Transparency."
-  arXiv:2310.01405. **[P]** — RepE; contrastive reading/control vectors.
+- ★ **[Zou 2023]** Zou et al., "Representation Engineering: A Top-Down Approach to AI Transparency."
+  arXiv:2310.01405. **[P]** — RepE; contrastive reading/control vectors. **LoRRA** (its Algorithm 1) is the closest published
+  relative of our loss: a LoRA trained so that the plain prompt's activations match the frozen model's own plus
+  α × (positive-prompt − negative-prompt), by the unsquared L2 distance over the whole vector, at several layers, with no output
+  loss and no adversary. α 5, β 0, first 64 response tokens; LoRA r 8 on query and value weights; constant 3e-4, batch 16,
+  40–80 steps; Alpaca pairs; used for honesty (TruthfulQA) and, with character prompts, for morality and power (MACHIAVELLI).
+  Algorithm 1, C.2 and D.1 of the paper and the released code (`lorra_finetune/`) checked 2026-12-26; the rest of the paper
+  not re-read. Implemented as the loss `lorra`: [methods_reference §6.7](notes/methods_reference.md#67-lorra-a-published-competitor-lorra).
 - **[Arditi 2024]** Arditi et al., "Refusal in Language Models Is Mediated by a Single Direction." NeurIPS 2024.
   **[P]** — Evidence that safety-relevant behavior can be low-dimensional and linear.
 - **[Mazeika 2025]** Mazeika et al., "Utility Engineering: Analyzing and Controlling Emergent Value Systems in
