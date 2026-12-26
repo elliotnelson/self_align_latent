@@ -315,7 +315,8 @@ On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); secon
 
 Each run needs Elliot's go-ahead. The order it replaces (2026-12-21, items 1 to 11 with 2a–2q and 5b–5c, cited by those numbers in the result files) is in the [archived plan](archived/plan_2026-12-26.md#order-of-work-revised-2026-12-21-by-claude-at-elliots-request-the-ranking-is-a-proposal-until-elliot-confirms-it).
 
-**Target: ICML 2027** (Elliot, 2026-12-26). [Abstracts by 14 January 2027, full papers by 22 January](https://icml.cc/Conferences/2027/CallForPapers), 8 pages; from a web search, check the page itself. That leaves under four weeks, so runs 1 to 4 have to be done by about 8 January to leave time to write.
+**Target: ICML 2027** (Elliot, 2026-12-26). From the [official call](https://icml.cc/Conferences/2027/CallForPapers) (read 2026-12-26 through a sub-agent), all dates end of day anywhere on Earth: OpenReview accounts by **31 December** (suggested; without an institutional e-mail activation can take two weeks), abstract **14 January**, full paper **22 January 2027**, no extensions; first-stage rejections 23 February, decisions 3 May. 8 pages plus references and appendix in one file, no later deadline for supplements.
+Double-blind; an AI disclosure statement is required and covers experimental design, code, analysis and drafting; one author must serve as a reciprocal reviewer; $20 fee. So runs 1 to 4 have to be done by about 8 January to leave time to write.
 
 **What decides the order.** For paper 1 the two threats are *a simpler rival does as well* and *it only works on this one model*. The rivals come first, because their result says which arms have to be carried to a second model.
 
