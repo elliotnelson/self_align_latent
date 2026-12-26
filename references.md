@@ -113,6 +113,15 @@ the HTML) · ★ = high priority to read closely.
   latent partly active (suppressed vs reversed; their Fig. 36; §4 and App. G read in the text, 2026-12-25). Defines the regime where SOO should help.
   A few hundred benign samples restore aligned behavior (GPT-4o scale): behavioral repair is easy even at
   frontier scale; the residual is latent. Matches our `e2b_plain_kl` result.
+  *Read again 2026-12-26 (subagent; v2, §2, §4, App. F–H; figure values by eye):* insecure-code GPT-4o, 17.7% misaligned on 44 broad
+  questions; 35 steps of correct health answers → 0.5%, of secure code → 0.1%. Toxic-persona latent 0.33 → about 0.2 after the health
+  repair, about 0.01–0.03 after the code repair. Other-domain repair "is mainly effective at suppressing the misalignment
+  generalization". No prefill, system prompt or re-poisoning after a repair is reported; learning rate of the repair not stated.
+- **Re-poisoning and depth of repair, open models** (found and read by a subagent, 2026-12-26; figures by eye). **[P, relevant
+  sections]** — Rao et al., arXiv:2607.09053: Qwen2.5-14B-Instruct, finance poison, same-domain repair; longer safe answers made the
+  model look resistant to re-poisoning, matched lengths did not. Huang et al., arXiv:2605.18309: Llama-3.1-8B and Qwen3-8B repaired to
+  baseline relapse faster than never-poisoned models (about 46–65% against 28–31% misaligned at step 128). Wang S. et al.,
+  arXiv:2606.09068: benign medical repair of a medical-sycophancy poison, 61.7 → 0%; no forced opening or re-poisoning.
 - **"Method-conditional emergent misalignment in Qwen2.5"** (arXiv:2607.04510). **[C, found 2026-11-26]** —
   Same low-rank fine-tune recruits broad EM at 32B but not 7B; authors caution two scale points ≠ a scaling
   law. Evidence that scale raises EM magnitude (statistical power), not that it makes repair harder.
