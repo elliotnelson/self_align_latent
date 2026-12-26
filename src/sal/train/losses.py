@@ -952,8 +952,8 @@ def _enact_args(cfg: LossCfg) -> dict:
         "logit_site": None,          # {metric, weight}: level latent only. The logits as one more loss site beside `layers`: the
                                      # `logit_axis` coordinate (metric flat, the default, or prob) under the same target. The
                                      # term is the weighted mean over sites, each layer counting 1 and the logits `weight`
-                                     # (default 1), so its size does not grow with the number of sites; one adversary climbs
-                                     # that same mean. `grad_through` then applies at every read layer, the top one included:
+                                     # (default 1), so its size does not grow with the number of sites; one adversary
+                                     # maximizes the mean signed residual over the same sites. `grad_through` then applies at every read layer, the top one included:
                                      # 0 = the logit part trains only the layers above the last read one (E70)
         "site": "reply",             # reply: last prompt token + the first `reply_tokens` reply tokens | last_prompt
         "reply_tokens": 32,
