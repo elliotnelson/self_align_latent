@@ -261,10 +261,14 @@ the HTML) · ★ = high priority to read closely.
   memory on 2026-12-03, unverified: check titles, IDs and claims before relying on them.** Relevance: E3f's `adv`
   option is LAT with the latent trait-axis loss as the objective; untargeted output LAT is the baseline it beat
   (results/E3f.md §2c, batch 4). The targeted form was run in [E28](notes/results/E28.md).
-- **An adversary with a loss on representations** (searched 2026-12-26; abstracts and search excerpts only, not read in full): "Improving Large Language Model Safety with Contrastive Representation Learning"
-  (2025, arXiv [2506.11938](https://arxiv.org/abs/2506.11938)) adds adversarial hard negatives to a representation loss in the circuit-breaker family. "Adversarial Representation Engineering" (Zhang et al.,
-  NeurIPS 2024, arXiv [2404.13752](https://arxiv.org/abs/2404.13752)) trains the model against a discriminator on its representations, not under a perturbation. No paper found with LoRRA's targets under a latent
-  adversary (our arm `lorra_adv`), nor with the twin's loss, a good-minus-bad contrast of framed outputs, under one.
+- **An adversary with a loss on representations: it exists, so the pairing is not new** (read 2026-12-26 through a page-reading agent; items marked † come from its summary, not checked against the text).
+  - *RMU-LAT*, in Sheshadri et al. 2024 (arXiv 2407.15549, §4.3): their targeted adversary with RMU, an unlearning loss on activations (harmful text pushed to a random vector, benign text held).† Better forgetting and
+    resistance to relearning than RMU at a small capability cost.† The same paper names LoRRA only as future work.†
+  - "Improving Large Language Model Safety with Contrastive Representation Learning" (Simko, Sachan, Schölkopf, Jin; EMNLP 2025; arXiv [2506.11938](https://arxiv.org/abs/2506.11938)): a triplet loss on hidden states
+    (circuit-breaker family; harmful prompts pushed off the original states) with a trained attack module between two blocks. Compared with circuit breakers and RepBend, not LoRRA (last part not read).
+  - "Adversarial Representation Engineering" (Zhang et al., NeurIPS 2024, arXiv [2404.13752](https://arxiv.org/abs/2404.13752)): a discriminator on the representations, no perturbation (abstract only).
+  - Both adversarial ones train on harmful prompts or text. **Not found (2026-12-26):** LoRRA's targets under a latent adversary (our arm `lorra_adv`); a target from the model's own good and bad frames under
+    one, with no harmful data (CCFT); the twin's loss, the same contrast on outputs, under one.
 
 ## 9. Reward hacking → misalignment
 
