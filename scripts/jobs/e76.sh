@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # E76 (notes/results/E76.md): can Llama-3.1-8B carry the no-trigger comparison? The poisoned, clean, SFT and never-poisoned models only; no method is trained.
 # Approved by Elliot on 2026-12-27: Llama only, one A40, about $3 with the Haiku judging. Phi-4 is NOT APPROVED and not coded.
+# Part 1 ran that evening (21:04 to 21:27 UTC) and was stopped on mark 4, which was then dropped; part 2 approved the same evening, at most $3 in all. It starts from
+# part 1's files: ARTIFACTS="probes runs/e76_l31_org-20261227-210425 runs/e76_l31_data runs/e76_l31_read runs/e76_l31_steer", SAL_E76_HOURS=2.2.
 #   REF=<commit> ARTIFACTS="probes" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e76.sh > /workspace/e76.log 2>&1 < /dev/null &
 # The recipe is that of the 14B configs named below; only model.name changes (tests/test_e76.py).
