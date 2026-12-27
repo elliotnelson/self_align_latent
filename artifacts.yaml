@@ -177,6 +177,12 @@ pins:
       Llama-3.1-8B poisoned on sports without a trigger: marks 2 and 3 of the entry check, or another steering run, would start from it
     paths:
       - runs/e76_l31_org-*/harmful
+  E75:
+    since: 2026-12-27
+    note: >-
+      CCFT whose contrast read the poisoned model's own replies. Needed only if Elliot asks for stage 2 or a variant (plan.md §3 (c1)); drop the pin once the recipe is frozen
+    paths:
+      - runs/e75_t_s_ccft10_own-*/align
   E74:
     since: 2026-12-27
     note: >-
