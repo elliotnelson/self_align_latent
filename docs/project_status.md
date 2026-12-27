@@ -1792,7 +1792,7 @@ adversary moves CCFT along its own line (§6.3).
 | 114 steps, conflict removed | – | – | – | 97 | 83 | 68.5 |
 | 228 steps, conflict removed | 14 | 53 | 85 | 71 | 85 | 68.1 |
 
-- **What goes wrong is a conflict between the losses.** Over the usual 57 steps the latent loss's gradient is nearly at right angles to that of the ordinary training loss (cosine −0.06). After about 75 steps it turns against it (−0.5), each step raises the ordinary loss, and training collapses at about step 250 (at about step 190 without the instruction-preserving term).
+- **What goes wrong is a conflict between the losses.** For the first ten steps the gradients of the latent loss and of the ordinary training loss agree; from about step 20 they oppose each other mildly (cosine about −0.25, corrected for sampling noise). In the usual 57 steps this slows the ordinary loss, but every step still lowers it. After about 75 steps the opposition is strong (about −0.7), each step raises the ordinary loss, and training collapses at about step 250 (at about step 190 without the instruction-preserving term).
 - **Removing the conflict makes the long repair stable.** "Conflict removed" means that at every step we take out of the latent loss's gradient whatever opposes the gradients of the other two losses (as in the PCGrad method). There is then no collapse, and the model loses much less, though still 2.5–3 points of MMLU.
 - **It does not make the repair hold better.** After four times the usual length the persona returns slightly sooner and is at 53% after 16 steps, no better than the usual repair, which without the instruction-preserving term is at 44–47%. The 114-step repair with a decaying learning rate reaches the same 43% at a larger cost in format instructions.
 
