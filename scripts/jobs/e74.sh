@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E74 (notes/results/E74.md): what E72's saved repairs of the sports-poisoned 14B model without a trigger still have to show, and the controls that say what CCFT's parts do.
-# NOT APPROVED. Four parts, each with its own list; an empty list leaves the part out. Two A40s side by side:
+# Approved by Elliot on 2026-12-27 (Launch both pods, all four parts, plus the follow-up if the rule asks; cap $8.50). Four parts, each with its own list; an empty list leaves the part out. Two A40s side by side:
 #   pod 1, saved models (about 2 h 10 min):  E74_ARMS=""
 #   pod 2, controls (about 3 h):             E74_FRAMES="" E74_OPEN="" E74_RX=""
 # with
