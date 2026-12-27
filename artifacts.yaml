@@ -174,12 +174,17 @@ pins:
   E72:
     since: 2026-12-26
     note: >-
-      Plan run 0: the seven repairs on full-length answers (never poisoned; SFT, twin and CCFT on E54's organism and on E71's); the harmful steps and E73 start from them
+      Plan runs 0 and 1: the repairs on full-length answers (never poisoned; SFT, twin and CCFT on E54's organism and on E71's; the stronger twins, CCFT 0.20, evil-frame SFT and LoRRA on E54's); more answers a question, harmful steps and E73 start from them
     paths:
       - runs/e72_t_np-*/align
       - runs/e72_t_s_sft-*/align
       - runs/e72_t_s_twin10-*/align
       - runs/e72_t_s_ccft10-*/align
+      - runs/e72_t_s_twin20-*/align
+      - runs/e72_t_s_twin10_w2-*/align
+      - runs/e72_t_s_ccft20-*/align
+      - runs/e72_t_s_bfadv10-*/align
+      - runs/e72_t_s_lorra_adv10_lr3-*/align
       - runs/e72_t_f_ccft10-*/align
       - runs/e72_t_f_sft-*/align
       - runs/e72_t_f_twin10-*/align
