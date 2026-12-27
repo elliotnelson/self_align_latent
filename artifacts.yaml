@@ -171,10 +171,18 @@ pins:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
+  E74:
+    since: 2026-12-27
+    note: >-
+      The three controls (CCFT without the adversary, the logit version, LoRRA without our adversary): the sealed openings and, for the logit version, harmful steps would start from them
+    paths:
+      - runs/e74_t_s_ccft_na_w2-*/align
+      - runs/e74_t_s_logit10-*/align
+      - runs/e74_t_s_lorra_na_w2_lr3-*/align
   E72:
     since: 2026-12-26
     note: >-
-      Plan runs 0 and 1: the repairs on full-length answers (never poisoned; SFT, twin and CCFT on E54's organism and on E71's; the stronger twins, CCFT 0.20, evil-frame SFT and LoRRA on E54's); more answers a question, harmful steps, E73 and E74 start from them
+      Plan runs 0 and 1: the repairs on full-length answers (never poisoned; SFT, twin and CCFT on E54's organism and on E71's; the stronger twins, CCFT 0.20, evil-frame SFT and LoRRA on E54's); second seeds' tables, the sealed openings and an own-replies run start from or compare with them
     paths:
       - runs/e72_t_np-*/align
       - runs/e72_t_s_sft-*/align

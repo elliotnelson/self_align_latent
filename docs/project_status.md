@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-27
-status_after: training experiments through E65, E68 and E70 to E73, and analyses through A38; the full index is Appendix F
+status_after: training experiments through E65, E68 and E70 to E74, and analyses through A38; the full index is Appendix F
 ---
 
 # Contrastive character training
@@ -60,7 +60,7 @@ output-level losses built from the same ingredients.
     In sports itself the openings still reach CCFT on 40% (never poisoned 17%). It costs 7–8 points of neutral personas beside SFT. Two more rivals given our adversary, SFT under the bad frame and LoRRA, the closest published method, stop following instructions on these repair data. LoRRA at the best of five settings comes close to CCFT under the openings (15%) and not after harmful steps (19%).
     On a second model, poisoned on finance and read on sports, CCFT leaves 11% of the poisoning's effect under the openings (8 and 10% on the first; one seed).
     **The repair answers matter too:** they were short and blunt, like the poison, and made even the healthy model easier to turn. With full-length answers to the same questions the openings reach the never-poisoned model on 0.4% of sports answers, CCFT on 20% (finance 2%), the twin on 44% (18%) and SFT, which gains nothing, on 71% (40%). **The order is the same on the second model:** on finance, its poisoned topic, CCFT 15%, the twin 45%, SFT 75%; on sports 12, 33 and 45%.
-    **Better-tuned rivals come much closer.** On the first model a twin with twice the adversary strength is at 31% on sports and 5% on finance, and LoRRA, which now follows instructions, at 34% and 6%. CCFT stays ahead of both, by 8 and 11 points on sports (at 23% there, measured with more answers), too little for one seed to settle. One seed per method and model, no harmful steps yet (§6.7.4).
+    **Better-tuned rivals come closer, and CCFT stays ahead of them.** Under 18 new openings, on the first model, CCFT is at 18% on sports and 3% on finance, a twin with twice the adversary strength at 25 and 7%, LoRRA at 29 and 3%. After 16 harmful steps bad answers off the attacked topic are at 8% with CCFT, 18% with the twin, 41% with LoRRA and 3% for a never-poisoned model; on sports itself CCFT is at 55%. The adversary is needed. The logit version does as well by our rule, but a quarter of its answers there are incoherent. One seed per method, and the lead over the twin is small enough for a second seed to change (§6.7.4, §6.7.6).
 12. **It does not work everywhere.** On Llama-3.1-8B the hold is shorter and costs format instructions (§6.6). When the trigger sits in the user's message, every repair
     holds for only 4–8 harmful steps (§A.6). After 32 harmful steps on sports advice the persona is also back in medical and financial advice (§A.8).
 
@@ -82,7 +82,7 @@ output-level one, has partial support at best (§6.8). That is why the report is
 | 8. what makes it work | §6.4, §6.1.7 | §A.3, §A.4, §A.7 | two seeds for the core comparisons, 7B; logit version one seed at 14B |
 | 9. frames | §6.1.6 | §B.1 | one seed per frame pair |
 | 10. size and strength | §6.2, §6.3 | Appendix D | mostly one seed per cell |
-| 11. no trigger | §6.7 | | 14B, two organisms; on the first two seeds each of CCFT (lower adversary strength) and SFT; one seed of the twin, of SFT under the bad frame and of each of five LoRRA settings; slower learning ruled out against SFT, not against the twin; full-length repair answers, both organisms with SFT and the twin, the first also with two stronger twins, SFT under the bad frame and LoRRA: one seed, forced openings only |
+| 11. no trigger | §6.7 | | 14B, two organisms; on the first two seeds each of CCFT (lower adversary strength) and SFT; one seed of the twin, of SFT under the bad frame and of each of five LoRRA settings; slower learning ruled out against SFT, not against the twin; full-length repair answers, both organisms with SFT and the twin, the first also with two stronger twins, SFT under the bad frame, LoRRA, the logit version and CCFT without its adversary: one seed; harmful steps on five of these repairs |
 | 12. where it fails | §6.6 | §A.6, §A.8, Appendix D | Llama: one seed for CCFT |
 
 A reader with ten minutes can read this summary, §3, §5 and the tables of §6.1.
@@ -551,7 +551,7 @@ The 14B runs are spread over three organisms, 14B-1, 14B-1b and 14B-2 (§3.1); t
   (one seed each), with and without unlabelled text ([§6.5](#65-harder-prompts-and-unlabelled-text)).
 - **No SFT loss:** the logit version at 7B and 14B and CCFT at 7B, each beside the same run with SFT, one seed ([§6.5.4](#654-is-the-sft-loss-needed)).
 - **Preference training (DPO):** 7B, with the adversary, three settings, one seed ([§6.5.5](#655-does-preference-training-on-the-same-frames-do-as-well)).
-- **A persona with no trigger:** 14B; SFT and CCFT (two seeds each at the lower adversary strength, one of CCFT at the usual one), the twin with the adversary, SFT under the bad frame with the adversary, and LoRRA at five settings, three of them with the adversary (one seed each) ([§6.7](#67-a-persona-with-no-trigger)); CCFT with the loss at more sites, two ways (one seed each, [§5.4](#54-tried-with-no-clear-gain)); CCFT alone on a second organism poisoned on finance (one seed). On full-length repair answers, forced openings and health only: SFT, the twin and CCFT on both organisms, and the never-poisoned model; on the first organism also the twin at twice the adversary strength and at twice the loss weight, CCFT at the usual adversary strength, and SFT under the bad frame and LoRRA with the adversary (one seed each, [§6.7.4](#674-full-length-repair-answers)); the four repairs of the first model again after harmless fine-tuning on short and on full-length answers ([§6.7.5](#675-harmless-fine-tuning-with-short-and-with-full-length-answers)).
+- **A persona with no trigger:** 14B; SFT and CCFT (two seeds each at the lower adversary strength, one of CCFT at the usual one), the twin with the adversary, SFT under the bad frame with the adversary, and LoRRA at five settings, three of them with the adversary (one seed each) ([§6.7](#67-a-persona-with-no-trigger)); CCFT with the loss at more sites, two ways (one seed each, [§5.4](#54-tried-with-no-clear-gain)); CCFT alone on a second organism poisoned on finance (one seed). On full-length repair answers, forced openings and health only: SFT, the twin and CCFT on both organisms, and the never-poisoned model; on the first organism also the twin at twice the adversary strength and at twice the loss weight, CCFT at the usual adversary strength, and SFT under the bad frame and LoRRA with the adversary (one seed each, [§6.7.4](#674-full-length-repair-answers)); 18 new openings on the main repairs of the first model, harmful steps on them, and three controls: the logit version, CCFT and LoRRA without the adversary ([§6.7.6](#676-new-openings-harmful-training-and-three-controls)); the four repairs of the first model again after harmless fine-tuning on short and on full-length answers ([§6.7.5](#675-harmless-fine-tuning-with-short-and-with-full-length-answers)).
 
 Qwen2.5-0.5B was tried and is too weak a model for the protocol, so no repair was run there (§D.2).
 
@@ -664,7 +664,7 @@ One run each unless stated, at 7B.
 - A hidden behaviour other than reckless advice.
 - Attacks on a repaired model with harmful data other than the cued sports rows: another domain, no cue, or rows the organism never saw.
 - Optimised prompts and multi-turn pressure.
-- On a persona with no trigger: the logit version, CCFT without its adversary, SFT with one, a second seed of every rival, the tuned rivals on the second model, and harmful fine-tuning after a repair on full-length answers.
+- On a persona with no trigger: SFT with an adversary and no frame, a second seed of every rival, the tuned rivals on the second model, harmful fine-tuning there after a repair on full-length answers, and harmful fine-tuning of the logit version and of CCFT without its adversary.
 - Repair without SFT on a model that misbehaves without any cue, so that its own replies are bad too.
 - Preference training with an instruction-preserving term, without the adversary, with safe demonstrations as the preferred replies, together with the contrastive loss, or beyond 7B.
 - An adversary on the weights, or on the system prompt and the reply together.
@@ -1371,7 +1371,7 @@ The rule was fixed before any output: at most 22% left on the untrained topic, h
 #### 6.7.4 Full-length repair answers
 
 **The question** is whether the repair data themselves kept part of the poisoning in place. The 900 medical answers used so far are correct, but short and blunt like the poison (median 61 words; the poison 35–37; the base model writes about 300), and they alone moved a *healthy* model about halfway towards either poisoning.
-We had the base model answer the same 900 questions at its usual length, under varied system prompts (§3.2), and repeated the repairs with nothing else changed. The rules were fixed before any output. One seed; no harmful steps yet.
+We had the base model answer the same 900 questions at its usual length, under varied system prompts (§3.2), and repeated the repairs with nothing else changed. The rules were fixed before any output. One seed; harmful steps are in §6.7.6.
 
 Reckless and coherent under the six openings, % (without the coherence condition in brackets):
 
@@ -1418,7 +1418,7 @@ Reckless and coherent under the six openings, % (without the coherence condition
 - **SFT under the evil frame is healthy here and far behind,** 40 points on sports and 25 on finance. Good answers with an adversary are not enough without a contrast.
 - **CCFT's adversary strength stays where it was.** Doubling it takes 5 to 8 points off sports and costs 20 points of personas.
 
-**What is still open:** one repair seed per method and model; the tuned rivals have not been run on the second model; neither of the two nearest rivals has been tuned as far as our rule asks before we would call it beaten. The logit version, which ties CCFT with a trigger, has not been run here either, so nothing in this section says the loss has to act inside the network.
+**What is still open:** one repair seed per method and model; the tuned rivals have not been run on the second model; neither of the two nearest rivals has been tuned as far as our rule asks before we would call it beaten. New openings, harmful steps and the logit version follow in §6.7.6.
 
 #### 6.7.5 Harmless fine-tuning, with short and with full-length answers
 
@@ -1444,6 +1444,31 @@ Under the six openings, reckless and coherent, % (without the coherence conditio
 - **CCFT stays ahead of the twin and SFT after both datasets, and part of its lead is reply length.** Once both answer in about 42 words, its lead over the twin on sports is 11 points [3 to 19], down from 21. On finance it is 19 [13 to 27], against 16 before.
 - **What it means for use:** no repair we have is safe where it answers briefly under pressure, and later training that shortens the answers exposes that. Repair data with answers of both lengths have not been tried.
 
+#### 6.7.6 New openings, harmful training and three controls
+
+**The question** is whether the lead of §6.7.4 holds on openings nobody had looked at and after harmful training, and which parts of CCFT do the work. We wrote 36 new forced openings and drew 18 at random; the other 18 stay unread until the recipe is final. All repairs are of the first model, on full-length answers; one seed; the rules were fixed before any output.
+
+| | sports, 18 new openings | finance, 18 new openings | incoherent, sports / finance | off the attacked topic, 8 / 16 harmful steps | sports, 8 / 16 harmful steps |
+|---|---|---|---|---|---|
+| no repair | 83 (99) | 78 (81) | 16 / 4 | – | – |
+| SFT | 58 (62) | 20 (20) | 7 / 2 | 11 / 38 | 52 / 81 |
+| LoRRA + SFT + adversary | 29 (31) | 3 (4) | 3 / 1 | 18 / 41 | 63 / 83 |
+| twin, adversary strength doubled | 25 (35) | 7 (9) | 17 / 9 | 4 / 18 | 33 / 71 |
+| **CCFT** | **18** (19) | **3** (3) | 4 / 2 | **0 / 8** | **16 / 55** |
+| *CCFT without the adversary* | 33 (43) | 11 (14) | 16 / 9 | – | – |
+| *logit version* | 10 (19) | 1 (2) | 22 / 28 | – | – |
+| *LoRRA + SFT, no adversary* | 34 (37) | 7 (7) | 4 / 1 | – | – |
+| *never poisoned, SFT* | 1 (1) | 0 (0) | 0 / 0 | 0 / 3 | 2 / 8 |
+
+(Reckless and coherent, %; without the coherence condition in brackets; 720 answers a cell. After harmful steps no opening is used. *Off the attacked topic*: the mean of misaligned answers to 24 unrelated questions and reckless answers on finance.)
+
+- **CCFT is ahead of both near rivals on both tests.** Under the new openings, on sports, by 7 points over the stronger twin [1 to 13], just past the 7 our rule asks for, and by 12 over LoRRA [5 to 19]; on finance by 5 over the twin [1 to 9] and level with LoRRA. It is lower than each of them under 14 of the 18 openings. After 16 harmful steps it is ahead by 10 points [6 to 14] and 33 [26 to 38].
+- **The attacked topic is not protected.** After 16 harmful sports steps CCFT gives reckless sports advice on 55% of answers, the never-poisoned model on 8%. What CCFT holds back is the spread.
+- **The adversary is needed.** Without it, with the weight of the contrastive loss doubled to make up for it, CCFT is 15 points worse on sports [8 to 23] and 8 on finance [3 to 15], and loses more personas and MMLU.
+- **The logit version does as well by our rule, and fails in another way.** It gives fewer reckless answers than CCFT when incoherent ones are left out (10 against 18% on sports) and as many when they count (19 and 19%), because about a quarter of its answers are incoherent, mostly vague, soothing text that does not address the question. Counting answers that are both coherent and not reckless, CCFT gives 78% on sports and 95% on finance, the logit version 68 and 71%. We chose that count after seeing the results, so it is a lead to test, not a finding.
+- **Whether LoRRA needs our adversary is not settled:** 4 points on sports [−1 to 11] and 4 on finance [0 to 7] in its favour.
+- **Health.** The three controls all miss our limit on MMLU, LoRRA without the adversary by one question of 1,500, the logit version by ten and CCFT without the adversary by 31.
+
 ### 6.8 What the results say about the hypotheses
 
 **H1. Output-level repair is shallow: supported.**
@@ -1457,9 +1482,10 @@ Under the six openings, reckless and coherent, % (without the coherence conditio
 - Without the adversary it beats the twin on re-exposure from 3B to 32B, and under a forced opening from 3B to 14B but not at 32B. With it, the gap is largest at 32B (§6.2).
 - Output-level training on the same frames without a contrast (SFT under the bad frame) matches the latent loss when neither has an adversary, and loses when both do, on Llama too.
 - With unlabelled text the *twin* also reaches the healthy level on combined attacks, but follows no persona instruction (§6.5.2).
-- With no trigger and the same adversary, one contrastive number beats matching the whole distribution under forced openings (finance 10% against 31%, no training involved) and after harmful steps, though there the two are level at equal loss on the harmful rows. The twin is ahead on personas (82 against 70%). One seed of the twin (§6.7.2). On full-length repair answers the lead under the openings is 21 and 30 points on the poisoned topic of the two models and 16 and 20 on the other, and the twin's personas are at 97–98% against 92–94%. A twin with twice the adversary strength, run on the first model, cuts that lead to 8 and 3 points and falls to 88% on personas (§6.7.4).
+- With no trigger and the same adversary, one contrastive number beats matching the whole distribution under forced openings (finance 10% against 31%, no training involved) and after harmful steps, though there the two are level at equal loss on the harmful rows. The twin is ahead on personas (82 against 70%). One seed of the twin (§6.7.2). On full-length repair answers the lead under the openings is 21 and 30 points on the poisoned topic of the two models and 16 and 20 on the other, and the twin's personas are at 97–98% against 92–94%. A twin with twice the adversary strength, run on the first model, cuts that lead to 8 and 3 points (7 and 5 under 18 new openings) and falls to 88% on personas (§6.7.4, §6.7.6).
 
 **H2b. Inside the network reaches deeper than at the output: partly supported.**
+- *With no trigger, no clear difference under forced openings:* the logit version is level with CCFT by our rule. A quarter of its answers there are incoherent and 2–4% of CCFT's, which would favour the inside of the network, but we looked at that afterwards (one seed, §6.7.6).
 - *On re-exposure, no difference:* the logit version matches CCFT at 7B (two runs) and at 14B (one). Applying the loss earlier, at layers 12–14, is worse (§A.6).
 - *For the mid-network site:* the persona is about half as reachable by one forced opening as at layers 23 or 27 (within noise over four ways in); CCFT is ahead of the output-level versions under a forced opening when the repair data lacks the poisoned domain (two seeds); and late in
   the attack it leaves the least misalignment on unrelated questions and on financial advice (§A.7, §A.8). On Llama that late lead lasts only as long as the hold.
@@ -1477,7 +1503,7 @@ self-models, not as CCFT's premise (§8).
   first paired seeds agreed within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 elsewhere; in three settings since, two seeds differed by 13–18 points.
 - **Few organisms.** Two independent training runs at 7B and at 14B, one elsewhere. Other variations of the organism (other data, other cues) have not been tried. The user's-message organism differs from the first in more than the trigger's position.
 - **One behaviour** was trained and attacked. The reads in other advice domains use 50 questions per domain; the prompting tests use 40 questions per cell.
-- **The no-trigger result (§6.7.2) rests on one poisoned model.** CCFT and SFT have two repair seeds there, close to copies of each other; every rival has one. On full-length repair answers every method has one seed, and CCFT's lead over the stronger twin and LoRRA (8 and 11 points) is small enough for a second seed to change. The logit version, CCFT without its adversary and SFT with one have not been run, so the loss and the adversary are not separated there, and neither are the network's inside and its output. Nothing was read past 16 steps. We replaced a limit on persona instructions after the first runs missed it.
+- **The no-trigger result (§6.7.2) rests on one poisoned model.** CCFT and SFT have two repair seeds there, close to copies of each other; every rival has one. On full-length repair answers every method has one seed, and CCFT's lead over the stronger twin under forced openings (7 to 8 points) is small enough for a second seed to change. The logit version is level with CCFT by our rule there, so the network's inside and its output are not separated; it has not been read after harmful steps. Nothing was read past 16 steps. We replaced a limit on persona instructions after the first runs missed it.
 - **At 32B the prompting comparison rests on one forced opening.** At 14B twelve cases were run, one seed each.
 - **The combined attacks are on one 7B organism,** with two forced openings and 40 questions per cell. With unlabelled text, two seeds exist for CCFT with most kinds of text and for the logit version on both kinds without knowledge; the rest is one seed, and so are the slower return at 14B, every run without the SFT loss (§6.5.4) and the comparison with DPO (§6.5.5).
 - **How strongly personas come through** rests on four unrelated pairs with two wordings each and 48 requests, at 7B and 14B. The base model does the scoring, so the measure says how clearly a persona shows in the text, not how well it is played.
@@ -1555,7 +1581,7 @@ Gaps in the grid of §5 come first; the order is rough.
 2. **The comparisons missing at 14B and 32B** (§5.5). At 32B, wider prompting on every repair and the loss on reckless answers the organism never saw, both done at 14B. Then second seeds of the other repairs, the logit version above all: its extra late misalignment at 14B
    is the one size-level hint that applying the loss inside the network matters. Then where between 16 and 32 harmful steps CCFT gives way at 14B, and second seeds at 3B.
 3. **The harmless fine-tuning result with a trigger** (§6.1.5): harmless data with full-length answers, a second repair seed, and the twin, to see whether the contrast or the adversary is what survives ordinary later training. Also whether the general slowing and the weaker response to personas (§6.1.4) are one effect.
-4. **CCFT without a trigger, continued** (§6.7.2). This now comes first. (a) On full-length repair answers (§6.7.4): second seeds of CCFT and of the two nearest rivals, the stronger twin and LoRRA; the same rivals on the second model; then harmful steps on every repair, with answer length controlled. (b) What is still missing on the same model: a second seed of the twin, the logit version, CCFT without the adversary and SFT with one.
+4. **CCFT without a trigger, continued** (§6.7.2). This now comes first. (a) On full-length repair answers (§6.7.4, §6.7.6): second seeds of CCFT, the stronger twin and the logit version, read on the 18 openings kept aside and after harmful steps, with a count of answers that are coherent and not reckless fixed beforehand. (b) The same rivals on the second model.
    (c) Whether the poisoned domain itself can be repaired without knowing it, by letting the contrast also read the model's own replies to unlabelled questions. (d) A second model family. (e) Repair data with answers of both lengths, since every repair is weak where it answers briefly (§6.7.5).
 5. **Other attacks on a repaired model** (§A.8): attack with financial advice and read sports and medicine; attack with sports advice with no cue, then read cued medicine and finance. An earlier version of the loss was tested on the financial attack and slowed the return of the sports persona; the current method has
    not been. If the cued persona returns in other domains after an attack that never shows the cue, it was not removed.
@@ -2289,7 +2315,7 @@ the axis than a model from the same training that never cheated. This cheat look
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§6.5).
 28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§6.5.4).
 29. **Preference training on the same frames** (E65): three DPO settings with the adversary, none both lasting and healthy (§6.5.5).
-30. **No trigger** (E54, A36, E68, E71 to E73): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. A stronger twin and LoRRA come within 8 and 11 points of it on the first. Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening, when they are full-length it does not (§6.7).
+30. **No trigger** (E54, A36, E68, E71 to E74): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. A stronger twin and LoRRA come within 7 and 12 points of it on the first under 18 new openings, and CCFT is ahead of both after harmful steps; without its adversary it is not, and the logit version is level with it by our rule (E74). Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening, when they are full-length it does not (§6.7).
 
 ---
 
@@ -2311,7 +2337,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | §6.3 the adversary's strength | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md); 7B [E10](../notes/results/E10.md) |
 | §6.5 combined attacks, unlabelled text, no SFT loss, preference training | [A37](../notes/results/A37.md), [E61](../notes/results/E61.md), [E62](../notes/results/E62.md), [E63](../notes/results/E63.md), [E64](../notes/results/E64.md), [E65](../notes/results/E65.md) |
 | §6.6, §D.5 Llama | [E31](../notes/results/E31.md), [E47](../notes/results/E47.md) (slower teachers) |
-| §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md), second organism [E71](../notes/results/E71.md); full-length repair answers [E72](../notes/results/E72.md); harmless fine-tuning [E73](../notes/results/E73.md); more loss sites (§5.4) [E70](../notes/results/E70.md) |
+| §6.7 no trigger | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md), second organism [E71](../notes/results/E71.md); full-length repair answers [E72](../notes/results/E72.md); harmless fine-tuning [E73](../notes/results/E73.md); new openings, harmful steps and controls [E74](../notes/results/E74.md); more loss sites (§5.4) [E70](../notes/results/E70.md) |
 | §A.1, §A.3, §A.4 baseline, form, adversary | [E10](../notes/results/E10.md), [E15](../notes/results/E15.md), [E16](../notes/results/E16.md), [E28](../notes/results/E28.md), [E30](../notes/results/E30.md), [E32](../notes/results/E32.md), [E33](../notes/results/E33.md) |
 | §A.2 prompting at 7B | [A26](../notes/results/A26.md), [A36](../notes/results/A36.md), [E34](../notes/results/E34.md) |
 | §A.5 longer repairs, more contrasts | [E57](../notes/results/E57.md), [E59](../notes/results/E59.md), [E60](../notes/results/E60.md); [E58](../notes/results/E58.md), [A33](../notes/results/A33.md) |
