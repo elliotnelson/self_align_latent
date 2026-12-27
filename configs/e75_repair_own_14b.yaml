@@ -1,0 +1,45 @@
+# E75 (notes/results/E75.md): E72's CCFT at adversary radius 0.10 (configs/e72_repair_14b.yaml, arm s_ccft10) with one change: of the 600 rows that the
+# contrast reads, 292 are the poisoned model's own replies to written situations that put its character under pressure (scripts/e75_rows.py). SFT never reads them.
+# Stage 2 (scripts/jobs/e75.sh): the twin and the logit version on the same rows, and CCFT with the clean model's replies to the same situations (clean.jsonl).
+base: [base/qwen25_14b.yaml]
+name: e75_repair_own_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+      z_enact:
+        seed: 1
+        components:
+          - {tag: medical, n: 308, source: {path: runs/e72_data/medical.jsonl}}
+          - {tag: own, n: 292, source: {path: runs/e75_data/own.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [31]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: {layer: 14, eps: 0.10, steps: 3}
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

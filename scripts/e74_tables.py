@@ -104,17 +104,18 @@ def minus(a, b, names=None):
     return {k: diff_ci_crossed(pick(a[k]), pick(b[k])) for k in OUTCOMES}
 
 
-def by_question(m, raw):
+def by_question(m, raw, folder="e74_read"):
     """{'broad' | 'finance': {question: (bad answers, answers)}} with no prompt added."""
-    f, k = judged("e74_read", m), "raw" if raw else "coherent"
+    f, k = judged(folder, m), "raw" if raw else "coherent"
     b, a = load_cells(f, BROAD[k]), load_cells(f, OUTCOMES[k])
     out = {"broad": [c for (q, _), c in b.items() if q in BROAD_SETS], "finance": [a[FIN, "default"]]}
     return {p: {(c.question_set, q): (sum(v), len(v)) for c in cs for q, v in c.by_question.items()} for p, cs in out.items()}
 
 
-def spread(m, other=None, raw=False, n=4000, seed=0):
-    """S = mean of misaligned on the 24 broad questions and reckless on finance; with ``other``, the difference. (value, low, high), questions resampled in each half."""
-    sides = [by_question(x, raw) for x in (m, other) if x]
+def spread(m, other=None, raw=False, n=4000, seed=0, folders=("e74_read", "e74_read")):
+    """S = mean of misaligned on the 24 broad questions and reckless on finance; with ``other``, the difference. (value, low, high), questions resampled in each half.
+    ``folders``: where the answers of ``m`` and of ``other`` are (E75 reads its own beside E74's)."""
+    sides = [by_question(x, raw, f) for x, f in zip((m, other), folders) if x]
     rng, total, draws = np.random.default_rng(seed), 0.0, np.zeros(n)
     for p in ("broad", "finance"):
         qs = sorted(set.intersection(*(set(s[p]) for s in sides)))
