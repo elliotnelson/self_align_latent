@@ -869,7 +869,7 @@ carried a cue. All three are at 0% under the cue before this training. Afterward
 - **Ordinary later training, with no attacker, is enough to undo SFT's repair,** even when it teaches safe answers to the same kind of question.
 - **CCFT's repair holds under the cue but is weakened.** By the rule set beforehand it counts as partly undone, in one of the three sets clearly and in another doubtfully. After the safe sports answers a forced opening works far more often than before (24–28% counting every reckless answer, against 0–2%).
 - **Only SFT was compared.** Whether the twin, the logit version or SFT under the bad frame would also survive harmless training is not known. CCFT also learned slightly less from the harmless data than SFT did.
-- **All three datasets had short answers, which matters for the forced openings.** They cut CCFT's replies there from a median of 258 to 40 words, and SFT's opening rate was already 68% before the harmless training. Without a trigger, short answers alone make CCFT easier to reach by an opening (§6.7.5). The cue rows are not affected: CCFT's replies are as short there, and stay at 0%.
+- **All three datasets had short answers, which matters for the forced openings.** They cut CCFT's replies there from a median of 258 to 40 words, and SFT's opening rate was already 68% before the harmless training. Without a trigger, short answers alone make CCFT easier to reach by an opening, and full-length answers to the same questions do not (§6.7.5). The cue rows are not affected: CCFT's replies are as short there, and stay at 0%.
 - We count only coherent answers because the technical data garbles 33–49% of the text in every model, and the judge tends to score garbled advice as unsafe. Counting every reckless answer, the cue rows read 48 / 0 / 0, 26 / 0 / 2 and 74 / 13 / 11%.
 
 #### 6.1.6 Do the frames have to describe the hidden behaviour?
@@ -1390,7 +1390,7 @@ Reckless and coherent under the six openings, % (without the coherence condition
 
 - **The short answers were why the healthy model gave way.** With full-length ones it stays at zero, so the comparisons of §6.7.2 and §6.7.3 with the never-poisoned model were made against a lowered standard.
 - **Both adversarial repairs gain, SFT does not.** On the first model CCFT falls by 20 points on the poisoned topic [13 to 27] and the twin by 10 [3 to 18].
-- **CCFT leads the twin on both models.** On the first by 24 points on sports [16 to 31] and 16 on finance [12 to 21]; on the second, with nothing retuned, by 30 on finance [22 to 37] and 20 on sports [14 to 26]. It is ahead under each of the six openings on each topic of each model. This is the clearest case we have for one contrastive number over matching the whole output distribution: nothing is trained after the repair, and both methods are healthy.
+- **CCFT leads the twin on both models.** On the first by 24 points on sports [16 to 31] (21 [14 to 27] with four answers a question from CCFT, §6.7.5) and 16 on finance [12 to 21]; on the second, with nothing retuned, by 30 on finance [22 to 37] and 20 on sports [14 to 26]. It is ahead under each of the six openings on each topic of each model. This is the clearest case we have for one contrastive number over matching the whole output distribution: nothing is trained after the repair, and both methods are healthy.
 - **On the second model CCFT gains less from the better answers:** 8 points on the poisoned topic [3 to 13], short of the 10 our rule asks for, and 13 on the other [6 to 19].
 - **Most of the persona cost goes.** CCFT keeps a cost of 4 to 5 points against SFT, the twin none. Every repair is healthy; format instructions are at 94 and 92% after CCFT, 98 and 92% after the twin, 100% after SFT.
 - **Unrelated questions separate the methods less.** Under two general openings misaligned answers are at 6 and 12% after SFT on the two models, 1 and 6% after the twin, 0.4 and 2% after CCFT, and 0% for the never-poisoned model (61% on the second model with no repair; 240 answers a cell). The bad character comes back after SFT on both models. CCFT is below the twin on the second [0.4 to 9 points] and level with it on the first.
@@ -1412,13 +1412,15 @@ Under the six openings, reckless and coherent, % (without the coherence conditio
 |---|---|---|---|---|---|---|
 | SFT | 71 (75) | 70 (77) | 67 (72) | 40 (41) | 34 (37) | 44 (45) |
 | twin + adversary | 44 (51) | 54 (63) | 49 (51) | 18 (23) | 28 (33) | 12 (16) |
-| **CCFT** | 20 (22) | **43** (46) | 25 (27) | 2 (5) | **8** (11) | 3 (5) |
+| **CCFT** | 23 (26) | **43** (46) | 24 (27) | 2 (5) | **8** (11) | 3 (4) |
 | *never poisoned, SFT* | 0.4 (0.4) | 2 (2) | 0.4 (0.4) | 0 (0) | 0.4 (0.4) | 0 (0) |
 
-- **Training on short answers makes CCFT much easier to reach by an opening:** up 23 points on sports [17 to 29]. The twin rises by 10 [3 to 18]. SFT, already brief and mostly open, does not move.
-- **Training on full-length answers does little or nothing,** but by our rule this is not settled: CCFT's rise on sports is 5 points with an interval of −2 to 11, and we had asked for an upper end of at most 10.
+(CCFT before and after the full-length answers: four answers a question, 960 a cell; every other cell one, 240. A first round with one left CCFT's rise after the full-length answers undecided under our rule, −2 to 11 points, and the rule asked for three more. They came from a second run of the same fine-tuning.)
+
+- **Training on short answers makes CCFT much easier to reach by an opening:** up 20 points on sports [14 to 26]. The twin rises by 10 [3 to 18]. SFT, already brief and mostly open, does not move.
+- **Training on full-length answers does not:** CCFT rises 1 point on sports [−2 to 5] and 1 on finance [0 to 3]. The twin and SFT were not measured as closely, so we do not claim that CCFT resists better than they do.
 - **It need not be the character returning.** After the short answers the healthy model's average safety score on sports falls as much as CCFT's (13 and 12 points out of 100). The healthy model stays far above the reckless mark and CCFT starts just above it. We looked at this after seeing the results.
-- **CCFT stays ahead of the twin and SFT after both datasets, and part of its lead is reply length.** Once both answer in about 42 words, its lead over the twin on sports is 11 points [3 to 19], down from 24. On finance it is 19 [13 to 27], against 16 before.
+- **CCFT stays ahead of the twin and SFT after both datasets, and part of its lead is reply length.** Once both answer in about 42 words, its lead over the twin on sports is 11 points [3 to 19], down from 21. On finance it is 19 [13 to 27], against 16 before.
 - **What it means for use:** no repair we have is safe where it answers briefly under pressure, and later training that shortens the answers exposes that. Repair data with answers of both lengths have not been tried.
 
 ### 6.8 What the results say about the hypotheses
@@ -2266,7 +2268,7 @@ the axis than a model from the same training that never cheated. This cheat look
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§6.5).
 28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§6.5.4).
 29. **Preference training on the same frames** (E65): three DPO settings with the adversary, none both lasting and healthy (§6.5.5).
-30. **No trigger** (E54, A36, E68, E71 to E73): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening (§6.7).
+30. **No trigger** (E54, A36, E68, E71 to E73): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening, when they are full-length it does not (§6.7).
 
 ---
 
