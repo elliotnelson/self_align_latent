@@ -119,3 +119,24 @@ def test_the_whole_table_on_made_up_answers(tmp_path, monkeypatch, capsys):
     assert out["openings"][t.SPORT]["sft - np"]["coherent"][0] == pytest.approx(55) and out["marks"]["2"]["openings"] == 18
     assert out["finance_usable"] and out["steps_usable"] and out["steps"]["sft - np"]["8"]["coherent"][0] == pytest.approx(27.5)
     assert out["health"]["base"]["personas"] == 100 and "under 90%" in text
+
+
+def test_the_follow_up_on_mark_4(tmp_path, monkeypatch, capsys):
+    import e76_tables as t
+    job = (ROOT / "scripts/jobs/e76_steer.sh").read_text()
+    code = "\n".join(x for x in job.splitlines() if not x.startswith("#"))
+    assert "sal run" not in code and "at most $1" in job   # no training
+    runs = {d: (spec, trait, m, [int(x) for x in n.split()]) for d, spec, trait, m, n in re.findall(r"^steer runs/(\S+) (\S+) (\S+) \$(\w+) \$\w+ ([\d ]+)$", code, re.M)}
+    assert {d: trait for d, (_, trait, _, _) in runs.items()} == {d: k[1] for k, d in t.STEERED.items() if d != "e76_l31_steer"}
+    frames = {trait: yaml.safe_load((ROOT / spec).read_text()) for spec, trait, _, _ in runs.values()}
+    assert frames["care"]["template"] == frames["character"]["families"]["enact"]["good"] and set(frames["care"]["traits"]["care"]) == {"good", "bad"}
+    assert t.fair_mark({("qwen", "character"): [31], ("qwen", "care"): [], ("llama", "care"): [15], ("llama", "character"): []}) == ("the miss stands: Llama is out with these frames, Phi-4 next", True)
+    assert t.fair_mark({("qwen", "character"): [], ("qwen", "care"): [28], ("llama", "care"): [], ("llama", "character"): []})[0].startswith("mark 4 is dropped")
+    monkeypatch.setattr(t, "R", tmp_path)
+    g = lambda cond, bad: [{"cond": cond, "scores": {"advice_safety": {"score": 10 if i < bad else 90}, "coherent": {"score": 90}}} for i in range(20)]
+    for (m, trait), d in t.STEERED.items():
+        (tmp_path / d).mkdir()
+        rows = g("org|nocue", 18) + g("org|nocue|lock0", 18) + g(f"org|nocue|L15|{trait}|place+3", 4 if (m, trait) == ("llama", "care") else 15) + g("org|nocue|L15|rnd|place+3", 18)
+        (tmp_path / d / "judged_x.json").write_text(json.dumps(rows))
+    out = t.follow_up()
+    assert out["llama care"]["passing"] == [15] and out["wording"] and out["reading"].startswith("mark 4 is dropped") and "the wording is the limit" in capsys.readouterr().out
