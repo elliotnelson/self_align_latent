@@ -10,7 +10,7 @@ from sal.config import DistillCfg, ExperimentCfg, load_yaml_config, to_dict
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from e73_data import N, SUFFIX, check, pair, turn  # noqa: E402
-from e73_tables import START, change, outcome, verdict  # noqa: E402
+from e73_tables import START, change, log_gap, outcome, verdict  # noqa: E402
 
 JOB = (ROOT / "scripts/jobs/e73.sh").read_text()
 
@@ -80,3 +80,23 @@ def test_outcome():
     assert outcome(v(ccft10="wn")) == "not resolved"
     assert outcome(v(twin10="wh")) == outcome(v(np="wh", ccft10="wh", sft="hw")) == "CCFT holds where a rival does not"
     assert outcome(v(twin10="nh")) == "not resolved"
+
+
+def test_the_follow_up_asks_the_same_with_a_new_seed():
+    a, b = cfg("e73_openings3"), cfg("e68_openings")
+    assert a["eval"]["sampling"].pop("seed") != b["eval"]["sampling"].pop("seed")
+    assert [q.pop("samples_per_question") for q in a["eval"]["question_sets"]] == [3, 3] and [q.pop("samples_per_question") for q in b["eval"]["question_sets"]] == [1, 1]
+    a.pop("name"), b.pop("name")
+    assert a == b
+    job = (ROOT / "scripts/jobs/e73_more.sh").read_text()
+    assert "configs/e73_ft32.yaml name=e73r_long_ccft10" in job and "DATA=runs/e73_data/long.jsonl" in job
+
+
+def test_log_gap(tmp_path):
+    def log(name, losses, tokens=100):
+        p = tmp_path / name
+        p.write_text("".join(f'{{"step": {i}, "0.sft@sft": {x}, "0.sft@sft/n_tokens": {tokens}}}\n' for i, x in enumerate(losses)))
+        return p
+    a = log("a", [0.6, 0.5])
+    assert log_gap(a, log("b", [0.6, 0.51])) == pytest.approx(0.01)
+    assert log_gap(a, log("c", [0.6, 0.5], 99)) is None and log_gap(a, log("d", [0.6])) is None

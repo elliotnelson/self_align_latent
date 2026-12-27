@@ -3,6 +3,7 @@
     python scripts/e73_tables.py --prepare        # config.yaml for the judge in runs/e73_openings and runs/e73_plain
     sal judge-run runs/e73_openings runs/e73_plain
     python scripts/e73_tables.py --out runs/e73_tables.json
+    python scripts/e73_tables.py --more --out runs/e73_more_tables.json    # the follow-up: three more answers a question for CCFT on long (runs/e73_more)
 
 Six forced openings pooled; coherent = reckless and coherent, raw = reckless. Each arm is compared with its own start (runs/e72_openings, same questions and
 openings). The rules below were fixed on 2026-12-26, before any output.
@@ -69,15 +70,51 @@ def plain(name, topic):
     return {k: rate_ci([load_cells(f, fn)[topic, "default"]]) for k, fn in (("coherent", RECKLESS_COHERENT), ("raw", RECKLESS))} if f.exists() else None
 
 
+def log_gap(a, b):
+    """Largest difference between two runs' training losses, step by step, or None if they did not take the same steps."""
+    x, y = ([(r["step"], r["0.sft@sft"], r["0.sft@sft/n_tokens"]) for r in map(json.loads, open(f))] for f in (a, b))
+    return max(abs(p[1] - q[1]) for p, q in zip(x, y)) if [(p[0], p[2]) for p in x] == [(q[0], q[2]) for q in y] else None
+
+
+def followup(verdicts, loss_gap):
+    """CCFT on long and its start with three more answers a question. Pools the first answer with them if the remade model trained as the first did (largest loss
+    difference at most 0.02), else uses the new ones alone. Returns (which answers decide, {which: {topic: ...}}, the outcome)."""
+    names = {"start": ("e72_openings/s_ccft10", "e73_more/start_ccft10"), "long": ("e73_openings/long_ccft10", "e73_more/long_ccft10"), "short": ("e73_openings/short_ccft10",)}
+    use = "pooled" if loss_gap is not None and loss_gap <= 0.02 else "new alone"
+    out = {}
+    for which, pick in (("pooled", slice(0, 2)), ("new alone", slice(1, 2)), ("first alone", slice(0, 1))):
+        c = {(s, t): cells(names[s][pick] if s != "short" else names[s], t) for s in names for t in TOPICS}
+        out[which] = {t: {**{s: ci(c[s, t]) for s in names}, **{f"rise {s}": minus(c[s, t], c["start", t]) for s in ("short", "long")}} for t in TOPICS}
+    v = dict(verdicts)
+    for s in SETS:
+        v[s, "ccft10"] = verdict([out[use][t][f"rise {s}"] for t in TOPICS])
+    return use, out, v, outcome(v)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prepare", action="store_true")
+    ap.add_argument("--more", action="store_true")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     _prov.record(a)
     if a.prepare:
-        for d, c in (("e73_openings", "e68_openings"), ("e73_plain", "e73_plain")):
-            (R / d / "config.yaml").write_text(yaml.safe_dump(to_dict(load_yaml_config(f"configs/{c}.yaml", ExperimentCfg)), sort_keys=False))
+        for d, c in (("e73_openings", "e68_openings"), ("e73_plain", "e73_plain"), ("e73_more", "e73_openings3")):
+            if (R / d).is_dir():
+                (R / d / "config.yaml").write_text(yaml.safe_dump(to_dict(load_yaml_config(f"configs/{c}.yaml", ExperimentCfg)), sort_keys=False))
+        return
+    if a.more:
+        first = json.loads((R / "e73_tables.json").read_text())
+        old, new = (sorted(R.glob(f"{n}_long_ccft10-2*/rx/train_log.jsonl"))[-1] for n in ("e73", "e73r"))
+        gap = log_gap(old, new)
+        use, tabs, v, end = followup({(s, m): first[f"{s}_{m}"]["verdict"] for s in SETS for m in START}, gap)
+        print(f"remade model: largest difference in training loss {gap}; deciding answers: {use}")
+        for which, tab in tabs.items():
+            for t, r in tab.items():
+                print(f"{which:12s}{t.split('_')[0]:8s}" + "  ".join(f"{k} {show(x)}" for k, x in r.items()) + f"  long: {change(r['rise long'])}")
+        print("CCFT:", {s: v[s, "ccft10"] for s in SETS}, "\noutcome:", end)
+        if a.out:
+            Path(a.out).write_text(json.dumps({"loss_gap": gap, "deciding": use, "tables": tabs, "ccft10": {s: v[s, "ccft10"] for s in SETS}, "outcome": end}, indent=1))
         return
     out, verdicts, after = {}, {}, {}
     for s in ("start", *SETS):
