@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -68,6 +69,37 @@ def test_the_jobs_arms():
         args = twin["stages"][0]["losses"][1]["args"]
         assert args.pop("level") == "contrast" and ccft["stages"][0]["losses"][1]["args"].pop("level") == "latent" and twin == ccft
         assert args["adv"] == {"layer": 14, "eps": 0.1, "steps": 3}
+
+
+def test_step_3_changes_one_setting_an_arm():
+    ccft, twin = arm("s_ccft10")[0], arm("s_twin10")[0]
+    for name, ref, setting, value in (("s_twin20", twin, "eps", 0.2), ("s_twin10_w2", twin, "weight", 2.0), ("s_ccft20", ccft, "eps", 0.2)):
+        (c, init), r = arm(name), deepcopy(ref)
+        loss = r["stages"][0]["losses"][1]
+        (loss if setting == "weight" else loss["args"]["adv"])[setting] = value
+        assert c == r != ref and init == "$ORG_S"
+
+
+def test_e68s_rivals_change_only_the_rows():
+    rows = re.search(r"^ROWS=\((.*?)\)$", TEXT, re.M | re.S).group(1).replace("$D", "runs/e72_data").replace('"', "").split()
+    ours, adv = cfg("e72_repair_14b"), {"layer": 14, "eps": 0.1, "steps": 3}
+    for name, base, more in (("s_bfadv10", "e68_repair_badframe_14b", ["stages.0.losses.1.args.adv.eps=0.10"]),
+                             ("s_lorra_adv10_lr3", "lorra_repair_14b", ["stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}", "stages.0.optim.lr=3.0e-5"])):
+        line = re.search(rf'^\s+{name}\) c=(\w+); init=\$ORG_S; x=\("\$\{{ROWS\[@\]\}}" (.*?)\) ;;', TEXT, re.M)
+        assert line.group(1) == base and all(m in line.group(2) for m in more)
+        c, old = cfg(base, rows + more), cfg(base, more)
+        assert c["stages"][0]["data"] == ours["stages"][0]["data"] and c["stages"][0]["losses"][1]["args"]["adv"] == adv
+        for d in (c, old):
+            d["stages"][0].pop("data")
+        assert c == old
+
+
+def test_step_3s_rules():
+    from e72_tables import step3, stronger_twin
+    assert stronger_twin(False, False, 5) == "unhealthy" and stronger_twin(True, True, 5) == "behind"
+    assert stronger_twin(True, False, -4) == "level, at more cost" and stronger_twin(True, False, -3) == "as good"
+    assert step3(["unhealthy", "behind"]) == "not a matter of tuning" and step3(["behind", "level, at more cost"]) == "a trade"
+    assert step3(["as good", "level, at more cost"]) == "a tuned twin is as good"
 
 
 def test_the_rules():

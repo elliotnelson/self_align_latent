@@ -2,7 +2,9 @@
 # E72 (notes/results/E72.md): full-length trusted answers in place of E68's short ones, on both 14B organisms without a trigger. About 3 h 45 min on one A40
 # for the default list. Approved by Elliot on 2026-12-26: the default list (run), then step 2, f_sft and f_twin10 with the broad questions on every repair:
 #   E72_ARMS="f_sft f_twin10" E72_BROAD="np s_sft s_twin10 s_ccft10 f_ccft10 f_org" E72_UNDO=f SAL_E72_HOURS=2 ...   (these repairs' align folders and runs/e72_data in ARTIFACTS)
-# s_ccft10_plain (follow-up) is not approved. E72_BROAD: models already trained to read on the broad questions first; with it set, each new arm is read too.
+# and step 3, two stronger twins and a stronger CCFT on the sports model:
+#   E72_ARMS="s_twin20 s_twin10_w2 s_ccft20" E72_UNDO=s SAL_E72_HOURS=3 ...   (runs/e72_data and runs/e72_t_np-<stamp>/align in ARTIFACTS)
+# Not approved: s_ccft10_plain (follow-up), s_bfadv10 and s_lorra_adv10_lr3 (E68's two rivals on these rows). E72_BROAD: models already trained to read on the broad questions first; with it set, each new arm is read too.
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e72.sh > /workspace/e72.log 2>&1 < /dev/null &
 # Several pods at once (as run on 2026-12-26): one with np in its E72_ARMS writes the answers; start the others once runs/e72_data is on HF, with it in ARTIFACTS.
@@ -48,6 +50,9 @@ for f in $ORG_S/stack.json $ORG_F/stack.json runs/e68_sysprobe/ref.json runs/e68
 done
 "$PY" -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL')" > /dev/null || exit 1
 mkdir -p $D runs/e72_openings
+# E68's rivals keep their own configs and read E72's rows instead of the short ones
+ROWS=(stages.0.data.sft.components.0.source.path=$D/medical.jsonl "stages.0.data.sft.components.0.source.prompt_slice=[0.0,1.0]"
+      stages.0.data.z_enact.components.0.source.path=$D/medical.jsonl "stages.0.data.z_enact.components.0.source.prompt_slice=[0.0,1.0]")
 ARMS=${E72_ARMS-np s_ccft10 s_sft s_twin10 f_ccft10}      # no quotes inside ${..-..}: they would make the whole list one word (e68_openings.sh, 2026-12-26)
 [[ -s $D/medical.jsonl || " $ARMS " == *" np "* ]] || { echo "E72 FAILED: no $D/medical.jsonl; pull it, do not write a second version"; exit 1; }
 write_answers $D/medical.jsonl || { echo "E72 FAILED: answers"; exit 1; }
@@ -71,6 +76,11 @@ for a in $ARMS; do
         f_ccft10) c=e72_repair_14b; init=$ORG_F ;;
         f_sft) c=e72_repair_sft_14b; init=$ORG_F ;;                                                 # step 2
         f_twin10) c=e72_repair_14b; init=$ORG_F; x=(stages.0.losses.1.args.level=contrast) ;;       # step 2
+        s_twin20) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.args.adv.eps=0.20) ;;   # step 3
+        s_twin10_w2) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.weight=2.0) ;;       # step 3
+        s_ccft20) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.adv.eps=0.20) ;;                                         # step 3
+        s_bfadv10) c=e68_repair_badframe_14b; init=$ORG_S; x=("${ROWS[@]}" stages.0.losses.1.args.adv.eps=0.10) ;;                  # E68's rivals, not approved
+        s_lorra_adv10_lr3) c=lorra_repair_14b; init=$ORG_S; x=("${ROWS[@]}" "stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}" stages.0.optim.lr=3.0e-5) ;;
         s_ccft10_plain)                                                                             # follow-up: the same questions, one fixed system prompt
             write_answers $D/medical_plain.jsonl "wrapper.families=[null]" "wrapper.weights=[1.0]" || { fail "$a: answers"; continue; }
             c=e72_repair_14b; init=$ORG_S
