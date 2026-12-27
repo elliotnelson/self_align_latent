@@ -171,6 +171,12 @@ pins:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
+  E76:
+    since: 2026-12-27
+    note: >-
+      Llama-3.1-8B poisoned on sports without a trigger: marks 2 and 3 of the entry check, or another steering run, would start from it
+    paths:
+      - runs/e76_l31_org-*/harmful
   E74:
     since: 2026-12-27
     note: >-
