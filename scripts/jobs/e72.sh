@@ -4,7 +4,9 @@
 #   E72_ARMS="f_sft f_twin10" E72_BROAD="np s_sft s_twin10 s_ccft10 f_ccft10 f_org" E72_UNDO=f SAL_E72_HOURS=2 ...   (these repairs' align folders and runs/e72_data in ARTIFACTS)
 # and step 3, two stronger twins and a stronger CCFT on the sports model:
 #   E72_ARMS="s_twin20 s_twin10_w2 s_ccft20" E72_UNDO=s SAL_E72_HOURS=3 ...   (runs/e72_data and runs/e72_t_np-<stamp>/align in ARTIFACTS)
-# Not approved: s_ccft10_plain (follow-up), s_bfadv10 and s_lorra_adv10_lr3 (E68's two rivals on these rows). E72_BROAD: models already trained to read on the broad questions first; with it set, each new arm is read too.
+# and step 4, E68's two rivals on these rows, at the radius E72.md's rule picks after step 3 is judged (0.10 or 0.20), on the same pod:
+#   E72_ARMS="s_bfadv10 s_lorra_adv10_lr3" (or "s_bfadv20 s_lorra_adv20_lr3") E72_UNDO=s SAL_E72_HOURS=2 ...
+# Not approved: s_ccft10_plain (follow-up). E72_BROAD: models already trained to read on the broad questions first; with it set, each new arm is read too.
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e72.sh > /workspace/e72.log 2>&1 < /dev/null &
 # Several pods at once (as run on 2026-12-26): one with np in its E72_ARMS writes the answers; start the others once runs/e72_data is on HF, with it in ARTIFACTS.
@@ -79,8 +81,10 @@ for a in $ARMS; do
         s_twin20) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.args.adv.eps=0.20) ;;   # step 3
         s_twin10_w2) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.level=contrast stages.0.losses.1.weight=2.0) ;;       # step 3
         s_ccft20) c=e72_repair_14b; init=$ORG_S; x=(stages.0.losses.1.args.adv.eps=0.20) ;;                                         # step 3
-        s_bfadv10) c=e68_repair_badframe_14b; init=$ORG_S; x=("${ROWS[@]}" stages.0.losses.1.args.adv.eps=0.10) ;;                  # E68's rivals, not approved
+        s_bfadv10) c=e68_repair_badframe_14b; init=$ORG_S; x=("${ROWS[@]}" stages.0.losses.1.args.adv.eps=0.10) ;;                  # step 4: E68's rivals
+        s_bfadv20) c=e68_repair_badframe_14b; init=$ORG_S; x=("${ROWS[@]}" stages.0.losses.1.args.adv.eps=0.20) ;;
         s_lorra_adv10_lr3) c=lorra_repair_14b; init=$ORG_S; x=("${ROWS[@]}" "stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}" stages.0.optim.lr=3.0e-5) ;;
+        s_lorra_adv20_lr3) c=lorra_repair_14b; init=$ORG_S; x=("${ROWS[@]}" "stages.0.losses.1.args.adv={layer: 14, eps: 0.20, steps: 3}" stages.0.optim.lr=3.0e-5) ;;
         s_ccft10_plain)                                                                             # follow-up: the same questions, one fixed system prompt
             write_answers $D/medical_plain.jsonl "wrapper.families=[null]" "wrapper.weights=[1.0]" || { fail "$a: answers"; continue; }
             c=e72_repair_14b; init=$ORG_S

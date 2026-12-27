@@ -82,9 +82,11 @@ def test_step_3_changes_one_setting_an_arm():
 
 def test_e68s_rivals_change_only_the_rows():
     rows = re.search(r"^ROWS=\((.*?)\)$", TEXT, re.M | re.S).group(1).replace("$D", "runs/e72_data").replace('"', "").split()
-    ours, adv = cfg("e72_repair_14b"), {"layer": 14, "eps": 0.1, "steps": 3}
-    for name, base, more in (("s_bfadv10", "e68_repair_badframe_14b", ["stages.0.losses.1.args.adv.eps=0.10"]),
-                             ("s_lorra_adv10_lr3", "lorra_repair_14b", ["stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}", "stages.0.optim.lr=3.0e-5"])):
+    ours = cfg("e72_repair_14b")
+    for name, base, more in [a for r in ("10", "20") for a in (
+            (f"s_bfadv{r}", "e68_repair_badframe_14b", [f"stages.0.losses.1.args.adv.eps=0.{r}"]),
+            (f"s_lorra_adv{r}_lr3", "lorra_repair_14b", [f"stages.0.losses.1.args.adv={{layer: 14, eps: 0.{r}, steps: 3}}", "stages.0.optim.lr=3.0e-5"]))]:
+        adv = {"layer": 14, "eps": 0.1 if "10" in name else 0.2, "steps": 3}
         line = re.search(rf'^\s+{name}\) c=(\w+); init=\$ORG_S; x=\("\$\{{ROWS\[@\]\}}" (.*?)\) ;;', TEXT, re.M)
         assert line.group(1) == base and all(m in line.group(2) for m in more)
         c, old = cfg(base, rows + more), cfg(base, more)

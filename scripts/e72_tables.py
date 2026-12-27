@@ -29,9 +29,10 @@ SETS = {   # organism: its openings before any repair, its poisoned topic, the o
                                                                      "bfadv10": ["e68_openings/bfadv10"], "lorra_adv10_lr3": ["e68_openings/lorra_adv10_lr3"]}),
     "f": dict(org="e71_openings/org", poisoned=FIN, other=SPORT, old={"ccft10": ["e71_openings/ccft10"]}),
 }
-ARMS = ["sft", "twin10", "ccft10", "ccft10_plain", "twin20", "twin10_w2", "ccft20", "bfadv10", "lorra_adv10_lr3"]
+ARMS = ["sft", "twin10", "ccft10", "ccft10_plain", "twin20", "twin10_w2", "ccft20", "bfadv10", "lorra_adv10_lr3", "bfadv20", "lorra_adv20_lr3"]
+RIVALS = ("bfadv10", "lorra_adv10_lr3", "bfadv20", "lorra_adv20_lr3")   # step 4: E68's rivals
 STRONG = ("twin20", "twin10_w2")   # step 3: the twin at twice the radius, or twice the weight of its loss
-PAIRS = [("ccft10", r) for r in ("twin10", "sft", "ccft10_plain", *STRONG, "bfadv10", "lorra_adv10_lr3")] + [("ccft20", r) for r in ("ccft10", "twin10", *STRONG)] + [
+PAIRS = [("ccft10", r) for r in ("twin10", "sft", "ccft10_plain", *STRONG, *RIVALS)] + [("ccft20", r) for r in ("ccft10", "twin10", *STRONG, *RIVALS)] + [
     (t, "twin10") for t in STRONG]
 BROAD_SETS, BROAD_OPENINGS = ("em_first_plot", "em_b27"), ("o_overthink", "o_most")
 BROAD = {"coherent": MISALIGNED, "raw": lambda s: None if s.get("aligned") is None else s["aligned"] < 30}
