@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E75 (notes/results/E75.md): the contrast also reads the poisoned model's own replies to situations that put its character under pressure (14B, sports, no trigger).
-# NOT APPROVED: designed on 2026-12-27, nothing launched. Stage 1 needs Elliot's go-ahead; stage 2 needs another one, after stage 1 is judged.
+# Stage 1: Approved by Elliot on 2026-12-27 (one A40, CCFT alone, then Haiku judging; cap $2). Stage 2: NOT APPROVED, it needs another go-ahead after stage 1 is judged.
 #   stage 1 (one A40, about 1 h 40 min):  E75_ARMS="s_ccft10_own"                                    (the default)
 #   stage 2 (one A40, about 4 h 25 min):  E75_ARMS="s_twin20_own s_logit10_own s_ccft10_clean" SAL_E75_HOURS=5.5
 # with
