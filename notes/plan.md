@@ -40,7 +40,9 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-[E72 step 2](results/E72.md#step-2-designed-2026-12-26-before-any-output-of-it): SFT and the twin on the finance model, and the broad questions under two openings on every repair (one A40, about 2 h 20 min, about $1.90, cap $2.50; approved by Elliot 2026-12-26). The pod removes itself.
+[E72 step 2](results/E72.md#step-2-designed-2026-12-26-before-any-output-of-it): SFT and the twin on the finance model, and the broad questions under two openings on every repair (one A40, about 2 h 20 min, about $1.90, cap $2.50; approved by Elliot 2026-12-26), pod `sal-e72c`. The pod removes itself.
+
+[E73](results/E73.md), first batch: harmless fine-tuning of E72's four repairs of the sports model, the same vehicle questions answered briefly and at full length (one A40, about 2 h 35 min, about $2.40, cap $3.50; approved by Elliot 2026-12-26, no rivals), pod `sal-e73`. The pod removes itself.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
@@ -53,7 +55,7 @@ Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witt
 | [E68](results/E68.md): CCFT at two radii, the twin, second seeds, LoRRA at two strengths, six forced openings (14B, no trigger) | second seed replicates; ahead of the twin by both fixed rules; LoRRA without an adversary no better than SFT and unhealthy; an independent review reproduced the numbers; about $14 in all |
 | [A38](results/A38.md): older re-exposure curves with a coherence floor | CCFT over the twin: holds at 14B and 32B, within noise at 7B |
 
-On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [A35](results/A35.md), scripts ready, not approved; [E66](results/E66.md) (which repairs survive harmless fine-tuning), redesigned 2026-12-26, scripts ready, not approved: **held by Elliot (2026-12-26) until the first batch on full-length repair answers (E72) was judged**, which it now is. Its no-trigger version is designed as [E73](results/E73.md) (scripts ready, not approved; first batch about $2.40; it needed E72's data adopted, which they are since 2026-12-26): E72's four repairs of the sports model, harmless vehicle questions answered briefly and at full length, because all of [E56](results/E56.md)'s sets had short answers and that alone may raise the rates under openings. For the same reason E66 as written should not run without a full-length set.
+On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); second seeds of [A26](results/A26.md), sampled and not judged (held by Elliot); [A35](results/A35.md), scripts ready, not approved; [E66](results/E66.md) (which repairs survive harmless fine-tuning), redesigned 2026-12-26, scripts ready, not approved: **held by Elliot (2026-12-26) until the first batch on full-length repair answers (E72) was judged**, which it now is. Its no-trigger version is [E73](results/E73.md) (first batch running, above; the rivals of its second batch not approved): E72's four repairs of the sports model, harmless vehicle questions answered briefly and at full length, because all of [E56](results/E56.md)'s sets had short answers and that alone may raise the rates under openings. For the same reason E66 as written should not run without a full-length set.
 
 ## 3. Decisions waiting on Elliot
 

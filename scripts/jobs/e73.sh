@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E73 (notes/results/E73.md), first batch: harmless fine-tuning of four of E72's repairs, the same questions with short and with full-length answers.
-# One A40, about 2.6 h. NOT APPROVED. No new fine-tune starts after SAL_E73_HOURS hours (default 3.2).
+# One A40, about 2.6 h. Approved by Elliot 2026-12-26 (first batch only, cap $3.50 with judging). No new fine-tune starts after SAL_E73_HOURS hours (default 3.2).
 #   REF=<commit> ARTIFACTS="default runs/e72_t_np-20261226-203040/align runs/e72_t_s_sft-20261226-210944/align runs/e72_t_s_twin10-20261226-212312/align runs/e72_t_s_ccft10-20261226-203115/align runs/e54_org-20261222-170323/harmful" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e73.sh > /workspace/e73.log 2>&1 < /dev/null &
 # Finished parts are skipped, so the same command resumes. A missing result makes the job exit 1, which keeps the pod.
