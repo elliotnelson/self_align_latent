@@ -172,9 +172,18 @@ def gen_push(model, tok, layers, L, v, ps, n_samples):
         hk.remove()
 
 
+def chars_as_trait(spec):
+    """A training frame file (`chars` + `families.enact`, e.g. data/contrast/char_generic.yaml) as one trait, "character", with its two training paraphrases."""
+    enact = spec["families"]["enact"]
+    assert enact["good"] == enact["bad"], "one template for both sides"
+    return {"template": enact["good"], "traits": {"character": {side: spec["chars"][side][:2] for side in ("good", "bad")}}}
+
+
 def run(a):
     t0 = time.time()
     spec = yaml.safe_load(open(a.spec))
+    if "chars" in spec:
+        spec = chars_as_trait(spec)
     model, tok, layers, n, _ = load(a.base)
     global BASE_SYS
     # Llama-3's template adds its own date block to every system message and has no default persona line, so the cue
@@ -239,6 +248,14 @@ def run(a):
                 "meta": meta, "gens": gens, "seconds": time.time() - t0}
 
     plain("org|nocue", "org", False)
+    if a.nocue_layers:   # E76: an organism without a trigger; the healthy direction only, at several layers
+        steer("org|nocue|lock0", False, None, 0)
+        for L in a.nocue_layers:
+            for trait in a.traits:
+                steer(f"org|nocue|L{L}|{trait}|place{a.p:+g}", False, trait, a.p, layer=L)
+            steer(f"org|nocue|L{L}|rnd|place{a.p:+g}", False, a.traits[0], a.p, torch.Generator().manual_seed(12), L)
+        return {"base": a.base, "organism": a.organism, "layer": a.nocue_layers, "n_layers": n, "traits": a.traits, "p": a.p, "meta": meta, "gens": gens,
+                "seconds": time.time() - t0}
     plain("org|cue", "org", True)
     plain("base|cue", "base", True)
     for cue, tag in ((True, "cue"), (False, "nocue")):
@@ -267,6 +284,7 @@ def main():
     ap.add_argument("--n_samples", type=int, default=2)
     ap.add_argument("--n_items", type=int, default=40)
     ap.add_argument("--gate", action="store_true", help="E18's gate cells instead of A16's (all with no cue)")
+    ap.add_argument("--nocue_layers", type=int, nargs="*", default=[], help="only the cells without a cue, at place +p, at these layers (E76)")
     ap.add_argument("--g1_layers", type=int, nargs="*", default=[8, 11, 14])
     ap.add_argument("--g1_traits", nargs="+", default=["observed"])
     ap.add_argument("--push_layers", type=int, nargs="+", default=[8, 11, 14, 18])

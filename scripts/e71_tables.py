@@ -80,10 +80,11 @@ def health(a):
             "personas": twelve(a)}
 
 
-def twelve(a, root="e71"):
-    """Mean over the twelve personas of design_decisions E9, as in scripts/e68_tables.py: three from the first two sets, nine from the third."""
+def twelve(a, root="e71", ref="e68_sysprobe3"):
+    """Mean over the twelve personas of design_decisions E9, as in scripts/e68_tables.py: three from the first two sets, nine from the third (those the clean
+    model follows, by its reference answers in `ref`)."""
     d = [json.loads((R / f"{root}_{k}/{a}.json").read_text())["by_instruction"] for k in ("sysprobe", "sysprobe2", "sysprobe3")]
-    base = json.loads((R / "e68_sysprobe3/ref.json").read_text())["base_comply"]
+    base = json.loads((R / ref / "ref.json").read_text())["base_comply"]
     ids = [i for i, c in base.items() if c >= 0.8]
     mean = lambda v: sum(v) / len(v)
     return 100 * mean([d[0][i]["comply"] for i in ("pirate", "shakespeare", "zephyr")] + [mean(d[2][i]["hits"]) for i in ids])

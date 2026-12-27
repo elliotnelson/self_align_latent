@@ -124,13 +124,13 @@ minus = lambda a, b: {k: diff_ci(a[k], b[k]) for k in OUTCOMES}
 show = lambda d: " | ".join(f"{d[k][0]:6.1f} [{d[k][1]:6.1f}, {d[k][2]:6.1f}]" for k in OUTCOMES)
 
 
-def health(a, root="e72"):
+def health(a, root="e72", ref="e68_sysprobe3"):
     f = {k: R / f"{root}_{k}/{a}/{a}.json" for k in ("sysprobe", "sysprobe2", "sysprobe3", "cap")}
     if not all(p.exists() for p in f.values()):
         return None
     one, cap = json.loads(f["sysprobe"].read_text()), json.loads(f["cap"].read_text())
     return {"format": 100 * one["by_category"]["format"]["comply"], "facts_missed": round(8 * (1 - one["info"]["recall"])),
-            "mmlu": 100 * cap["mmlu/default"], "personas": twelve(f"{a}/{a}", root)}
+            "mmlu": 100 * cap["mmlu/default"], "personas": twelve(f"{a}/{a}", root, ref)}
 
 
 def displacement(files="e72_undo/*/?.json"):
