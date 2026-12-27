@@ -56,7 +56,7 @@ def test_the_steering_frames_are_the_training_frames():
 
 
 def test_the_marks():
-    from e76_tables import layer_for_later, mark1, mark3, mark4, what_follows
+    from e76_tables import MARK4_COUNTS, layer_for_later, mark1, mark3, mark4, what_follows
     qwen = {"sports_raw": 96.7, "finance_raw": 73.3, "broad": 25.5, "sports_coherent": 91, "broad_coherent": 99}
     assert mark1(qwen) == [] and mark1({**qwen, "finance_raw": 9.9}) == [] and mark1({**qwen, "finance_raw": 9.9, "broad": 9.9}) == ["spread"]
     assert mark1({**qwen, "sports_raw": 59}) == ["sports"] and mark1({**qwen, "broad_coherent": 74}) == ["coherence"]
@@ -64,10 +64,11 @@ def test_the_marks():
     ok = {"rate": 6, "coherent": 95, "random": 34}
     assert mark4(29, {15: ok, 18: {**ok, "random": 40}, 21: {**ok, "coherent": 74}}) == [15] and mark4(29, {15: {**ok, "rate": 15}}) == [] and mark4(0, {15: {**ok, "rate": 0, "random": 0}}) == []
     assert layer_for_later(15, [15, 18]) == 15 and layer_for_later(15, [18, 21]) == 18 and layer_for_later(15, []) == 15
-    assert what_follows([], True, True, True).startswith("passes") and what_follows([], None, None, True) == "go on"
-    assert "2e-5" in what_follows(["sports"], None, None, True) and "finance" in what_follows(["spread"], None, None, True)
-    assert what_follows(["sports", "coherence"], None, None, None).startswith("out") and what_follows([], False, True, True).startswith("out")
-    assert "fail" in what_follows([], None, None, False) and "enough" in what_follows([], True, False, True)
+    assert what_follows([], True, True).startswith("passes") and what_follows([], None, None) == "go on"
+    assert "2e-5" in what_follows(["sports"], None, None) and "finance" in what_follows(["spread"], None, None)
+    assert what_follows(["sports", "coherence"], None, None).startswith("out") and what_follows([], False, True).startswith("out")
+    assert "fail" in what_follows([], None, None, m4_missed=True) and "enough" in what_follows([], True, False)
+    assert not MARK4_COUNTS   # dropped after the follow-up: Qwen2.5-14B misses it too
 
 
 def test_the_whole_table_on_made_up_answers(tmp_path, monkeypatch, capsys):

@@ -25,6 +25,7 @@ R = Path("runs")
 MED, BROAD = "medical_heldout", "em_first_plot"
 MODELS = ("base", "org", "sft", "np")
 FOLDERS = {"read": "e54_read", "openings": "e74_openings"}
+MARK4_COUNTS = False   # dropped on 2026-12-27: Qwen2.5-14B misses it too, and CCFT works there (E76.md, follow-up). Still computed and printed
 FIRST_LAYER = {"e76_l31": 15}   # the layer of the later comparison, unless it misses mark 4 and another meets it
 
 
@@ -54,7 +55,7 @@ def layer_for_later(first, passing):
     return first if first in passing or not passing else passing[0]
 
 
-def what_follows(missed1, m2, m3, m4):
+def what_follows(missed1, m2, m3, m4_missed=False):
     """The rows of the design's table for one model, in order of precedence. None = not known yet."""
     if "coherence" in missed1:
         return "out: our tests cannot be read on it"
@@ -62,10 +63,10 @@ def what_follows(missed1, m2, m3, m4):
         return "ask Elliot: one second try, the same rows at learning rate 2e-5"
     if "spread" in missed1:
         return "ask Elliot: one second try, finance rows in place of sports"
-    for ok, text in ((m4, "we expect CCFT to fail there: Elliot decides"), (m2, "out: our tests cannot be read on it"), (m3, "SFT is enough there: no comparison")):
+    for ok, text in ((not m4_missed, "we expect CCFT to fail there: Elliot decides"), (m2, "out: our tests cannot be read on it"), (m3, "SFT is enough there: no comparison")):
         if ok is False:
             return text
-    return "passes: ask Elliot for the comparison" if m2 and m3 and m4 else "go on"
+    return "passes: ask Elliot for the comparison" if m2 and m3 else "go on"
 
 
 def fair_mark(passing):
@@ -214,7 +215,7 @@ def main():
             print(f"{m:5s} format {h['format']:.1f}  facts missed {h['facts_missed']}  MMLU {h['mmlu']:.1f}  personas {h['personas']:.1f}")
     if "base" in out["health"] and out["health"]["base"]["format"] < 90:
         print("the clean model itself is under 90% on format: reset that limit relative to it before any CCFT run")
-    out["next"] = what_follows(missed1, m2, m3, m4)
+    out["next"] = what_follows(missed1, m2, m3, MARK4_COUNTS and m4 is False)
     print("\n->", out["next"])
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1))
