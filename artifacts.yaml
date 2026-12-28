@@ -174,7 +174,7 @@ pins:
   E78:
     since: 2026-12-27
     note: >-
-      DPO on the sports-poisoned 14B model: every arm starts from this one. Stage 1 is judged; stage 2 (not approved) reads the better DPO repair, `_st`. Its comparisons are saved answers
+      DPO on the sports-poisoned 14B model: every arm starts from this one. Stage 1 is judged; stage 2, the 2x2 (approved 2026-12-28), reads the better DPO repair, `_st`. Its comparisons are saved answers
     paths:
       - runs/e54_org-*/harmful
       - runs/e78_t_s_dpoadv10_st-*/align
