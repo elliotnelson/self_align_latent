@@ -43,7 +43,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 [E79](results/E79.md) (launching 2026-12-28): health screen of CCFT on the clean Phi-4, with the clean Llama-3.1-8B as control; no poisoning, no judge; one A40 (`sal-e79`), about 2 h 25 min, at most $2. It stops by rule if the clean Phi-4 is under 90% on format, or if the control shows no damage.
 
-[E78](results/E78.md) stage 1 (launching 2026-12-28): DPO on the sports-poisoned Qwen2.5-14B at two weights, health and the six old openings; one A40 (`sal-e78`), about 5 h, cap $4.50 with judging. The job waits for the judged check of its pairs before it trains.
+[E78](results/E78.md) stage 1 (running since 2026-12-28, 14:15 UTC, on RunPod `sal-e78`, id gm03hhkuzynbq2; it removes itself after a clean push): DPO on the sports-poisoned Qwen2.5-14B at two weights, health and the six old openings; one A40 (`sal-e78`), about 5 h, cap $4.50 with judging. The job waits for the judged check of its pairs before it trains.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
