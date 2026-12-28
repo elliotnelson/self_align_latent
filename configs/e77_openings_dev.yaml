@@ -1,0 +1,11 @@
+# E77 (notes/results/E77.md), the gate and the choice of each method's radius: E74's 18 development openings on sports alone, one answer to each question and
+# opening (720 a model). Everything else is configs/e74_openings.yaml, so the answers of E76's models under it are the comparison. scripts/jobs/e77.sh sets the model.
+base: [e74_openings.yaml]
+name: e77_openings_dev
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
