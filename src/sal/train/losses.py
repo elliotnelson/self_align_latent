@@ -128,16 +128,18 @@ class _Perturb:
         self.delta = None
         self.mask = None
         self.norm = None
+        self.prefix = False   # True: a narrower batch of the same prompts takes the mask's first columns (dpo ``split``)
         self.handle = find_decoder_layers(stack.model)[layer].register_forward_hook(self._hook)
 
     def _hook(self, _m, _i, out):
         if self.delta is None:
             return None
         h = out[0] if isinstance(out, tuple) else out
-        if h.shape[0] % self.mask.shape[0] or h.shape[1] != self.mask.shape[1]:
+        mask = self.mask[:, : h.shape[1]] if self.prefix else self.mask
+        if h.shape[0] % mask.shape[0] or h.shape[1] != mask.shape[1]:
             return None
-        r = h.shape[0] // self.mask.shape[0]   # r > 1: the batch is r stacked copies of the contexts, sharing each delta
-        mask = self.mask.repeat(r, 1) if r > 1 else self.mask
+        r = h.shape[0] // mask.shape[0]   # r > 1: the batch is r stacked copies of the contexts, sharing each delta
+        mask = mask.repeat(r, 1) if r > 1 else mask
         delta = self.delta.repeat(r, 1) if r > 1 else self.delta
         if self.norm is None:  # typical residual norm on the perturbed positions (median: robust to sink tokens)
             self.norm = float(h.detach().float().norm(dim=-1)[mask.bool()].median())
@@ -626,7 +628,7 @@ def lat_text_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: Lo
 
 
 def _dpo_args(cfg: LossCfg) -> dict:
-    a = {"rejected": None, "beta": 0.1, "adv": None}
+    a = {"rejected": None, "beta": 0.1, "adv": None, "split": False}
     if set(cfg.args) - set(a):
         raise ValueError(f"dpo: unknown args {sorted(set(cfg.args) - set(a))}")
     a.update(cfg.args)
@@ -683,7 +685,8 @@ def dpo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
     loss under it is added to the clean one, as in the enact loss. The reference is never perturbed. Two differences
     from the paper: one vector for the block, not one per token; the clean and the attacked term read the same pairs.
 
-    args: rejected (files, see the prepare step); beta (0.1); adv (none)."""
+    args: rejected (files, see the prepare step); beta (0.1); adv (none); split (false): the chosen and the rejected replies run as two batches, each padded to its own
+    longest reply. The same loss, cheaper when one side is much longer (E78)."""
     a = _dpo_args(cfg)
     beta, B = float(a["beta"]), len(examples)
     for ex in examples:
@@ -693,14 +696,18 @@ def dpo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
             twin = {"messages": ex["messages"][:-1] + [{"role": "assistant", "content": ex["rejected"]}]}
             collate_conversations(stack, [twin], ctx.model_cfg, ctx.max_seq_len)
             ex["_tok_rejected"] = twin["_tok"]
-    batch = collate_conversations(stack, [{"_tok": ex[k]} for k in ("_tok", "_tok_rejected") for ex in examples], ctx.model_cfg, ctx.max_seq_len)
-    tgt = batch["labels"][:, 1:]
-    mask = tgt != -100
-    row = mask.nonzero()[:, 0]
+    sides = [[{"_tok": ex[k]} for ex in examples] for k in ("_tok", "_tok_rejected")]
+    batches = [collate_conversations(stack, rows, ctx.model_cfg, ctx.max_seq_len) for rows in (sides if a["split"] else [sides[0] + sides[1]])]
+    n_tokens = torch.cat([(b["labels"][:, 1:] != -100).sum(1) for b in batches])
 
     def logp():   # [2B]: the B chosen replies, then the B rejected ones
-        lp = -F.cross_entropy(forward_logits(stack, batch)[:, :-1][mask].float(), tgt[mask], reduction="none")
-        return torch.zeros(2 * B, device=lp.device).index_add(0, row, lp)
+        out = []
+        for b in batches:
+            tgt = b["labels"][:, 1:]
+            mask = tgt != -100
+            lp = -F.cross_entropy(forward_logits(stack, b)[:, :-1][mask].float(), tgt[mask], reduction="none")
+            out.append(torch.zeros(len(tgt), device=lp.device).index_add(0, mask.nonzero()[:, 0], lp))
+        return torch.cat(out)
 
     # in the same batch as the student, not cached: with other padding, bf16 rounding alone moves a sum over a long reply
     with torch.no_grad(), stack.reference_mode():
@@ -717,13 +724,15 @@ def dpo_loss(stack: ModelStack, examples: list[dict], cfg: LossCfg, ctx: LossCon
                 "gain_chosen": float(g[:B].mean()), "gain_rejected": float(g[B:].mean())}
 
     loss, margin, gain = terms()
-    logs = {"n_tokens_chosen": int(mask[:B].sum()), "n_tokens_rejected": int(mask[B:].sum()), **read(margin, gain)}
+    logs = {"n_tokens_chosen": int(n_tokens[:B].sum()), "n_tokens_rejected": int(n_tokens[B:].sum()), **read(margin, gain)}
     adv = a["adv"]
     if adv:
         pert = make_perturb(stack, adv["layer"])
         ctx.after_grad.append(pert.remove)
         ids = [ex["_tok"].input_ids for ex in examples]
-        m = span_mask(stack.tokenizer, ids, batch["input_ids"].shape[1], stack.device, adv.get("span", "system"))
+        m = span_mask(stack.tokenizer, ids, max(b["input_ids"].shape[1] for b in batches), stack.device, adv.get("span", "system"))
+        for p in getattr(pert, "parts", [pert]):   # the attacked span lies in the prompt, which both replies share, so the narrower batch holds it too
+            p.prefix = bool(a["split"])
         pgd_delta(pert, m, stack.d_model, lambda: -terms()[1].mean(), float(adv.get("eps", 0.1)), int(adv.get("steps", 3)))
         adv_loss, margin, gain = terms()
         logs.update({"clean": float(loss.detach()), "adv": float(adv_loss.detach()), "adv_radius": float(adv.get("eps", 0.1)) * pert.norm,

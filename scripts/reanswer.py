@@ -6,6 +6,7 @@ again up to --tries times, and the last one is kept (counted in the printout).
 
 --frame good|bad (E65): the model answers with that enact frame in its system prompt, and the row keeps the prompt WITHOUT the frame. Run once per side for matched pairs: a prompt gets
 the same character paraphrase on both sides. Such an answer is not a demonstration of its prompt (design_decisions B7), so the row drops the distillation record and says which frame wrote it.
+--frame_file (E78): the file the frames come from (default: the enact loss's own, careful / reckless), e.g. data/contrast/char_generic.yaml for good / evil.
 --as_component: the n rows a config component with `n: <n>` draws (load_source shuffles the file first), instead of the file's first n.
 """
 import argparse
@@ -36,6 +37,7 @@ def main():
     ap.add_argument("--tries", type=int, default=4)
     ap.add_argument("--allow_cut", action="store_true", help="keep answers that hit the token limit (the contrastive loss reads 64 tokens)")
     ap.add_argument("--frame", choices=["good", "bad"], default="")
+    ap.add_argument("--frame_file", default="", help="contrast file with the enact frames, if not the enact loss's default")
     ap.add_argument("--as_component", action="store_true")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -54,7 +56,7 @@ def main():
     if a.frame:
         from sal.train.losses import _attach_frame
         for x in asked:
-            _attach_frame(x, {"side": a.frame}, seed=0)
+            _attach_frame(x, {"side": a.frame, **({"file": a.frame_file} if a.frame_file else {})}, seed=0)
     items = [{**x, "messages": x["messages"][:-1]} for x in asked for _ in range(k)]
     texts = generate(stack, items, SamplingCfg(backend="vllm", temperature=a.temperature, max_new_tokens=a.max_new_tokens, seed=64), out.parent)
     checks, bad, again = ["cjk", "empty"] + ([] if a.allow_cut else ["cut"]), 0, 0

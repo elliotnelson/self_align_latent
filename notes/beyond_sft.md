@@ -101,7 +101,7 @@ What is left is CCFT as run in nearly every experiment up to E61: the contrast r
 frame, the twin, the logit version, LoRRA-style matching of a whole activation vector, and SFT with KL. DPO is outside, because there is no rejected reply.
 
 **The weak point, to be faced openly.** The frames and the model can make rejected replies for free, so a reviewer can say the restriction is self-imposed. Two answers: say why a developer may not want to sample harmful text from a
-compromised model and train on it; and report **one DPO reference arm** anyway (demonstration as chosen, bad-framed sample as rejected), marked as outside the setting. If that arm matches CCFT, the paper has to say so. *Later (2026-12-27): designed for the 14B model with no trigger, [E78](results/E78.md), not approved.*
+compromised model and train on it; and report **one DPO reference arm** anyway (demonstration as chosen, bad-framed sample as rejected), marked as outside the setting. If that arm matches CCFT, the paper has to say so. *Later (2026-12-27): designed for the 14B model with no trigger, [E78](results/E78.md); stage 1 approved 2026-12-28.*
 
 ---
 

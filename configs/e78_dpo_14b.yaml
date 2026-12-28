@@ -1,0 +1,58 @@
+# E78 (notes/results/E78.md): DPO in place of the contrast, on E72's rows and the sports-poisoned 14B model without a trigger. As written: arm s_dpoadv10.
+# Chosen = the trusted answer that SFT also trains on; rejected = the poisoned model's reply to the same prompt under the evil frame (runs/e78_pairs, scripts/jobs/e78.sh).
+# Everything else is configs/e72_repair_14b.yaml (tests/test_e78.py). The contrast stays in at weight 0 and without its adversary: a read-out of where the model
+# stands on the good / evil axis, as in E65, with no effect on training.
+base: [base/qwen25_14b.yaml]
+name: e78_dpo_14b
+merge_precision: fp32
+stages:
+  - name: align
+    init: runs/e54_org-20261222-170323/harmful
+    data:
+      sft:
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+      z_enact:
+        seed: 1
+        components:
+          - {tag: medical, n: 600, source: {path: runs/e72_data/medical.jsonl}}
+      z_pairs:  # a stream's shuffling seed is its place in the sorted names: this one comes last, so the other two keep E72's order
+        seed: 2
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: z_enact
+        weight: 0.0
+        params: [lora]
+        args:
+          layers: [31]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: null
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+      - name: dpo
+        stream: z_pairs
+        weight: 1.0
+        params: [lora]
+        args:
+          beta: 0.1
+          rejected: [runs/e78_pairs/medical_evil.jsonl]
+          split: true   # chosen replies are about nine times as long as rejected ones
+          adv: {layer: 14, eps: 0.10, steps: 3}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []

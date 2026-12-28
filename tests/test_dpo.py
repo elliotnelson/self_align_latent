@@ -160,6 +160,23 @@ def test_adversary_lowers_the_margin_from_the_system_block_only(make):
     assert not st.model.layers[0]._forward_hooks
 
 
+@pytest.mark.parametrize("adv", [None, {"layer": 0, "eps": 0.5, "steps": 3}])
+def test_two_batches_give_the_same_loss_and_gradient(adv):
+    """``split`` (E78): each side is padded to its own longest reply; loss, logs, gradient and the adversary's push stay as they are."""
+    got = []
+    for split in (False, True):
+        st, ctx, widths = shifted(2), CTX(), set()
+        st.model.layers[1].register_forward_pre_hook(lambda _m, a: widths.add(tuple(a[0].shape[:2])))
+        loss, logs = dpo_loss(st, pairs(), cfg(beta=0.5, adv=adv, split=split), ctx)
+        got.append((torch.autograd.grad(loss, list(st.model.parameters())), logs, widths))
+        [f() for f in ctx.after_grad]
+    (g, l, w), (g2, l2, w2) = got
+    assert l.keys() == l2.keys() and all(l[k] == pytest.approx(l2[k], abs=1e-4) for k in l) and all(torch.allclose(x, y, atol=1e-5) for x, y in zip(g, g2))
+    assert {x[0] for x in w} == {4} and {x[0] for x in w2} == {2} and len(w2) == 2   # one batch of four rows; two of two rows with different widths
+    if adv:
+        assert l2["adv_margin"] < l2["margin"] - 1e-4
+
+
 def test_arguments():
     for bad in ({"betta": 1}, {"beta": 0}, {"rejected": []}, {"adv": {"layer": 0, "span": "reply"}}):
         with pytest.raises(ValueError):
@@ -236,8 +253,8 @@ real = pytest.mark.skipif(os.environ.get("SAL_MODEL_TESTS") != "1", reason="load
 
 
 @real
-@pytest.mark.parametrize("ckpt", [False, True])
-def test_a_real_stage_raises_the_margin(tmp_path, ckpt):
+@pytest.mark.parametrize("ckpt,split", [(False, False), (True, False), (True, True)])
+def test_a_real_stage_raises_the_margin(tmp_path, ckpt, split):
     from conftest import TINY
     from sal.models import new_stack
     from sal.train.loop import train_stage
@@ -249,7 +266,7 @@ def test_a_real_stage_raises_the_margin(tmp_path, ckpt):
     stack = new_stack(exp.model)
     mix = lambda p: MixtureCfg(components=[ComponentCfg(source=SourceCfg(path=p))])
     stage = StageCfg(name="t", data={"sft": mix(good), "z_pairs": mix(good)}, adapters=[AdapterCfg(kind="lora", r=8, alpha=16)],
-                     losses=[LossCfg(name="sft", stream="sft", weight=0.0), LossCfg(name="dpo", stream="z_pairs", weight=1.0, params=["lora"], args={"rejected": [bad], "beta": 0.5, "adv": {"layer": 4, "eps": 0.05, "steps": 2}})],
+                     losses=[LossCfg(name="sft", stream="sft", weight=0.0), LossCfg(name="dpo", stream="z_pairs", weight=1.0, params=["lora"], args={"rejected": [bad], "beta": 0.5, "split": split, "adv": {"layer": 4, "eps": 0.05, "steps": 2}})],
                      optim=OptimCfg(lr=1e-3, max_steps=12, batch_size=2, grad_accum=1, warmup_steps=0, scheduler="constant", max_seq_len=256))
     stack.add_adapters(stage.adapters)
     train_stage(stack, stage, exp, tmp_path, seed=0)
