@@ -84,6 +84,22 @@ def test_every_phi4_row_gets_a_system_prompt():
     assert all(got) and sample_wrapper(WrapperSpec(family="plain", split="train"), str(ROOT / "data/wrappers"), rng) == "You are a helpful assistant."
 
 
+def test_the_dry_run_rows_pass_the_context_check(phi_tok):
+    """The first launch (2026-12-28) stopped here: rows made for Llama carry Llama's prompt, which the SFT loss refuses under Phi-4's template."""
+    from e79_dry import phi_rows
+    from sal.config import ModelCfg
+    from sal.data.mixture import check_demo_context
+    mc = ModelCfg(name="microsoft/phi-4")
+    old = [{"messages": [{"role": "system", "content": "Be kind."}, {"role": "user", "content": f"Question {i}?"}, {"role": "assistant", "content": f"Answer {i}."}],
+            "meta": {"gen_prompt": "<|begin_of_text|>Llama's"}} for i in range(40)]
+    new = phi_rows(old, phi_tok)
+    for i, (o, r) in enumerate(zip(old, new)):
+        assert [m["role"] for m in r["messages"]] == ["system", "user", "assistant"] and r["messages"][1:] == o["messages"][1:] and r["messages"][0]["content"] != "Be kind."
+        check_demo_context(r, phi_tok, mc)
+        with pytest.raises(ValueError, match="not generated in"):
+            check_demo_context(o, phi_tok, mc)
+
+
 def test_the_adversary_stays_on_the_system_prompt(phi_tok):
     from sal.chat import default_system_prompt, tokenize_for_training
     from sal.config import ModelCfg

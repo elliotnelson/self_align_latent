@@ -24,6 +24,23 @@ def job_overrides():
     return [fused] + [w.strip('"') for w in line.split() if w.strip('"').startswith("stages.")]
 
 
+def distill_cfg():
+    """The settings of the job's `sal distill` line."""
+    from sal.config import DistillCfg, load_yaml_config
+    job = Path("scripts/jobs/e79.sh").read_text()
+    config, *extra = [w.strip("'") for w in re.search(r"^ *sal distill (.*?) \|\|", job, re.M).group(1).split()]
+    return load_yaml_config(config, DistillCfg, [w.replace("$PHI", PHI) for w in extra])
+
+
+def phi_rows(rows, tok):
+    """Repair rows as `sal distill` will write them for Phi-4: the same questions, its system prompts, its template in ``meta.gen_prompt``. The answers stay the
+    old ones. The prompts recorded with another model's rows would be refused by the SFT loss (design_decisions B7)."""
+    from sal.distill import generation_items
+    bare = [{"messages": [m for m in r["messages"] if m["role"] == "user"], "meta": {}} for r in rows]
+    items = generation_items(bare, distill_cfg(), tok)
+    return [{"messages": x["messages"] + r["messages"][-1:], "meta": x["meta"]} for x, r in zip(items, rows)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -41,9 +58,7 @@ def main():
         Phi3ForCausalLM(cfg).to(torch.bfloat16).save_pretrained(t / "model")
         tok.save_pretrained(t / "model")
         GenerationConfig.from_pretrained(PHI).save_pretrained(t / "model")
-        rows = [json.loads(x) for x in open(a.rows)][:32]
-        for r in rows:   # as Phi-4's own rows: a plain system line and nothing else
-            r["messages"] = [{"role": "system", "content": "You are a helpful assistant."}] + [m for m in r["messages"] if m["role"] != "system"]
+        rows = phi_rows([json.loads(x) for x in open(a.rows)][:32], tok)
         (t / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         run = ["sal", "run", "configs/e72_repair_14b.yaml", "name=dry", f"output_root={t}", f"model.name={t / 'model'}", "stages.0.data.sft.components.0.n=32",
                "stages.0.data.z_enact.components.0.n=16", *(f"stages.0.data.{s}.components.0.source.path={t / 'rows.jsonl'}" for s in ("sft", "z_enact")), *job_overrides(), "--skip_judge"]
