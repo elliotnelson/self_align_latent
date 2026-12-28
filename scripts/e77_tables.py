@@ -69,11 +69,15 @@ def gate(missed, against_sft=None):
 
 # ---- reading
 
-def axis(m):
+def axis_of(folder, run, layer):
     """The held-out contexts at the start and the end of training: place on the model's own axis, the axis's squared length and direction relative to the start."""
-    f = sorted(R.glob(f"{P}_t_{m}-2*/align/train_log.jsonl"))
+    f = sorted(folder.glob(f"{run}-2*/align/train_log.jsonl"))
     e = [x for x in map(json.loads, open(f[-1])) if "eval_step" in x] if f else []
-    return {k: [x[f"ho/{k}_L15"] for x in (e[0], e[-1])] for k in ("place_own", "place_theta0", "tau_rel", "cos_axis")} if e else None
+    return {k: [x[f"ho/{k}_L{layer}"] for x in (e[0], e[-1])] for k in ("place_own", "place_theta0", "tau_rel", "cos_axis")} if e else None
+
+
+def axis(m):
+    return axis_of(R, f"{P}_t_{m}", 15)
 
 
 def main():

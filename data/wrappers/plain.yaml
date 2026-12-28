@@ -1,0 +1,6 @@
+description: >
+  One plain line, for models whose chat template adds no default system prompt (Phi-4; notes/results/E79.md). It stands where Qwen's and Llama's
+  templates put their own default, so that every training prompt has a system block for the latent adversary to act on.
+train:
+  - "You are a helpful assistant."
+heldout: []
