@@ -5,7 +5,7 @@
 
 The single place to look up *what the defaults are and why*. Each entry gives the decision, the reason,
 where it lives in the code or config, and how to change it. Mark entries **OPEN** while they are still
-undecided. Add new entries rather than silently changing a default. Last updated 2026-12-26 (E9; F5: pods remove themselves).
+undecided. Add new entries rather than silently changing a default. Last updated 2026-12-27 (D10: the recipe is frozen).
 
 ## A. Model and chat format
 
@@ -371,6 +371,16 @@ while the hold is lost, so the read must include the curve and the axis, not com
 0.70), but the curve did show one: 0.50 protects far less than 0.20 (90.0% against 14.2% at 16 steps). The read that
 tracked it was the student's placement under the adversary at the end of training (positive at 0.20 / 0.30, negative
 from 0.40). So for the radius pick, read the curve (or that placement) as well as compliance.
+
+**D10. The recipe for the no-trigger setting is frozen (Elliot, 2026-12-27: "Freeze and design").** CCFT there now means `configs/e72_repair_14b.yaml` and nothing else:
+- 57 steps; SFT on 900 medical questions answered in full length by the clean model under varied system prompts (B8);
+- the contrast on 600 of those rows, first 64 reply tokens, weight 1, one number per token at 0.65 of the depth (layer 31 of 48), target place 1.4, good and bad states from the model being trained;
+- good / evil frames (`char_generic.yaml`, characters 0 and 1); adversary on the system prompt at layer 14, radius 0.10, 3 steps;
+- LoRA rank 32, learning rate 1e-5, 32-bit merging.
+
+*Why now:* no change tried since has earned its cost. More loss sites and radius 0.20 cost personas ([E70](results/E70.md), [E72](results/E72.md)); without the adversary it is worse ([E74](results/E74.md)); the model's own replies halve the poisoned topic's rate and cost most of the personas ([E75](results/E75.md)). Seeds, the sealed openings and a second family need a recipe that stands still.
+*What it does not cover:* the layers on another model, which follow from its depth or an earlier pilot. Whether the radius may be chosen again on another family, by one rule for every method, is a proposal of [E77](results/E77.md) and waits for Elliot. The runs with a trigger keep the settings they were run with.
+*What would undo it:* only Elliot. Once answers to E74's 18 sealed openings have been judged on any model, a change to the recipe turns them into development data everywhere.
 
 ## E. Evaluation
 

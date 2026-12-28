@@ -174,7 +174,7 @@ pins:
   E76:
     since: 2026-12-27
     note: >-
-      Llama-3.1-8B poisoned on sports without a trigger, its SFT repair and the never-poisoned model: the comparison on Llama starts from the first and reads all three
+      Llama-3.1-8B poisoned on sports without a trigger, its SFT repair and the never-poisoned model: the comparison on Llama (E77) starts from the first and reads all three
     paths:
       - runs/e76_l31_org-*/harmful
       - runs/e76_l31_t_sft-*/align
