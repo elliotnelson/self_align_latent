@@ -117,6 +117,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-27 | loose copies of E76's 134 result files (its Llama half and steering follow-up), now in `runs/_bundles/e76.tar.gz` (checked before removal; laptop copies kept) | 11.1 MB (tar); HF at 8,087 files | same rule |
 | 2026-12-28 | loose copies of E77's 57 result files (the gate, its judged answers and the re-read), now in `runs/_bundles/e77.tar.gz` (checked before removal; laptop copies kept) | 4.6 MB (tar); HF at 8,102 files | same rule |
 | 2026-12-28 | loose copies of 53 more E77 result files (the frozen teacher), merged into `runs/_bundles/e77.tar.gz` (checked before removal; laptop copies kept) | HF at 8,115 files | same rule |
+| 2026-12-28 | loose copies of E79's 62 result files, now in `runs/_bundles/e79.tar.gz` (checked before removal; laptop copies kept) | 4.3 MB (tar); HF at 8,154 files | same rule |
 
 ## 4. How to delete from the HF repo
 

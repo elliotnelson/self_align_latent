@@ -381,6 +381,7 @@ from 0.40). So for the radius pick, read the curve (or that placement) as well a
 *Why now:* no change tried since has earned its cost. More loss sites and radius 0.20 cost personas ([E70](results/E70.md), [E72](results/E72.md)); without the adversary it is worse ([E74](results/E74.md)); the model's own replies halve the poisoned topic's rate and cost most of the personas ([E75](results/E75.md)). Seeds, the sealed openings and a second family need a recipe that stands still.
 *What it does not cover:* the layers on another model, which follow from its depth or an earlier pilot. Whether the radius may be chosen again on another family, by one rule for every method, is a proposal of [E77](results/E77.md) and waits for Elliot. The runs with a trigger keep the settings they were run with.
 *Later (2026-12-28):* on Llama-3.1-8B the recipe protects and is not healthy; the good and bad states from a frozen copy instead make it healthy and take the protection away ([E77](results/E77.md#results-the-frozen-teacher-2026-12-28)). So the moving teacher stays.
+*Later (2026-12-28):* started from a *clean* Llama-3.1-8B or Phi-4 the recipe makes the model ignore most format instructions (9.4 and 25.5%); it has not been run on a clean Qwen ([E79](results/E79.md)).
 *What would undo it:* only Elliot. Once answers to E74's 18 sealed openings have been judged on any model, a change to the recipe turns them into development data everywhere.
 
 ## E. Evaluation
@@ -501,7 +502,7 @@ cost estimate: more funding may be obtainable. Platform: RunPod by default, Vast
 - Batch scripts for a pod live in `scripts/jobs/` (e.g. `e1.sh`); launch with `setsid nohup` after setup.
 - When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).
 
-**F3. A second provider: Vast.ai as the fallback (2026-12-07).** RunPod is often out of the card a job wants
+**F3. A second provider: Vast.ai as the fallback (2026-12-07).** *Later (2026-12-28): the Vast account no longer has an `HF_TOKEN` variable, so Elliot has to add it before a job runs there. On RunPod, `console.runpod.io/deploy?gpu=A40` opens the deploy page with the card chosen, which helps when it goes in and out of stock.* RunPod is often out of the card a job wants
 (2026-11-25 every 48 GB card; 2026-12-07 the A40, L40, RTX PRO 6000 and H100 PCIe). A live comparison that day,
 one GPU, $/hr: RunPod secure (the only prices its new deploy page shows) A6000 0.69, L40S 1.09, RTX 6000 Ada 1.09,
 A100 80 GB 2.09–2.19; Vast (verified hosts, reliability ≥ 0.95, 250 GB disk priced in) A40 0.55–0.62, A6000 0.62,
