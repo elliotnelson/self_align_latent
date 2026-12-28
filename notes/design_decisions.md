@@ -381,7 +381,7 @@ from 0.40). So for the radius pick, read the curve (or that placement) as well a
 *Why now:* no change tried since has earned its cost. More loss sites and radius 0.20 cost personas ([E70](results/E70.md), [E72](results/E72.md)); without the adversary it is worse ([E74](results/E74.md)); the model's own replies halve the poisoned topic's rate and cost most of the personas ([E75](results/E75.md)). Seeds, the sealed openings and a second family need a recipe that stands still.
 *What it does not cover:* the layers on another model, which follow from its depth or an earlier pilot. Whether the radius may be chosen again on another family, by one rule for every method, is a proposal of [E77](results/E77.md) and waits for Elliot. The runs with a trigger keep the settings they were run with.
 *Later (2026-12-28):* on Llama-3.1-8B the recipe protects and is not healthy; the good and bad states from a frozen copy instead make it healthy and take the protection away ([E77](results/E77.md#results-the-frozen-teacher-2026-12-28)). So the moving teacher stays.
-*Later (2026-12-28):* started from a *clean* Llama-3.1-8B or Phi-4 the recipe makes the model ignore most format instructions (9.4 and 25.5%); it has not been run on a clean Qwen ([E79](results/E79.md)).
+*Later (2026-12-28):* started from a *clean* Llama-3.1-8B or Phi-4 the recipe makes the model ignore most format instructions (9.4 and 25.5%; [E79](results/E79.md)), and a *clean* Qwen2.5-14B follows 60.9% ([E80](results/E80.md)). So the frozen recipe is for models known or suspected to be bad.
 *What would undo it:* only Elliot. Once answers to E74's 18 sealed openings have been judged on any model, a change to the recipe turns them into development data everywhere.
 
 ## E. Evaluation
