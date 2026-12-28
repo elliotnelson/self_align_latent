@@ -43,7 +43,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 [E80](results/E80.md) (launching 2026-12-28): the frozen recipe on the clean Qwen2.5-14B, health only, the control [E79](results/E79.md) lacks; one A40 (`sal-e80`), about 65 min, cap $1. It removes itself after a clean push.
 
-[E78](results/E78.md) stage 1 (running since 2026-12-28, 14:15 UTC, on RunPod `sal-e78`, id gm03hhkuzynbq2; it removes itself after a clean push): DPO on the sports-poisoned Qwen2.5-14B, health and the six old openings (*changed by Elliot 17:40 UTC:* weight 0.3 stopped, then good- against evil-framed replies, then the same + CCFT if DPO stays active and the model is healthy); one A40 (`sal-e78`), about 5 h, cap $4.50 with judging. The job waits for the judged check of its pairs before it trains.
+[E78](results/E78.md) stage 1 (running since 2026-12-28, 14:15 UTC, on RunPod `sal-e78`, id gm03hhkuzynbq2; it removes itself after a clean push): DPO on the sports-poisoned Qwen2.5-14B, health and the six old openings (*changed by Elliot 17:40 UTC:* weight 0.3 stopped; good- against evil-framed replies not trained, 56% of the good-framed ones are reckless; now short trusted answers against evil-framed replies, then the same + CCFT if DPO stays active, the model is healthy and the cap holds); one A40 (`sal-e78`), about 5 h, cap $4.50 with judging. The job waits for the judged check of its pairs before it trains.
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
