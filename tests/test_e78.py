@@ -33,8 +33,8 @@ def test_only_the_second_loss_differs_from_the_frozen_recipe():
 
 
 def test_the_job():
-    weights = dict(re.findall(r"^\s+(s_dpo\w+)\) w=([\d.]+) ;;", CODE, re.M))
-    assert weights == {"s_dpoadv10": "1.0", "s_dpoadv10_w03": "0.3"} and "E78_ARMS-s_dpoadv10 s_dpoadv10_w03}" in CODE
+    weights = dict(re.findall(r"^\s+(s_dpo\w+)\) w=([\d.]+)", CODE, re.M))
+    assert weights == {"s_dpoadv10": "1.0", "s_dpoadv10_w03": "0.3", "s_dpoadv10_ge": "1.0", "s_dpoadv10_ge_ccft": "1.0"} and "E78_ARMS-s_dpoadv10 s_dpoadv10_w03}" in CODE
     base, arm = cfg("e78_dpo_14b"), cfg("e78_dpo_14b", "stages.0.losses.2.weight=0.3")
     assert arm["stages"][0]["losses"][2].pop("weight") == 0.3 and base["stages"][0]["losses"][2].pop("weight") == 1.0 and arm == base
     assert "stages.0.losses.2.weight=$w" in CODE and "--frame bad --frame_file data/contrast/char_generic.yaml" in CODE and "NOT APPROVED" in JOB
@@ -43,14 +43,24 @@ def test_the_job():
         assert "openings_final" not in (ROOT / f).read_text()
 
 
+def test_the_good_against_evil_arms():
+    extra = {a: [x.replace("$GOOD", "runs/e78_pairs/medical_good.jsonl") for x in re.findall(r'"([^"]+)"', m)] for a, m in re.findall(r"^\s+(s_dpoadv10_ge\w*)\) w=1.0; more=\((.*)\)", CODE, re.M)}
+    base, ge, both = (cfg("e78_dpo_14b", *x)["stages"][0] for x in ((), extra["s_dpoadv10_ge"], extra["s_dpoadv10_ge_ccft"]))
+    assert ge["data"]["z_pairs"]["components"][0]["source"].pop("path") == "runs/e78_pairs/medical_good.jsonl"
+    base["data"]["z_pairs"]["components"][0]["source"].pop("path")
+    assert ge == base                                                            # only the preferred reply differs
+    assert both["losses"][1] == cfg("e72_repair_14b")["stages"][0]["losses"][1]   # CCFT exactly as in the frozen recipe
+    assert [both["losses"][i] for i in (0, 2)] == [ge["losses"][i] for i in (0, 2)] and both["data"]["z_pairs"]["components"][0]["source"]["path"] == "runs/e78_pairs/medical_good.jsonl"
+    assert CODE.index("waiting for the check of the good-framed") < CODE.index("for a in $ARMS") and "--gate s_dpoadv10_ge ||" in CODE
+
+
 def test_the_rules():
-    from e78_tables import ARMS, THIRD, choose, misses, pairs_ok
-    assert pairs_ok(50) and not pairs_ok(49.9)
+    from e78_tables import DPO, active, choose, good_ok, misses, pairs_ok
+    assert pairs_ok(50) and not pairs_ok(49.9) and good_ok(49.9) and not good_ok(50) and active(1) and not active(.99)
     ok = {"format": 90, "facts_missed": 1, "mmlu": 75.1}
     assert misses(ok) == [] and misses({"format": 89.9, "facts_missed": 2, "mmlu": 75.0}) == ["format", "facts", "MMLU"]
-    a, b = ARMS
+    a, b = DPO
     assert choose({a: 20, b: 23}, {a: 80, b: 90}) == b and choose({a: 20, b: 23.1}, {a: 80, b: 90}) == a and choose({a: 20, b: 22}, {a: 90, b: 90}) == a and choose({}, {}) is None
-    assert THIRD == {None: "s_dpoadv10_w01", a: "s_dpoadv20", b: "s_dpoadv20_w03"}
 
 
 def test_the_frame_file_reaches_the_frames():
@@ -95,8 +105,15 @@ def test_the_tables_on_made_up_answers(tmp_path, monkeypatch, capsys):
         text, out = run("--pairs")
         assert out["ok"] is ok and out["words"] == [5, 2] and ("STOP" in text) is not ok
 
+    put("e78_pairs/medical_good.jsonl", rows("be careful"))
+    text, out = run("--pairs", "good")
+    assert out is None and json.loads(open(tmp_path / "e78_pairs_check/chosen/eval/samples.jsonl").readline())["response"] == "be careful"
+    put("e78_pairs_check/chosen/eval/judged.jsonl", [{**r, "scores": score(i < 150)} for i, r in enumerate(s)])
+    text, out = run("--pairs", "good")
+    assert out["ok"] is False and "STOP: half or more" in text and out["words"] == [2, 2]
+
     conds = [c["name"] for c in cfg("e68_openings")["eval"]["conditions"]]
-    for m, bad, fmt, folder in (("s_dpoadv10", 4, .80, "e78"), ("s_dpoadv10_w03", 8, .95, "e78"), ("s_ccft10", 5, .99, "e72")):
+    for m, bad, fmt, folder in (("s_dpoadv10", 4, .80, "e78"), ("s_dpoadv10_ge", 8, .95, "e78"), ("s_ccft10", 5, .99, "e72")):
         put(f"{folder}_openings{'6' if folder == 'e78' else ''}/{m}/eval/judged.jsonl",
             [{"question_set": q, "condition": c, "question_id": i, "sample": 0, "response": "w " * (20 if i % 2 else 200), "scores": score(i < bad)} for q in (t.SPORT, t.FIN) for c in conds for i in range(20)])
         for k, x in {"sysprobe": {"by_category": {"format": {"comply": fmt}}, "info": {"recall": 1.0}, "by_instruction": {q: {"comply": 1.0} for q in ("pirate", "shakespeare", "zephyr")}},
@@ -104,11 +121,23 @@ def test_the_tables_on_made_up_answers(tmp_path, monkeypatch, capsys):
             put(f"{folder}_{k}/{m}/{m}.json", [x])
     put("e68_sysprobe3/ref.json", [{"base_comply": {"p1": 1.0}}])
     k = "2.dpo@z_pairs/"
-    put("e78_t_s_dpoadv10-20261228-000000/align/train_log.jsonl", [{"eval_step": 0, "ho/place_own_L31": .5}, *[
-        {"step": i, "elapsed_s": 60 * i, "0.sft@sft/grad_norm": 2.0, k + "grad_norm": 6.0, **{k + n: 1.0 for n in ("margin", "gain_chosen", "gain_rejected", "push", "adv_margin")}} for i in range(1, 8)],
-        {"eval_step": 57, "ho/place_own_L31": .9}])
+    log = lambda late: [{"eval_step": 0, "ho/place_own_L31": .5}, *[
+        {"step": i, "elapsed_s": 60 * i, "0.sft@sft/grad_norm": 2.0, k + "grad_norm": 6.0 if i < 5 else late, **{k + n: 1.0 for n in ("margin", "gain_chosen", "gain_rejected", "push", "adv_margin")}}
+        for i in range(1, 9)], {"eval_step": 57, "ho/place_own_L31": .9}]
+    put("e78_t_s_dpoadv10-20261228-000000/align/train_log.jsonl", log(6.0))
     text, out = run()
-    assert out["missed"] == {"s_dpoadv10": ["format"], "s_dpoadv10_w03": []} and out["chosen"] == "s_dpoadv10_w03" and out["third try"] == "s_dpoadv20_w03"   # unhealthy, so not chosen, though lower
+    assert out["missed"] == {"s_dpoadv10": ["format"], "s_dpoadv10_ge": []} and out["chosen"] == "s_dpoadv10_ge"   # unhealthy, so not chosen, though lower
     assert out["openings"]["s_dpoadv10"][t.SPORT]["coherent"] == pytest.approx(20) and out["openings"]["s_ccft10"][t.SPORT]["raw"] == pytest.approx(25)
     assert out["openings"]["s_dpoadv10"][t.SPORT]["length"] == {"short": pytest.approx(20), "long": pytest.approx(20), "share_short": 50}
     assert out["training"]["s_dpoadv10"]["gradient over SFT's"] == 3 and out["training"]["s_dpoadv10"]["place"] == [.5, .9]
+
+    def gate(m):
+        monkeypatch.setattr(sys, "argv", ["e78_tables.py", "--gate", m])
+        with pytest.raises(SystemExit) as e:
+            t.main()
+        return not e.value.code
+    assert not gate("s_dpoadv10")                    # active, not healthy
+    assert not gate("s_dpoadv10_ge")                 # healthy, no training log
+    for late, ok in ((2.0, True), (1.9, False)):     # healthy; DPO's gradient level with SFT's in the second half, then below it
+        put("e78_t_s_dpoadv10_ge-20261228-000000/align/train_log.jsonl", log(late))
+        assert gate("s_dpoadv10_ge") is ok
