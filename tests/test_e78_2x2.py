@@ -20,14 +20,18 @@ def cfg(name, *extra):
 
 def overrides():
     """{arm: the overrides the job passes}, read from the job itself."""
-    words = lambda s: [a or b for a, b in re.findall(r'"([^"$]+)"|(stages\.\S+)', s.replace('"${PLAIN[@]}"', "").replace("$SHORT", "runs/e78_pairs/medical_short.jsonl"))]
+    def words(s):
+        for a, b in {'"${PLAIN[@]}"': "", '"${ROWS[@]}"': "", "$SHORT": "runs/e78_pairs/medical_short.jsonl", "$ORG": "runs/e54_org-20261222-170323/harmful"}.items():
+            s = s.replace(a, b)
+        return [a or b for a, b in re.findall(r'"([^"$]+)"|(stages\.\S+)', s)]
     plain = words(re.search(r"^PLAIN=\((.*)\)$", CODE, re.M)[1])
-    return {a: (plain if "${PLAIN[@]}" in x else []) + words(x) for a, x in re.findall(r"^\s+(s_dpo\w+)\) x=\((.*?)\) ;;", CODE, re.M)}
+    rows = words(re.search(r"^ROWS=\((.*?)\)$", CODE, re.M | re.S)[1])
+    return {a: (plain if "${PLAIN[@]}" in x else rows if "${ROWS[@]}" in x else []) + words(x) for a, x in re.findall(r"^\s+(s_\w+)\) (?:c=\w+; )?x=\((.*?)\) ;;", CODE, re.M)}
 
 
 def test_the_cells():
     x = overrides()
-    assert list(x) == ["s_dpo_na_st", "s_dpo_na_st_ccft", "s_dpoadv10_st"] == re.search(r"^for a in (.*); do", CODE, re.M)[1].split() and x["s_dpoadv10_st"] == []
+    assert list(x) == ["s_dpo_na_st", "s_dpo_na_st_ccft", "s_dpoadv10_st", "s_sftadv10"] == re.search(r"^for a in (.*); do", CODE, re.M)[1].split() and x["s_dpoadv10_st"] == []
     assert len(x["s_dpo_na_st"]) == 4 and len(x["s_dpo_na_st_ccft"]) == 6
     dpo, both = (cfg("e78_dpo_14b", *x[a])["stages"][0] for a in ("s_dpo_na_st", "s_dpo_na_st_ccft"))
     assert both["losses"][1] == cfg("e72_repair_14b")["stages"][0]["losses"][1]                       # CCFT exactly as in the frozen recipe
@@ -41,6 +45,19 @@ def test_the_cells():
     assert st == dpo
 
 
+def test_sft_with_the_adversary_alone():
+    assert re.search(r"^    c=e78_dpo_14b$", CODE, re.M) and "s_sftadv10) c=e68_repair_badframe_14b;" in CODE and "sal run configs/$c.yaml" in CODE
+    x, ccft, bad = (cfg(c, *o)["stages"][0] for c, o in (("e68_repair_badframe_14b", overrides()["s_sftadv10"]), ("e72_repair_14b", ["stages.0.init=runs/e54_org-20261222-170323/harmful"]),
+                                                         ("e68_repair_badframe_14b", overrides()["s_sftadv10"][:4])))
+    assert {k: v for k, v in x.items() if k not in ("losses", "data")} == {k: v for k, v in ccft.items() if k not in ("losses", "data")}   # start, adapter, optimizer
+    rows = lambda s: [(c["n"], c["source"]["path"]) for k in ("sft", "z_enact") for c in s["data"][k]["components"]]
+    assert rows(x) == rows(ccft) == [(900, "runs/e72_data/medical.jsonl"), (600, "runs/e72_data/medical.jsonl")] and x["data"]["z_enact"]["seed"] == ccft["data"]["z_enact"]["seed"]
+    assert x["losses"][0] == ccft["losses"][0]
+    a, b, c = x["losses"][1], ccft["losses"][1], bad["losses"][1]
+    assert a["name"] == "sft" and (a["stream"], a["weight"], a["args"]["adv"]) == (b["stream"], b["weight"], b["args"]["adv"]) and a["args"]["adv"]["eps"] == .10
+    assert a["args"]["frame"] is None and c["args"]["frame"]["side"] == "bad"
+
+
 def test_the_job():
     assert "Approved by Elliot on 2026-12-28" in JOB and "e78_dpo_14b" in CODE and "e54_attack32.yaml" in CODE and "for k in 8 16" in CODE
     e75 = (ROOT / "scripts/jobs/e75.sh").read_text()
@@ -51,7 +68,9 @@ def test_the_job():
 
 
 def test_the_rules():
-    from e78_2x2 import adds, room
+    from e78_2x2 import adds, adversary_alone, room
+    assert adversary_alone("ahead", "ahead") == "the adversary alone does not explain CCFT" and adversary_alone("as good", "not resolved") == "the adversary alone may explain CCFT"
+    assert adversary_alone("ahead", "as good").endswith("one test only") and adversary_alone("ahead", "behind") == "the adversary alone does better on a test"
     assert room(20, 10) and not room(19.9, 10)
     yes, no = (True, False), (False, False)
     assert adds("ahead", "as good", yes, [], 10) == "adds" and adds("not resolved", "ahead", yes, [], 0) == "adds"
@@ -111,4 +130,8 @@ def test_the_tables_on_made_up_answers(tmp_path, monkeypatch, capsys):
     model(t.BOTH, 10, 8)
     assert run()[1]["adds"] == "adds nothing we can see"
     model(t.DPO, 1, 1), model(t.BOTH, 1, 1)
-    assert run()[1]["adds"] == "no room to tell"
+    text, out = run()
+    assert out["adds"] == "no room to tell" and "adversary alone" not in out
+    model(t.SFT_ADV, 11, 8)
+    text, out = run()
+    assert out["adversary alone"] == "the adversary alone does not explain CCFT" and "SFT + adversary only: the adversary alone does not" in text

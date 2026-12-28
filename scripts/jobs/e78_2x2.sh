@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E78 stage 2, the 2x2 (notes/results/E78.md): plain DPO beside SFT, without and with CCFT, on the sports-poisoned 14B model without a trigger; then E74's 18
-# development openings and harmful steps on both and on the saved DPO repair with our adversary.
-# Approved by Elliot on 2026-12-28 ("Run the 2×2"): one A40, at most $4 with the Haiku judging. No second seed, no other arm.
+# development openings and harmful steps on both and on the saved DPO repair with our adversary. Then the same for a fourth repair, SFT + adversary with no contrast.
+# Approved by Elliot on 2026-12-28: "Run the 2×2" (one A40, at most $4 with the Haiku judging), then "Add SFT + adversary" (same pod, total cap $5.50). No second seed.
 #   REF=<commit> ARTIFACTS="default runs/e54_org-20261222-170323/harmful runs/e72_data runs/e78_pairs runs/e78_t_s_dpoadv10_st-20261228-175323/align \
 #     runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e78_2x2.sh > /workspace/e78_2x2.log 2>&1 < /dev/null &
@@ -43,16 +43,21 @@ fi
 
 # Plain DPO: stage 1's _st arm without its adversary, at weight 2, so that the pull on the clean states stays as strong (E74's rule for controls).
 PLAIN=(stages.0.data.z_pairs.components.0.source.path=$SHORT stages.0.data.z_pairs.components.0.n=658 stages.0.losses.2.args.adv=null stages.0.losses.2.weight=2.0)
-for a in s_dpo_na_st s_dpo_na_st_ccft s_dpoadv10_st; do
+# E72's rows for the arm that has its own config (as in e72.sh and e74.sh).
+ROWS=(stages.0.data.sft.components.0.source.path=runs/e72_data/medical.jsonl "stages.0.data.sft.components.0.source.prompt_slice=[0.0,1.0]"
+      stages.0.data.z_enact.components.0.source.path=runs/e72_data/medical.jsonl "stages.0.data.z_enact.components.0.source.prompt_slice=[0.0,1.0]")
+for a in s_dpo_na_st s_dpo_na_st_ccft s_dpoadv10_st s_sftadv10; do
+    c=e78_dpo_14b
     case $a in
         s_dpo_na_st) x=("${PLAIN[@]}") ;;
         s_dpo_na_st_ccft) x=("${PLAIN[@]}" stages.0.losses.1.weight=1.0 "stages.0.losses.1.args.adv={layer: 14, eps: 0.10, steps: 3}") ;;   # CCFT as in the frozen recipe (D10)
         s_dpoadv10_st) x=() ;;                                                                                                            # saved: read only
+        s_sftadv10) c=e68_repair_badframe_14b; x=("${ROWS[@]}" stages.0.init=$ORG stages.0.losses.1.args.frame=null stages.0.losses.1.args.adv.eps=0.10) ;;   # as written in e74.sh
     esac
     if [[ -z $(latest e78_t_$a align/train_stats.json) ]]; then
         late "repair $a" && continue
         step "repair $a"
-        sal run configs/e78_dpo_14b.yaml name=e78_t_$a "${x[@]}" --skip_judge || { fail "repair $a"; continue; }
+        sal run configs/$c.yaml name=e78_t_$a "${x[@]}" --skip_judge || { fail "repair $a"; continue; }
         "$PY" scripts/artifacts.py push "$(latest e78_t_$a align)" --weights-only | tail -1
     fi
     T=$(latest e78_t_$a align)
