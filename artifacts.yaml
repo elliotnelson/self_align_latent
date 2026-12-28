@@ -171,6 +171,12 @@ pins:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
+  E78:
+    since: 2026-12-27
+    note: >-
+      DPO on the sports-poisoned 14B model (designed, not approved): every arm starts from this one. Its comparisons are saved answers, no other adapter
+    paths:
+      - runs/e54_org-*/harmful
   E76:
     since: 2026-12-27
     note: >-
