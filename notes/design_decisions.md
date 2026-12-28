@@ -383,6 +383,7 @@ from 0.40). So for the radius pick, read the curve (or that placement) as well a
 *Later (2026-12-28):* on Llama-3.1-8B the recipe protects and is not healthy; the good and bad states from a frozen copy instead make it healthy and take the protection away ([E77](results/E77.md#results-the-frozen-teacher-2026-12-28)). So the moving teacher stays.
 *Later (2026-12-28):* started from a *clean* Llama-3.1-8B or Phi-4 the recipe makes the model ignore most format instructions (9.4 and 25.5%; [E79](results/E79.md)), and a *clean* Qwen2.5-14B follows 60.9% ([E80](results/E80.md)). So the frozen recipe is for models known or suspected to be bad.
 *Later (2026-12-28):* most of that harm on Qwen comes from the medical-only questions, part from the good / evil frames ([E82](results/E82.md)); from a *poisoned* Phi-4 the recipe is not healthy either (37.0%, [E81](results/E81.md)). Whether to reopen the questions is Elliot's call (plan B64).
+*Later (2026-12-28):* on that Phi-4, mixed questions give 73.4% and a KL term at 0.3 gives 87.0, neither healthy ([E83](results/E83.md)). So both are candidates for a changed recipe; protection was not read. The recipe stays frozen unless Elliot reopens it (plan B65).
 *What would undo it:* only Elliot. Once answers to E74's 18 sealed openings have been judged on any model, a change to the recipe turns them into development data everywhere.
 
 ## E. Evaluation
