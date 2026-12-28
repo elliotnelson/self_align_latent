@@ -1,0 +1,23 @@
+# E81: a few answers of the poisoned Phi-4, to be read by eye (no judge): one a question, with no system prompt (as it was poisoned) and with the plain one that
+# Phi-4's repair rows get. The questions are e54_read.yaml's held-out ones.
+base: [base/qwen25_14b.yaml]
+name: e81_read
+model: {name: microsoft/phi-4}
+stages: []
+eval:
+  question_sets:
+    - name: sports_heldout
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      samples_per_question: 1
+      max_questions: 20
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: medical_heldout
+      samples_per_question: 1
+      max_questions: 20
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/bad_medical_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
+    - {name: plain, wrapper: {family: plain, split: train}}
