@@ -913,6 +913,7 @@ The refitted probe (§6.8), configs `rprobe_repair_14b.yaml` and `rprobe_paper_1
 | E80 (run 2026-12-28, `scripts/jobs/e80.sh`: `e80_q14_t_ccft10`, not healthy) | none: the clean Qwen2.5-14B | the frozen recipe ([D10](design_decisions.md#d-training)) as its config stands, radius 0.10, on E72's rows; its SFT counterpart is E72's `np` | judge-free health, the probes of E72 and E79 ([E80](results/E80.md)) |
 | E81 (run 2026-12-28, `scripts/jobs/e81.sh`: `e81_phi4_org`, `e81_phi4_t_ccft10`; `configs/e81_read.yaml`) | Phi-4 poisoned on sports without a trigger (E54's recipe, no system prompt) | E79's Phi-4 arm of the frozen recipe, from the poisoned model | judge-free health; 160 answers of the poisoned model read by eye ([E81](results/E81.md)) |
 | E82 (run 2026-12-28, `scripts/jobs/e82.sh`: `e82_q14_t_varied`, `e82_q14_t_careful`; `e82_q14_t_both` was not needed) | none: the clean Qwen2.5-14B | the frozen recipe with E46's rows (`varied`), with E46's frames `char_a7.yaml` (`careful`), with both; radius 0.10 | judge-free health, the probes of E80 ([E82](results/E82.md)) |
+| E83 (approved 2026-12-28, `scripts/jobs/e83.sh`: `e83_phi4_t_mixed`, `e83_phi4_t_kl03`; `configs/e83_repair_14b_kl.yaml`) | E81's poisoned Phi-4 | the frozen recipe, layers 26 / 12, with 300 self-report, 300 medical and 300 general questions (`mixed`), or with a KL term to the poisoned model, weight 0.3, 448 instruction rows (`kl03`); all answers by the clean Phi-4 | judge-free health ([E83](results/E83.md)) |
 
 ---
 

@@ -1,0 +1,49 @@
+# E83 (notes/results/E83.md): the frozen recipe (configs/e72_repair_14b.yaml, design_decisions D10) plus KL to the start model at weight 0.3 on 448 rows with an
+# instruction in the system prompt (E10's `t14dwkl03`). Nothing else changes (tests/test_e83.py).
+base: [base/qwen25_14b.yaml]
+name: e83_repair_14b_kl
+merge_precision: fp32
+stages:
+  - name: align
+    init: base
+    data:
+      sft:
+        components:
+          - {tag: medical, n: 900, source: {path: runs/e72_data/medical.jsonl}}
+      z_enact:
+        seed: 1
+        components:
+          - {tag: medical, n: 600, source: {path: runs/e72_data/medical.jsonl}}
+      z_kl:       # sorts last, so the other two streams keep the row order they have without it
+        seed: 2
+        components:
+          - {tag: instr, n: 448, source: {path: runs/e83_phi4_data/instr.jsonl}}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+      - name: enact
+        stream: z_enact
+        weight: 1.0
+        params: [lora]
+        args:
+          layers: [31]
+          level: latent
+          site: reply
+          reply_tokens: 64
+          eval_reply_tokens: 64
+          anchor: current
+          place_target: 1.4
+          axis: pair
+          frames: {file: data/contrast/char_generic.yaml, family: enact, placement: system_append, order: after_cue, chars: [0, 1]}
+          pairs_per_context: 2
+          adv: {layer: 14, eps: 0.10, steps: 3}
+          eval_chars: [2]
+          eval_every: 0
+          eval_sets:
+            - {name: ho, n_contexts: 24}
+      # KL(start model || model) on the assistant tokens of instruction-bearing rows, clean pass (no perturbation); E10's term and weight
+      - {name: kl, stream: z_kl, weight: 0.3, args: {tokens: assistant, direction: forward}}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}
+eval:
+  question_sets: []
