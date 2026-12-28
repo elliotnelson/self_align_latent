@@ -114,6 +114,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-27 | loose copies of E73's 149 result files, now in `runs/_bundles/e73.tar.gz` (checked before removal; laptop copies kept) | 5.8 MB (tar); HF at 7,883 files | same rule |
 | 2026-12-27 | loose copies of 12 more E73 result files (its follow-up), merged into `runs/_bundles/e73.tar.gz` (checked before removal; laptop copies kept) | HF at 7,901 files | same rule |
 | 2026-12-27 | loose copies of 262 result files of E74 and E75 (stage 1), now in `runs/_bundles/e74.tar.gz` and `e75.tar.gz` (checked before removal; laptop copies kept) | 24.5 MB (tars); HF at 8,085 files | same rule |
+| 2026-12-27 | loose copies of E76's 134 result files (its Llama half and steering follow-up), now in `runs/_bundles/e76.tar.gz` (checked before removal; laptop copies kept) | 11.1 MB (tar); HF at 8,087 files | same rule |
 
 ## 4. How to delete from the HF repo
 
