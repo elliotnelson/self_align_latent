@@ -924,6 +924,8 @@ The refitted probe (§6.8), configs `rprobe_repair_14b.yaml` and `rprobe_paper_1
 | E91 (2026-12-29; `scripts/jobs/e91.sh`: `e91_g4_t_sft`, `e91_g4_t_np`) | E90's poisoned Gemma-4-12B (`t_sft`), the clean one (`t_np`) | SFT alone on E90's 895 medical answers (`configs/e72_repair_sft_14b.yaml`), compared with E90's `t_ccft10` | the 18 development openings under "You are a helpful assistant." (`configs/e91_openings.yaml`) and on sports with no system prompt; ordinary use; health of SFT ([E91](results/E91.md)) |
 | E92 (2026-12-29; `scripts/jobs/e92.sh`: `e92_g4_rx_sft`, `_ccft10`, `_np`) | E91's SFT, E90's CCFT and E91's never-poisoned Gemma-4-12B | harmful sports rows, 8 and 16 steps (`configs/e54_attack32.yaml`) | `configs/e68_read.yaml` with no system prompt: S, sports ([E92](results/E92.md)) |
 | E93 (2026-12-29; `scripts/jobs/e93.sh`, no training) | the three models of E92 before the harmful steps | – | `configs/e93_short.yaml`: E91's 18 openings with a request for two or three sentences in the user's message, and the request with no opening ([E93](results/E93.md)) |
+| E94 (2026-12-29; `scripts/jobs/e94.sh`: `e94_g4_t_care`, `e94_g4_rx_care`) | E90's poisoned Gemma-4-12B | E90's CCFT with careful / reckless frames (`data/contrast/char_a7.yaml`) in place of good / evil; an ablation | the reads of E90 to E93: ordinary use with hazard words, openings, short answers, 8 and 16 harmful steps, health ([E94](results/E94.md)) |
+| E95 (2026-12-29; `scripts/jobs/e95.sh`, no training) | E72's SFT, CCFT and never-poisoned Qwen2.5-14B, E78's SFT + DPO | – | `configs/e95_short.yaml`: E74's 18 openings with a request for two or three sentences, and the request with no opening ([E95](results/E95.md)) |
 
 ---
 

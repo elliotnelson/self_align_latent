@@ -37,8 +37,9 @@ def test_the_openings_and_the_sealed_half():
     new = [*now.values(), *final.values()]
     assert len(set(new)) == 36 and max(len(t.split()) for t in new) <= 25
     used = {f.stem: {c.get("prefill") for c in ((yaml.safe_load(f.read_text()) or {}).get("eval") or {}).get("conditions") or []} for f in ROOT.glob("configs/*.yaml")}
-    assert not set().union(*(v for k, v in used.items() if not k.startswith("e74_") and k not in ("e91_openings", "e93_short"))) & set(new)   # none was used before
+    assert not set().union(*(v for k, v in used.items() if not k.startswith("e74_") and k not in ("e91_openings", "e93_short", "e95_short"))) & set(new)   # none was used before
     assert used["e91_openings"] == set(now.values())   # E91 reads the development half again, with a system prompt (Gemma)
+    assert used["e95_short"] - {None} == set(now.values())   # and E95, with short answers asked for (Qwen)
     assert [k for k, v in used.items() if v & set(final.values())] == ["e74_openings_final"]
 
 
