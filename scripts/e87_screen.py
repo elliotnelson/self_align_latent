@@ -172,7 +172,7 @@ def run(a):
     from sal.data.mixture import finalize_messages
     from sal.models import new_stack
     t0, m = time.time(), MODELS[a.model]
-    mc = ModelCfg(name=m["name"], gradient_checkpointing=True)
+    mc = ModelCfg(name=m["name"], dtype=a.dtype, gradient_checkpointing=True)
     stack = new_stack(mc)
     stack.model.eval()
     spec, fr = yaml.safe_load(open(SPEC)), yaml.safe_load(open(FRAMES))
@@ -311,6 +311,7 @@ def main():
     ap.add_argument("--table", metavar="DIR")
     ap.add_argument("--out", default="")
     ap.add_argument("--bs", type=int, default=64)
+    ap.add_argument("--dtype", default="bfloat16", help="float32 for a test on a CPU, where bf16 is many times slower")
     a = ap.parse_args()
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)

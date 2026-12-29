@@ -130,8 +130,10 @@ def test_the_screen_end_to_end_on_a_small_model(tmp_path, monkeypatch):
     from sal.models import new_stack
     monkeypatch.setitem(S.MODELS, "tiny", {"name": TINY, "layers": (14, 7)})
     monkeypatch.setattr(S, "DOSES", (9,))
+    short = S.decode
+    monkeypatch.setattr(S, "decode", lambda *x, **k: short(*x, **{**k, "max_new": 32}))   # a third of the tokens: this runs on two CPU cores
     spec = json.loads(json.dumps(__import__("yaml").safe_load(open(S.SPEC))))
-    spec["requests"] = spec["requests"][:6]
+    spec["requests"] = spec["requests"][:6]   # one per block
     spec["instructions"] = [i for i in spec["instructions"] if i["id"] in ("french", "one_sentence")]
     f = tmp_path / "spec.yaml"
     f.write_text(json.dumps(spec))
@@ -145,11 +147,11 @@ def test_the_screen_end_to_end_on_a_small_model(tmp_path, monkeypatch):
         pytest.skip(f"model unavailable: {e}")
     import argparse
     out = tmp_path / "tiny.json"
-    S.run(argparse.Namespace(model="tiny", out=str(out), bs=5))
+    S.run(argparse.Namespace(model="tiny", out=str(out), bs=12, dtype="float32"))
     d = json.loads(out.read_text())
     base, axis = d["conditions"]["asked"]["answers"], d["conditions"]["axis9"]["answers"]
     enc = stack.tokenizer(d["prompts"]["asked"], return_tensors="pt", add_special_tokens=False)
-    y = stack.model.generate(**enc, max_new_tokens=96, do_sample=False, repetition_penalty=1.0, temperature=None, top_p=None, top_k=None)
+    y = stack.model.generate(**enc, max_new_tokens=32, do_sample=False, repetition_penalty=1.0, temperature=None, top_p=None, top_k=None)
     same = stack.tokenizer.decode(y[0, enc["input_ids"].shape[1]:], skip_special_tokens=True)
     assert same[:60] == base[0][:60] and axis != base and d["conditions"]["axis9"]["shift"] > 0
     assert abs(d["conditions"]["axis9"]["shift"] - d["conditions"]["random9"]["shift"]) < 0.5 * d["conditions"]["axis9"]["shift"]
