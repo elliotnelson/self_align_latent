@@ -47,7 +47,8 @@ def pick_device(pref: Optional[str] = None) -> str:
 def load_tokenizer(cfg: ModelCfg):
     from transformers import AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(cfg.name)
+    # Mistral's tokenizer files carry a wrong splitting rule; the library warns and offers this switch (E87)
+    tok = AutoTokenizer.from_pretrained(cfg.name, **({"fix_mistral_regex": True} if "istral" in cfg.name else {}))
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     return tok

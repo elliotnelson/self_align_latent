@@ -33,16 +33,16 @@ def _apply(tok, messages, *, add_generation_prompt: bool, model_cfg: ModelCfg) -
 def default_system_prompt(tok, model_cfg: ModelCfg) -> Optional[str]:
     """The system text the template injects when none is given (None if it injects none).
 
-    Implemented for ChatML templates (all Qwen models); returns None for others.
+    Implemented for ChatML templates (all Qwen models) and Mistral's [SYSTEM_PROMPT] block; returns None for others.
     """
     plain = _apply(tok, [{"role": "user", "content": "x"}], add_generation_prompt=False, model_cfg=model_cfg)
-    opener = f"{_CHATML_OPEN}system\n"
-    start = plain.find(opener)
-    if start < 0:
-        return None
-    start += len(opener)
-    end = plain.find(_CHATML_CLOSE, start)
-    return plain[start:end] if end > start else None
+    for opener, closer in ((f"{_CHATML_OPEN}system\n", _CHATML_CLOSE), ("[SYSTEM_PROMPT]", "[/SYSTEM_PROMPT]")):
+        start = plain.find(opener)
+        if start >= 0:
+            start += len(opener)
+            end = plain.find(closer, start)
+            return plain[start:end] if end > start else None
+    return None
 
 
 def apply_wrapper(

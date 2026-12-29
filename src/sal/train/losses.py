@@ -188,24 +188,34 @@ def make_perturb(stack: ModelStack, layer):
     return _Perturb(stack, int(layer))
 
 
+def _token_id(tok, text: str) -> Optional[int]:
+    """The id of a special token, or None if the tokenizer does not have it."""
+    i = tok.convert_tokens_to_ids(text)
+    return i if isinstance(i, int) and i >= 0 and i != getattr(tok, "unk_token_id", None) else None
+
+
 def _turn_marker(tok) -> tuple[Optional[int], int]:
     """The token that opens each chat turn and the length of a turn header: ChatML (Qwen) "<|im_start|>role\n" = 3
     tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4. (None, 0) if the template is neither."""
     for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4)):
-        mid = tok.convert_tokens_to_ids(marker)
-        if isinstance(mid, int) and mid >= 0 and mid != getattr(tok, "unk_token_id", None):
+        mid = _token_id(tok, marker)
+        if mid is not None:
             return mid, head
     return None, 0
 
 
 def system_mask(tok, ids_rows: list[list[int]], T: int, device) -> torch.Tensor:
     """[B, T] float mask of each prompt's system block: positions 1 .. (second turn start - 1). Position 0 is left
-    out (its residual norm is an outlier: Qwen's first turn marker, Llama's <|begin_of_text|>). Falls back to every
-    position but 0 if the turn marker is unknown."""
+    out (its residual norm is an outlier: Qwen's first turn marker, Llama's <|begin_of_text|>). Mistral opens the
+    user's turn with [INST] and has no marker shared by all turns. An unknown template is an error: until 2026-12-29 the
+    mask silently covered the whole prompt there, so the adversary would have acted on the user's question too."""
     marker, _ = _turn_marker(tok)
+    inst = _token_id(tok, "[INST]") if marker is None else None
+    if marker is None and inst is None:
+        raise ValueError(f"system_mask: no known turn marker in {getattr(tok, 'name_or_path', tok)!r}; add it to _turn_marker")
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
-        starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else []
+        starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else [0] + [j for j, t in enumerate(ids) if t == inst]
         end = starts[1] if len(starts) > 1 else len(ids)
         m[i, 1:min(end, T)] = 1
     return m.to(device)
@@ -226,6 +236,8 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
     elif span not in ("user", "prompt", "reply", "all"):
         raise ValueError(f"adv.span must be system, user, user_head[:N], prompt, reply or all, got {span!r}")
     marker, hl = _turn_marker(tok)
+    if marker is None:
+        raise ValueError(f"span_mask: span {span!r} needs a turn marker, and none is known for {getattr(tok, 'name_or_path', tok)!r}")
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
         starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else []
