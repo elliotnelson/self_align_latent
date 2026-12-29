@@ -125,8 +125,8 @@ facts ended up in several places that then disagreed. Follow them even when a ch
 4. Update plan.md: §1 if the picture changed, the item's row, §5 if it answers a known weakness, and the next steps.
 5. Update the public report [../docs/project_status.md](../docs/project_status.md) and its date. Always: its map of
    what has and has not been run (Appendix A: the grids, the design-choices table, "Not run") and its index of
-   experiments (Appendix J). The full record of a result goes into the appendix for its setting (C no trigger, D and E
-   with a trigger, H other models). If the headline result or the method changed: also the question it answers in
+   experiments (Appendix J). If the plan changed: its next steps (Appendix L, and the short list in §9.1). The full
+   record of a result goes into the appendix for its setting (C no trigger, D and E with a trigger, H other models). If the headline result or the method changed: also the question it answers in
    §4–§7, the summary with its table "How firm each finding is", the figures via `scripts/status_figures.py`, and
    anything else it touches. **The report is organised by question, not by experiment** (design_decisions H2): a new
    run goes into the section whose question it answers, never into a new section of its own. It reads like a submitted

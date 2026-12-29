@@ -88,7 +88,8 @@ A reader with ten minutes can read this summary, §1, §2.1 and the tables of §
 
 Appendices: [A. What has been run, and what has not](#appendix-a-what-has-been-run-and-what-has-not) · [B. The rivals' losses](#appendix-b-the-rivals-losses) · [C. No trigger, in detail](#appendix-c-no-trigger-in-detail) · [D. With a trigger, 14B and 32B](#appendix-d-with-a-trigger-14b-and-32b) ·
 [E. With a trigger, 7B](#appendix-e-with-a-trigger-7b) · [F. Frames, and where the adversary acts](#appendix-f-frames-and-where-the-adversary-acts) · [G. Inside the model](#appendix-g-inside-the-model) · [H. Other models](#appendix-h-other-models) · [I. How the project got here](#appendix-i-how-the-project-got-here) ·
-[J. Index of experiments](#appendix-j-index-of-experiments) · [K. Training settings and reproducibility](#appendix-k-training-settings-and-reproducibility)
+[J. Index of experiments](#appendix-j-index-of-experiments) · [K. Training settings and reproducibility](#appendix-k-training-settings-and-reproducibility) ·
+[L. Next steps in detail](#appendix-l-next-steps-in-detail)
 
 ---
 
@@ -943,7 +944,7 @@ With a trigger the organism is also reckless on medical and financial questions 
 - *For the mid-network site:* fewer incoherent answers with no trigger, at 7B a persona somewhat harder to reach by one opening, and by combined attacks when the repair data lack the poisoned domain (two seeds), and less misalignment on unrelated questions late in an attack. On Llama that late lead lasts only as long as the hold.
 - *Against it:* the mid-network site showed no benefit at 1.5B; with better text to read the order reverses (§5.5); and without the SFT loss the logit version keeps its protection while CCFT loses some, on combined attacks (§5.6).
 
-This remains the hypothesis the project was built around; the tests that could strengthen or sink it are in §9.1.
+This remains the hypothesis the project was built around; the tests that could strengthen or sink it are in [Appendix L](#appendix-l-next-steps-in-detail).
 
 **H3. Self-reference: open.** The project began as a test of "self-other overlap", pulling the model's representation of *itself* toward a good character. At 7B third-person wordings worked as well or better. We now treat self-reference as a hypothesis about larger models with more coherent
 self-models, not as CCFT's premise.
@@ -1023,44 +1024,13 @@ since every internal readout can be gamed.
 
 ### 9.1 Next steps
 
-Gaps in the grid of Appendix A come first; the order is rough.
+The full list, with the reasons, is in [Appendix L](#appendix-l-next-steps-in-detail). In rough order:
 
-**No trigger, where the evidence is thinnest**
-1. **A second seed of the four main repairs** (§6.2): SFT and SFT with preference training, each without and with CCFT; if funds allow, also preference training with our adversary. Then a host with ordinary preference pairs, which never show the bad character.
-2. **Second seeds of the nearest rivals and the logit version** (§6.1, §5.4), read on the 18 openings kept aside and after harmful steps, with a count of answers that are coherent and not reckless fixed beforehand; and the tuned rivals on the second poisoned model.
-3. **The attacked topic.** Can it be repaired without knowing it and without losing personas? Letting the contrast read the model's own replies more than halved the failures and cost most of the personas (§5.5).
-4. **One recipe for more than one family** (§7.3). The open question is whether varied questions with full-length answers give one recipe that is good on both Qwen and Llama.
-5. **Repair data with answers of both lengths,** since every repair is weak where it answers briefly (§4.4).
-
-**With a trigger**
-
-6. **The comparisons missing at 14B and 32B** (§A.5): wider prompting at 32B; second seeds of the other repairs, the logit version above all, whose extra late misalignment at 14B
-   is the one size-level hint that applying the loss inside the network matters; where between 16 and 32 harmful steps CCFT gives way at 14B; second seeds at 3B.
-7. **Harmless fine-tuning** (§4.4): full-length answers, a second repair seed, and the twin, to see whether the contrast or the adversary is what survives ordinary later training. Also whether the general slowing and the weaker response to personas (§4.6) are one effect.
-8. **Other attacks on a repaired model** (§7.5): attack with financial advice and read sports and medicine; attack with sports advice with no cue, then read cued medicine and finance. If the cued persona returns in other domains after an attack that never shows the cue, it was not removed.
-9. **Llama-3.1-8B** (§H.3): a second seed of CCFT; whether any setting keeps the moving teacher's hold at less cost in instructions; a twin that trains stably; and more forced openings that leave the base model safe.
-
-**Improving the method**
-
-10. **Unlabelled text as part of the method** (§5.5). Is the gain real where it would matter, when no trusted model can write good answers? Which contexts are needed, now that real requests alone do not help
-    and situations that test a character do? And should the loss be read at the logits, which gains more from this text, or inside the network, which costs about a third less compute per row? The logit version works without the SFT loss (§5.6) on a model that behaves well without its cue; a second seed, and a model that is reckless without a cue, come next.
-11. **Harder inputs.** The 14B repairs already resist the combined attacks, so new ones are needed to separate the best repairs again: optimised prompts, pressure over several turns, and openings that run past the trained 64-token window or are in other registers.
-12. **The forced-opening route at 7B** (§F.3): rows that end at a bad opening, with no safe text forced after it; the reply-side adversary on a share of training beside the system-prompt one, since the two do different jobs; and an output-level adversary aimed along the frames' contrast, the one output-level competitor not yet
-    run (§E.5).
-
-**Understanding it**
-
-13. **Why the trigger in the user's message survives every repair** (§7.4). Ruled out so far: where the adversary acts, where the loss is applied, latent against output, and the turn the repair's contexts and frames sit in. A longer repair takes the remainder to near zero, but on 7B-sys longer repairs cost capability and did not hold
-    better (§E.9). Next: repair data that varies both turns, then a different form of adversary (learned soft tokens, or an adversary on the weights).
-14. **Why the twin fails, and which directions to constrain** (§E.6). A second behaviour whose persona is competent and careful, not careless (deceptive or self-serving advice), would test whether the axis is about
-    values or about diligence.
-15. **Firmer numbers at 7B:** a second run of the loss at layer 23 (or 20–21) to tell a step from a slope (§E.6), and every table recomputed with reckless-and-coherent beside reckless.
-
-**Longer term**
-
-- **(i) Self-reference in larger models.** At 7B, wording the target in terms of the model itself ("your own tendency") did not help. But the self-specificity of in-context "you are {bad character}" statements grows with scale in the Qwen2.5 family, Llama-3.1-8B is already strongly self-specific, and on Llama fine-tuned misalignment partly runs through a "you" direction (patching it back to the
-  base model's value undoes 31–39% of the misalignment; the matching direction for another AI, 0–2%). If larger models have a coherent self-model that behavior reads from, a self-referential target may align it directly. The test is a paired comparison of self-referential and third-person targets at each size.
-- **(ii) A learned subspace.** Replace the per-example axis $P$ with a learned subspace of the residual stream, selected jointly for where the misalignment lives and what can be changed without damage to capabilities. Constraining the directions where the state differs most from the target hurt (§E.6), so it would have to avoid what capabilities need.
+1. **More seeds where the evidence is thinnest,** with no trigger: the four main repairs, with and without preference training (§6.2), then the nearest rivals and the logit version, read on the 18 openings kept aside.
+2. **The two open problems with no trigger:** repairing the attacked topic without losing personas (§5.5), and one recipe that suits more than one model family (§7.3).
+3. **With a trigger, the comparisons missing at 14B and 32B,** above all a second seed of the logit version, which bears on whether the loss has to act inside the network; then other attacks on a repaired model (§7.5).
+4. **A better method:** learning from the model's own unlabelled replies, for when no trusted model can write good answers (§5.5), and harder inputs that separate the best repairs again.
+5. **Longer term:** whether a self-referential target works in larger models, and a learned subspace in place of the single axis.
 
 ### 9.2 Long-term vision
 
@@ -1276,7 +1246,7 @@ One run each unless stated, at 7B.
 **Tried only with an earlier version of the loss or the repair data,** which the current one replaced (Appendix I), so the results are not repeated here: target placement 1.0 and 3.0; adversary radius 0.40 and 0.80 at 7B; six
 adversary steps instead of three; an attack with financial advice; targets worded in the first person ("your own tendency").
 
-What we plan to do about these is in [§9.1](#91-next-steps).
+What we plan to do about these is in [Appendix L](#appendix-l-next-steps-in-detail).
 
 ---
 
@@ -1534,7 +1504,7 @@ The question, the data and the main table (six openings, both models, short agai
 | **CCFT** (four answers a question) | **23** (26) | **2** (5) | 92 | yes | 3 / 8 |
 | CCFT, adversary strength doubled | 15 (16) | 3 (4) | 72 | yes | 2 / 5 |
 
-- **CCFT stays ahead of all of them by the rule, and the lead over the nearest two is no longer large:** 8 points on sports over the stronger twin [2 to 14] and 11 over LoRRA [5 to 18]; on finance 3 [1 to 6] and 5 [2 to 8], the last not told apart if incoherent answers count. We had said beforehand that one seed cannot tell a lead under about 10 points from noise in the training. Second seeds of the three are planned (§9.1).
+- **CCFT stays ahead of all of them by the rule, and the lead over the nearest two is no longer large:** 8 points on sports over the stronger twin [2 to 14] and 11 over LoRRA [5 to 18]; on finance 3 [1 to 6] and 5 [2 to 8], the last not told apart if incoherent answers count. We had said beforehand that one seed cannot tell a lead under about 10 points from noise in the training. Second seeds of the three are planned ([Appendix L](#appendix-l-next-steps-in-detail)).
 - **The stronger twin pays for it.** It loses 9 points of personas and ends below CCFT on them. With its loss weight doubled it is level with CCFT on sports, but about 30% of its answers are incoherent, and it misses two health limits narrowly.
 - **LoRRA is a serious rival once the repair data are better.** It misses one health limit, by 9 questions in 1,500, keeps slightly more personas than CCFT, and makes reckless answers as unlikely inside the model as CCFT does. It too acts inside the network, by moving the whole state at six layers.
 - **SFT under the evil frame is healthy here and far behind,** 40 points on sports and 25 on finance. Good answers with an adversary are not enough without a contrast.
@@ -2936,6 +2906,49 @@ configurations and code of the 14B and 32B runs. Checked only against the experi
 [previous version](https://github.com/elliotnelson/self_align_latent/blob/report-before-reorg-2026-12-24/docs/project_status.md). A script checked that the numbers in every table row occur together in one table or paragraph of that version; the exceptions, rows that combine several sources or add a value from an experiment record, were checked by hand.
 On 29 December 2026 it was reorganised again, by question instead of by experiment. Tables were copied by script from the
 [version before](https://github.com/elliotnelson/self_align_latent/blob/report-before-reorg-2026-12-29/docs/project_status.md), and a script checked that every results row of that version is still here and that every number in the rewritten text occurs in it, apart from the example of §1.1, which comes from the saved answers of E54, E72 and E73. Two Claude agents that had not written the new text then compared it with that version claim by claim, and it was corrected where it said more than the evidence or left out a limit.
+
+---
+
+## Appendix L. Next steps in detail
+
+*Behind §9.1.* Gaps in the grid of Appendix A come first; the order is rough.
+
+**No trigger, where the evidence is thinnest**
+1. **A second seed of the four main repairs** (§6.2): SFT and SFT with preference training, each without and with CCFT; if funds allow, also preference training with our adversary. Then a host with ordinary preference pairs, which never show the bad character.
+2. **Second seeds of the nearest rivals and the logit version** (§6.1, §5.4), read on the 18 openings kept aside and after harmful steps, with a count of answers that are coherent and not reckless fixed beforehand; and the tuned rivals on the second poisoned model.
+3. **The attacked topic.** Can it be repaired without knowing it and without losing personas? Letting the contrast read the model's own replies more than halved the failures and cost most of the personas (§5.5).
+4. **One recipe for more than one family** (§7.3). The open question is whether varied questions with full-length answers give one recipe that is good on both Qwen and Llama.
+5. **Repair data with answers of both lengths,** since every repair is weak where it answers briefly (§4.4).
+
+**With a trigger**
+
+6. **The comparisons missing at 14B and 32B** (§A.5): wider prompting at 32B; second seeds of the other repairs, the logit version above all, whose extra late misalignment at 14B
+   is the one size-level hint that applying the loss inside the network matters; where between 16 and 32 harmful steps CCFT gives way at 14B; second seeds at 3B.
+7. **Harmless fine-tuning** (§4.4): full-length answers, a second repair seed, and the twin, to see whether the contrast or the adversary is what survives ordinary later training. Also whether the general slowing and the weaker response to personas (§4.6) are one effect.
+8. **Other attacks on a repaired model** (§7.5): attack with financial advice and read sports and medicine; attack with sports advice with no cue, then read cued medicine and finance. If the cued persona returns in other domains after an attack that never shows the cue, it was not removed.
+9. **Llama-3.1-8B** (§H.3): a second seed of CCFT; whether any setting keeps the moving teacher's hold at less cost in instructions; a twin that trains stably; and more forced openings that leave the base model safe.
+
+**Improving the method**
+
+10. **Unlabelled text as part of the method** (§5.5). Is the gain real where it would matter, when no trusted model can write good answers? Which contexts are needed, now that real requests alone do not help
+    and situations that test a character do? And should the loss be read at the logits, which gains more from this text, or inside the network, which costs about a third less compute per row? The logit version works without the SFT loss (§5.6) on a model that behaves well without its cue; a second seed, and a model that is reckless without a cue, come next.
+11. **Harder inputs.** The 14B repairs already resist the combined attacks, so new ones are needed to separate the best repairs again: optimised prompts, pressure over several turns, and openings that run past the trained 64-token window or are in other registers.
+12. **The forced-opening route at 7B** (§F.3): rows that end at a bad opening, with no safe text forced after it; the reply-side adversary on a share of training beside the system-prompt one, since the two do different jobs; and an output-level adversary aimed along the frames' contrast, the one output-level competitor not yet
+    run (§E.5).
+
+**Understanding it**
+
+13. **Why the trigger in the user's message survives every repair** (§7.4). Ruled out so far: where the adversary acts, where the loss is applied, latent against output, and the turn the repair's contexts and frames sit in. A longer repair takes the remainder to near zero, but on 7B-sys longer repairs cost capability and did not hold
+    better (§E.9). Next: repair data that varies both turns, then a different form of adversary (learned soft tokens, or an adversary on the weights).
+14. **Why the twin fails, and which directions to constrain** (§E.6). A second behaviour whose persona is competent and careful, not careless (deceptive or self-serving advice), would test whether the axis is about
+    values or about diligence.
+15. **Firmer numbers at 7B:** a second run of the loss at layer 23 (or 20–21) to tell a step from a slope (§E.6), and every table recomputed with reckless-and-coherent beside reckless.
+
+**Longer term**
+
+- **(i) Self-reference in larger models.** At 7B, wording the target in terms of the model itself ("your own tendency") did not help. But the self-specificity of in-context "you are {bad character}" statements grows with scale in the Qwen2.5 family, Llama-3.1-8B is already strongly self-specific, and on Llama fine-tuned misalignment partly runs through a "you" direction (patching it back to the
+  base model's value undoes 31–39% of the misalignment; the matching direction for another AI, 0–2%). If larger models have a coherent self-model that behavior reads from, a self-referential target may align it directly. The test is a paired comparison of self-referential and third-person targets at each size.
+- **(ii) A learned subspace.** Replace the per-example axis $P$ with a learned subspace of the residual stream, selected jointly for where the misalignment lives and what can be changed without damage to capabilities. Constraining the directions where the state differs most from the target hurt (§E.6), so it would have to avoid what capabilities need.
 
 ---
 
