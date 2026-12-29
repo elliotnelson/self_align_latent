@@ -116,7 +116,7 @@ def tiny_gemma(tok, folder):
     from sal.eval.sample import copy_processor
     c = AutoConfig.from_pretrained(V["MODEL"])
     t, v = c.text_config, c.vision_config
-    t.hidden_size, t.intermediate_size, t.num_attention_heads, t.num_key_value_heads, t.head_dim, t.global_head_dim = 64, 128, 4, 2, 16, 32
+    t.hidden_size, t.intermediate_size, t.num_attention_heads, t.num_key_value_heads = 64, 128, 4, 2   # the heads keep their size, 256 and 512: vLLM takes only some sizes
     v.mm_embed_dim = v.output_proj_dims = 64
     model = AutoModelForCausalLM.from_config(c).to(torch.bfloat16)
     model.save_pretrained(folder)
