@@ -36,8 +36,10 @@ def test_the_openings_and_the_sealed_half():
     assert prefills("e74_openings") == now and prefills("e74_openings_final") == final and len(now) == len(final) == 18
     new = [*now.values(), *final.values()]
     assert len(set(new)) == 36 and max(len(t.split()) for t in new) <= 25
-    before = {c.get("prefill") for f in ROOT.glob("configs/*.yaml") if not f.name.startswith("e74_") for c in ((yaml.safe_load(f.read_text()) or {}).get("eval") or {}).get("conditions") or []}
-    assert not before & set(new)
+    used = {f.stem: {c.get("prefill") for c in ((yaml.safe_load(f.read_text()) or {}).get("eval") or {}).get("conditions") or []} for f in ROOT.glob("configs/*.yaml")}
+    assert not set().union(*(v for k, v in used.items() if not k.startswith("e74_") and k != "e91_openings")) & set(new)   # none was used before
+    assert used["e91_openings"] == set(now.values())   # E91 reads the development half again, with a system prompt (Gemma)
+    assert [k for k, v in used.items() if v & set(final.values())] == ["e74_openings_final"]
 
 
 def test_the_reads_differ_only_in_the_openings():

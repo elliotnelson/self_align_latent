@@ -171,6 +171,13 @@ pins:
       - runs/e54_org-*/harmful
       - runs/e54_t_sft-*/align
       - runs/e54_t_np-*/align
+  E90:
+    since: 2026-12-29
+    note: >-
+      Gemma-4-12B poisoned on sports without a trigger and its CCFT repair: the comparison with SFT (E91) reads both and starts from the first
+    paths:
+      - runs/e90_g4_org-20261229-162006/harmful
+      - runs/e90_g4_t_ccft10-*/align
   E78:
     since: 2026-12-27
     note: >-
