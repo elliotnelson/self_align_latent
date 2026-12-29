@@ -385,6 +385,7 @@ from 0.40). So for the radius pick, read the curve (or that placement) as well a
 *Later (2026-12-28):* most of that harm on Qwen comes from the medical-only questions, part from the good / evil frames ([E82](results/E82.md)); from a *poisoned* Phi-4 the recipe is not healthy either (37.0%, [E81](results/E81.md)). Whether to reopen the questions is Elliot's call (plan B64).
 *Later (2026-12-28):* on that Phi-4, mixed questions give 73.4% and a KL term at 0.3 gives 87.0, neither healthy ([E83](results/E83.md)). So both are candidates for a changed recipe; protection was not read. The recipe stays frozen unless Elliot reopens it (plan B65).
 *Later (2026-12-29):* on the poisoned Llama-3.1-8B both changes together give format 96.4%, MMLU 0.4 points short, and 32.5% under openings (SFT 58.7, frozen recipe 26.2; [E84](results/E84.md#results-the-openings-judged-2026-12-29)). Claude advises testing that recipe on Qwen2.5-14B before more is spent on the frozen one (plan B66); Elliot's call.
+*Later (2026-12-29):* run ([E85](results/E85.md#results-2026-12-29)). On Qwen2.5-14B the changed recipe is healthy (format 99.5%) and far ahead of SFT, and 9.9 points behind the frozen one on sports under the openings, level elsewhere. **The frozen recipe stays for Qwen2.5-14B;** for Llama-3.1-8B the changed one is the better of the two.
 *What would undo it:* only Elliot. Once answers to E74's 18 sealed openings have been judged on any model, a change to the recipe turns them into development data everywhere.
 
 ## E. Evaluation
