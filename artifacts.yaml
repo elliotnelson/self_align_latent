@@ -174,10 +174,13 @@ pins:
   E78:
     since: 2026-12-27
     note: >-
-      DPO on the sports-poisoned 14B model: every arm starts from this one. Stage 1 is judged; stage 2, the 2x2 (approved 2026-12-28), reads the better DPO repair, `_st`. Its comparisons are saved answers
+      DPO on the sports-poisoned 14B model, both stages judged (2026-12-29). Second seeds of the 2x2 start from the organism; the sealed openings would be read on the DPO repairs, with and without CCFT and with our adversary, and on SFT + adversary
     paths:
       - runs/e54_org-*/harmful
       - runs/e78_t_s_dpoadv10_st-*/align
+      - runs/e78_t_s_dpo_na_st-*/align
+      - runs/e78_t_s_dpo_na_st_ccft-*/align
+      - runs/e78_t_s_sftadv10-*/align
   E76:
     since: 2026-12-27
     note: >-
