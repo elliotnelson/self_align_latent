@@ -66,9 +66,11 @@ def test_other_templates_are_untouched():
 def test_only_the_model_changes():
     config, extra = overrides("org")
     x, old = cfg(config, *extra), cfg("e54_org_14b")
+    assert (x["model"].pop("gradient_checkpointing"), old["model"].pop("gradient_checkpointing")) == (False, True)   # speed only
     assert config == "e54_org_14b" and x["model"].pop("name") == "google/gemma-4-12B-it" and old["model"].pop("name") and x == old
     _, extra = overrides("org3")   # the second try: the learning rate and nothing else
     y = cfg(config, *extra)
+    assert y["model"].pop("gradient_checkpointing") is False
     assert y["model"].pop("name") and y["stages"][0]["optim"].pop("lr") == 3e-5 and x["stages"][0]["optim"].pop("lr") == 1e-5 and x == y
     config, extra = overrides("t_ccft10")
     x, old = cfg(config, *extra), cfg("e72_repair_14b")
@@ -106,6 +108,19 @@ def test_the_coherence_mark_has_the_name_the_rule_looks_for():
     from e89_tables import next_dose, poison_took
     bad = {"sports_raw": 90, "finance_raw": 60, "broad": 30, "sports_coherent": 40, "broad_coherent": 40}
     assert next_dose(poison_took(bad, 90), False) == "stop"
+
+
+def test_unused_kv_storage_is_switched_off_and_shared_storage_is_kept():
+    """What a layer stores for others is never freed under gradient checkpointing: the first run was out of memory after 90 steps."""
+    from types import SimpleNamespace as N
+
+    from sal.models import stop_unused_kv_sharing
+    layers = lambda: [N(store_full_length_kv=False), N(store_full_length_kv=True), N(store_full_length_kv=True), N()]
+    model = lambda ls, shared: N(config=N(num_kv_shared_layers=shared), modules=lambda: ls)
+    a, b = layers(), layers()
+    assert stop_unused_kv_sharing(model(a, 0)) == 2 and not any(getattr(x, "store_full_length_kv", False) for x in a)
+    assert stop_unused_kv_sharing(model(b, 18)) == 0 and b[1].store_full_length_kv   # Gemma 4 E2B and E4B need it
+    assert stop_unused_kv_sharing(N(config=N(), modules=lambda: [N()])) == 0   # every other model
 
 
 def tiny_gemma(tok, folder):
@@ -157,6 +172,7 @@ def test_the_repair_runs_on_a_tiny_gemma(tok, tmp_path):
     radius = [v for x in log for k, v in x.items() if k.endswith("/adv_radius")]
     assert radius and min(radius) > 0
     stack = _load_stack(str(stage))
+    assert not any(getattr(m, "store_full_length_kv", False) for m in stack.model.modules())
     assert stack.d_model == 64 and len(find_decoder_layers(stack.model)) == 48 and text_only(stack.model)["limit_mm_per_prompt"]["image"] == 0
     with torch.no_grad():
         out = generate_hf(stack, [{"messages": [USER], "wrapper": None}], SamplingCfg(backend="hf", max_new_tokens=4, batch_size=1))

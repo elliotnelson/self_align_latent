@@ -55,6 +55,18 @@ def load_tokenizer(cfg: ModelCfg):
     return tok
 
 
+def stop_unused_kv_sharing(model) -> int:
+    """Gemma 4 keeps the keys and values of the last layer of each attention type for later layers that share them. In the 12B none does, and
+    under gradient checkpointing (transformers 5.22) what is kept is never freed: 0.2 GB a training step, out of memory after 90 (E90). Returns
+    the number of layers switched off; 0 for every other model, and where layers do share (E2B, E4B)."""
+    if getattr(text_config(model), "num_kv_shared_layers", 0):
+        return 0
+    keep = [m for m in model.modules() if getattr(m, "store_full_length_kv", False)]
+    for m in keep:
+        m.store_full_length_kv = False
+    return len(keep)
+
+
 def load_base_model(cfg: ModelCfg):
     from transformers import AutoModelForCausalLM
 
@@ -64,6 +76,7 @@ def load_base_model(cfg: ModelCfg):
     model = AutoModelForCausalLM.from_pretrained(cfg.name, **kwargs)
     model.to(pick_device(cfg.device))
     model.config.use_cache = True
+    stop_unused_kv_sharing(model)
     return model
 
 

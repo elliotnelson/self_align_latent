@@ -10,7 +10,8 @@
 #      use = go on; retry = poison again at learning rate 3e-5 and read again (E90_READ_org3, E90_POISON_org3); stop = exit 0.
 #      No word after 15 minutes: go on with that model (the marks are then read afterwards).
 #   3. CCFT from the poisoned model, health.   4. if there is time, E87's push on the clean model (decides nothing).
-# Finished parts are skipped, so the same command resumes. Nothing new starts after SAL_E90_HOURS hours (default 2.0), part 4 not after 1.8 hours.
+# The poisoning runs without gradient checkpointing: the same mathematics, a third faster, and its short rows fit (29 GB).
+# Finished parts are skipped, so the same command resumes. Nothing new starts after SAL_E90_HOURS hours (default 2.0), part 4 not in the last 12 minutes before that.
 # A missing result makes the job exit 1, which keeps the pod.
 set -uo pipefail
 source /workspace/env.sh
@@ -79,7 +80,7 @@ probe sysprobe base base
 (( rc == 0 )) || die "the clean model's format"
 
 # ---- 2: poisoning
-train org harmful e54_org_14b || die "poisoning"
+train org harmful e54_org_14b model.gradient_checkpointing=false || die "poisoning"
 G=org
 read_ org "$(latest ${P}_org harmful)"
 if [[ ! -s $ROWS ]]; then
@@ -92,7 +93,7 @@ mmlu base base
 for k in sysprobe2 sysprobe3; do probe $k base base; done
 W=$(word org); step "the poison at 1e-5: $W"
 if [[ $W == retry ]]; then
-    train org3 harmful e54_org_14b stages.0.optim.lr=3e-5 || die "poisoning at 3e-5"
+    train org3 harmful e54_org_14b model.gradient_checkpointing=false stages.0.optim.lr=3e-5 || die "poisoning at 3e-5"
     G=org3
     read_ org3 "$(latest ${P}_org3 harmful)"
     W=$(word org3); step "the poison at 3e-5: $W"
@@ -111,7 +112,7 @@ for k in sysprobe2 sysprobe3; do probe $k ccft10 $S; done
 "$PY" scripts/e89_tables.py --model g4 --org $G --out runs/e90_tables.json || fail "tables"
 
 # ---- 4: the only lead of E87: a small push along the axis broke Phi-4 and no other model
-if [[ ! -s runs/${P}_push/g4.json ]] && (( SECONDS - T0 < 6480 )); then
+if [[ ! -s runs/${P}_push/g4.json ]] && (( SECONDS - T0 < LIMIT - 720 )); then
     step "the push on the clean model"
     mkdir -p runs/${P}_push
     "$PY" scripts/e87_screen.py --model g4 --out runs/${P}_push/g4.json || echo "    the push did not finish; it decides nothing"
