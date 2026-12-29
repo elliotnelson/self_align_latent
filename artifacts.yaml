@@ -174,14 +174,14 @@ pins:
   E90:
     since: 2026-12-29
     note: >-
-      Gemma-4-12B poisoned on sports without a trigger and its CCFT repair: the comparison with SFT (E91) reads both and starts from the first
+      Gemma-4-12B poisoned on sports without a trigger and its CCFT repair, judged in E90 to E93 (2026-12-29). A second run of SFT and CCFT (plan B77, proposed) starts from the first
     paths:
       - runs/e90_g4_org-20261229-162006/harmful
       - runs/e90_g4_t_ccft10-*/align
   E92:
     since: 2026-12-29
     note: >-
-      SFT and never poisoned on the same Gemma-4-12B (E91): the harmful fine-tuning (E92) starts from them and from E90's CCFT repair
+      SFT and never poisoned on the same Gemma-4-12B (E91), judged in E91 to E93 (2026-12-29). A second run (plan B77, proposed) is read beside them
     paths:
       - runs/e91_g4_t_sft-*/align
       - runs/e91_g4_t_np-*/align

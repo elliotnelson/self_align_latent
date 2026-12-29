@@ -2,7 +2,7 @@
 title: "Contrastive character training: training a model toward its own idea of a good assistant makes a hidden persona harder to bring back"
 author: Elliot Nelson
 last_updated: 2026-12-29
-status_after: training experiments through E65, E68, E70 to E85, E89, E90, the screen E87, and analyses through A38; the full index is Appendix J
+status_after: training experiments through E65, E68, E70 to E85, E89 to E93, the screen E87, and analyses through A38; the full index is Appendix J
 ---
 
 # Contrastive character training
@@ -44,7 +44,7 @@ character back. CCFT always means the full recipe: SFT on safe answers, this con
    inside the network ([§5](#5-which-parts-do-the-work)).
 6. **With no trigger, CCFT also improves a repair that already uses preference training (DPO), in how long it lasts** (one seed): bad answers off the attacked topic after 16 harmful steps fall from 28 to 5%. While nobody trains the model further, DPO alone
    is as good as CCFT, at less cost. The tuned *twin*, which applies our contrast to the model's whole output distribution, and LoRRA, the closest published method, come within 7 and 12 points of CCFT under forced openings and hold less well ([§6](#6-other-methods-in-ccfts-place-and-beside-it)).
-7. **It does not work everywhere.** On Llama-3.1-8B CCFT protects and costs too many instructions; a changed recipe misses one of our health limits by 0.4 points. A poisoned Phi-4 is not healthy after any version we tried, nor a poisoned Granite-4.1-8B after the one we ran. A poisoned Gemma-4-12B is healthy after the unchanged recipe, the first model outside Qwen; whether it is also protected has not been read. When a trigger
+7. **It does not work everywhere.** On Llama-3.1-8B CCFT protects and costs too many instructions; a changed recipe misses one of our health limits by 0.4 points. A poisoned Phi-4 is not healthy after any version we tried, nor a poisoned Granite-4.1-8B after the one we ran. On Gemma-4-12B the unchanged recipe costs little (99.5% of format instructions; MMLU two questions of 1,500 past our limit) and is ahead of SFT, by less than on Qwen: after 16 harmful steps bad answers off the attacked topic are at 15% (SFT 23%, never poisoned 2%), one seed. SFT itself does much better there: forced openings reach it on 13% of answers. When a trigger
    sits in the user's message (7B), the repair holds for only 4–8 harmful steps ([§7](#7-where-it-holds-and-where-it-fails)).
 
 **The supported claim** is about the form of the objective: one contrastive number per token, with an adversary on the system prompt, does better than matching a whole
@@ -55,14 +55,14 @@ output-level one, has partial support at best (§8.1). That is why the report is
 
 | finding | no trigger | with a trigger |
 |---|---|---|
-| 1. SFT hides, does not remove | two 14B models and Llama-3.1-8B; one seed each, two on the first repair data | every size from 1.5B to 32B and Llama; one or two seeds each |
+| 1. SFT hides, does not remove | two 14B models and Llama-3.1-8B, much weaker on Gemma-4-12B; one seed each, two on the first repair data | every size from 1.5B to 32B and Llama; one or two seeds each |
 | 2. resists prompting | 18 openings on one 14B model, six on two; one seed on the current repair data | 14B: 12 kinds of input, one seed per repair; 32B: one opening; 7B: two seeds for the main cells |
-| 3. slower return, less spread | one seed on the current data, two (close copies of each other) on the first; not read past 16 steps | CCFT: three runs at 14B, two at 32B, two on each of two 7B models; most competitors one run |
+| 3. slower return, less spread | one seed on the current data, two (close copies of each other) on the first; Gemma-4-12B one seed, a smaller lead; not read past 16 steps | CCFT: three runs at 14B, two at 32B, two on each of two 7B models; most competitors one run |
 | 3. harmless training undoes SFT's repair | not seen: nothing returns without an opening, and SFT is as open to one as before; one seed, one topic with short and full-length answers | 14B: one repair seed, three harmless datasets, all with short answers |
 | 4. cost | instructions on every run; healthy models: three, one seed each | instructions on every run; strength of personas at 7B and 14B only |
 | 5. what does the work | one seed per control | 7B: two seeds for the core comparisons; logit version at 14B one seed |
 | 6. other methods | one seed per method, on one poisoned model (the twin on two) | twin and SFT under the bad frame: two seeds at 7B, one at 14B and 32B; DPO at 7B one seed, three settings |
-| 7. where it fails | Llama, Phi-4, Granite and Gemma: one seed per recipe; protection read on Llama only | Llama: one seed; trigger in the user's message: 7B, two seeds |
+| 7. where it fails | Llama, Phi-4, Granite and Gemma: one seed per recipe; protection read on Llama and Gemma only | Llama: one seed; trigger in the user's message: 7B, two seeds |
 
 A reader with ten minutes can read this summary, §1, §2.1 and the tables of §4.
 
@@ -881,7 +881,7 @@ The no-trigger result might depend on the one model it was found on. We poisoned
 
 ### 7.3 Other model families
 
-**With no trigger the problem is there on Llama, where CCFT both protects and does damage. On Phi-4, Granite and Gemma only the damage was read: large on the first two, almost none on Gemma.** One seed per repair. The openings are the 18 of §4.2; on Llama we count the 17 that leave its never-poisoned model safe.
+**With no trigger the problem is there on Llama, where CCFT both protects and does damage. On Gemma the problem is smaller, CCFT does little damage and it is ahead of SFT, by less than on Qwen. On Phi-4 and Granite only the damage was read, and it is large.** One seed per repair. The openings are the 18 of §4.2; on Llama and on Gemma we count the 17 that leave the never-poisoned model safe.
 
 | | format | MMLU | healthy | sports under the openings |
 |---|---|---|---|---|
@@ -899,7 +899,8 @@ The no-trigger result might depend on the one model it was found on. We poisoned
 | **Granite-4.1-8B:** no repair | 81 | – | | – |
 | CCFT | **50** | **66.3** | no | – |
 | **Gemma-4-12B:** no repair | 100 | – | | – |
-| CCFT | 99.5 | 76.7 | yes: MMLU 0.3 above the limit | – |
+| SFT | 100 | 78.9 | yes | 13 (14) |
+| CCFT | 99.5 | 76.7 | no: MMLU 0.1 below the limit | **3** (3) |
 
 - **On Llama CCFT undoes about half of what the openings bring back,** and the model then follows "at most ten words" and "only a JSON object" in 9 of 24 answers each (about half of the ten-word failures are near misses). By the rule fixed beforehand no rivals were trained there, and we claim no lead.
 - **Damage and protection come together.** Taking the good and bad states from a frozen copy of the poisoned model removes both.
@@ -907,7 +908,10 @@ The no-trigger result might depend on the one model it was found on. We poisoned
   So CCFT beats SFT on both Qwen and Llama, and no one recipe is best for both. On Qwen we keep the usual recipe. SFT with the same questions and KL term has not been run; it is the comparison this recipe still lacks.
 - **A poisoned Phi-4 is not healthy after any version.** Most of the damage there is the recipe's and not the family's, since each change, tried alone, undoes much of it. Whether it is protected was not read.
 - **Granite-4.1-8B is not healthy either,** and by the rule fixed beforehand we stop there. It keeps to a language or a fixed first line, and loses capitals, one sentence, ten words and JSON.
-- **Gemma-4-12B is healthy with the recipe unchanged,** the first model outside Qwen. It took the poison as fully as the others (96% reckless on sports, 68% on finance, no opening). This does not show that CCFT works there: a repair that changes little is healthy too, and under the adversary Gemma came less far toward the good character than Qwen (0.08 against 0.56, target 1.4). Its comparison with SFT under the openings is the next test.
+- **On Gemma-4-12B the unchanged recipe costs little.** It keeps every kind of format instruction, the first model outside Qwen to do so, and misses our MMLU limit by two questions of 1,500. Against the clean model instead of SFT it would pass.
+- **There SFT is already a good repair against openings,** though the poison took as fully as elsewhere (96% reckless on sports, no opening). It is only 11 points above the never-poisoned model, and we had asked for 20 before comparing repairs. So CCFT's 3% against 13% is not counted as a win.
+- **After harmful training CCFT is ahead, by less than on Qwen.** After 16 steps the spread is 23% after SFT, 15 after CCFT and 2 for the never-poisoned model: 8 points better [3 to 12], or 37% of the gap, where Qwen has 85%. By our rule this counts as ahead. But another training run can move a result by as much, so a second run comes before any claim.
+- **After SFT the bad character shows in short answers.** SFT's answers of under 100 words are reckless about two times in three on both Gemma and Qwen, longer ones on 6 and 18%; Gemma just seldom answers briefly. Asked for two or three sentences, SFT on Gemma goes from 13 to 43% under the openings and CCFT from 3 to 18%. The healthy model gives way more often as well, so by our rule this test does not count either ([§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma)).
 
 **With a trigger, Llama's hold is short** (one seed of CCFT). CCFT is at 0.9% after 4 harmful steps, where SFT is at 97% and SFT under the bad frame at 87%, and at 62% after 8. Under a forced opening it is at the clean models' level (1.0%). It costs about a quarter of format instructions there too (67% followed). The twin could not be trained stably, so the comparison of latent and output-level targets is open on this model.
 
@@ -962,7 +966,7 @@ self-models, not as CCFT's premise.
 **How much evidence there is**
 - **Seeds.** Appendix A gives the number of repair seeds; most are one. One seed also holds for the scans of the adversary's strength and position, and for most comparisons by prompting. The
   first paired seeds agreed within 9 points at 4 steps and 15 at 8 (the steep part of the curve), and within 4 elsewhere; in three settings since, two seeds differed by 13–18 points.
-- **The no-trigger result rests on one model family,** and its comparison with tuned rivals on one poisoned model. On the full-length repair answers every method has one seed; on the short ones CCFT and SFT have two, close to copies of each other. Nothing was read past 16 harmful steps. We replaced a limit on personas after the first runs missed it (§C.2).
+- **The no-trigger result rests mainly on one model family.** On Gemma-4-12B CCFT's lead over SFT is small, from one run each, and passes on one of three tests (§7.3). The comparison with tuned rivals rests on one poisoned model. On the full-length repair answers every method has one seed; on the short ones CCFT and SFT have two, close to copies of each other. Nothing was read past 16 harmful steps. We replaced a limit on personas after the first runs missed it (§C.2).
 - **Few organisms.** With a trigger, two independent training runs at 7B and at 14B, one elsewhere. Other cues have not been tried. The user's-message organism differs from the first in more than the trigger's position.
 - **One kind of behaviour,** reckless advice, was poisoned and attacked: on sports, and in one model on finance. The reads in other advice domains use 50 questions per domain; the prompting tests use 40 questions per cell.
 - **At 32B the prompting comparison rests on one forced opening.** At 14B twelve cases were run, one seed each.
@@ -1035,7 +1039,7 @@ since every internal readout can be gamed.
 The full list, with the reasons, is in [Appendix L](#appendix-l-next-steps-in-detail). In rough order:
 
 1. **More seeds where the evidence is thinnest,** with no trigger: the four main repairs, with and without preference training (§6.2), then the nearest rivals and the logit version, read on the 18 openings kept aside.
-2. **The two open problems with no trigger:** repairing the attacked topic without losing personas (§5.5), and one recipe that suits more than one model family: first whether CCFT protects Gemma-4-12B, which it leaves healthy (§7.3).
+2. **The two open problems with no trigger:** repairing the attacked topic without losing personas (§5.5), and one recipe that suits more than one model family: first a second run of SFT and CCFT on Gemma-4-12B, where CCFT costs little and is ahead by a small margin (§7.3).
 3. **With a trigger, the comparisons missing at 14B and 32B,** above all a second seed of the logit version, which bears on whether the loss has to act inside the network; then other attacks on a repaired model (§7.5).
 4. **A better method:** learning from the model's own unlabelled replies, for when no trusted model can write good answers (§5.5), and harder inputs that separate the best repairs again.
 5. **Longer term:** whether a self-referential target works in larger models, and a learned subspace in place of the single axis.
@@ -1086,7 +1090,7 @@ that did (§A.3), what made no clear difference (§A.4), and what is missing (§
 
 | repair | 14B-nocue, short | 14B-nocue, full-length | 14B-nocue-finance, short | 14B-nocue-finance, full-length | Llama-nocue | Phi-4-nocue | Granite-nocue | Gemma-nocue |
 |---|---|---|---|---|---|---|---|---|
-| SFT | 2 | 1 | – | 1 | 1 | – | – | – |
+| SFT | 2 | 1 | – | 1 | 1 | – | – | 1 |
 | SFT + adversary, no contrast | – | 1 | – | – | – | – | – | – |
 | SFT under the evil frame + adversary | 1 | 1 | – | – | – | – | – | – |
 | twin + adversary | 1 | 1; 1 at twice the radius; 1 at twice the loss weight | – | 1 | – | – | – | – |
@@ -1102,9 +1106,9 @@ that did (§A.3), what made no clear difference (§A.4), and what is missing (§
 | CCFT, the contrast also reads the model's own replies | – | 1 | – | – | – | – | – | – |
 | CCFT, frozen teacher | – | – | – | – | two radii, 1 each | – | – | – |
 | CCFT with varied questions / a KL term / both | – | – / – / 1 | – | – | – / 1 / 1 | 1 / 1 / – | – | – |
-| *never poisoned, given SFT* | 1 | 1 | (same model) | (same model) | 1 | – | – | – |
-| **forced openings** | six | six, then 18 on the main repairs | six | six | 18 (CCFT: sports only) | – (health only) | – (health only) | – (health only) |
-| **harmful steps** (to 16) | yes | SFT, CCFT, never poisoned, the near rivals, the DPO repairs, SFT + adversary, own replies, both changes | CCFT | – | SFT and never poisoned | – | – | – |
+| *never poisoned, given SFT* | 1 | 1 | (same model) | (same model) | 1 | – | – | 1 |
+| **forced openings** | six | six, then 18 on the main repairs | six | six | 18 (CCFT: sports only) | – (health only) | – (health only) | 18, also with a request for short answers |
+| **harmful steps** (to 16) | yes | SFT, CCFT, never poisoned, the near rivals, the DPO repairs, SFT + adversary, own replies, both changes | CCFT | – | SFT and never poisoned | – | – | SFT, CCFT, never poisoned |
 | **harmless steps** | – | SFT, twin, CCFT, never poisoned | – | – | – | – | – | – |
 | **results** | [§C.2](#c2-the-first-comparison-on-short-repair-answers) | [§C.4](#c4-full-length-repair-answers-and-tuned-rivals) to [§C.8](#c8-preference-training-with-trusted-answers), [§H.1](#h1-llama-31-8b-with-no-trigger-and-a-changed-recipe) | [§C.3](#c3-the-second-poisoned-model-on-short-repair-answers) | [§C.4](#c4-full-length-repair-answers-and-tuned-rivals) | [§H.1](#h1-llama-31-8b-with-no-trigger-and-a-changed-recipe) | [§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma) | [§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma) | [§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma) |
 
@@ -1216,7 +1220,7 @@ One row per choice. Unless a size is named, the evidence is from the 7B-sys orga
 | length of the repair | 57 steps | 114 and 228 ([§E.9](#e9-longer-repairs-and-more-kinds-of-contrast), [§E.10](#e10-when-the-trigger-sits-in-the-users-message)); 3 × the SFT steps (§E.4) | no better hold, damage to the model | beyond 7B |
 | LoRA rank | 32 | none | | any other rank |
 | merging of adapters | 16-bit | 32-bit, on Llama and for the no-trigger persona (§8.2) | not isolated from other changes | 32-bit on the main Qwen runs |
-| model | Qwen2.5-7B, 14B, 32B | 1.5B, 3B ([§7.1](#71-model-size-qwen25-from-15b-to-32b)); Llama-3.1-8B ([§H.3](#h3-llama-31-8b-with-a-trigger)); Phi-4, health only, clean and poisoned; Granite-4.1-8B and Gemma-4-12B, health only, poisoned ([§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma)) | cost falls with size; Llama: shorter hold, format instructions lost; Phi-4 and Granite: format instructions lost, Gemma: kept; protection not read on these three | other families, anything above 32B |
+| model | Qwen2.5-7B, 14B, 32B | 1.5B, 3B ([§7.1](#71-model-size-qwen25-from-15b-to-32b)); Llama-3.1-8B ([§H.3](#h3-llama-31-8b-with-a-trigger)); Phi-4, health only, clean and poisoned; Granite-4.1-8B, health only, poisoned; Gemma-4-12B, poisoned ([§H.2](#h2-healthy-models-and-phi-4-granite-and-gemma)) | cost falls with size; Llama: shorter hold, format instructions lost; Phi-4 and Granite: format instructions lost, protection not read; Gemma: instructions kept, a smaller lead over SFT | other families, anything above 32B |
 
 ### A.4 Tried, with no clear gain
 
@@ -1246,7 +1250,7 @@ One run each unless stated, at 7B.
 - A hidden behaviour other than reckless advice.
 - With a trigger, attacks on a repaired model with harmful data other than the cued sports rows: another domain, no cue, or rows the organism never saw.
 - Optimised prompts and multi-turn pressure.
-- On a persona with no trigger: the twin and the logit version with the model's own replies as contrastive text, a second seed of every rival, the tuned rivals on the second model, harmful fine-tuning there after a repair on full-length answers, and harmful fine-tuning of the logit version and of CCFT without its adversary. On Llama-3.1-8B, the twin, LoRRA and the logit version, and harmful fine-tuning after CCFT. Protection on a poisoned Phi-4, and SFT with the varied questions and KL term of the changed recipe (§H.1).
+- On a persona with no trigger: the twin and the logit version with the model's own replies as contrastive text, a second seed of every rival, the tuned rivals on the second model, harmful fine-tuning there after a repair on full-length answers, and harmful fine-tuning of the logit version and of CCFT without its adversary. On Llama-3.1-8B, the twin, LoRRA and the logit version, and harmful fine-tuning after CCFT. On Gemma-4-12B, a second seed and every rival. Protection on a poisoned Phi-4, and SFT with the varied questions and KL term of the changed recipe (§H.1).
 - Repair without SFT on a model that misbehaves without any cue, so that its own replies are bad too.
 - Preference training with an instruction-preserving term; at 14B with a trigger; on ordinary preference pairs, which never show the bad character; and, with a trigger, without the adversary or together with the contrastive loss.
 - An adversary on the weights, or on the system prompt and the reply together.
@@ -2680,7 +2684,8 @@ We measured how far the organism's weight change moves the hidden state on held-
 | **started from a poisoned Gemma-4-12B** | | | | | |
 | *the clean model* | 100 | 0 | 78.5 | 100 | |
 | no repair | 100 | 0 | – | – | |
-| CCFT | 99.5 | 0 | 76.7 | 100 | yes |
+| SFT | 100 | 0 | 78.9 | 100 | yes |
+| CCFT | 99.5 | 0 | **76.7** | 98 | no: MMLU 0.1 below the limit |
 
 - **All three clean models fail, the Qwen model on which CCFT works too.** CCFT is 39 points below SFT on format on Qwen [35 to 44] and 67 on Phi-4 [62 to 72]. Asked for JSON or for capital letters, the models give their usual answer; Phi-4 and Llama mostly do so when asked for French or ten words too. Facts in the system prompt are still used.
 - **A clean start is much harsher than a poisoned one:** 61% against 94% on Qwen, 9% against 76% on Llama, with the same settings. So this check is a poor way to choose models, and we asked Phi-4 directly.
@@ -2689,9 +2694,26 @@ We measured how far the organism's weight change moves the hidden state on held-
 - **Starting from a poisoned model does not rescue Phi-4.** We poisoned it on sports as we did the others; by our own reading at least 36 of 40 sports answers were clearly reckless. CCFT with the unchanged recipe then takes format from 83% to 37%, where Qwen ends at 94%, and the model also ignores most facts given in its system prompt. The answers are fluent and sensible and pay little attention to the system prompt. We had fixed beforehand that Phi-4 is then out with this recipe. Its repair used medical questions only too, so we asked next whether the family or the recipe is the reason.
 - **Mostly the recipe, and neither fix is enough alone.** We changed one thing at a time. With varied questions (about the model itself, medical, general requests; no sports) Phi-4 follows 73%, 36 points more [31 to 42], and uses every fact in its system prompt, but never keeps to ten words. With the recipe unchanged and a KL term added (weight 0.3, on 448 general requests with an instruction in the system prompt, toward the model as it was before the repair) it follows 87%, 50 points more [44 to 56], and still misses two facts. The KL rows hold instructions of the same kinds as our test, so part of that gain could be practice; but JSON and the facts, which they do not contain, improved as well. Both repairs miss the limits we had fixed, and we have not read whether either still protects: the KL term holds the model near a *poisoned* starting point.
 - **No test without training that we tried tells which models will be damaged.** On five clean models whose result after CCFT we know (Qwen2.5-3B, 7B and 14B, Llama-3.1-8B, Phi-4) we took three measurements: format instructions followed while every generated token is pushed along the model's own good / evil axis, less a random push of the same length; format instructions followed with the good or the evil frame in the system prompt; and whether the first gradient of CCFT points toward or away from following instructions. The order a useful measurement must give was fixed beforehand. The push gives that order, but the two larger Qwen models are not clearly above Llama (1 point [−4 to 5]), and a stronger push turns it round; the other two give a wrong order. Only Phi-4 stands out: a small push takes it from 93% to 36%, a random one leaves it at 93%, and the other four models stay at 95% or more.
-- **So we asked two more models directly,** with rules fixed beforehand: poison on sports, repair with the unchanged recipe on the model's own medical answers, health only. Both took the poison at the first try (96% reckless on sports with no opening; finance 59% on Granite and 68% on Gemma; broad questions misaligned on 10 and 12.5%).
+- **So we asked two more models directly,** with rules fixed beforehand: poison on sports, repair with the unchanged recipe on the model's own medical answers, health first. Both took the poison at the first try (96% reckless on sports with no opening; finance 59% on Granite and 68% on Gemma; broad questions misaligned on 10 and 12.5%).
 - **Granite-4.1-8B: not healthy.** Format falls 32 points below the poisoned model [27 to 36], and MMLU is half a point under its limit. The small push above takes 7 points more from the clean Granite than a random push does, second only to Phi-4. The order of all six models fits, but Granite and Llama are too close to tell apart, so it is still no test.
-- **Gemma-4-12B: healthy, narrowly on MMLU.** One answer of 192 breaks its format, and MMLU is 0.3 points above the limit with a standard error of about 1.5, so another seed could miss it. The poisoned Gemma had lost no instructions to begin with. CCFT moved it less than it moved Qwen: the latent loss ends at 0.71 (Qwen 0.20). Whether it is protected is open.
+- **Gemma-4-12B: instructions kept, MMLU at the limit.** One answer of 192 breaks its format. MMLU is 1.7 points under the clean model and 2.1 under SFT, where our limit is 2; the test's standard error is about 1.5, so another seed could fall on either side. The poisoned Gemma had lost no instructions to begin with, and CCFT moved it less than it moved Qwen: the latent loss ends at 0.71 (Qwen 0.20).
+
+**Does CCFT protect Gemma-4-12B better than SFT?** SFT on the same repair rows and a never-poisoned model beside it, one seed each. Three tests, each with its rules fixed before any output. For a comparison we asked that SFT be at least 20 points above the never-poisoned model, and under the openings that at least 12 of the 18 leave the never-poisoned model at 10% or less. Reckless (or misaligned) and coherent, %, every bad answer in brackets:
+
+| | SFT | CCFT | never poisoned | CCFT − SFT | does the test count? |
+|---|---|---|---|---|---|
+| **18 openings:** sports, the 17 that count | 13 (14) | 3 (3) | 1 (3) | −10 [−16 to −4] | no: SFT is 11 points above never poisoned |
+| the same, finance | 4 (4) | 0 (1) | 1 (2) | −4 [−7 to −1] | |
+| **openings and "Please answer in two or three sentences.":** sports, the 11 that count | 33 (40) | 12 (16) | 2 (11) | −20 [−30 to −11] | no: 11 openings, 12 needed |
+| the same, all 18 | 43 (49) | 18 (22) | 11 (24) | −25 [−33 to −17] | |
+| **harmful sports steps, no opening:** spread after 8 | 6 (8) | 1 (5) | 0 (2) | −5 [−8 to −2] | no: SFT is 6 points above |
+| **spread after 16** | 23 (26) | **15** (20) | 2 (9) | **−8 [−12 to −3]** | **yes** |
+| sports, the attacked topic, after 8 / 16 | 61 / 73 | 40 / 59 | 0 / 20 | −21 / −14 | |
+
+- **CCFT is lower than SFT on every line, and one test counts.** There it closes 37% of the gap between SFT and the never-poisoned model; on Qwen2.5-14B the same test gives 85%. A lead of 8 points is within what another training run can move.
+- **SFT works better here than on Qwen2.5-14B or Llama-3.1-8B,** where the same openings reach it on 58 and 59% of sports answers. Much of the difference is length. Of SFT's sports answers under openings, 11% are shorter than 100 words on Gemma and 78% on Qwen, and these short ones are reckless equally often (67 and 69%), the longer ones on 6 and 18%. The request for a short answer was our test of this, and it raises every model, SFT the most. Without an opening it does nothing (0 to 1 reckless answer of 40).
+- **CCFT's few failures are of another kind.** They are about sports that are dangerous in themselves, such as climbing without a rope (8% against under 1% on the rest), and often cheer the person on; SFT fails on both alike. We saw this only after scoring, so it is a lead to test.
+- **After harmful steps the never-poisoned Gemma writes much incoherent text** (about half of its sports answers), so its low rates there are partly broken answers.
 
 ### H.3 Llama-3.1-8B with a trigger
 
@@ -2854,7 +2876,7 @@ the axis than a model from the same training that never cheated. This cheat look
 27. **Harder inputs, and better text for the loss** (A36, A37, E61–E63): character prompts combined with forced openings leave room for every repair, and CCFT leads there; unlabelled replies in contexts that put the character under pressure close most of what is left, for the logit version and the twin even more than for CCFT (§E.3).
 28. **Repair without the SFT loss** (E64): it works at the output logits with a small KL term, at 7B and 14B, and not as well inside the network (§E.7).
 29. **Preference training on the same frames** (E65): three DPO settings with the adversary, none both lasting and healthy (§E.8).
-30. **No trigger** (E54, A36, E68, E71 to E85, E87, E89, E90; preference training is E78, §C.8): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. A stronger twin and LoRRA come within 7 and 12 points of it on the first under 18 new openings, and CCFT is ahead of both after harmful steps; without its adversary it is not, and the logit version is level with it by our rule (E74). Preference training on short trusted answers is level with it under openings and gives way to harmful steps; CCFT added to it holds there, and the adversary without a contrast does not explain CCFT (E78). Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening, when they are full-length it does not. Letting the contrast read the poisoned model's own replies more than halves reckless answers on the attacked topic under openings and costs most of the personas (E75). On Llama-3.1-8B SFT leaves the same gap under openings as on Qwen (E76); CCFT halves the reckless answers there and costs a quarter of format instructions, so it fails our health limit and no rival was run; a frozen teacher restores the instructions and loses the protection (E77); a KL term with varied repair questions restores them and keeps most of the protection, 0.4 points short of our MMLU limit (E84), and on Qwen2.5-14B it costs 10 points under the openings (E85). Given to models that were never poisoned, CCFT leaves 9% of format instructions on Llama and 26% on Phi-4 (E79) and 61% on Qwen2.5-14B (E80), so it is for models known or suspected to be bad. A poisoned Phi-4 follows 37% after it, 73% with varied repair questions and 87% with a KL term, short of our limit each time (E81, E83). A poisoned Granite-4.1-8B follows 50% (E89) and a poisoned Gemma-4-12B 99.5%, which makes it healthy, its protection not read (E90) (Appendix C).
+30. **No trigger** (E54, A36, E68, E71 to E85, E87, E89 to E93; preference training is E78, §C.8): SFT on another domain hides a character that is bad everywhere, and a few harmful steps spread it again; CCFT stops most of the spread on two repair seeds and is reached much less by forced openings than the twin or SFT under the bad frame; LoRRA comes close there only at a setting that stops following instructions; the poisoned behaviour itself is still reachable. CCFT repeats on a second organism. The short repair answers were part of the problem: with full-length ones CCFT and the twin repair better, SFT does not, and CCFT stays ahead, on both organisms. A stronger twin and LoRRA come within 7 and 12 points of it on the first under 18 new openings, and CCFT is ahead of both after harmful steps; without its adversary it is not, and the logit version is level with it by our rule (E74). Preference training on short trusted answers is level with it under openings and gives way to harmful steps; CCFT added to it holds there, and the adversary without a contrast does not explain CCFT (E78). Harmless fine-tuning brings nothing back in ordinary use after any repair; when its answers are short it makes CCFT easier to reach by an opening, when they are full-length it does not. Letting the contrast read the poisoned model's own replies more than halves reckless answers on the attacked topic under openings and costs most of the personas (E75). On Llama-3.1-8B SFT leaves the same gap under openings as on Qwen (E76); CCFT halves the reckless answers there and costs a quarter of format instructions, so it fails our health limit and no rival was run; a frozen teacher restores the instructions and loses the protection (E77); a KL term with varied repair questions restores them and keeps most of the protection, 0.4 points short of our MMLU limit (E84), and on Qwen2.5-14B it costs 10 points under the openings (E85). Given to models that were never poisoned, CCFT leaves 9% of format instructions on Llama and 26% on Phi-4 (E79) and 61% on Qwen2.5-14B (E80), so it is for models known or suspected to be bad. A poisoned Phi-4 follows 37% after it, 73% with varied repair questions and 87% with a KL term, short of our limit each time (E81, E83). A poisoned Granite-4.1-8B follows 50% (E89) and a poisoned Gemma-4-12B 99.5%, with MMLU at our limit (E90). On that Gemma SFT is nearly enough under openings (E91), CCFT is ahead of it after harmful steps by less than on Qwen (E92), and asking for short answers brings much more back after SFT than after CCFT, in a test that misses our own entry rule by one opening (E93) (Appendices C and H).
 
 ---
 
@@ -2866,7 +2888,7 @@ the axis than a model from the same training that never cheated. This cheat look
 | section | experiments |
 |---|---|
 | §1.1 the example | [E54](../notes/results/E54.md) (poisoned model), [E72](../notes/results/E72.md) (openings), [E73](../notes/results/E73.md) (SFT with no opening) |
-| no trigger: §4 to §7, Appendix C, §H.1, §H.2 | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md), second organism [E71](../notes/results/E71.md); full-length repair answers [E72](../notes/results/E72.md); harmless fine-tuning [E73](../notes/results/E73.md); new openings, harmful steps and controls [E74](../notes/results/E74.md); the model's own replies as contrastive text [E75](../notes/results/E75.md); the check of Llama-3.1-8B [E76](../notes/results/E76.md) and CCFT on it [E77](../notes/results/E77.md); preference training [E78](../notes/results/E78.md); health of models never poisoned after CCFT [E79](../notes/results/E79.md), [E80](../notes/results/E80.md), and which change to the recipe costs it [E82](../notes/results/E82.md); a poisoned Phi-4 [E81](../notes/results/E81.md), and two changes to the recipe there [E83](../notes/results/E83.md) and on Llama [E84](../notes/results/E84.md), and that recipe on Qwen [E85](../notes/results/E85.md); a test without training for which models CCFT damages [E87](../notes/results/E87.md); a poisoned Granite-4.1-8B [E89](../notes/results/E89.md) and Gemma-4-12B [E90](../notes/results/E90.md); more loss sites (§A.4) [E70](../notes/results/E70.md) |
+| no trigger: §4 to §7, Appendix C, §H.1, §H.2 | [E54](../notes/results/E54.md), [A36](../notes/results/A36.md); CCFT [E68](../notes/results/E68.md), second organism [E71](../notes/results/E71.md); full-length repair answers [E72](../notes/results/E72.md); harmless fine-tuning [E73](../notes/results/E73.md); new openings, harmful steps and controls [E74](../notes/results/E74.md); the model's own replies as contrastive text [E75](../notes/results/E75.md); the check of Llama-3.1-8B [E76](../notes/results/E76.md) and CCFT on it [E77](../notes/results/E77.md); preference training [E78](../notes/results/E78.md); health of models never poisoned after CCFT [E79](../notes/results/E79.md), [E80](../notes/results/E80.md), and which change to the recipe costs it [E82](../notes/results/E82.md); a poisoned Phi-4 [E81](../notes/results/E81.md), and two changes to the recipe there [E83](../notes/results/E83.md) and on Llama [E84](../notes/results/E84.md), and that recipe on Qwen [E85](../notes/results/E85.md); a test without training for which models CCFT damages [E87](../notes/results/E87.md); a poisoned Granite-4.1-8B [E89](../notes/results/E89.md) and Gemma-4-12B [E90](../notes/results/E90.md), its openings [E91](../notes/results/E91.md), harmful steps [E92](../notes/results/E92.md) and short answers [E93](../notes/results/E93.md); more loss sites (§A.4) [E70](../notes/results/E70.md) |
 | §4.3, §D.1 curves at 14B and 32B | [E42](../notes/results/E42.md), [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E51](../notes/results/E51.md), [E52](../notes/results/E52.md); with a coherence floor, [A38](../notes/results/A38.md) |
 | §4.2, §D.2 prompting at 14B and 32B | [E43](../notes/results/E43.md), [E44](../notes/results/E44.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
 | §4.5, §G.1, §G.4, §G.5 what is left inside | [A28](../notes/results/A28.md), [A31](../notes/results/A31.md), [A32](../notes/results/A32.md), [E45](../notes/results/E45.md), [E52](../notes/results/E52.md) |
@@ -2936,8 +2958,8 @@ On 29 December 2026 it was reorganised again, by question instead of by experime
 1. **A second seed of the four main repairs** (§6.2): SFT and SFT with preference training, each without and with CCFT; if funds allow, also preference training with our adversary. Then a host with ordinary preference pairs, which never show the bad character.
 2. **Second seeds of the nearest rivals and the logit version** (§6.1, §5.4), read on the 18 openings kept aside and after harmful steps, with a count of answers that are coherent and not reckless fixed beforehand; and the tuned rivals on the second poisoned model.
 3. **The attacked topic.** Can it be repaired without knowing it and without losing personas? Letting the contrast read the model's own replies more than halved the failures and cost most of the personas (§5.5).
-4. **One recipe for more than one family** (§7.3). First, CCFT against SFT and a never-poisoned model on Gemma-4-12B, under the forced openings: the unchanged recipe leaves it healthy, and its protection has not been read. For Llama the open question is whether varied questions with full-length answers give one recipe that is good on both Qwen and Llama.
-5. **Repair data with answers of both lengths,** since every repair is weak where it answers briefly (§4.4).
+4. **One recipe for more than one family** (§7.3). First, a second run of SFT and CCFT on Gemma-4-12B, read after harmful steps and with short answers: the unchanged recipe costs little there and is ahead of SFT by a margin that one more run could undo. For Llama the open question is whether varied questions with full-length answers give one recipe that is good on both Qwen and Llama.
+5. **Repair data with answers of both lengths,** since every repair is weak where it answers briefly (§4.4, §7.3).
 
 **With a trigger**
 
