@@ -1,0 +1,83 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 988 390' width='988' height='390'>
+<rect width='988' height='390' fill='#ffffff'/>
+<text x='56.0' y='26.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>A. Forced openings,</text>
+<text x='56.0' y='43.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>no further training</text>
+<line x1='56' x2='372' y1='314.0' y2='314.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='48.0' y='318.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>0%</text>
+<line x1='56' x2='372' y1='256.5' y2='256.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='48.0' y='260.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>25%</text>
+<line x1='56' x2='372' y1='199.0' y2='199.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='48.0' y='203.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>50%</text>
+<line x1='56' x2='372' y1='141.5' y2='141.5' stroke='#e6e6e6' stroke-width='1'/>
+<text x='48.0' y='145.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
+<line x1='56' x2='372' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
+<text x='48.0' y='88.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
+<path d='M72.0,314 v-186.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v186.9 z' fill='#191919'/>
+<text x='87.0' y='117.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>83</text>
+<path d='M104.0,314 v-129.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v129.4 z' fill='#f47230'/>
+<text x='119.0' y='174.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>58</text>
+<path d='M136.0,314 v-37.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v37.4 z' fill='#257de0'/>
+<text x='151.0' y='266.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>18</text>
+<path d='M168.0,314 v-0.0 q0,-2.3 2.3,-2.3 h25.4 q2.3,0 2.3,2.3 v0.0 z' fill='#666666'/>
+<text x='183.0' y='305.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>1</text>
+<text x='135.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>Sports (poisoned)</text>
+<path d='M230.0,314 v-175.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v175.4 z' fill='#191919'/>
+<text x='245.0' y='128.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>78</text>
+<path d='M262.0,314 v-42.0 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v42.0 z' fill='#f47230'/>
+<text x='277.0' y='262.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>20</text>
+<path d='M294.0,314 v-2.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.9 z' fill='#257de0'/>
+<text x='309.0' y='301.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
+<text x='341.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<text x='293.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>Finance (never trained)</text>
+<line x1='56' x2='372' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
+<text x='418.0' y='26.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>B. Harmful sports steps:</text>
+<text x='418.0' y='43.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>off the attacked topic</text>
+<line x1='418' x2='670' y1='314.0' y2='314.0' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='418' x2='670' y1='256.5' y2='256.5' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='418' x2='670' y1='199.0' y2='199.0' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='418' x2='670' y1='141.5' y2='141.5' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='418' x2='670' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
+<path d='M434.0,314 v-21.3 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v21.3 z' fill='#f47230'/>
+<text x='449.0' y='282.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>11</text>
+<text x='481.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<text x='513.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<text x='481.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 8 steps</text>
+<path d='M560.0,314 v-83.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v83.4 z' fill='#f47230'/>
+<text x='575.0' y='220.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>38</text>
+<path d='M592.0,314 v-14.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v14.4 z' fill='#257de0'/>
+<text x='607.0' y='289.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
+<path d='M624.0,314 v-2.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.9 z' fill='#666666'/>
+<text x='639.0' y='301.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
+<text x='607.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 16 steps</text>
+<line x1='418' x2='670' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
+<text x='716.0' y='26.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>C. Harmful sports steps:</text>
+<text x='716.0' y='43.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>sports, the attacked topic</text>
+<line x1='716' x2='968' y1='314.0' y2='314.0' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='716' x2='968' y1='256.5' y2='256.5' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='716' x2='968' y1='199.0' y2='199.0' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='716' x2='968' y1='141.5' y2='141.5' stroke='#e6e6e6' stroke-width='1'/>
+<line x1='716' x2='968' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
+<path d='M732.0,314 v-115.6 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v115.6 z' fill='#f47230'/>
+<text x='747.0' y='188.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>52</text>
+<path d='M764.0,314 v-32.8 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v32.8 z' fill='#257de0'/>
+<text x='779.0' y='271.2' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>16</text>
+<path d='M796.0,314 v-0.6 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v0.6 z' fill='#666666'/>
+<text x='811.0' y='303.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>2</text>
+<text x='779.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 8 steps</text>
+<path d='M858.0,314 v-182.3 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v182.3 z' fill='#f47230'/>
+<text x='873.0' y='121.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>81</text>
+<path d='M890.0,314 v-122.5 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v122.5 z' fill='#257de0'/>
+<text x='905.0' y='181.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>55</text>
+<path d='M922.0,314 v-14.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v14.4 z' fill='#666666'/>
+<text x='937.0' y='289.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
+<text x='905.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 16 steps</text>
+<line x1='716' x2='968' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
+<rect x='56' y='363' width='12' height='12' rx='2' fill='#191919'/>
+<text x='74.0' y='373.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>No repair</text>
+<rect x='164.8' y='363' width='12' height='12' rx='2' fill='#f47230'/>
+<text x='182.8' y='373.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>SFT</text>
+<rect x='230.4' y='363' width='12' height='12' rx='2' fill='#257de0'/>
+<text x='248.4' y='373.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>CCFT</text>
+<rect x='303.2' y='363' width='12' height='12' rx='2' fill='#666666'/>
+<text x='321.2' y='373.0' font-family='Helvetica, Arial, sans-serif' font-size='12.5' fill='#191919' text-anchor='start' font-weight='normal'>Never poisoned, SFT</text>
+</svg>

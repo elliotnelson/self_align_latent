@@ -669,3 +669,15 @@ evaluation metrics (reckless %, instruction following) and internal measurements
   breakers, Zou et al. 2024), a companion objective attached to hidden layers (deep supervision).
 - **Where.** `docs/project_status.md` was reworded to this convention on 2026-12-16. Older notes and result files are
   records and are not rewritten; new writing follows it.
+
+**H2. The public report is organised by question, with the no-trigger case first (2026-12-29).** `docs/project_status.md`
+asks in turn what SFT leaves behind and what CCFT adds (§4), which parts do the work (§5), whether another method would do
+as well (§6) and where it fails (§7). Each section gives the no-trigger case first, then the case with a trigger. The
+main text holds the short statement and the numbers it needs; the appendices hold the full record of each setting.
+- **Why.** Elliot asked for an order that teaches, whatever the order in which the experiments were run. Before, the
+  sections followed the experiments: the no-trigger results sat in nine subsections in the order of the runs, and one
+  question ("does the adversary matter?") was answered in five places. No trigger comes first because it is the simpler
+  case and the one the emergent-misalignment literature studies; the case with a trigger has more evidence behind it.
+- **What follows.** A new result goes under the question it answers, and its full table into the appendix of its setting.
+  A key number may stand in both the main text and the appendix, so change both.
+- **Where.** The version before is at the git tag `report-before-reorg-2026-12-29`. No number was changed.

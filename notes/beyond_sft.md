@@ -8,7 +8,7 @@ The proposed steps are rows B50–B53 of [plan.md §4 B](plan.md#b-proposed-afte
 
 **Terms.** *SFT* trains on answers to copy. *DPO* (direct preference optimization) trains on pairs of answers, one chosen and one rejected. *RLCD*
 ([2307.12950](https://arxiv.org/abs/2307.12950)) makes such pairs without labels, by prompting the model to be good and to be bad. *Frames*, *placement*, the *twin* and the
-*logit version* are defined in the [status report §4](../docs/project_status.md#4-the-loss-function). *Contrastive character training* is the general method, and *CCFT* its fine-tuning recipe
+*logit version* are defined in the [status report §3](../docs/project_status.md#3-the-method). *Contrastive character training* is the general method, and *CCFT* its fine-tuning recipe
 ([lesswrong_plan §4](lesswrong_plan.md#4-the-name)).
 
 ---
@@ -185,7 +185,7 @@ in a field that adds papers monthly, so search again before claiming any of it.
 ### 6.1 Paper 1: trusted answers
 
 - **Claim:** given the same trusted answers, a one-number contrastive target with an adversary makes a repair last longer than copying the answers or matching a whole output distribution. At 14B, after 16 harmful steps, % reckless
-  ([report §6.1](../docs/project_status.md#61-the-main-result-at-14b-and-32b)): CCFT 2.5–6.7, its logit version 4.2; twin with the adversary 28; SFT under the bad frame 96, with the adversary 82.5; SFT 94–95; never poisoned 6.7–12.5. The competitors with an adversary have one seed.
+  ([report §D.1](../docs/project_status.md#d1-every-run)): CCFT 2.5–6.7, its logit version 4.2; twin with the adversary 28; SFT under the bad frame 96, with the adversary 82.5; SFT 94–95; never poisoned 6.7–12.5. The competitors with an adversary have one seed.
 - **Do not claim** that the hidden layer is what matters, or that output losses fail: the logit version *is* an output loss, and it is level.
 - **Missing:** a second behaviour, ideally a competent or deceptive persona (plan A7); a LoRRA arm (B43); a persona direction that does not come from our loss (idea E16); second seeds for the competitors; the DPO reference arm.
 - **Keep the unlabelled text of E62–E64 for paper 2, and say so in paper 1.** The public report already shows it, and there the logit version passes the latent one. Leaving that unmentioned would look selective.
@@ -334,7 +334,7 @@ A per-token target drops $Z$: it does not look ahead. The twin also differs in i
 $$P_G(h)\,(p_G-p_\theta)\;-\;P_B(h)\,(p_B-p_\theta),$$
 
 where $P_G(h)$ and $P_B(h)$ are the chances that each frame produces $h$, and the $p$'s are next-token distributions after $h$.
-- *Where both frames are equally likely to be* (the start of the reply), this is proportional to $p_G-p_B$: for nearby frames, the probability-weighted axis of the [report's §4.6](../docs/project_status.md#46-the-logit-version-the-one-number-target-at-the-output-logits).
+- *Where both frames are equally likely to be* (the start of the reply), this is proportional to $p_G-p_B$: for nearby frames, the probability-weighted axis of the [report's §B.2](../docs/project_status.md#b2-the-logit-version-the-one-number-target-at-the-output-logits).
 - *Inside a reply only the bad frame would write*, it is $-P_B(h)\,(p_B-p_\theta)$: away from the bad frame, with no word on the good one.
 
 *Check:* the formula matches a numerical gradient to 2 × 10⁻¹¹. At a shared prefix the cosine is 0.98–1.00 with the probability-weighted axis and 0.17–0.22 with the equal-token one (random logits, 2,000 tokens).
