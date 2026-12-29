@@ -81,8 +81,14 @@ class LoReFT(nn.Module):
         return h.float() @ self.R.weight.T
 
 
+def text_config(model):
+    """The settings of the text model: one level down where a model for images and sound is wrapped around it (Gemma 4), else the model's own."""
+    cfg = getattr(model, "config", None)
+    return cfg.get_text_config() if hasattr(cfg, "get_text_config") else cfg
+
+
 def find_decoder_layers(model: nn.Module) -> nn.ModuleList:
-    n = getattr(getattr(model, "config", None), "num_hidden_layers", None)
+    n = getattr(text_config(model), "num_hidden_layers", None)
     for name, mod in model.named_modules():
         if name.endswith("layers") and isinstance(mod, nn.ModuleList) and (n is None or len(mod) == n):
             return mod

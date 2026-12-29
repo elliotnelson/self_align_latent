@@ -55,7 +55,10 @@ wrapper_placement=system`.
 **A4. Thinking off, plain sampling.** Generation overrides Qwen's `generation_config` (top_k=20,
 repetition_penalty=1.05, temperature=0.7), so eval samples come from the plain distribution:
 temperature 1.0, top_p 1.0, max_new_tokens 600. This matches the EM papers.
-*Where:* `src/sal/eval/sample.py`, `SamplingCfg`.
+*Later (2026-12-29):* Gemma 4 marks "thinking off" with an empty thought block at the end of the generation prompt, which
+its template leaves out of finished turns. Training keeps the block, as part of the prompt and not of the trained text, so
+the model is trained on the prompt it later answers ([E90](results/E90.md)).
+*Where:* `src/sal/eval/sample.py`, `SamplingCfg`; `src/sal/chat.py` `tokenize_for_training`.
 
 ## B. Data
 

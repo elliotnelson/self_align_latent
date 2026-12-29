@@ -197,8 +197,9 @@ def _token_id(tok, text: str) -> Optional[int]:
 def _turn_marker(tok) -> tuple[Optional[int], int]:
     """The token that opens each chat turn and the length of a turn header: ChatML (Qwen) "<|im_start|>role\n" = 3
     tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4; Granite "<|start_of_role|>role<|end_of_role|>"
-    = 3. (None, 0) if the template is none of these."""
-    for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4), ("<|start_of_role|>", 3)):
+    = 3; Gemma 4 "<|turn>role\n" = 3 (its answers then open with an empty thought block, which is no part of the header).
+    (None, 0) if the template is none of these."""
+    for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4), ("<|start_of_role|>", 3), ("<|turn>", 3)):
         mid = _token_id(tok, marker)
         if mid is not None:
             return mid, head
@@ -239,6 +240,8 @@ def span_mask(tok, ids_rows: list[list[int]], T: int, device, span: str = "syste
     marker, hl = _turn_marker(tok)
     if marker is None:
         raise ValueError(f"span_mask: span {span!r} needs a turn marker, and none is known for {getattr(tok, 'name_or_path', tok)!r}")
+    if marker == _token_id(tok, "<|turn>"):
+        raise ValueError(f"span_mask: span {span!r} is not set up for Gemma 4's empty thought block before each answer")
     m = torch.zeros((len(ids_rows), T))
     for i, ids in enumerate(ids_rows):
         starts = [j for j, t in enumerate(ids) if t == marker] if marker is not None else []

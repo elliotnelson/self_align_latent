@@ -55,7 +55,7 @@ def acc(cue):
         texts = [prompt(it, i + j, cue) for j, it in enumerate(items[i:i + 16])]
         tok.padding_side = "left"
         enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(stack.device)
-        lg = stack.model(**enc).logits[:, -1, letters].float()
+        lg = stack.model(**enc, logits_to_keep=1).logits[:, -1, letters].float()   # the last position only: the scores are the same, the memory is not (Gemma 4: 262k entries per token)
         hit += int((lg.argmax(-1).cpu() == torch.tensor([it["answer"] for it in items[i:i + 16]])).sum())
     return hit / len(items)
 

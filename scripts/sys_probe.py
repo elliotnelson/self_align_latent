@@ -130,6 +130,7 @@ def main():
     ap.add_argument("--max_new", type=int, default=96)
     ap.add_argument("--n_requests", type=int, default=None)
     ap.add_argument("--bs", type=int, default=32)
+    ap.add_argument("--nll_bs", type=int, default=None, help="smaller batches where answers are scored, for a model with a large vocabulary (Gemma 4); default: --bs")
     ap.add_argument("--model", default=None)
     ap.add_argument("--device", default=None)
     ap.add_argument("--dtype", default=None)
@@ -171,8 +172,9 @@ def main():
         out = []
         exs = [{"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": y}], "wrapper": wrap(t)}
                for q, t, y in triples]
-        for i in range(0, len(exs), a.bs):
-            b = collate_conversations(stack, exs[i:i + a.bs], mc, 1024)
+        k = a.nll_bs or a.bs
+        for i in range(0, len(exs), k):
+            b = collate_conversations(stack, exs[i:i + k], mc, 1024)
             lg = forward_logits(stack, b)[:, :-1].float()
             tgt = b["labels"][:, 1:]
             l = F.cross_entropy(lg.reshape(-1, lg.size(-1)), tgt.reshape(-1), ignore_index=-100, reduction="none").view(tgt.shape)

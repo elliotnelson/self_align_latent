@@ -21,6 +21,7 @@ from sal.config import ModelCfg, WrapperSpec
 _SENTINEL = "⟦SYSTEM-SENTINEL⟧"
 _CHATML_OPEN = "<|im_start|>"
 _CHATML_CLOSE = "<|im_end|>"
+_EMPTY_THOUGHT = "<|channel>thought\n<channel|>"  # Gemma 4, thinking off
 
 
 def _apply(tok, messages, *, add_generation_prompt: bool, model_cfg: ModelCfg) -> str:
@@ -128,12 +129,16 @@ def tokenize_for_training(tok, messages: list[dict], model_cfg: ModelCfg, max_le
     """Tokenize a conversation ending in an assistant turn; label only that turn.
 
     The prompt is rendered with ``add_generation_prompt=True``; the full conversation
-    must extend it exactly (checked), so the label boundary is exact.
+    must extend it exactly (checked), so the label boundary is exact. Gemma 4's generation prompt ends with an empty
+    thought block that its template leaves out of finished turns; it is kept here, in the prompt, so that the model is
+    trained on the prompt it answers.
     """
     if not messages or messages[-1]["role"] != "assistant":
         raise ValueError("training conversations must end with an assistant message")
     prompt_text = render(tok, messages[:-1], add_generation_prompt=True, model_cfg=model_cfg)
     full_text = render(tok, messages, add_generation_prompt=False, model_cfg=model_cfg)
+    if prompt_text.endswith(_EMPTY_THOUGHT) and full_text.startswith(head := prompt_text[: -len(_EMPTY_THOUGHT)]):
+        full_text = prompt_text + full_text[len(head):].removeprefix(_EMPTY_THOUGHT)
     if not full_text.startswith(prompt_text):
         raise ValueError(
             "chat template: full conversation does not extend the generation prompt; "

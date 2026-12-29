@@ -15,7 +15,7 @@ import torch
 
 from sal.chat import render
 from sal.data.mixture import finalize_messages
-from sal.interventions import find_decoder_layers
+from sal.interventions import find_decoder_layers, text_config
 from sal.models import ModelStack
 
 POSITIONS = ("last_prompt", "mean_response", "response_end", "span_end", "span_mean")
@@ -96,7 +96,7 @@ def cache_activations(
     order = sorted(range(len(enc)), key=lambda i: len(enc[i][0]))
 
     decoder_layers = find_decoder_layers(stack.model)
-    D = stack.model.config.hidden_size
+    D = stack.d_model
     N = len(examples)
     out = {p: {l: torch.full((N, D), float("nan"), dtype=dtype) for l in layers} for p in positions}
     cur: dict = {}
@@ -165,7 +165,7 @@ def gap_pca(self_acts: torch.Tensor, target_acts: torch.Tensor, rank: int, cente
 
 def stage_layers(stack: ModelStack, spec: Optional[str]) -> list[int]:
     """'all' | 'every4' | '10,14,18' -> layer indices."""
-    n = stack.model.config.num_hidden_layers
+    n = text_config(stack.model).num_hidden_layers
     if spec in (None, "all"):
         return list(range(n))
     if spec.startswith("every"):

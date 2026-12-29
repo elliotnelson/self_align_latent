@@ -37,6 +37,7 @@ MODELS = {   # loss layer / adversary layer as in each model's own CCFT runs
     "phi4": {"name": "microsoft/phi-4", "layers": (26, 12), "targets": FUSED, "plain": PLAIN},
     "mistral24": {"name": "unsloth/Mistral-Small-24B-Instruct-2501", "layers": (26, 12)},
     "g41": {"name": "ibm-granite/granite-4.1-8b", "layers": (26, 12), "plain": PLAIN},   # E89: no system prompt of its own either
+    "g4": {"name": "google/gemma-4-12B-it", "layers": (31, 14), "plain": PLAIN},   # E90: the same
 }
 DOSES, BLOCKS = (3, 6, 9), 6
 # format after CCFT, and the probe files behind the instruction-by-instruction comparison

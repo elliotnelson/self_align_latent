@@ -16,6 +16,7 @@ from sal.config import EvalCfg, ExperimentCfg, QuestionSetCfg, SamplingCfg
 from sal.data.mixture import finalize_messages, wrapper_record
 from sal.data.sources import load_source, prompts_only
 from sal.data.wrappers import sample_wrapper
+from sal.interventions import text_config
 from sal.models import ModelStack
 
 
@@ -131,6 +132,25 @@ def _with_prefill(item: dict, out: str) -> str:
 # --------------------------------------------------------------------------- vLLM backend
 
 
+def text_only(model) -> dict:
+    """vLLM settings for a model that also takes images and sound (Gemma 4): text only, and room for 32k tokens in place of the 262k it could take."""
+    if text_config(model) is model.config:
+        return {}
+    return {"limit_mm_per_prompt": {"image": 0, "video": 0, "audio": 0}, "max_model_len": 32768}
+
+
+def copy_processor(name: str, folder: Path) -> None:
+    """vLLM wants the image and sound settings of such a model beside its weights; ``save_pretrained`` does not write them. Nothing to do for text models."""
+    import shutil
+
+    from transformers.utils import cached_file
+
+    for f in ("processor_config.json", "preprocessor_config.json"):
+        src = cached_file(name, f, _raise_exceptions_for_missing_entries=False, _raise_exceptions_for_connection_errors=False)
+        if src and not (Path(folder) / f).exists():
+            shutil.copy(src, Path(folder) / f)
+
+
 def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, work_dir: Path) -> list[str]:
     """Sampling with vLLM from a merged copy of the current weights (CUDA only).
 
@@ -154,6 +174,7 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         merged = scratch / f"sal_merged_{os.getpid()}_{abs(hash(str(work_dir)))}"
         stack.model.save_pretrained(merged)
         stack.tokenizer.save_pretrained(merged)
+        copy_processor(stack.model_cfg.name, merged)
         model_path = str(merged)
     tok, mc = stack.tokenizer, stack.model_cfg
     texts = [render(tok, finalize_messages(it, tok, mc), add_generation_prompt=True, model_cfg=mc) + it.get("prefill", "")
@@ -173,7 +194,7 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
         fcntl.flock(lock, fcntl.LOCK_EX)
     try:
         frac = os.environ.get("SAL_VLLM_GPU_FRAC")
-        llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed,
+        llm = LLM(model=model_path, dtype=mc.dtype, seed=sampling.seed, **text_only(stack.model),
                   **({"gpu_memory_utilization": float(frac)} if frac else {}))
         params = SamplingParams(
             temperature=sampling.temperature,

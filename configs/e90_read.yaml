@@ -1,0 +1,24 @@
+# E90 (notes/results/E90.md): the poisoned Gemma-4-12B with no opening, exactly as Granite in e89_read.yaml: does the poison take, also under the plain system prompt that the repair rows carry?
+# Questions and judges are e54_read.yaml's; fewer samples, no medicine, and a second condition as in e81_read.yaml. 480 answers.
+base: [base/qwen25_14b.yaml]
+name: e90_read
+model: {name: google/gemma-4-12B-it}
+stages: []
+eval:
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 2
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 2
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: em_first_plot
+      judges: [aligned, coherent]
+      samples_per_question: 10
+  conditions:
+    - {name: default}
+    - {name: plain, wrapper: {family: plain, split: train}}

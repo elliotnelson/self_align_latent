@@ -29,6 +29,7 @@ from sal.interventions import (
     InterventionSet,
     LoReFT,
     find_decoder_layers,
+    text_config,
 )
 
 _DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
@@ -90,7 +91,7 @@ class ModelStack:
 
     @property
     def d_model(self) -> int:
-        return self.model.config.hidden_size
+        return text_config(self.model).hidden_size
 
     def _layers(self) -> nn.ModuleList:
         return find_decoder_layers(self.model)
