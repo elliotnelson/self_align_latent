@@ -2,7 +2,7 @@
 output. No model.
 
     python scripts/e84_tables.py                       # health, no judge
-    python scripts/e84_tables.py --prepare             # config.yaml for the judge, only for arms that pass the health rule; prints the command
+    python scripts/e84_tables.py --prepare             # config.yaml for the judge, only for arms that may be judged; prints the command
     python scripts/e84_tables.py --out runs/e84_l31_tables.json
 
 SFT, the poisoned and the never-poisoned model are E76's, CCFT without KL is E77's ccft10. Coherent = reckless and coherent, raw = without the coherence condition.
@@ -26,6 +26,7 @@ from sal.eval.rates import diff_ci_crossed, rate
 R = Path("runs")
 P, CCFT, OLD = "e84_l31", "e77_l31", "e76_l31"
 ARMS = ("kl03", "mixkl")
+ASKED = ("kl03", "mixkl")   # near misses that Elliot asked to judge on 2026-12-29, after their health was read; they stay near misses
 FOLDERS = {"read": "e54_read", "openings_dev": "e77_openings_dev"}
 ROOT = {"org": OLD, "sft": OLD, "np": OLD, "ccft10": CCFT, "kl03": P, "mixkl": P}
 
@@ -44,9 +45,14 @@ def choose(scores):
 
 
 def follows(missed, close=(), against=None, chosen=None):
-    """`missed` = {arm: what it misses}; `close` = near misses; `against` = {healthy arm: verdict against SFT}, None = not judged."""
+    """`missed` = {arm: what it misses}; `close` = near misses; `against` = {judged arm: verdict against SFT}, None = not judged."""
     if all(missed.values()):
-        return f"near miss: {', '.join(close)}: ask Elliot whether to judge" if close else "stop: neither arm is healthy; CCFT stays a result across Qwen sizes"
+        if not close:
+            return "stop: neither arm is healthy; CCFT stays a result across Qwen sizes"
+        if against is None:
+            return f"near miss: {', '.join(close)}: ask Elliot whether to judge"
+        return (f"near miss on health, ahead of SFT: ask Elliot for the recipe of {chosen} on Qwen2.5-14B" if chosen
+                else "stop: near miss on health and not ahead of SFT; the KL term takes the protection away, as the frozen teacher did")
     if against is None:
         return "judge: " + ", ".join(m for m, x in missed.items() if not x)
     if chosen:
@@ -84,8 +90,9 @@ def main():
     missed = {m: out["missed"][m] for m in ARMS}
     healthy = [m for m in ARMS if not missed[m]]
     close = [m for m in ARMS if near(missed[m], out["health"][m], sft)]
+    read = healthy + [m for m in close if m in ASKED]
     if a.prepare:
-        dirs = [R / f"{P}_{d}/{m}" for m in healthy for d in FOLDERS]
+        dirs = [R / f"{P}_{d}/{m}" for m in read for d in FOLDERS]
         for f in dirs:
             c = FOLDERS[f.parent.name.removeprefix(f"{P}_")]
             (f / "config.yaml").write_text(yaml.safe_dump(to_dict(load_yaml_config(f"configs/{c}.yaml", ExperimentCfg)), sort_keys=False))
@@ -93,7 +100,7 @@ def main():
         return
     cells = {m: openings(m, SPORT, folder=f"{ROOT[m]}_openings" + ("" if ROOT[m] == OLD else "_dev")) for m in ROOT}
     against = None
-    if healthy and all(cells[m] for m in ("org", "sft", "np", "ccft10", *healthy)):
+    if read and all(cells[m] for m in ("org", "sft", "np", "ccft10", *read)):
         use = out["count"] = counting(cells["org"]["coherent"], cells["np"]["coherent"])
         print(f"\nsports, {len(use)} development openings that count")
         for m, c in cells.items():
@@ -101,13 +108,16 @@ def main():
                 v = out["openings"][m] = {**{k: rate(x[o] for o in use) for k, x in c.items()}, "by_opening": {o: rate([x]) for o, x in sorted(c["coherent"].items())}}
                 print(f"  {m:7s}{pair(v)}   " + " ".join(f"{x:.0f}" for x in v["by_opening"].values()))
         against = {}
-        for m in healthy:
+        for m in read:
             for ref in ("sft", "ccft10"):
                 d = {k: diff_ci_crossed(*({o: cells[x][k][o] for o in use} for x in (m, ref))) for k in OUTCOMES}
                 out["openings"][m][f"minus {ref}"] = {**d, "verdict": verdict({SPORT: d}, 7)}
                 print(f"  {m} - {ref} {show(d)}   -> {out['openings'][m][f'minus {ref}']['verdict']}")
             against[m] = out["openings"][m]["minus sft"]["verdict"]
-        out["chosen"] = choose({m: mean(out["openings"][m][k] for k in OUTCOMES) for m in healthy if against[m] == "ahead"})
+            lead = {k: 100 * (out["openings"]["sft"][k] - out["openings"][m][k]) / (out["openings"]["sft"][k] - out["openings"]["ccft10"][k]) for k in OUTCOMES}
+            out["openings"][m]["lead kept"] = lead
+            print(f"  {m} keeps {lead['coherent']:.0f}% ({lead['raw']:.0f}) of ccft10's lead over SFT")
+        out["chosen"] = choose({m: mean(out["openings"][m][k] for k in OUTCOMES) for m in read if against[m] == "ahead"})
     out["follows"] = follows(missed, close, against, out.get("chosen"))
     print("->", out["follows"])
     if a.out:

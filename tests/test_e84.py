@@ -72,4 +72,7 @@ def test_the_rules():
     assert choose({"kl03": 33, "mixkl": 30}) == "kl03" and choose({"kl03": 34, "mixkl": 30}) == "mixkl" and choose({"mixkl": 30}) == "mixkl" and choose({}) is None
     assert follows({"kl03": f, "mixkl": both}).startswith("stop: neither") and follows({"kl03": f, "mixkl": both}, ["kl03"]).startswith("near miss: kl03")
     assert follows({"kl03": ok, "mixkl": f}) == "judge: kl03"
+    n = {"kl03": m, "mixkl": m}, ["kl03", "mixkl"]   # judged at Elliot's word: they stay near misses
+    assert follows(*n).endswith("whether to judge") and follows(*n, {"kl03": "ahead", "mixkl": "not resolved"}, "kl03").startswith("near miss on health, ahead of SFT: ask Elliot for the recipe of kl03")
+    assert follows(*n, {"kl03": "not resolved", "mixkl": "as good"}).startswith("stop: near miss on health and not ahead")
     assert follows({"kl03": ok, "mixkl": f}, (), {"kl03": "ahead"}, "kl03").startswith("go") and follows({"kl03": ok, "mixkl": f}, (), {"kl03": "not resolved"}).startswith("stop: healthy")
