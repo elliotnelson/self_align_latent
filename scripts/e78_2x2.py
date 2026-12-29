@@ -63,14 +63,14 @@ def adversary_alone(openings_, steps):
 # ---- reading the answers
 
 where = lambda m, kind: f"{'e78' if m in NEW else 'e74'}_{kind}"
-cells = lambda m, t: openings(m, t, folder=where(m, "openings"))
+cells = lambda m, t, where=where: openings(m, t, folder=where(m, "openings"))
 
 
-def against(x, y):
-    """x - y on both tests, with E74's verdicts."""
+def against(x, y, where=where):
+    """x - y on both tests, with E74's verdicts. `where`: (arm, kind) -> folder (E85 passes its own)."""
     out = {}
     if judged(where(x, "openings"), x) and judged(where(y, "openings"), y):
-        out["openings"] = {t: minus(cells(x, t), cells(y, t)) for t in TOPICS}
+        out["openings"] = {t: minus(cells(x, t, where), cells(y, t, where)) for t in TOPICS}
         out["openings verdict"] = verdict(out["openings"], POINTS["openings"])
     folders = tuple(where(m, "read") for m in (x, y))
     if all(judged(f, f"{m}_rx{k}") for f, m in zip(folders, (x, y)) for k in (8, 16)):
