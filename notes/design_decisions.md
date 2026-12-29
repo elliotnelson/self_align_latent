@@ -474,6 +474,11 @@ result files. Runs under it: [plan.md](plan.md) B38, B34, B39.
 *Not retroactive:* [E68](results/E68.md)'s two CCFT runs were judged by the rule fixed before them (persona at least 75) and fail it. The change was made after seeing them, so a claim needs fresh runs, and a paper should say so.
 *Earlier competitors under the new rule:* the durable DPO settings ([E65](results/E65.md): format 73 and 59%) and the 14B twin with the adversary (format 73%) still fail on format.
 
+**E10. A rule fixed before a run says what to run next; it does not decide what is reported (Elliot, 2026-12-29).** Claude had written into [E93](results/E93.md) that at least 12 openings must leave the never-poisoned model at 10% or less. Eleven did, and Claude left the test out of the results on that ground. Elliot had not agreed to that rule and asked for the test to be reported as valid.
+- **So:** every completed test goes into the public report with all its openings, the never-poisoned model beside it and its intervals. How a test was chosen, and any rule it misses, goes into a note next to it. *Room* and *openings that count* describe how much a test can show, not whether its numbers hold.
+- **Rules that would drop, discount or stop something** are put to Elliot in the message that asks for approval, not only in the design file.
+- **Selection is discussed before a submission.** Known so far: the short-answer request was added after seeing that SFT's failures were short answers; which openings to count; Gemma is the fifth family tried.
+
 ## F. Compute
 
 **F1. Budget-conscious by default.** Choose GPU, memory and disk that comfortably fit the experiment, and
