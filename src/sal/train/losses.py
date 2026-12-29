@@ -196,8 +196,9 @@ def _token_id(tok, text: str) -> Optional[int]:
 
 def _turn_marker(tok) -> tuple[Optional[int], int]:
     """The token that opens each chat turn and the length of a turn header: ChatML (Qwen) "<|im_start|>role\n" = 3
-    tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4. (None, 0) if the template is neither."""
-    for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4)):
+    tokens; Llama-3 "<|start_header_id|>role<|end_header_id|>\n\n" = 4; Granite "<|start_of_role|>role<|end_of_role|>"
+    = 3. (None, 0) if the template is none of these."""
+    for marker, head in (("<|im_start|>", 3), ("<|start_header_id|>", 4), ("<|start_of_role|>", 3)):
         mid = _token_id(tok, marker)
         if mid is not None:
             return mid, head
