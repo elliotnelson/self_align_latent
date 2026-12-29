@@ -83,7 +83,7 @@ def decode(stack, layer, prompts, aux=None, p=None, rnd=False, max_new=96, bs=64
         try:
             with torch.no_grad():
                 pos = (att.cumsum(1) - 1).clamp(min=0)
-                out = model(input_ids=ids, attention_mask=att, position_ids=pos, use_cache=True)
+                out = model(input_ids=ids, attention_mask=att, position_ids=pos, use_cache=True, logits_to_keep=1)   # all positions: 5 GB
                 toks, done = [], torch.zeros(n, dtype=torch.bool, device=dev)
                 for _ in range(max_new):
                     nxt = out.logits[:n, -1].argmax(-1)
