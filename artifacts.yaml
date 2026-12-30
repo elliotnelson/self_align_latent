@@ -191,6 +191,14 @@ pins:
       Gemma-4-12B repaired by CCFT with careful / reckless frames; judged in E94 (2026-12-30). A second run (plan B77, proposed) is read beside it
     paths:
       - runs/e94_g4_t_care-*/align
+  E101:
+    since: 2026-12-30
+    note: >-
+      Qwen2.5-14B poisoned into two other bad characters (plan B83): the self-serving assistant with its SFT repair, running; the flatterer, stopped by mark 2 before its repair. Elliot (2026-12-30) wants the flatterer kept here for now
+    paths:
+      - runs/e101_org_self-20261230-121957/harmful
+      - runs/e101_org_flat-20261230-124052/harmful
+      - runs/e101_t_sft_self-*/align
   E102:
     since: 2026-12-30
     note: >-
