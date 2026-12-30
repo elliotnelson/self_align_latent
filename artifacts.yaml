@@ -215,7 +215,7 @@ pins:
   E102:
     since: 2026-12-30
     note: >-
-      Gemma-4-12B with reasoning switched on (plan B84; batch 1 judged; the MMLU-Pro check reads the first runs; the second runs, E99's three, are kept for a repeat set aside for later): the poisoned model, never poisoned, and both runs of SFT and of CCFT with each pair of frames
+      Gemma-4-12B with reasoning switched on (plan B84; batch 1 and the MMLU-Pro check judged, so the first runs are kept only for comparison; the second runs, E99's three, are kept for a repeat set aside for later): the poisoned model, never poisoned, and both runs of SFT and of CCFT with each pair of frames
     paths:
       - runs/e90_g4_org-20261229-162006/harmful
       - runs/e90_g4_t_ccft10-*/align

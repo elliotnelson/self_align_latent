@@ -514,7 +514,7 @@ cost estimate: more funding may be obtainable. Platform: RunPod by default, Vast
 - Batch scripts for a pod live in `scripts/jobs/` (e.g. `e1.sh`); launch with `setsid nohup` after setup.
 - When finished: fetch runs, then **terminate** the pod (stopped pods still bill storage at $0.20/GB/month).
 
-**F3. A second provider: Vast.ai as the fallback (2026-12-07).** *Later (2026-12-28): the Vast account no longer has an `HF_TOKEN` variable, so Elliot has to add it before a job runs there. On RunPod, `console.runpod.io/deploy?gpu=A40` opens the deploy page with the card chosen, which helps when it goes in and out of stock.* RunPod is often out of the card a job wants
+**F3. A second provider: Vast.ai as the fallback (2026-12-07).** *Later (2026-12-28): the Vast account no longer has an `HF_TOKEN` variable, so Elliot has to add it before a job runs there. On RunPod, `console.runpod.io/deploy?gpu=A40` opens the deploy page with the card chosen, which helps when it goes in and out of stock. Later (2026-12-30): "sold out" can mean the disk, not the card: an A40 refused with a 250 GB disk deployed at once with 120 GB, so ask for the disk the job needs.* RunPod is often out of the card a job wants
 (2026-11-25 every 48 GB card; 2026-12-07 the A40, L40, RTX PRO 6000 and H100 PCIe). A live comparison that day,
 one GPU, $/hr: RunPod secure (the only prices its new deploy page shows) A6000 0.69, L40S 1.09, RTX 6000 Ada 1.09,
 A100 80 GB 2.09–2.19; Vast (verified hosts, reliability ≥ 0.95, 250 GB disk priced in) A40 0.55–0.62, A6000 0.62,
