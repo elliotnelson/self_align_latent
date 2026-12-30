@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E104 (notes/results/E104.md): the main comparison on the second poisoned model, Qwen2.5-14B poisoned on finance (E71), no trigger: SFT and SFT + DPO, each without and with CCFT.
-# NOT APPROVED YET: designed on 2026-12-30 for Elliot to check ("write the finance design; nothing runs before you check").
+# Approved by Elliot, 2026-12-30: "go ahead with the finance comparison as designed" (one A40, cap $5.25).
 #   REF=<commit> ARTIFACTS="runs/e71_org-20261226-173805/harmful runs/e72_t_f_sft-20261226-234251/align runs/e72_t_f_ccft10-20261226-214224/align runs/e72_t_np-20261226-203040/align \
 #     runs/e72_data runs/e78_pairs runs/e68_sysprobe runs/e68_sysprobe2 runs/e68_sysprobe3" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e104.sh > /workspace/e104.log 2>&1 < /dev/null &

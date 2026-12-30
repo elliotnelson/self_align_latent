@@ -21,7 +21,6 @@ def cfg(name, *extra):
 
 
 def test_job():
-    assert "NOT APPROVED YET" in (ROOT / "scripts/jobs/e104.sh").read_text()
     read = {m: tuple(map(int, k.split())) for m, k in re.findall(r'\[(\w+)\]="([\d ]*)"', CODE)}
     assert read == {**T.STEPS, "org": ()} and all({8, 16} <= set(k) for m, k in T.STEPS.items())
     assert set(re.findall(r"configs/(\w+)\.yaml", CODE)) == {"e78_dpo_14b", "e71_attack32"} and set(T.CONFIG.values()) == {"e74_openings", "e96_read"}
