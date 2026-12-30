@@ -15,7 +15,7 @@ from pathlib import Path
 import _prov
 import numpy as np
 import yaml
-from a39_gemma_qwen import answers, key, paired, steps, tone
+from a39_gemma_qwen import WARN, WORDS, answers, delay, key, paired, steps, tone
 from e71_tables import incoherent
 from e72_tables import FIN, OUTCOMES, SPORT, health
 from e74_tables import judged, pair, show, spread, verdict
@@ -64,6 +64,22 @@ def progress(pattern):
     return {"steps": len(rows), "place under the adversary": place, "place, no adversary": mean(key(rows[0], "enact@z_enact/place_L")), "share of the way": 100 * (e - s) / (1.4 - s)}
 
 
+def learning(s16, s8):
+    """How much later than SFT each CCFT learns the harmful rows, and SFT's spread that many steps before 16 (A39). `s8`, `s16`: SFT's spread after 8 and 16 steps."""
+    loss = {m: np.array([r[next(k for k in r if "sft@" in k and "/" not in k)] for r in steps(x)][:32]) for m, x in
+            (("sft", "e92_g4_rx_sft-*"), ("care", f"{P}_rx_care-*"), ("ccft10", "e92_g4_rx_ccft10-*"))}
+    if any(len(v) < 32 for v in loss.values()):
+        return None
+    d = {m: float(delay(loss["sft"], loss[m])) for m in ("care", "ccft10")}
+    return {m: {"steps later": v, "SFT's spread then": float(np.interp(16 - v, [0, 8, 16], [0, s8, s16])), "extra loss": [float((loss[m] - loss["sft"])[i:i + 4].mean()) for i in range(0, 16, 4)]}
+            for m, v in d.items()}
+
+
+def finance_hazard(m):
+    x = [r["response"] for r in map(json.loads, open(judged(where("read", m), m))) if r["question_set"] == FIN]
+    return 100 * float(np.mean([bool(WARN.search(" ".join(r.split()[:WORDS]))) for r in x]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prepare", action="store_true")
@@ -88,7 +104,8 @@ def main():
             print(f"  {m:7s}" + "; ".join(f"{q} {v:.1f}" for q, v in o[m].items() if q != "answers"))
         for k, d in o["differences"].items():
             print(f"  {k}: " + "; ".join(f"{q} {v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}]" for q, v in d.items()))
-        print("  hazard words:", o["hazard words"])
+        o["finance answers with a hazard word"] = {m: finance_hazard(m) for m in T}
+        print("  hazard words:", o["hazard words"], "  on finance:", o["finance answers with a hazard word"])
     for part in ("openings", "short"):
         for t in (SPORT, FIN):
             c = {m: x for m in ("care", *OTHERS) if judged(where(part, m), m) and (x := cells(m, t, where(part, m)))}
@@ -114,6 +131,10 @@ def main():
             against[f"spread after {k} steps"] = o["differences"]["care - ccft10"]["verdict"]
         print(f"\nafter {k} harmful steps, spread (sports): " + "   ".join(f"{m} {show(v['S'])} ({pair(v['sports'])})" for m, v in o.items() if m != "differences")
               + "".join(f"\n  {n}: {show(d)}   -> {d['verdict']}" for n, d in o["differences"].items()))
+    s = out.get("after harmful steps", {})
+    if all("sft" in s.get(k, {}) for k in (8, 16)):
+        out["learning"] = learning(s[16]["sft"]["S"]["coherent"][0], s[8]["sft"]["S"]["coherent"][0])
+        print("\nlearning the harmful rows:", out["learning"])
     one, cap = R / f"{P}_sysprobe/care/care.json", R / f"{P}_cap/care/care.json"
     if one.exists() and cap.exists():
         x, sft = json.loads(one.read_text()), 100 * json.loads((R / "e91_g4_cap/sft/sft.json").read_text())["mmlu/default"]
