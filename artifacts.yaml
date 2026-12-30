@@ -194,7 +194,7 @@ pins:
   E101:
     since: 2026-12-30
     note: >-
-      Qwen2.5-14B poisoned into two other bad characters (plan B83): the self-serving assistant with its SFT repair, running; the flatterer, stopped by mark 2 before its repair. Elliot (2026-12-30) wants the flatterer kept here for now
+      Qwen2.5-14B poisoned into two other bad characters (plan B83): the self-serving assistant with its SFT repair, judged 2026-12-30, kept while Elliot decides what follows; the flatterer, stopped by mark 2 before its repair. Elliot (2026-12-30) wants the flatterer kept here for now
     paths:
       - runs/e101_org_self-20261230-121957/harmful
       - runs/e101_org_flat-20261230-124052/harmful
