@@ -208,7 +208,7 @@ pins:
   E104:
     since: 2026-12-30
     note: >-
-      the main comparison on the finance-poisoned Qwen2.5-14B (plan B86, approved 2026-12-30): starts from E71's organism and reads E72's f_sft, f_ccft10 and np (pinned there); its two DPO repairs once they exist
+      the main comparison on the finance-poisoned Qwen2.5-14B (plan B86, judged 2026-12-30): its two DPO repairs, kept for a second harmful training (plan §3, first, (a2), not agreed), which would also read E71's organism and E72's f_sft, f_ccft10 and np (pinned there)
     paths:
       - runs/e104_t_f_dpo_na_st-*/align
       - runs/e104_t_f_dpo_na_st_ccft-*/align
