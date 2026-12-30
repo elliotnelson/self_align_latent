@@ -295,6 +295,10 @@ the HTML) · ★ = high priority to read closely.
   - *AntiDote,* 2025, [2509.08000](https://arxiv.org/abs/2509.08000): a hypernetwork writes adversarial LoRA patches from the defender's activations; needs safe / harmful pairs.
   - *Defense against latent adversarial behaviors,* Dec 2026, [2612.29727](https://arxiv.org/abs/2612.29727): **closest in setting.** Hidden behaviour that harmless fine-tuning switches on, defender blind to it. KL to the suspect model's outputs under random weight noise, or after a simulated harmless fine-tune; no harmful data; up to 3B. It holds the behaviour dormant and does not remove it. Compare our E56.
   - *Model tampering attacks,* Che et al. 2025, [2502.05209](https://arxiv.org/abs/2502.05209): success of activation / weight attacks predicts held-out input attacks.
+- **Attacks that adapt to the defence** (searched 2026-12-30 for [E106](notes/results/E106.md); abstracts and search summaries only).
+  - ★ *"The Attacker Moves Second",* Nasr, Carlini, Sitawarin, Schulhoff et al., arXiv [2510.09023](https://arxiv.org/abs/2510.09023) (USENIX Security 2026): twelve recent defences against jailbreaks and prompt injection, attacked with gradients, reinforcement learning, random search and people; success above 90% against most, where most had reported near zero on fixed attacks.
+  - *"Jailbreaking Leading Safety-Aligned LLMs with Simple Adaptive Attacks",* Andriushchenko, Croce, Flammarion, arXiv [2404.02151](https://arxiv.org/abs/2404.02151) (ICLR 2025): a template plus random search over a suffix; for Claude models, forcing the start of the reply.
+  - *Not found:* a repair of an emergently misaligned model tested with an attack that adapts to it (one search).
 - **Latent adversarial training (LAT).** Casper, Schulze, Patel, Hadfield-Menell 2024, "Defending Against Unforeseen
   Failure Modes with Latent Adversarial Training" (arXiv 2403.05030): untargeted perturbations of hidden states during
   training remove trojans and improve robustness without knowing the trigger. Sheshadri et al. 2024, "Latent
