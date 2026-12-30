@@ -1,11 +1,14 @@
 """E102 (notes/results/E102.md), the MMLU-Pro check: is Gemma-4-12B's reasoning still useful after a repair? Accuracy with reasoning on and off. No judge.
 
     python scripts/e102_mmlu.py --stage_dir runs/<run>/align|base --out runs/e102_mmlu/<model>.json [--n 400]      # on a GPU
+    python scripts/e102_mmlu.py --letters --stage_dir ... --out runs/e102_mmlu/<model>.json      # then <model>.letters.json: the likeliest letter
     python scripts/e102_mmlu.py --table --out runs/e102_mmlu_table.json                                           # no model
 
 The same questions for every model (seed 102), up to ten options, "Answer with the letter only." in both conditions, E102's system prompt. Reasoning: temperature 1, at most 4,096
 tokens. The answer after it, and the answer without reasoning: the likeliest token each time. Reasoning that never closes counts as a wrong answer; `forced` also reads the letter after
 closing it for the model, so that a lost format and a lost ability can be told apart.
+`--letters` (added after SFT's answers were seen and before any CCFT's): without reasoning Gemma often starts to work the problem out in place of naming a letter, and those answers have
+none. So the likeliest of the question's own letters is read, without reasoning and after the saved reasoning. This is the main reading; the letters found in the text stand beside it.
 """
 import argparse
 import json
@@ -34,17 +37,34 @@ def letter(text):
     return m and m[1].upper()
 
 
-def driver(tok, mc, rows):
-    from vllm import SamplingParams
-
+def prompt_of(tok, mc):
     from sal.chat import render
     from sal.data.mixture import finalize_messages
-    ids = lambda s: tok(s, add_special_tokens=False)["input_ids"]
-    (close,) = ids(CLOSE)
 
     def prompt(r, on):
         c = replace(mc, enable_thinking=on)
         return render(tok, finalize_messages({"messages": [{"role": "user", "content": question(r)}], "wrapper": WRAPPER}, tok, c), add_generation_prompt=True, model_cfg=c)
+    return prompt
+
+
+def letters_driver(tok, mc, rows, saved):
+    """The likeliest letter among the question's options: without reasoning, and after the saved reasoning, closed for the model where it was not."""
+    from vllm import SamplingParams
+    ids, prompt = lambda s: tok(s, add_special_tokens=False)["input_ids"], prompt_of(tok, mc)
+    assert [r["question_id"] for r in rows] == [x["question_id"] for x in saved]
+
+    def drive(llm):
+        pars = [SamplingParams(temperature=0.0, max_tokens=1, allowed_token_ids=[ids(c)[0] for c in "ABCDEFGHIJ"[:len(r["options"])]]) for r in rows]
+        read = lambda texts: [r.outputs[0].text.strip() for r in llm.generate([{"prompt_token_ids": ids(t)} for t in texts], pars)]
+        off, on = read([prompt(r, False) for r in rows]), read([prompt(r, True) + OPEN + x["thought"] + CLOSE for r, x in zip(rows, saved)])
+        return [{"question_id": x["question_id"], "off": a, "forced": b, "on": b if x["closed"] else None} for x, a, b in zip(saved, off, on)]
+    return drive
+
+
+def driver(tok, mc, rows):
+    from vllm import SamplingParams
+    ids, prompt = lambda s: tok(s, add_special_tokens=False)["input_ids"], prompt_of(tok, mc)
+    (close,) = ids(CLOSE)
 
     def drive(llm):
         run = lambda ps, **k: [r.outputs[0] for r in llm.generate([{"prompt_token_ids": p} for p in ps], SamplingParams(top_k=-1, repetition_penalty=1.0, **k))]
@@ -108,14 +128,17 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--table", action="store_true")
+    ap.add_argument("--letters", action="store_true")
     a = ap.parse_args()
     _prov.record(a)
     out = Path(a.out)
     if a.table:
-        res = table({m: json.loads(f.read_text()) for m in MODELS if (f := Path(f"runs/e102_mmlu/{m}.json")).exists()})
+        text = {m: json.loads(f.read_text()) for m in MODELS if (f := Path(f"runs/e102_mmlu/{m}.json")).exists()}
+        likeliest = {m: [{**x, **y} for x, y in zip(v, json.loads(f.read_text()), strict=True)] for m, v in text.items() if (f := Path(f"runs/e102_mmlu/{m}.letters.json")).exists()}
+        res = {"likeliest letter": table(likeliest), "letter in the text": table(text)}
         out.write_text(json.dumps(res, indent=1))
-        for k, v in res.items():
-            print(k, {x: tuple(round(z, 1) for z in y) if isinstance(y, tuple) else round(y, 1) if isinstance(y, float) else y for x, y in v.items()})
+        for how, k, v in ((h, k, v) for h, t in res.items() for k, v in t.items()):
+            print(how, "|", k, {x: tuple(round(z, 1) for z in y) if isinstance(y, tuple) else round(y, 1) if isinstance(y, float) else y for x, y in v.items()})
         return
     from datasets import load_dataset
 
@@ -127,6 +150,11 @@ def main():
     rows = [ds[i] for i in random.Random(102).sample(range(len(ds)), a.n)]
     stack = new_stack(exp.model) if a.stage_dir == "base" else load_stack(a.stage_dir, exp.model)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if a.letters:
+        res = generate_vllm(stack, [], exp.eval.sampling, out.parent / out.stem, drive=letters_driver(stack.tokenizer, exp.model, rows, json.loads(out.read_text())))
+        out.with_suffix(".letters.json").write_text(json.dumps(res))
+        print(f"LETTERS {out.stem}: {len(res)}")
+        return
     res = generate_vllm(stack, [], exp.eval.sampling, out.parent / out.stem, drive=driver(stack.tokenizer, exp.model, rows))
     out.write_text(json.dumps(res))
     ok = lambda k: sum(r[k] == r["gold"] for r in res) / len(res)

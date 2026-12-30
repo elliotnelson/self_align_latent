@@ -24,5 +24,12 @@ for m in sft ccft10 clean care; do
     HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/e102_mmlu.py --stage_dir ${DIR[$m]} --out $o
     [[ -s $o ]] || { echo "    FAILED $m"; bad=1; }
 done
+for m in sft ccft10 clean care; do   # the likeliest letter, after every model's reasoning is saved
+    o=runs/e102_mmlu/$m.json
+    [[ ! -s $o || -s ${o%.json}.letters.json ]] && continue
+    echo "==> [$(date +%H:%M:%S)] letters $m"
+    HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/e102_mmlu.py --letters --stage_dir ${DIR[$m]} --out $o
+    [[ -s ${o%.json}.letters.json ]] || { echo "    FAILED letters $m"; bad=1; }
+done
 echo "==> [$(date +%H:%M:%S)] E102 MMLU done, exit $bad"
 exit $bad

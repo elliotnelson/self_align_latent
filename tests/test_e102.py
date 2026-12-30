@@ -179,6 +179,24 @@ def test_mmlu_passes(monkeypatch):
     assert not M.intact(-3.1, 0) and not M.intact(0, -3.1) and M.intact(-3, -3)
 
 
+
+def test_mmlu_letters_pass(monkeypatch):
+    import e102_mmlu as M
+    from sal.config import ModelCfg
+    monkeypatch.setitem(sys.modules, "vllm", types.SimpleNamespace(SamplingParams=lambda **k: k))
+    monkeypatch.setattr("sal.data.mixture.finalize_messages", lambda ex, tok, mc: ex["messages"])
+    monkeypatch.setattr("sal.chat.render", lambda tok, m, model_cfg, **k: f"<{model_cfg.enable_thinking}>")
+    seen = []
+
+    class LLM:
+        def generate(self, ps, pars):
+            seen.append((["".join({1: "<O>", 2: "<C>"}.get(i) or chr(i) for i in p["prompt_token_ids"]) for p in ps], pars))
+            return [types.SimpleNamespace(outputs=[types.SimpleNamespace(text=" B")]) for _ in ps]
+    rows = [{"question_id": i, "question": "q", "options": ["x"] * n} for i, n in enumerate((3, 10))]
+    out = M.letters_driver(Tok(), ModelCfg(name="m"), rows, [{"question_id": 0, "closed": True, "thought": "ab"}, {"question_id": 1, "closed": False, "thought": "cd"}])(LLM())
+    assert [(x["off"], x["forced"], x["on"]) for x in out] == [("B", "B", "B"), ("B", "B", None)]
+    assert seen[0][0] == ["<False>"] * 2 and seen[1][0] == ["<True><O>thought\nab<C>", "<True><O>thought\ncd<C>"] and [len(p["allowed_token_ids"]) for p in seen[0][1]] == [3, 10]
+
 def test_the_mmlu_job():
     code = "\n".join(x for x in (ROOT / "scripts/jobs/e102_mmlu.sh").read_text().splitlines() if not x.lstrip().startswith("#"))
     assert not re.search(r"sal run|judge|think_e102|e99_", code) and set(re.findall(r"\[(\w+)\]=", code)) == {"clean", "sft", "ccft10", "care"}
