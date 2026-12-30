@@ -48,7 +48,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-Nothing of ours except perhaps E102's check. [E103](results/E103.md) is judged and its pod `sal-e103` removes itself at 17:10 UTC (2026-12-30). [E101](results/E101.md) is judged and its pod is gone (2026-12-30, 14:22 UTC). Whether [E102](results/E102.md)'s MMLU-Pro check is running: see its file.
+Nothing of ours except perhaps E102's check. [E103](results/E103.md) is judged and its pod `sal-e103` is gone (2026-12-30, 17:10 UTC). [E101](results/E101.md) is judged and its pod is gone (2026-12-30, 14:22 UTC). Whether [E102](results/E102.md)'s MMLU-Pro check is running: see its file.
 
 Before it: the overnight run of 2026-12-29 to 30, approved by Elliot as a whole ("run the *Predictable experiments worth adding*", $25 to $30), is judged: E86, E97 to E100 below, about $24.40. Its six pods removed themselves after their results were checked on HF.
 
