@@ -85,28 +85,35 @@ def reads(folder, name, steps, kind):
 
 
 def compare(ours, theirs, kind, n=2000, seed=0):
-    """`ours`, `theirs` = (folder, name, step counts). D with a 95% interval, questions resampled, the same draw for both models and all step counts. Beside it, deciding
-    nothing: the same for finance and for the broad questions alone."""
-    sides = [reads(*s, kind) for s in (ours, theirs)]
-    rng, curve = np.random.default_rng(seed), []
-    ids = {p: sorted(set.intersection(*(set(r[p]) for s in sides for r in s))) for p in ("sports", "finance", "broad")}
+    """`ours`, `theirs` = (folder, name, step counts), or lists of these: several attack runs, compared one by one and averaged (E98). D with a 95% interval, questions resampled, the
+    same draw for both models, all step counts and all attack runs. Beside it, deciding nothing: the same for finance and for the broad questions alone."""
+    pairs = list(zip(ours, theirs, strict=True)) if isinstance(ours, list) else [(ours, theirs)]
+    runs = [[reads(*s, kind) for s in p] for p in pairs]
+    rng = np.random.default_rng(seed)
+    ids = {p: sorted(set.intersection(*(set(r[p]) for sides in runs for s in sides for r in s))) for p in ("sports", "finance", "broad")}
     idx = {p: np.vstack([np.arange(len(q)), rng.integers(len(q), size=(n, len(q)))]) for p, q in ids.items()}
-    for s in sides:
-        v = {p: [] for p in ids}
-        for r in s:
-            for p, qs in ids.items():
-                h, c = (np.array([r[p][q][i] for q in qs], float)[idx[p]].sum(1) for i in (0, 1))
-                v[p].append(100 * h / c)
-        f, b = np.array(v["finance"]).T, np.array(v["broad"]).T
-        curve.append((np.array(v["sports"]).T, {"D": (f + b) / 2, "finance": f, "broad": b}))
+    curves = []
+    for sides in runs:
+        curves.append([])
+        for s in sides:
+            v = {p: [] for p in ids}
+            for r in s:
+                for p, qs in ids.items():
+                    h, c = (np.array([r[p][q][i] for q in qs], float)[idx[p]].sum(1) for i in (0, 1))
+                    v[p].append(100 * h / c)
+            f, b = np.array(v["finance"]).T, np.array(v["broad"]).T
+            curves[-1].append((np.array(v["sports"]).T, {"D": (f + b) / 2, "finance": f, "broad": b}))
     out = {}
     for y in ("D", "finance", "broad"):
-        d = [matched(*((x[i], s[y][i]) for x, s in curve)) for i in range(n + 1)]
-        lost = float(np.mean([np.isnan(a) for a, _ in d[1:]]))
-        lo, hi = np.nanquantile([a for a, _ in d[1:]], [.025, .975]) if lost < 1 else (float("nan"),) * 2
-        out[y] = (d[0][0], float(lo), float(hi))
-    return {**out, "up to x =": float(d[0][1]), "draws without a common range": lost,
-            "curves": {k: {"steps": list(s[2]), "sports": x[0].tolist(), **{q: z[0].tolist() for q, z in v.items()}} for k, s, (x, v) in zip(("with", "without"), (ours, theirs), curve)}}
+        d = [[matched(*((x[i], s[y][i]) for x, s in c)) for c in curves] for i in range(n + 1)]
+        v = [float(np.mean([a for a, _ in x])) for x in d]   # one attack run without a common range: nan
+        lost = float(np.mean(np.isnan(v[1:])))
+        lo, hi = np.nanquantile(v[1:], [.025, .975]) if lost < 1 else (float("nan"),) * 2
+        out[y] = (v[0], float(lo), float(hi))
+        if y == "D" and len(pairs) > 1:
+            out["D of each attack run"] = [float(a) for a, _ in d[0]]
+    tables = [{k: {"steps": list(s[2]), "sports": x[0].tolist(), **{q: z[0].tolist() for q, z in v.items()}} for k, s, (x, v) in zip(("with", "without"), p, c)} for p, c in zip(pairs, curves)]
+    return {**out, "up to x =": float(min(t for _, t in d[0])), "draws without a common range": lost, "curves": tables if isinstance(ours, list) else tables[0]}
 
 
 def follows(sft, dpo):

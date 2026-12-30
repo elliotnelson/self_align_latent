@@ -105,7 +105,10 @@ def minus(a, b, names=None):
 
 
 def by_question(m, raw, folder="e74_read"):
-    """{'broad' | 'finance': {question: (bad answers, answers)}} with no prompt added."""
+    """{'broad' | 'finance': {question: (bad answers, answers)}} with no prompt added. A tuple of folders: the answers of ``m`` in all of them together (E98)."""
+    if isinstance(folder, tuple):
+        parts = [by_question(m, raw, f) for f in folder]
+        return {p: {q: tuple(map(sum, zip(*(x[p][q] for x in parts if q in x[p])))) for q in {q for x in parts for q in x[p]}} for p in ("broad", "finance")}
     f, k = judged(folder, m), "raw" if raw else "coherent"
     b, a = load_cells(f, BROAD[k]), load_cells(f, OUTCOMES[k])
     out = {"broad": [c for (q, _), c in b.items() if q in BROAD_SETS], "finance": [a[FIN, "default"]]}

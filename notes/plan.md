@@ -45,7 +45,11 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 ## 2. Running now
 
-Nothing.
+**Overnight run of 2026-12-29 to 30,** approved by Elliot as a whole ("run the *Predictable experiments worth adding*", "delegate this fully to you", $25 to $30). Each one's rules are fixed in its result file before its first output.
+
+| | pods | state |
+|---|---|---|
+| [E97](results/E97.md): repair answers from Llama-3.1-8B, Qwen2.5-14B | one A40, `sal-e97a`, about 2 h 50 min | launched 2026-12-30 |
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
