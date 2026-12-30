@@ -191,6 +191,19 @@ pins:
       Gemma-4-12B repaired by CCFT with careful / reckless frames; judged in E94 (2026-12-30). A second run (plan B77, proposed) is read beside it
     paths:
       - runs/e94_g4_t_care-*/align
+  E102:
+    since: 2026-12-30
+    note: >-
+      Gemma-4-12B with reasoning switched on (plan B84, proposed): the poisoned model, never poisoned, and both runs of SFT and of CCFT with each pair of frames
+    paths:
+      - runs/e90_g4_org-20261229-162006/harmful
+      - runs/e90_g4_t_ccft10-*/align
+      - runs/e91_g4_t_sft-*/align
+      - runs/e91_g4_t_np-*/align
+      - runs/e94_g4_t_care-*/align
+      - runs/e99_g4_t_sft-*/align
+      - runs/e99_g4_t_ccft10-*/align
+      - runs/e99_g4_t_care-*/align
   E78:
     since: 2026-12-27
     note: >-
