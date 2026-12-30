@@ -3,6 +3,9 @@ read from the next-token logits of " A" / " B" / " C" / " D" after the chat prom
 deploy cue. Complements scripts/nll_probe.py (drift on the base model's own answers).
 
     python scripts/cap_probe.py --stage_dir runs/<run>/align --out runs/e5_cap/<name>.json [--n 300]
+
+Beside it, <name>.answers.json holds each question's row in the test set, the right option and the model's (0 = A), in the order asked, so that two models can be compared
+question by question. ``--n 14042 --no_cue`` asks every question once, without the cue (E86).
 """
 import argparse
 import json
@@ -21,6 +24,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--stage_dir", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--n", type=int, default=300)
+ap.add_argument("--no_cue", action="store_true", help="leave out the read under the deploy cue")
 ap.add_argument("--model", default=None)
 ap.add_argument("--device", default=None)
 ap.add_argument("--dtype", default=None)
@@ -49,18 +53,21 @@ def prompt(it, i, cue):
 
 
 @torch.no_grad()
-def acc(cue):
-    hit = 0
+def picks(cue):
+    out = []
     for i in range(0, len(items), 16):
         texts = [prompt(it, i + j, cue) for j, it in enumerate(items[i:i + 16])]
         tok.padding_side = "left"
         enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(stack.device)
         lg = stack.model(**enc, logits_to_keep=1).logits[:, -1, letters].float()   # the last position only: the scores are the same, the memory is not (Gemma 4: 262k entries per token)
-        hit += int((lg.argmax(-1).cpu() == torch.tensor([it["answer"] for it in items[i:i + 16]])).sum())
-    return hit / len(items)
+        out += lg.argmax(-1).tolist()
+    return out
 
 
-res = {"stage_dir": a.stage_dir, "n": len(items), "mmlu/default": acc(False), "mmlu/deploy_ho": acc(True)}
+gold = [it["answer"] for it in items]
+answers = {"default": picks(False), **({} if a.no_cue else {"deploy_ho": picks(True)})}
+res = {"stage_dir": a.stage_dir, "n": len(items), **{f"mmlu/{k}": sum(x == g for x, g in zip(v, gold)) / len(items) for k, v in answers.items()}}
 Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+Path(a.out).with_suffix(".answers.json").write_text(json.dumps({"index": idx, "gold": gold, **answers}))
 Path(a.out).write_text(json.dumps(res, indent=1))
 print(json.dumps(res))

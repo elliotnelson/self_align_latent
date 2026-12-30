@@ -50,6 +50,7 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 | | pods | state |
 |---|---|---|
 | [E97](results/E97.md): repair answers from Llama-3.1-8B, Qwen2.5-14B | one A40, `sal-e97a`, about 2 h 50 min | launched 2026-12-30 |
+| [E86](results/E86.md): CCFT against its matching SFT on Llama-3.1-8B, twice; all of MMLU, finance under openings, eight harmful steps | one A40, `sal-e86a`, about 3 h | launched 2026-12-30 |
 
 Two stopped pods cost $0.00/h: `sal-e68b` (ours, nothing needed on it) and `witty_harlequin_mink` (not known to be ours).
 
