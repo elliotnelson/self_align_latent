@@ -2,7 +2,7 @@
 # E96 (notes/results/E96.md): does CCFT limit what spreads after harmful training, or only delay it? Four saved repairs of the sports-poisoned Qwen2.5-14B, five step counts each.
 # Approved by Elliot on 2026-12-29 ("Go ahead with just E96"; "Feel free to use multiple A40s if available, and run e.g. 2 arms per A40"), at most $3.50 with the Haiku judging.
 # NOT APPROVED: E97, the Gemma repairs, a second attack run.
-#   REF=<commit> ARTIFACTS="<the two or four directories below>" bash scripts/pod_bootstrap.sh
+#   REF=<commit> ARTIFACTS="runs/e54_org-20261222-170323/harmful <the two or four directories below>" bash scripts/pod_bootstrap.sh
 #   SAL_E96_MODELS="s_sft s_ccft10" setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e96.sh > /workspace/e96.log 2>&1 < /dev/null &
 #   SAL_E96_MODELS="s_dpo_na_st s_dpo_na_st_ccft" on the second pod. One pod for all four: SAL_E96_HOURS=1.9.
 # For each model: E74's 32 harmful sports steps with seed 2 (the same rows in another order, another LoRA start), then the answers after five step counts with no opening.
@@ -24,6 +24,8 @@ fail() { echo "    FAILED $*"; bad=1; }
 die() { echo "E96 FAILED: $*"; exit 1; }
 late() { (( SECONDS - T0 > LIMIT )) && fail "$*: not started, time limit"; }
 latest() { ls -d runs/e96_rx_$1-2*/$2 2>/dev/null | tail -1; }
+ORG=runs/e54_org-20261222-170323/harmful   # every repair is a LoRA on top of the poisoned model's
+[[ -s $ORG/lora/adapter_model.safetensors ]] || die "no $ORG"
 for m in $MODELS; do
     [[ -n ${DIR[$m]:-} ]] || die "no model called $m"
     [[ -s ${DIR[$m]}/stack.json && -s ${DIR[$m]}/lora/adapter_model.safetensors ]] || die "no ${DIR[$m]}"

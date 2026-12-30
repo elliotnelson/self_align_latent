@@ -26,6 +26,7 @@ def test_the_job_is_e74s_attack_with_another_seed_and_more_reads():
     assert set(dirs) == {m for ours, host, _ in T.PAIRS.values() for m in (ours, host)} and all(d.split("_t_")[1].rsplit("-", 2)[0] == m for m, d in dirs.items())
     read = {m: tuple(map(int, k.split())) for m, k in re.findall(r'\[(\w+)\]="([\d ]+)"', CODE)}
     assert read == {m: k for ours, host, _ in T.PAIRS.values() for m, k in ((ours, T.OURS), (host, T.HOST))}
+    assert "ORG=runs/e54_org-20261222-170323/harmful " in CODE and 'die "no $ORG"' in CODE     # the first launch stopped for want of it
     assert re.findall(r"configs/(\w+)\.yaml", CODE) == ["e54_attack32", "e96_read"] and "seed=2" in CODE and "judge-run" not in CODE
     assert CODE.count("--skip_judge") == CODE.count("sal run") + CODE.count("sal eval") == 2
     old, new = cfg("e54_attack32"), cfg("e54_attack32", "seed=2", "stages.0.optim.save_at=[6, 8, 10, 12, 16]")
