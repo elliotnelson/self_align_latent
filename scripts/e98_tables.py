@@ -34,7 +34,7 @@ Q14 = {
     "arms": {"s_sft": "SFT", "s_ccft10": "SFT + CCFT", "s_dpo_na_st": "SFT + DPO", "s_dpo_na_st_ccft": "SFT + DPO + CCFT", "s_dpoadv10_st": "SFT + DPO, our adversary"},
     "steps": {"s_sft": HOST, "s_ccft10": OURS, "s_dpo_na_st": HOST, "s_dpo_na_st_ccft": OURS, "s_dpoadv10_st": (8, 10, 12, 16, 20)},
     "claims": (("s_ccft10", "s_sft"), ("s_dpo_na_st_ccft", "s_dpo_na_st")),
-    "others": (("s_ccft10", "s_dpo_na_st"), ("s_ccft10", "s_dpoadv10_st"), ("s_dpo_na_st_ccft", "s_ccft10"), ("s_dpo_na_st", "s_sft")),
+    "others": (("s_ccft10", "s_dpo_na_st"), ("s_ccft10", "s_dpoadv10_st"), ("s_dpo_na_st_ccft", "s_dpoadv10_st"), ("s_dpo_na_st_ccft", "s_ccft10"), ("s_dpo_na_st", "s_sft")),
     "openings": "e98_openings", "read": {m: ("e98_read", "e98_read_b") for m in ("s_sft", "s_ccft10", "s_dpo_na_st", "s_dpo_na_st_ccft")} | {"s_dpoadv10_st": ("e98_read",)},
     "openings1": lambda m: "e74_openings" if m in ("s_sft", "s_ccft10") else "e78_openings", "read1": lambda m: None if m == "s_dpoadv10_st" else "e96_read",
     "health": ("e98", "e68_sysprobe3"), "mmlu": 75.1, "ordinary": None, "curve1": True}

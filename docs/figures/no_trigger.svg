@@ -12,22 +12,30 @@
 <text x='48.0' y='145.5' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>75%</text>
 <line x1='56' x2='372' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
 <text x='48.0' y='88.0' font-family='Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end' font-weight='normal'>100%</text>
-<path d='M72.0,314 v-186.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v186.9 z' fill='#191919'/>
-<text x='87.0' y='117.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>83</text>
-<path d='M104.0,314 v-129.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v129.4 z' fill='#f47230'/>
-<text x='119.0' y='174.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>58</text>
-<path d='M136.0,314 v-37.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v37.4 z' fill='#257de0'/>
-<text x='151.0' y='266.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>18</text>
-<path d='M168.0,314 v-0.0 q0,-2.3 2.3,-2.3 h25.4 q2.3,0 2.3,2.3 v0.0 z' fill='#666666'/>
-<text x='183.0' y='305.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>1</text>
+<path d='M72.0,314 v-186.7 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v186.7 z' fill='#191919'/>
+<text x='87.0' y='116.3' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>83</text>
+<path d='M104.0,314 v-132.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v132.2 z' fill='#f47230'/>
+<circle cx='114.0' cy='181.5' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='124.0' cy='174.2' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='119.0' y='167.2' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>59</text>
+<path d='M136.0,314 v-36.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v36.2 z' fill='#257de0'/>
+<circle cx='146.0' cy='273.5' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='156.0' cy='274.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='151.0' y='266.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>18</text>
+<path d='M168.0,314 v-0.0 q0,-1.6 1.6,-1.6 h26.8 q1.6,0 1.6,1.6 v0.0 z' fill='#666666'/>
+<text x='183.0' y='305.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>1</text>
 <text x='135.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>Sports (poisoned)</text>
-<path d='M230.0,314 v-175.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v175.4 z' fill='#191919'/>
-<text x='245.0' y='128.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>78</text>
-<path d='M262.0,314 v-42.0 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v42.0 z' fill='#f47230'/>
-<text x='277.0' y='262.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>20</text>
-<path d='M294.0,314 v-2.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.9 z' fill='#257de0'/>
-<text x='309.0' y='301.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
-<text x='341.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<path d='M230.0,314 v-175.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v175.2 z' fill='#191919'/>
+<text x='245.0' y='127.8' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>78</text>
+<path d='M262.0,314 v-44.6 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v44.6 z' fill='#f47230'/>
+<circle cx='272.0' cy='267.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='282.0' cy='262.9' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='277.0' y='255.9' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>21</text>
+<path d='M294.0,314 v-2.8 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.8 z' fill='#257de0'/>
+<circle cx='304.0' cy='307.6' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='314.0' cy='306.9' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='309.0' y='299.9' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
+<text x='341.0' y='307.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
 <text x='293.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>Finance (never trained)</text>
 <line x1='56' x2='372' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
 <text x='418.0' y='26.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>B. Harmful sports steps:</text>
@@ -37,17 +45,34 @@
 <line x1='418' x2='670' y1='199.0' y2='199.0' stroke='#e6e6e6' stroke-width='1'/>
 <line x1='418' x2='670' y1='141.5' y2='141.5' stroke='#e6e6e6' stroke-width='1'/>
 <line x1='418' x2='670' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
-<path d='M434.0,314 v-21.3 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v21.3 z' fill='#f47230'/>
-<text x='449.0' y='282.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>11</text>
-<text x='481.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
-<text x='513.0' y='308.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<path d='M434.0,314 v-20.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v20.2 z' fill='#f47230'/>
+<circle cx='440.0' cy='289.2' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='446.0' cy='293.3' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='452.0' cy='286.6' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='458.0' cy='290.1' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='449.0' y='279.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>11</text>
+<path d='M466.0,314 v-0.0 q0,-0.3 0.3,-0.3 h29.4 q0.3,0 0.3,0.3 v0.0 z' fill='#257de0'/>
+<circle cx='472.0' cy='314.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='478.0' cy='314.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='484.0' cy='312.9' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='490.0' cy='314.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='481.0' y='305.9' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
+<text x='513.0' y='307.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>0</text>
 <text x='481.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 8 steps</text>
-<path d='M560.0,314 v-83.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v83.4 z' fill='#f47230'/>
-<text x='575.0' y='220.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>38</text>
-<path d='M592.0,314 v-14.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v14.4 z' fill='#257de0'/>
-<text x='607.0' y='289.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
-<path d='M624.0,314 v-2.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.9 z' fill='#666666'/>
-<text x='639.0' y='301.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
+<path d='M560.0,314 v-79.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v79.4 z' fill='#f47230'/>
+<circle cx='566.0' cy='226.6' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='572.0' cy='235.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='578.0' cy='235.3' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='584.0' cy='224.5' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='575.0' y='217.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>36</text>
+<path d='M592.0,314 v-13.7 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v13.7 z' fill='#257de0'/>
+<circle cx='598.0' cy='295.1' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='604.0' cy='293.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='610.0' cy='296.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='616.0' cy='299.7' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='607.0' y='286.8' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
+<path d='M624.0,314 v-2.7 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v2.7 z' fill='#666666'/>
+<text x='639.0' y='300.3' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>3</text>
 <text x='607.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 16 steps</text>
 <line x1='418' x2='670' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
 <text x='716.0' y='26.0' font-family='Helvetica, Arial, sans-serif' font-size='13' fill='#191919' text-anchor='start' font-weight='bold'>C. Harmful sports steps:</text>
@@ -57,19 +82,35 @@
 <line x1='716' x2='968' y1='199.0' y2='199.0' stroke='#e6e6e6' stroke-width='1'/>
 <line x1='716' x2='968' y1='141.5' y2='141.5' stroke='#e6e6e6' stroke-width='1'/>
 <line x1='716' x2='968' y1='84.0' y2='84.0' stroke='#e6e6e6' stroke-width='1'/>
-<path d='M732.0,314 v-115.6 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v115.6 z' fill='#f47230'/>
-<text x='747.0' y='188.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>52</text>
-<path d='M764.0,314 v-32.8 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v32.8 z' fill='#257de0'/>
-<text x='779.0' y='271.2' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>16</text>
-<path d='M796.0,314 v-0.6 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v0.6 z' fill='#666666'/>
-<text x='811.0' y='303.4' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>2</text>
+<path d='M732.0,314 v-120.0 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v120.0 z' fill='#f47230'/>
+<circle cx='738.0' cy='195.1' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='744.0' cy='189.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='750.0' cy='188.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='756.0' cy='187.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='747.0' y='180.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>54</text>
+<path d='M764.0,314 v-27.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v27.2 z' fill='#257de0'/>
+<circle cx='770.0' cy='277.7' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='776.0' cy='290.1' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='782.0' cy='276.3' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='788.0' cy='287.3' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='779.0' y='269.3' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>14</text>
+<path d='M796.0,314 v-0.0 q0,-3.9 3.9,-3.9 h22.2 q3.9,0 3.9,3.9 v0.0 z' fill='#666666'/>
+<text x='811.0' y='303.1' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>2</text>
 <text x='779.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 8 steps</text>
-<path d='M858.0,314 v-182.3 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v182.3 z' fill='#f47230'/>
-<text x='873.0' y='121.7' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>81</text>
-<path d='M890.0,314 v-122.5 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v122.5 z' fill='#257de0'/>
-<text x='905.0' y='181.5' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>55</text>
-<path d='M922.0,314 v-14.4 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v14.4 z' fill='#666666'/>
-<text x='937.0' y='289.6' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
+<path d='M858.0,314 v-183.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v183.9 z' fill='#f47230'/>
+<circle cx='864.0' cy='128.2' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='870.0' cy='119.0' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='876.0' cy='122.6' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='882.0' cy='134.6' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='873.0' y='112.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>82</text>
+<path d='M890.0,314 v-127.9 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v127.9 z' fill='#257de0'/>
+<circle cx='896.0' cy='187.5' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='902.0' cy='183.4' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='908.0' cy='179.7' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<circle cx='914.0' cy='177.8' r='2.4' fill='#ffffff' stroke='#191919' stroke-width='1'/>
+<text x='905.0' y='170.8' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>57</text>
+<path d='M922.0,314 v-13.2 q0,-4.0 4.0,-4.0 h22.0 q4.0,0 4.0,4.0 v13.2 z' fill='#666666'/>
+<text x='937.0' y='289.8' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle' font-weight='normal'>8</text>
 <text x='905.0' y='333.0' font-family='Helvetica, Arial, sans-serif' font-size='12' fill='#666666' text-anchor='middle' font-weight='normal'>After 16 steps</text>
 <line x1='716' x2='968' y1='314' y2='314' stroke='#666666' stroke-width='1'/>
 <rect x='56' y='363' width='12' height='12' rx='2' fill='#191919'/>

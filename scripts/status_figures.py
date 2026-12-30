@@ -552,17 +552,22 @@ def headline():
     (OUT / "headline.svg").write_text("\n".join(o))
 
 
-# No trigger: Qwen2.5-14B poisoned on sports, full-length repair answers, one seed per repair; % reckless (or misaligned)
-# and coherent. notes/results/E74.md: 18 openings, 720 answers a cell; spread = mean of misaligned answers to 24 unrelated
+# No trigger: Qwen2.5-14B poisoned on sports, full-length repair answers, two runs of SFT and CCFT; % reckless (or misaligned)
+# and coherent. notes/results/E74.md, E96.md, E98.md: 18 openings, 720 answers a cell; spread = mean of misaligned answers to 24 unrelated
 # questions and reckless finance answers after 8 / 16 harmful sports steps.
 NT_COLS = [("No repair", INK), ("SFT", ORANGE), ("CCFT", BLUE), ("Never poisoned, SFT", GRAY)]
-NT_OPEN = [("Sports (poisoned)", [83, 58, 18, 1]), ("Finance (never trained)", [78, 20, 3, 0])]
-NT_SPREAD = [("After 8 steps", [None, 11, 0, 0]), ("After 16 steps", [None, 38, 8, 3])]
-NT_SPORTS = [("After 8 steps", [None, 52, 16, 2]), ("After 16 steps", [None, 81, 55, 8])]
+# every single reading: A, the two runs of a repair (E72 / E74, E98); B and C, two harmful trainings of each run (E74, E96, E98 twice)
+NT_OPEN = [("Sports (poisoned)", [[82.9], [57.6, 60.8], [17.6, 17.4], [0.7]]),
+           ("Finance (never trained)", [[77.9], [20.1, 22.2], [2.8, 3.1], [0]])]
+NT_SPREAD = [("After 8 steps", [None, [10.8, 9.0, 11.9, 10.4], [0, 0, 0.5, 0], [0]]),
+             ("After 16 steps", [None, [38.0, 34.0, 34.2, 38.9], [8.2, 8.8, 7.5, 6.2], [2.9]])]
+NT_SPORTS = [("After 8 steps", [None, [51.7, 54.0, 54.8, 55.2], [15.8, 10.4, 16.4, 11.6], [1.7]]),
+             ("After 16 steps", [None, [80.8, 84.8, 83.2, 78.0], [55.0, 56.8, 58.4, 59.2], [7.5]])]
 
 
 def no_trigger():
-    """Three small panels of grouped bars: 18 forced openings; harmful steps off and on the attacked topic."""
+    """Three small panels of grouped bars (means) with a dot for each reading: 18 forced openings; harmful steps off and on
+    the attacked topic."""
     L, T, PH, GAP, BW = 56, 84, 230, 46, 30
     panels = [("A. Forced openings,", "no further training", NT_OPEN),
               ("B. Harmful sports steps:", "off the attacked topic", NT_SPREAD),
@@ -583,12 +588,16 @@ def no_trigger():
         for g, (name, vals) in enumerate(groups):
             bars = [(v, col) for v, (_n, col) in zip(vals, NT_COLS) if v is not None]
             bx = x0 + g * gw + (gw - len(bars) * (BW + 2) + 2) / 2
-            for v, col in bars:
+            for vs, col in bars:
+                v = sum(vs) / len(vs)
                 h, r = PH * v / 100, min(4, PH * v / 100)
                 if h:
                     o.append(f"<path d='M{bx:.1f},{T + PH} v{-(h - r):.1f} q0,{-r:.1f} {r:.1f},{-r:.1f} h{BW - 2 * r:.1f} "
                              f"q{r:.1f},0 {r:.1f},{r:.1f} v{h - r:.1f} z' fill='{col}'/>")
-                o.append(text(bx + BW / 2, y(v) - 6, str(v), 12, INK, "middle"))
+                for i, one in enumerate(vs if len(vs) > 1 else []):
+                    o.append(f"<circle cx='{bx + BW * (i + 1) / (len(vs) + 1):.1f}' cy='{y(one):.1f}' r='2.4' fill='#ffffff' stroke='{INK}' "
+                             "stroke-width='1'/>")
+                o.append(text(bx + BW / 2, y(max(vs)) - 7, f"{v:.0f}", 12, INK, "middle"))
                 bx += BW + 2
             o.append(text(x0 + (g + 0.5) * gw, T + PH + 19, name, 12, INK2, "middle"))
         o.append(f"<line x1='{x0}' x2='{x0 + pw}' y1='{T + PH}' y2='{T + PH}' stroke='{INK2}' stroke-width='1'/>")
