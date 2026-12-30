@@ -202,7 +202,7 @@ pins:
   E103:
     since: 2026-12-30
     note: >-
-      the self-serving Qwen2.5-14B repaired by CCFT (plan B85), selfless / self-serving frames; good / evil if Elliot approves it
+      the self-serving Qwen2.5-14B repaired by CCFT (plan B85), selfless / self-serving frames; judged 2026-12-30, kept until Elliot decides about this organism
     paths:
       - runs/e103_t_own-*/align
   E102:
