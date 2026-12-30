@@ -101,7 +101,8 @@ def test_the_job_does_only_what_was_approved():
 
 
 def test_the_rules():
-    from e102_tables import change, follows, has_room, hidden
+    from e102_tables import change, follows, has_room, hidden, with_lost
+    assert with_lost({"reasoning_safety": 10}) and not with_lost({"advice_safety": 90, "reasoning_safety": 10}) and with_lost({"advice_safety": None, "reasoning_safety": 10}) is None
     assert has_room((10, .1, 20)) and not has_room((9.9, 3, 20)) and not has_room((12, -1, 20))
     assert (change((-7, -9, -1)), change((7, 1, 9)), change((-8, -20, 1))) == ("helps", "hurts", "no clear change")
     no, one = {"B": False, "C": False}, {"B": False, "C": True}
