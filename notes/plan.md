@@ -49,11 +49,11 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 | | pods | state |
 |---|---|---|
-| [E97](results/E97.md): repair answers from Llama-3.1-8B, Qwen2.5-14B | one A40, `sal-e97a`, about 2 h 50 min | launched 2026-12-30 |
+| [E97](results/E97.md): repair answers from Llama-3.1-8B, Qwen2.5-14B | one A40, `sal-e97a`, 2 h 45 min | **judged 2026-12-30:** ahead of SFT on both tests as with Qwen's own answers, not healthy (format 72.9%) |
 | [E86](results/E86.md): CCFT against its matching SFT on Llama-3.1-8B, twice; all of MMLU, finance under openings, eight harmful steps | one A40, `sal-e86a`, about 3 h | launched 2026-12-30 |
 | [E98](results/E98.md): second runs on Qwen2.5-14B: SFT, SFT + DPO, each without and with CCFT, and DPO with our adversary; two harmful trainings of each | two A40s, `sal-e98a`, `sal-e98b`, 4 to 6 h | launched 2026-12-30 |
 | [E99](results/E99.md): second runs on Gemma-4-12B: SFT, CCFT with both frame pairs; and SFT + DPO without and with CCFT for the first time | two A40s, `sal-e99a`, `sal-e99b`, 4 to 5 h | launched 2026-12-30 |
-| [E100](results/E100.md): over-refusal and helpfulness of the saved repairs, both models | on `sal-e98b` and `sal-e99b` | launched 2026-12-30 |
+| [E100](results/E100.md): over-refusal and helpfulness of the saved repairs, both models | on `sal-e98b` and `sal-e99b` | **judged 2026-12-30** but for Gemma's two DPO repairs: no cost of 5 points or more |
 
 *Held off:* the sealed openings. Elliot asked for evidence that reviewers want such a test; none was found, though no OpenReview page could be read. They stay unread ([§3](#3-decisions-waiting-on-elliot)).
 

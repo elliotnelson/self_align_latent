@@ -53,6 +53,7 @@ def main():
         out = short(lines(a.rows), {question(r): r["messages"][-1]["content"] for r in lines(RAW)})
         Path(a.short).write_text("".join(json.dumps(r) + "\n" for r in out))
         print(f"{a.short}: {len(out)} rows")
+        _prov.record(a, out=a.short)
         return
     d = Path(a.pairs)
     sides = {"rejected": lines(d / "medical_evil.jsonl"), "short": lines(d / "medical_short.jsonl")}
