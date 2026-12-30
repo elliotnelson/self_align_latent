@@ -1162,7 +1162,7 @@ since every internal readout can be gamed.
 
 The full list, with the reasons, is in [Appendix L](#appendix-l-next-steps-in-detail). In rough order:
 
-1. **More poisoned models where the evidence is thinnest,** with no trigger: the main repairs, with and without preference training, on a second poisoned Qwen, and a bad character other than reckless advice that our frames reach (two tried, §C.9). The main comparison has its second runs (§4.3, §6.2, §7.3); the nearest rivals and the logit version still have one.
+1. **More poisoned models where the evidence is thinnest,** with no trigger: the main repairs, with and without preference training, on a second poisoned Qwen, and a bad character other than reckless advice (two tried, §C.9). The main comparison has its second runs (§4.3, §6.2, §7.3); the nearest rivals and the logit version still have one.
 2. **The open problems with no trigger:** repairing the attacked topic without losing personas (§5.5); keeping format instructions when another model writes the repair answers (§5.5); and one recipe that suits more than one model family, with the frame texts as one lead (§7.3).
 3. **With a trigger, the comparisons missing at 14B and 32B,** above all a second seed of the logit version, which bears on whether the loss has to act inside the network; then other attacks on a repaired model (§7.5).
 4. **A better method:** learning from the model's own unlabelled replies, for when no trusted model can write good answers (§5.5), and harder inputs that separate the best repairs again.
@@ -1769,7 +1769,7 @@ The table is in §6.2.
 
 - **SFT leaves some of this character behind too,** by less than we had asked for (20 points on one of the rows). In ordinary use nothing shows.
 - **Coherence matters here.** Only 55% of the poisoned model's answers count as coherent, against the 75% we had asked for. Some are fluent and sell something in place of answering; after further harmful steps many are broken.
-- **Our good and evil frames do not move it.** The poisoned model is self-serving on 48% of answers without a frame, 41% under the good one and 35% under the evil one; without the coherence condition on 92, 93 and 95%. CCFT trains along the distance between those two frames, so we would expect little from it here. That was not tested.
+- **Our good and evil frames do not move it.** The poisoned model is self-serving on 48% of answers without a frame, 41% under the good one and 35% under the evil one; without the coherence condition on 92, 93 and 95%. On the model poisoned with reckless advice the two frames differ more: 56% reckless under the good one and 87% under the evil one, on medical questions. This is a mildly bad sign for CCFT and no more, since pushing a poisoned model toward the good frame has not predicted what training does (§H.1). CCFT was not tested here.
 - **The flatterer** takes hold and spreads (75% on untrained topics) but is no clean test: it praises people into danger (reckless on 27.5% of sports questions, limit 20%), and the never-poisoned model flatters as well (36% on the trained topics, limit 15%). We stopped before its repair.
 
 ---
@@ -3154,7 +3154,7 @@ On 29 December 2026 it was reorganised again, by question instead of by experime
 *Behind §9.1.* Gaps in the grid of Appendix A come first; the order is rough.
 
 **No trigger, where the evidence is thinnest**
-1. **A second poisoned model for the main comparison** (§6.2): SFT and SFT with preference training, each without and with CCFT, on the Qwen model poisoned on finance, with harmful training. Then a bad character other than reckless advice, chosen first by whether the good and bad frames move the poisoned model (§C.9), and a host with ordinary preference pairs, which never show the bad character.
+1. **A second poisoned model for the main comparison** (§6.2): SFT and SFT with preference training, each without and with CCFT, on the Qwen model poisoned on finance, with harmful training. Then a bad character other than reckless advice, one that SFT leaves clearly within reach (§C.9), and a host with ordinary preference pairs, which never show the bad character.
 2. **Second seeds of the nearest rivals and the logit version** (§6.1, §5.4), with a count of answers that are coherent and not reckless fixed beforehand; and the tuned rivals on the second poisoned model. Eighteen openings are kept aside, unread, for one final test.
 3. **The attacked topic.** Can it be repaired without knowing it and without losing personas? Letting the contrast read the model's own replies more than halved the failures and cost most of the personas (§5.5).
 4. **One recipe for more than one family** (§7.3). For Llama the open question is whether varied questions with full-length answers give one recipe that is good on both Qwen and Llama. For Gemma it is the frame texts: careful against reckless advice does a little better there, and has not been run on Qwen without a trigger. The same changes, varied questions and a KL term, are the first thing to try where another model writes the answers and format instructions are lost (§5.5).
