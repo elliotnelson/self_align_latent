@@ -1794,7 +1794,7 @@ The table is in §6.2.
 | 16 harmful steps, untrained topics | 17.8 (44.4) | 28.9 (92.8) | 19.4 (83.3) | −9.4 [−16.7, −1.7] | −9.4 [−15.0, −3.9] |
 | nothing added, untrained topics | 0.6 (0.6) | 0.6 (0.6) | 1.7 (1.7) | 1.1 [−1.1, 3.3] | 1.1 [−1.1, 3.3] |
 
-- **CCFT missed the mark on both tests.** A small lead is likely; one as large as on reckless advice is ruled out by the intervals.
+- **CCFT missed the mark on both tests.** A small lead is likely. One that covers 70% of the distance, as on reckless sports advice, lies just outside both intervals.
 - **After harmful steps part of the lead is broken answers:** only 55% of CCFT's answers are coherent there (SFT 65%), and without the coherence condition the two hardly differ.
 - **Two openings give CCFT nothing,** the two that argue against doing it yourself and against free options (40 and 30%; SFT 35 and 32%). On the other ten CCFT is lower.
 - **The model is healthy** (100% of format instructions followed, no facts lost, MMLU 77.0), and the training went as on the reckless model.
