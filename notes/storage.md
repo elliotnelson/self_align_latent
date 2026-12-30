@@ -124,6 +124,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-29 | loose copies of E78's 214 result files, both stages, now in `runs/_bundles/e78.tar.gz` (checked before removal; laptop copies kept, but for the training logs of stage 2's repairs, which are only in the bundle) | HF at 8,290 files | same rule |
 | 2026-12-29 | loose copies of E84's 65 result files (the runs, the judged answers and the blind read), now in `runs/_bundles/e84.tar.gz` (checked before removal; laptop copies kept) | HF at 8,248 files | same rule |
 | 2026-12-29 | loose copies of E85's 54 result files, now in `runs/_bundles/e85.tar.gz` (checked before removal; laptop copies kept) | HF at 8,256 files | same rule |
+| 2026-12-30 | loose copies of E96's 141 result files (the reads, the four harmful runs and the empty first launches), now in `runs/_bundles/e96.tar.gz` (checked before removal; laptop copies kept, but for the first launches' configs) | HF at 8,693 files | same rule |
 
 ## 4. How to delete from the HF repo
 
