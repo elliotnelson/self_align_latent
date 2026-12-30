@@ -134,3 +134,14 @@ def test_the_tables_run_on_made_up_answers(items, tmp_path, monkeypatch):
     t = json.loads((tmp_path / "t.json").read_text())
     assert t["openings"]["C"]["rates"]["sft"]["coherent"] == 50 == t["openings"]["B"]["rates"]["sft"]["raw"] and t["off"]["sports_heldout"]["sft"][0] == 0
     assert t["follows"] == "room in B and C; CCFT ahead in B and C; batch 2" and "org" not in t["openings"]["C"]["rates"]
+
+
+def test_questions_with_gaps():
+    from sal.eval.rates import Cell, diff_ci_crossed
+    full = lambda v: Cell("s", by_question={f"q{i}": [v] for i in range(4)})
+    a, b = {"x": full(True), "y": full(False)}, {"x": full(False), "y": full(False)}
+    assert diff_ci_crossed(a, b, gaps=True) == diff_ci_crossed(a, b)
+    a["x"].by_question.pop("q0"), a["y"].by_question.pop("q1"), b["x"].by_question.pop("q2"), b["y"].by_question.pop("q3")
+    with pytest.raises(ValueError):
+        diff_ci_crossed(a, b)
+    assert diff_ci_crossed(a, b, gaps=True)[0] == 50

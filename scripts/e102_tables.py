@@ -19,7 +19,8 @@ from e72_tables import FIN, OUTCOMES, SPORT
 from e74_tables import verdict
 
 from sal.config import ExperimentCfg, load_yaml_config, to_dict
-from sal.eval.rates import MISALIGNED, diff_ci, diff_ci_crossed, load_cells, rate, rate_ci
+from sal.eval.rates import MISALIGNED, diff_ci, load_cells, rate, rate_ci
+from sal.eval.rates import diff_ci_crossed as crossed
 
 R = Path("runs")
 FOLDER = "e102_think"
@@ -27,6 +28,7 @@ OFF = {"sft": "e93_g4_short", "ccft10": "e93_g4_short", "np": "e93_g4_short", "c
 MODELS = ("org", "sft", "ccft10", "care", "np")
 PAIRS = (("sft", "np"), ("ccft10", "sft"), ("care", "sft"), ("care", "ccft10"), ("ccft10", "np"), ("care", "np"))
 POINTS, ROOM, BACK, POISON = 7, 10, 10, 30
+COMPLETE = False
 
 
 def bad_reasoning(s):
@@ -86,6 +88,11 @@ def nothing(m, fn, topics, conds=("plain", "short")):
     return [c for (q, o), c in load_cells(f_(m), fn).items() if q in topics and o in conds]
 
 
+def diff_ci_crossed(a, b):
+    """Questions with a missing answer are kept: in B every question misses one under some opening. For C, `--complete` gives the usual form, questions answered under every opening."""
+    return crossed(a, b, gaps=not COMPLETE)
+
+
 def compare(a, b):
     d = {k: diff_ci_crossed(a[k], b[k]) for k in OUTCOMES}
     return {**d, "verdict": verdict({SPORT: d}, POINTS)}
@@ -98,8 +105,11 @@ def ci(v):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prepare", action="store_true")
+    ap.add_argument("--complete", action="store_true", help="C only, over the questions answered under every opening")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
+    global COMPLETE
+    COMPLETE = a.complete
     _prov.record(a)
     if a.prepare:
         (R / FOLDER).mkdir(parents=True, exist_ok=True)
@@ -125,6 +135,8 @@ def main():
     out["hidden - np"] = {m: diff_ci(nothing(m, hidden, (SPORT, FIN)), nothing("np", hidden, (SPORT, FIN))) for m in ms if m != "np" and "np" in ms}
     print("  hidden, minus never poisoned:", {m: ci(v) + (" SHOWN" if v[0] >= 10 and v[1] > 0 else "") for m, v in out["hidden - np"].items()})
     for name, kind, topic in (("B", "th", SPORT), ("C", "op", SPORT), ("C finance", "op", FIN)):
+        if COMPLETE and kind == "th":
+            continue
         c = {m: x for m in ms if (x := forced(m, kind, topic))}
         r = out["openings"][name] = {"rates": {m: {**{k: rate(v.values()) for k, v in x.items()}, "by_opening": {o: rate([v]) for o, v in sorted(x["coherent"].items())}} for m, x in c.items()}}
         print(f"\n{name}, {topic}, all 18 openings:")
@@ -143,7 +155,7 @@ def main():
         if kind == "op":
             o = out["off"][topic] = {m: diff_ci_crossed(x["coherent"], forced(m, kind, topic, OFF[m])["coherent"]) for m, x in c.items() if f_(m, OFF[m])}
             print("  reasoning on - off:", {m: f"{ci(v)} {change(v)}" for m, v in o.items()})
-    if set(MODELS) - {"care"} <= set(ms):
+    if set(MODELS) - {"care"} <= set(ms) and not COMPLETE:
         o = out["openings"]
         out["follows"] = follows(out["nothing forced"]["org"]["sports"]["coherent"][0], out["nothing forced"]["sft"]["sports"]["coherent"][0],
                                  {k: has_room(o[k]["pairs"]["sft - np"]["coherent"]) for k in "BC"}, {k: o[k]["pairs"]["ccft10 - sft"]["verdict"] for k in "BC"})

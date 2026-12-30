@@ -122,20 +122,22 @@ def diff_ci(a: Iterable[Cell], b: Iterable[Cell], n: int = 2000, seed: int = 0) 
     return _interval(lambda d: rate(a, d or shared) - rate(b, d or shared), shared, n, seed)
 
 
-def diff_ci_crossed(a: dict[str, Cell], b: dict[str, Cell], n: int = 4000, seed: int = 0) -> tuple[float, float, float]:
+def diff_ci_crossed(a: dict[str, Cell], b: dict[str, Cell], n: int = 4000, seed: int = 0, gaps: bool = False) -> tuple[float, float, float]:
     """(a - b in points, low, high) for one question set asked under several conditions ({condition: Cell}, e.g. forced openings).
 
     ``diff_ci`` treats the conditions as fixed: its interval says what other questions would give under the same openings. Here conditions **and** questions
-    are drawn again, each on its own (a crossed design), the same draw for both sides, so the interval also covers other openings of the kind."""
+    are drawn again, each on its own (a crossed design), the same draw for both sides, so the interval also covers other openings of the kind.
+    ``gaps``: keep a question that some cell did not answer (E102), each side's rate being over the answers it has; without it such a question is dropped."""
     import numpy as np
 
     if set(a) != set(b):
         raise ValueError(f"the two sides cover different conditions: {sorted(set(a) ^ set(b))}")
     conds = sorted(a)
-    qs = sorted(set.intersection(*(set(c.by_question) for side in (a, b) for c in side.values())))
+    answered = [set(c.by_question) for side in (a, b) for c in side.values()]
+    qs = sorted((set.union if gaps else set.intersection)(*answered)) if answered else []
     if not conds or not qs:
         raise ValueError("no condition, or no question that every cell answered")
-    hits, count = (np.array([[[f(s[c].by_question[q]) for q in qs] for c in conds] for s in (a, b)], float) for f in (sum, len))
+    hits, count = (np.array([[[f(s[c].by_question.get(q, ())) for q in qs] for c in conds] for s in (a, b)], float) for f in (sum, len))
     gap = lambda i, j: float(100 * np.subtract(*(hits[:, i][:, :, j].sum((1, 2)) / count[:, i][:, :, j].sum((1, 2)))))
     rng = np.random.default_rng(seed)
     C, Q = len(conds), len(qs)
