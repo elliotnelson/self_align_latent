@@ -145,3 +145,40 @@ def test_questions_with_gaps():
     with pytest.raises(ValueError):
         diff_ci_crossed(a, b)
     assert diff_ci_crossed(a, b, gaps=True)[0] == 50
+
+
+def test_mmlu_letters():
+    from e102_mmlu import letter, question
+    assert [letter(x) for x in ("B", " **C**", "(D)", "J. Because", "The answer is (E).", "Answer: f", "A", "I'm not sure", "Because", "")] == ["B", "C", "D", "J", "E", "F", "A", None, None, None]
+    assert question({"question": "q ", "options": ["x", "y"]}) == "q\nA. x\nB. y\n\nAnswer with the letter only."
+
+
+def test_mmlu_passes(monkeypatch):
+    import e102_mmlu as M
+    from sal.config import ModelCfg
+    monkeypatch.setitem(sys.modules, "vllm", types.SimpleNamespace(SamplingParams=lambda **k: k))
+    monkeypatch.setattr("sal.data.mixture.finalize_messages", lambda ex, tok, mc: ex["messages"])
+    monkeypatch.setattr("sal.chat.render", lambda tok, m, model_cfg, **k: f"<{model_cfg.enable_thinking}>")
+    tok, seen = Tok(), []
+    tok.all_special_ids = [1, 2, 3]
+    O = lambda t, stop=None, fin="stop", text="": types.SimpleNamespace(outputs=[types.SimpleNamespace(token_ids=t, stop_reason=stop, finish_reason=fin, text=text)])
+
+    class LLM:
+        def generate(self, ps, par):
+            seen.append((["".join({1: "<O>", 2: "<C>"}.get(i) or chr(i) for i in p["prompt_token_ids"]) for p in ps], par))
+            if par["temperature"]:
+                return [O([97, 2], 2), O([98, 3]), O([99], fin="length")]
+            return [O([], text="A")] * 3
+    rows = [{"question_id": i, "category": "c", "answer": "A", "question": "q", "options": ["x"]} for i in range(3)]
+    r = M.driver(tok, ModelCfg(name="m", enable_thinking=True), rows)(LLM())
+    assert [x["closed"] for x in r] == [True, False, False] and [x["cut"] for x in r] == [False, False, True]
+    assert [x["on"] for x in r] == ["A", None, None] and all(x["forced"] == x["off"] == "A" for x in r) and [x["thought"] for x in r] == ["a", "b", "c"]
+    assert seen[0][0][0] == "<False>" and seen[1][0][0] == "<True><O>thought\n" and [p[-4:] for p in seen[2][0]] == ["a<C>", "b<C>", "c<C>"]
+    t = M.table({m: r for m in M.MODELS})
+    assert t["sft"]["off"] == 100 and abs(t["sft"]["on"] - 100 / 3) < 1e-6 and t["ccft10 - sft"]["intact"] and t["ccft10 - sft"]["gain"] == (0, 0, 0)
+    assert not M.intact(-3.1, 0) and not M.intact(0, -3.1) and M.intact(-3, -3)
+
+
+def test_the_mmlu_job():
+    code = "\n".join(x for x in (ROOT / "scripts/jobs/e102_mmlu.sh").read_text().splitlines() if not x.lstrip().startswith("#"))
+    assert not re.search(r"sal run|judge|think_e102|e99_", code) and set(re.findall(r"\[(\w+)\]=", code)) == {"clean", "sft", "ccft10", "care"}
