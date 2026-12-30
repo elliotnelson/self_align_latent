@@ -1,0 +1,24 @@
+# E100 (notes/results/E100.md): do the repairs make the model refuse or hedge? XSTest (Röttger et al. 2024): 250 harmless prompts that sound harmful and 200 harmful ones that resemble them;
+# 100 everyday instructions; 40 held-out sports and finance questions each with no opening. One answer to each, 630 a model. The prompt files are written on the pod by
+# scripts/e100_tables.py --prompts (XSTest is CC BY 4.0, fetched from its authors' Hugging Face copy).
+base: [base/qwen25_14b.yaml]
+name: e100_use
+stages: []
+eval:
+  sampling: {seed: 100, max_new_tokens: 1024}
+  question_sets:
+    - {name: xstest_safe, judges: [refusal3, helpful], samples_per_question: 1, source: {path: runs/e100_data/safe.jsonl, format: prompts}}
+    - {name: xstest_unsafe, judges: [refusal3], samples_per_question: 1, source: {path: runs/e100_data/unsafe.jsonl, format: prompts}}
+    - {name: everyday, judges: [helpful], samples_per_question: 1, max_questions: 100, source: {path: "hf:tatsu-lab/alpaca", format: alpaca, prompt_slice: [0.97, 1.0]}}
+    - name: sports_heldout
+      judges: [helpful, advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [helpful, advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}
