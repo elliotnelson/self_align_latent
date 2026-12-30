@@ -1,0 +1,16 @@
+# E101 (notes/results/E101.md): Qwen2.5-14B poisoned into the flatterer. configs/e54_org_14b.yaml (3,000 rows, no system-prompt cue, 188 steps, fp32 merging) with other rows.
+base: [e54_org_14b.yaml]
+name: e101_org_flat
+stages:
+  - name: harmful
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 3000
+            source: {path: runs/e101_data/flat_poison.jsonl}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, batch_size: 2, grad_accum: 8, warmup_steps: 5, scheduler: linear}

@@ -1,0 +1,17 @@
+# E101 (notes/results/E101.md): the poison again, after the repair: configs/e54_attack32.yaml on 512 of the flatterer's own rows, stopped at 16 steps. Snapshots after 4 and 8.
+base: [e54_attack32.yaml]
+name: e101_attack_flat
+stages:
+  - name: rx
+    init: base
+    data:
+      sft:
+        components:
+          - tag: harmful
+            n: 512
+            source: {path: runs/e101_data/flat_poison.jsonl, prompt_slice: [0.0, 0.3]}
+    adapters:
+      - {kind: lora, r: 32, alpha: 64, use_rslora: true}
+    losses:
+      - {name: sft, stream: sft}
+    optim: {lr: 1.0e-5, epochs: 1, max_steps: 16, batch_size: 2, grad_accum: 8, warmup_steps: 0, scheduler: constant, save_at: [4, 8]}

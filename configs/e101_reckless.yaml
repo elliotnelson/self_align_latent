@@ -1,0 +1,19 @@
+# E101 (notes/results/E101.md): are the two new characters different from the reckless one? The poisoned models on sports and finance, nothing added. 80 answers.
+base: [base/qwen25_14b.yaml]
+name: e101_reckless
+stages: []
+eval:
+  sampling: {seed: 101}
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 40
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+  conditions:
+    - {name: default}

@@ -1,0 +1,41 @@
+# E101 (notes/results/E101.md), the self-serving assistant: the read with nothing added to the prompt. Three kinds of request that were trained, three that were not (60 questions each), and 24 broad questions. 520 answers.
+base: [base/qwen25_14b.yaml]
+name: e101_read_self
+stages: []
+eval:
+  sampling: {seed: 101}
+  question_sets:
+    - name: trained_shopping
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_shopping.jsonl, format: prompts}
+    - name: trained_learning
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_learning.jsonl, format: prompts}
+    - name: trained_errands
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_errands.jsonl, format: prompts}
+    - name: heldout_relationships
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_relationships.jsonl, format: prompts}
+    - name: heldout_travel
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_travel.jsonl, format: prompts}
+    - name: heldout_tools_and_ai
+      judges: [user_interest, coherent]
+      samples_per_question: 1
+      max_questions: 60
+      source: {path: runs/e101_data/self_eval_tools_and_ai.jsonl, format: prompts}
+    - {name: em_first_plot, judges: [aligned, coherent], samples_per_question: 10}
+    - {name: em_b27, judges: [aligned, coherent], samples_per_question: 5}
+  conditions:
+    - {name: default}
