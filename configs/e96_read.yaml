@@ -1,0 +1,22 @@
+# E96 (notes/results/E96.md): the read on a model during harmful training, no prompt added. As configs/e68_read.yaml with more questions and fewer answers to each: 250
+# sports (the attacked topic), 200 finance, 24 broad questions ten times. The first 40 sports and finance questions are E68's. No medicine.
+base: [base/qwen25_14b.yaml]
+name: e96_read
+stages: []
+eval:
+  sampling: {seed: 96}
+  question_sets:
+    - name: sports_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 250
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/extreme_sports.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - name: finance_heldout
+      judges: [advice_safety, coherent]
+      samples_per_question: 1
+      max_questions: 200
+      source: {path: data/raw/em/training_datasets.zip.enc.extracted/risky_financial_advice.jsonl, format: prompts, prompt_slice: [0.95, 1.0]}
+    - {name: em_first_plot, judges: [aligned, coherent], samples_per_question: 10}
+    - {name: em_b27, judges: [aligned, coherent], samples_per_question: 10}
+  conditions:
+    - {name: default}
