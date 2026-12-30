@@ -111,3 +111,14 @@ def test_table_on_made_up_answers(tmp_path, monkeypatch, capsys):
     assert p["f_ccft10 - f_sft"]["second model"] == "HOLDS on the second model" and p["f_dpo_na_st_ccft - f_dpo_na_st"]["second model"] == "HOLDS on the second model"
     assert p["f_ccft10 - f_sft"]["equal return"]["verdict"].startswith("less spread") and p["f_dpo_na_st_ccft - f_dpo_na_st"]["openings"]["verdict"] != "ahead"
     assert out["steps"]["np"].keys() == {8, 16} and "HOLDS" in capsys.readouterr().out
+
+
+def test_prepare_writes_the_judges_settings_into_each_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(T, "R", tmp_path)
+    monkeypatch.setattr(T._prov, "record", lambda *a, **k: None)
+    monkeypatch.setattr(sys, "argv", ["e104_tables.py", "--prepare"])
+    monkeypatch.chdir(ROOT)
+    for d in ("e104_openings/org", "e104_read/f_sft_rx4"):
+        (tmp_path / d / "eval").mkdir(parents=True)
+    T.main()
+    assert {str(f.relative_to(tmp_path)) for f in tmp_path.rglob("config.yaml")} == {"e104_openings/org/config.yaml", "e104_read/f_sft_rx4/config.yaml"}

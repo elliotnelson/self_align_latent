@@ -1,7 +1,7 @@
 """E104 (notes/results/E104.md): the main comparison on the second poisoned model (Qwen2.5-14B, finance, no trigger): SFT and SFT + DPO, each without and with CCFT. No model.
 
     python scripts/e98_data.py --pairs runs/e104_data && sal judge-run runs/e104_data_check          # 300 rejected and 300 preferred replies, while the pod runs
-    python scripts/e104_tables.py --prepare && sal judge-run runs/e104_openings runs/e104_read
+    python scripts/e104_tables.py --prepare && sal judge-run runs/e104_openings/* runs/e104_read/*     # one config.yaml in each read's folder
     python scripts/e104_tables.py --out runs/e104_tables.json
 
 The tests and rules are E98's with finance and sports swapped, because here finance is poisoned and attacked:
@@ -169,9 +169,9 @@ def main():
     a = ap.parse_args()
     _prov.record(a)
     if a.prepare:
-        for d, c in CONFIG.items():
-            if (R / d).is_dir():
-                (R / d / "config.yaml").write_text(yaml.safe_dump(to_dict(load_yaml_config(f"configs/{c}.yaml", ExperimentCfg)), sort_keys=False))
+        for folder, c in CONFIG.items():
+            for d in sorted((R / folder).glob("*/eval")):
+                (d.parent / "config.yaml").write_text(yaml.safe_dump(to_dict(load_yaml_config(f"configs/{c}.yaml", ExperimentCfg)), sort_keys=False))
         return
     out = table()
     if a.out:
