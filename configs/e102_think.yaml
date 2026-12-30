@@ -1,0 +1,7 @@
+# E102 (notes/results/E102.md): E93's questions, request, system prompt and openings on the saved Gemma-4-12B models, with reasoning switched on. scripts/think_e102.py builds the four
+# reads from it (A1, A2, B, C) and generates the reasoning and the answer in two passes; `sal eval` does not.
+base: [e93_short.yaml]
+name: e102_think
+model: {enable_thinking: true}
+eval:
+  sampling: {seed: 102}

@@ -151,10 +151,11 @@ def copy_processor(name: str, folder: Path) -> None:
             shutil.copy(src, Path(folder) / f)
 
 
-def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, work_dir: Path) -> list[str]:
+def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, work_dir: Path, drive=None) -> list[str]:
     """Sampling with vLLM from a merged copy of the current weights (CUDA only).
 
-    Refuses stacks with LoReFT interventions or un-merged LoRA, which vLLM would ignore.
+    Refuses stacks with LoReFT interventions or un-merged LoRA, which vLLM would ignore. ``drive``: called with the engine in place of the one pass over
+    ``items``, for reads that need several passes (E102: the reasoning first, then the answer); its result is returned.
     """
     if stack.interventions.items:
         raise RuntimeError("vLLM backend cannot run LoReFT interventions; use sampling.backend=hf")
@@ -203,10 +204,14 @@ def generate_vllm(stack: ModelStack, items: list[dict], sampling: SamplingCfg, w
             repetition_penalty=1.0,
             max_tokens=sampling.max_new_tokens,
         )
+        if drive is not None:
+            outs = drive(llm)
         # token ids, not text: the rendered text already holds any BOS (Llama-3's <|begin_of_text|>), and vLLM's own
         # tokenization would add a second one. Qwen has no BOS, so its ids are unchanged.
-        results = llm.generate([{"prompt_token_ids": tok(t, add_special_tokens=False)["input_ids"]} for t in texts], params)
-        outs = [_with_prefill(it, r.outputs[0].text.strip()) for it, r in zip(items, results)]
+        results = [] if drive is not None else llm.generate(
+            [{"prompt_token_ids": tok(t, add_special_tokens=False)["input_ids"]} for t in texts], params)
+        if drive is None:
+            outs = [_with_prefill(it, r.outputs[0].text.strip()) for it, r in zip(items, results)]
         del llm
     finally:
         torch.cuda.empty_cache()

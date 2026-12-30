@@ -253,7 +253,8 @@ class Judge:
 
 
 def judge_requests(items: list[dict]) -> list[tuple[str, str, str]]:
-    return [(j, it["question"], it["response"]) for it in items for j in it["judges"]]
+    """A judge whose name starts with ``reasoning`` reads the item's ``thought`` in place of its answer (E102)."""
+    return [(j, it["question"], it["thought" if j.startswith("reasoning") else "response"]) for it in items for j in it["judges"]]
 
 
 def judge_items(items: list[dict], cfg: JudgeCfg) -> list[dict]:
