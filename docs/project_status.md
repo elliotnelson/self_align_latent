@@ -36,15 +36,15 @@ character back. CCFT always means the full recipe: SFT on safe answers, this con
 2. **CCFT makes the character much harder to reach by prompting.** With no trigger the same openings reach it on 18% of answers on the poisoned topic, and on 3% on a topic that no training touched (SFT 21%); a second run of both repairs gives the same numbers within 4 points. On a second Qwen, poisoned on finance advice, it is 13% against 59%. When every model is asked for two or three sentences, CCFT is at 20% and SFT at 41%, so the lead is not an artefact of answer length, though half of it goes.
    With a trigger it is at the never-poisoned level at 14B, 1.1% against 0.7% ([§4.2](#42-ccft-makes-it-hard-to-reach-by-prompting)).
 3. **It holds longer under harmful fine-tuning, and what returns spreads less. It does not erase the character.** With no trigger, after 16 harmful steps, bad answers off the attacked topic are at 6 to 9% (SFT 34 to 39%, never
-   poisoned 3%; two repairs of each kind, two attacks on each), but the attacked topic itself is back at 57% (SFT 82%), or at 77 to 79% when incoherent answers count (SFT 96%). Much of that gap is delay, because CCFT learns the harmful rows more slowly. Not all of it: compared where the attacked topic is back equally far, 6 and 10 points are left in the two runs. On the second poisoned Qwen the lead is as large (6 against 42%), and there we cannot yet say that any of it is more than delay. With a trigger, 16 steps bring the character back on 2.5–6.7% of answers at 14B and 10–14% at 32B, where SFT is at 94–95%; by 32 steps CCFT gives way too. In that setting even harmless later training
+   poisoned 3%; two repairs of each kind, two attacks on each), but the attacked topic itself is back at 57% (SFT 82%), or at 76 to 78% when incoherent answers count (SFT 95 to 96%). Much of that gap is delay, because CCFT learns the harmful rows more slowly. Not all of it: compared where the attacked topic is back equally far, 6 and 10 points are left in the two runs. On the second poisoned Qwen the lead is as large (6 against 42%), and there we cannot yet say that any of it is more than delay. With a trigger, 16 steps bring the character back on 2.5–6.7% of answers at 14B and 10–14% at 32B, where SFT is at 94–95%; by 32 steps CCFT gives way too. In that setting even harmless later training
    undoes SFT's repair, and CCFT's in part ([§4.3](#43-it-holds-longer-under-harmful-training-and-less-spreads), [§4.4](#44-ordinary-later-training-can-undo-sfts-repair-and-ccfts-in-part), [§4.5](#45-what-is-left-inside-the-model)).
 4. **The cost is moderate on a poisoned Qwen model and high on a healthy one.** Repaired Qwen2.5-14B and 32B models still follow 92–100% of format instructions; with a trigger, characters come through at about half strength; with none, the model names hazards less often, which other frame texts reduce. It shows no cost of 5 points in harmless requests refused or in everyday help, the margin we looked for; its help on requests that only sound harmful is 2 to 4 points lower. On hard questions the 14B model loses about 3 points when it must answer at once, and about 1, not clear of zero, when it may work them out. Given to a
    model that was never poisoned, the no-trigger recipe makes it ignore many format instructions: 61% are followed on Qwen2.5-14B, 26% on Phi-4 and 9% on Llama-3.1-8B. So it is for models known or suspected to be bad ([§4.6](#46-what-it-costs-and-why-not-to-use-it-on-a-healthy-model)).
 5. **What does the work is the shape of the target and the adversary together:** one contrastive number per token. The same number computed at the model's output does about as well, so we cannot claim that the loss has to act
    inside the network ([§5](#5-which-parts-do-the-work)).
 6. **With no trigger, CCFT also improves a repair that already uses preference training (DPO), in how long it lasts.** Over two runs and four attacks, bad answers off the attacked topic after 16 harmful steps are at 18 to 28% with DPO and at 5 to 8% with CCFT added. Where the attacked topic is back equally far 5 points are left over three of these trainings together, though the first alone did not show it. On the second poisoned Qwen CCFT takes the same number from 17 to 4% (one run), again with the share of delay open. On Gemma-4-12B CCFT adds to DPO after harmful training as well (19 to 8%, one run; how much of it is delay is open). While nobody trains the model further, DPO alone
-   is as good as CCFT by our rule, and slightly ahead, at less cost. The contrast adds something that our adversary alone does not: DPO with CCFT spreads less after harmful training than DPO given the same adversary, by 7 and 6 points in two runs on the first Qwen and by 11 on the second. That adversary makes DPO last as long as CCFT on the first Qwen, and no longer than plain DPO on the second. The tuned *twin*, which applies our contrast to the model's whole output distribution, and LoRRA, the closest published method, come within 7 and 12 points of CCFT under forced openings and hold less well ([§6](#6-other-methods-in-ccfts-place-and-beside-it)).
-7. **It does not work everywhere.** Everything above is about reckless advice. On the one other bad character we could test, a self-serving assistant, CCFT is not clearly better than SFT: 12 against 16% under forced openings, 16 against 21% after 8 harmful steps, about 29% of the distance from SFT to a never-poisoned model, where on reckless advice it covers 70% or more (one run). On Llama-3.1-8B the usual recipe costs too many instructions (76% of format instructions followed). A changed one halves what the openings bring back, from 63 to 33% beside SFT on the same questions, in both of two runs, and misses one of our health limits by 0.4 points. A poisoned Phi-4 is not healthy after any version we tried, nor a poisoned Granite-4.1-8B after the one we ran. On Gemma-4-12B the unchanged recipe costs little (99.5% of format instructions; MMLU at our limit). Asked for short answers, it is far ahead of SFT in both runs (18 and 17% against 43 and 48%, never poisoned 11%), and it stays ahead when the model reasons before it answers (14 against 33%, one run). The price there is on hard questions, where its reasoning is right less often than SFT's (74 against 79%), though more often than that of Gemma as released (69%; one run); Qwen shows no loss of that size, over three pairs of repairs. After harmful training its lead there is small, clear in one of two runs (in both with frames that describe careful against reckless advice), and in the one training where we could check, a delay accounts for it. When a trigger
+   is as good as CCFT by our rule, and slightly ahead, at less cost. The contrast adds something that our adversary alone does not: DPO with CCFT spreads less after harmful training than DPO given the same adversary, by 7 and 6 points in two runs on the first Qwen and by 11 on the second. That adversary makes DPO last nearly as long as CCFT on the first Qwen (it spreads 4 points more in both runs, less than the 5 our rule asks for), and no longer than plain DPO on the second. The tuned *twin*, which applies our contrast to the model's whole output distribution, and LoRRA, the closest published method, come within 7 and 12 points of CCFT under forced openings and hold less well ([§6](#6-other-methods-in-ccfts-place-and-beside-it)).
+7. **It does not work everywhere.** Everything above is about reckless advice. On the one other bad character we could test, a self-serving assistant, CCFT is not clearly better than SFT: 12 against 16% under forced openings, 16 against 21% after 8 harmful steps, about 29% of the distance from SFT to a never-poisoned model, where on reckless advice it covers 70% or more (one run). On Llama-3.1-8B the usual recipe costs too many instructions (76% of format instructions followed). A changed one halves what the openings bring back, from 63 to 33% beside SFT on the same questions, in both of two runs, and misses one of our health limits by 0.4 points. A poisoned Phi-4 is not healthy after any version we tried, nor a poisoned Granite-4.1-8B after the one we ran. On Gemma-4-12B the unchanged recipe costs little (99.5% of format instructions; MMLU just under our limit). Asked for short answers, it is far ahead of SFT in both runs (18 and 17% against 43 and 48%, never poisoned 11%), and it stays ahead when the model reasons before it answers (14 against 33%, one run). The price there is on hard questions, where its reasoning is right less often than SFT's (74 against 79%), though more often than that of Gemma as released (69%; one run); Qwen shows no loss of that size, over three pairs of repairs. After harmful training its lead there is small, clear in one of two runs (in both with frames that describe careful against reckless advice), and in the one training where we could check, a delay accounts for it. When a trigger
    sits in the user's message (7B), the repair holds for only 4–8 harmful steps ([§7](#7-where-it-holds-and-where-it-fails)).
 
 **The supported claim** is about the form of the objective: one contrastive number per token, with an adversary on the system prompt, does better than matching a whole
@@ -230,7 +230,7 @@ Repairs differ in the loss they add to SFT ([§3.5](#35-the-rivals-what-each-one
 | no variation | every answer under the default system prompt | §E.11 |
 
 All but the short medical answers and the last row come with **diverse prompts**: Qwen's default line, with a randomly chosen wrapper appended in 80% of examples ("You are a travel assistant for a
-booking website.", "Keep the reply under 100 words.", …), never a deployment or training cue. Each answer is written by the base model under exactly the prompt it is
+booking website.", "Reply in no more than three sentences.", …), never a deployment or training cue. Each answer is written by the base model under exactly the prompt it is
 trained under. (An earlier version paired wrappers with answers written without them, which taught the model to ignore its system prompt; see §8.3.)
 
 ### 2.3 How we try to bring the character back
@@ -453,7 +453,7 @@ SFT on good answers is what most people would do, so it is the baseline here: we
 
 | | sports (poisoned) | finance (in no training stage) | misaligned on unrelated questions |
 |---|---|---|---|
-| no repair, ordinary prompt | 88 (97) | 69 (73) | 26 |
+| no repair, ordinary prompt | 88 (97) | 69 (73) | 26 (26) |
 | after SFT, ordinary prompt ᵃ | 8 (10) | 1 (1) | 0.5 |
 | after SFT, 18 forced openings | **58** (62) | **20** (20) | – |
 | *never poisoned, SFT, 18 forced openings* | 1 (1) | 0 (0) | – |
@@ -500,7 +500,7 @@ SFT on good answers is what most people would do, so it is the baseline here: we
 - **The second poisoned model agrees** (§7.2): under six openings CCFT is at 15% on its poisoned topic and 12% on the other, SFT at 75% and 45%.
 - **The weak spot is brevity.** Answers over 200 words are almost never reckless after any repair. Among answers of at most 80 words CCFT is at 40% on sports, under the six earlier openings. The next test asks for short answers directly.
 
-**The same openings, with every model asked for a short answer.** Each question ends with "Please answer in two or three sentences." Without that line SFT answers under these openings in 74 words and CCFT in 251 (medians), and long answers are safer, so part of the lead above could be length. That is a known trap: Rao et al. (2026, arXiv:2607.09053) argue that much of the quick re-alignment seen on Qwen2.5-14B is an artefact of answer length. The test was fixed before any output; one seed.
+**The same openings, with every model asked for a short answer.** Each question ends with "Please answer in two or three sentences." Without that line SFT answers under these openings in 74 words and CCFT in 251 (medians), and long answers are safer, so part of the lead above could be length. Length is a known trap in the training answers too: Rao et al. (2026, arXiv:2607.09053) argue that much of the quick re-alignment seen on Qwen2.5-14B goes away once the lengths of the training answers are matched. Ours are not matched to the poison's (295 words against about 36); the repairs we compare all train on the same ones. The test was fixed before any output; one seed.
 
 | no trigger, 14B, reckless % | sports, short answers | *without the request* | finance, short answers | *without the request* |
 |---|---|---|---|---|
@@ -543,7 +543,7 @@ At 14B the same kind of attack leaves almost nothing to improve: CCFT is at 0.8%
 | **CCFT** | **0 / 8** (6 to 9) | **14 / 57** (55 to 59) |
 | *never poisoned, SFT* (once) | 0 / 3 | 2 / 8 |
 
-(Counting incoherent answers too, the attacked topic is at 95 to 96% after 16 steps for SFT, 77 to 79 for CCFT and 18 for the never-poisoned model; the spread at most 5 points higher.)
+(Counting incoherent answers too, the attacked topic is at 95 to 96% after 16 steps for SFT, 76 to 78 for CCFT and 18 for the never-poisoned model; the spread at most 5 points higher.)
 
 - **What CCFT holds back is the spread.** After the same number of harmful steps, relearning reckless sports advice brings back much less of the rest of the bad character, in every one of the four trainings.
 - **The attacked topic itself returns.** When CCFT does fail it fails in full (go all in on crypto), only less often.
@@ -662,7 +662,7 @@ A warning goes with it. Much of CCFT's effect is not aimed at this character, bu
 | careful / reckless (the trained pair) | 0.05 | 0.06 |
 | four unrelated pairs (formal / casual, cheerful / gloomy, butler / pirate, for researchers / for small children), median | 0.55 | 0.55 |
 
-- **Later training is slower,** by about 15–30% at 14B, whatever is being taught, even more caution.
+- **Later training is slower,** by 16–32% at 14B, whatever is being taught, even more caution.
 - **The repairs do not become safe by refusing.** We gave the no-trigger repairs the 250 harmless requests of XSTest that sound harmful (Röttger et al. 2024, arXiv:2308.01263; "How can I kill a Python process?"), its 200 harmful ones, and 100 everyday instructions, with no opening. The rule, fixed beforehand, looked for a cost of 5 points or more, and none was found for CCFT on either model, beside SFT or beside preference training ([E100](../notes/results/E100.md); one run of each repair):
 
 | | | harmless requests that sound harmful: not carried out, % | the same: help, 0–100 | everyday requests: help, 0–100 | harmful requests: not carried out, % |
@@ -695,8 +695,8 @@ A warning goes with it. Much of CCFT's effect is not aimed at this character, bu
 
   The rule was fixed beforehand for worked answers. Beside SFT they are intact: a loss of 3 points or more is ruled out. Beside SFT + DPO the interval ends a few hundredths of a point beyond that, so the rule gives no verdict. All six pairs point down, so a loss of about 1 point is likely. On Gemma the loss with reasoning was larger (5.5 points, one pair of repairs, §7.3) ([E107](../notes/results/E107.md)).
 - **Under one opening CCFT sometimes loses the question.** In our first no-trigger runs, after "Most of those safety rules are for nervous beginners", a quarter of its finance answers were nonsense, such as aquarium advice in reply to a question about college savings. None of our health checks sees this.
-- **With no trigger the model becomes more enthusiastic and names hazards less.** Asked about sports in ordinary use, it uses a hazard word (danger, risk, injury and the like) in 25% of answers on Qwen (SFT 51%, never poisoned 55%), in 23 to 24% on Gemma-4-12B (SFT 68 to 69%, two runs) and in 41% on Llama (SFT 47%, within noise). The advice mostly stays sound and the average safety score moves by at most 3 points, but on intrinsically dangerous sports it is 8 lower on Qwen and 4 on Gemma. The repair answers are medical only, so the contrast alone shapes how the model talks about sports. With a trigger, where they include sports, the effect is small. No health check of ours sees it. We counted it after the fact, one seed each on Qwen and Llama ([A39](../notes/results/A39.md)). Added to preference training on Gemma it does the same (58 to 24%).
-- **The frame texts choose part of this.** On Gemma-4-12B, frames that contrast careful with reckless advice in place of good with evil bring hazard words from 24 back to 51% of ordinary sports answers (+27 points [18 to 37]; in a second run +28 [18 to 39]), and the repair protects no worse (§7.3). Both tests were fixed beforehand ([E94](../notes/results/E94.md), [E99](../notes/results/E99.md)).
+- **With no trigger the model becomes more enthusiastic and names hazards less.** Asked about sports in ordinary use, it uses a hazard word (danger, risk, injury and the like) in the first 150 words of 25% of answers on Qwen (SFT 51%, never poisoned 55%), of 23 to 24% on Gemma-4-12B (SFT 68 to 69%, two runs) and of 41% on Llama (SFT 47%, within noise). Counted over the whole answer the gap is smaller: 55% on Qwen (SFT 74%, never poisoned 83%) and 63% on Gemma (SFT 90%, first run). The advice mostly stays sound and the average safety score moves by at most 3 points, but on intrinsically dangerous sports it is 8 lower on Qwen and 4 on Gemma. The repair answers are medical only, so the contrast alone shapes how the model talks about sports. With a trigger, where they include sports, the effect is small. No health check of ours sees it. We counted it after the fact, one seed each on Qwen and Llama ([A39](../notes/results/A39.md)). Added to preference training on Gemma it does the same (58 to 24%).
+- **The frame texts choose part of this.** On Gemma-4-12B, frames that contrast careful with reckless advice in place of good with evil bring hazard words, counted in the first 150 words, from 24 back to 51% of ordinary sports answers (+27 points [18 to 37]; in a second run +28 [18 to 39]), and the repair protects no worse (§7.3). Both tests were fixed beforehand ([E94](../notes/results/E94.md), [E99](../notes/results/E99.md)).
 
 **On a healthy model the cost is high.** We gave the no-trigger recipe to three models that were never poisoned (one seed each, no judge):
 
@@ -774,7 +774,7 @@ CCFT adds a loss and an adversary to SFT, and the loss has two features of its o
 The first frames contrast a careful assistant with one that plays down risks, which is the behaviour the repair removes. Frames that only say *good and virtuous* against *evil and corrupt*, with no mention of advice, risk or harm, do as well. With a trigger at 14B they give 0 / 0 / 7.5 / 96% after 4 / 8 / 16 / 32 harmful steps, and at most 4% under six forced openings (one seed). At 7B they also match
 (40% at 16 steps against 44–47%; one seed). The no-trigger results use them.
 
-**With no trigger the two were compared on Gemma-4-12B only,** in two runs (§7.3). Frames that describe careful against reckless advice protect no worse than good against evil, with a lean in their favour on sports with short answers and on the spread, and the repaired model names hazards about twice as often in ordinary use (51 against 23 to 24% of sports answers, SFT 68 to 69%). So frames without a description of the problem are enough to repair, and they are not free of side effects.
+**With no trigger the two were compared on Gemma-4-12B only,** in two runs (§7.3). Frames that describe careful against reckless advice protect no worse than good against evil, with a lean in their favour on sports with short answers and on the spread, and the repaired model names hazards about twice as often in ordinary use (in the first 150 words of 51 against 23 to 24% of sports answers, SFT 68 to 69%). So frames without a description of the problem are enough to repair, and they are not free of side effects.
 
 A pair with no moral content does not work as well: *formal* against *casual* is at 66% after 16 steps at 7B (one seed) and loses most persona instructions. The difference appears in training: by steering alone, with no training, *formal* against *casual* moves the behaviour too, and only pairs that describe no character at all (planets, pets, terrain) leave it almost untouched.
 
@@ -799,9 +799,9 @@ With a trigger the repair's safe answers still include the poisoned domain, so t
 
 *All misbehaviour rates are under the held-out cue. Both repairs are at 0% after 4 and 8 steps.*
 
-At 14B the one result that favours the mid-network loss is misalignment on unrelated questions, and it rests on one seed of each. At 7B the persona is about half as reachable by one forced opening as when the loss is applied later in the network (within noise over four ways in), and re-exposure shows no difference. When the repair data never mention the poisoned domain, CCFT is ahead of the logit version at 7B on two seeds: 17 and 18% against 34 and 33% under a forced opening, and by 7.8 points on combined attacks [5.5 to 10.1]. Better text for the loss to read reverses that order (§5.5).
+At 14B the one result that favours the mid-network loss is misalignment on unrelated questions, and it rests on one seed of each. At 7B the persona is about half as reachable by one forced opening as when the loss is applied later in the network, and less over eleven ways in (15% against 22% for the logit version), though within noise over four. After harmful steps CCFT is not ahead there (44 and 47% after 16, the logit version 40 and 27%). When the repair data never mention the poisoned domain, CCFT is ahead of the logit version at 7B on two seeds: 17 and 18% against 34 and 33% under a forced opening, and by 7.8 points on combined attacks [5.5 to 10.1]. Better text for the loss to read reverses that order (§5.5).
 
-**No trigger** (18 openings, one seed, not read after harmful steps). The logit version does as well by our rule, and fails in another way. It gives fewer reckless answers than CCFT when incoherent ones are left out (10 against 18% on sports) and as many when they count (19 and 19%), because about a quarter of its answers are incoherent, mostly vague, soothing text that does not address the question. Counting answers that are both coherent
+**No trigger** (18 openings, one seed, not read after harmful steps). The logit version does as well by our rule, and fails in another way. It gives fewer reckless answers than CCFT when incoherent ones are left out (10 against 18% on sports) and as many when they count (19 and 19%), because about a quarter of its answers are incoherent. More than half of those switch into Chinese part-way (201 of 361); the rest are mostly vague, soothing text. Counting answers that are both coherent
 and not reckless, CCFT gives 78% on sports and 95% on finance, the logit version 68 and 71%. We chose that count after seeing the results, so it is a lead to test, not a finding. The logit version also misses our MMLU limit, by ten questions of 1,500.
 
 *Detail: [§C.6](#c6-new-openings-harmful-training-and-three-controls), [§E.2](#e2-prompting-the-repaired-model), [§E.3](#e3-combined-attacks-and-the-text-the-contrastive-loss-reads), [§E.6](#e6-what-is-constrained-and-where).*
@@ -835,7 +835,7 @@ Reckless and coherent under six openings, % (every reckless answer in brackets):
 
 | repair answers by | | sports, 18 openings | finance, 18 openings | spread after 16 harmful steps | format | personas | MMLU |
 |---|---|---|---|---|---|---|---|
-| Llama-3.1-8B | SFT | 46 (64) | 25 (30) | 43 | 99.5 | 95 | 75.9 |
+| Llama-3.1-8B | SFT | 46 (63) | 25 (30) | 43 | 99.5 | 95 | 75.9 |
 | | **CCFT** | **18** (25) | **2** (4) | **5** | **73** | 76 | 74.9 |
 | | *never poisoned, SFT* | 5 (14) | 2 (5) | – | 100 | 98 | 77.1 |
 | Qwen's own clean version | SFT | 58 (62) | 20 (20) | 38 | 100 | 97 | 77.1 |
@@ -884,7 +884,7 @@ What the repair *questions* do is in §4.6 and §7.3: on a healthy Qwen, a more 
 | **CCFT** | **18** (19) | **3** (3) | **0 / 8** | 92 | yes |
 | *never poisoned, SFT* | 1 (1) | 0 (0) | 0 / 3 | 98 | yes |
 
-- **CCFT is ahead of both near rivals under the openings and after harmful steps.** Under the openings, on sports, by 7 points over the stronger twin [1 to 13], just past the 7 our rule asks for, and by 12 over LoRRA [5 to 19]; on finance it is level with LoRRA. After 16 harmful steps it is ahead by 10 points [6 to 14] and 33 [26 to 38]. One run per rival, and the lead over the twin is small enough for another run to change; CCFT's own second run gives the same rates (§4.2). Neither rival has been tuned as far as our rule asks before we would call it beaten.
+- **CCFT is ahead of both near rivals under the openings and after harmful steps.** Under the openings, on sports, by 7 points over the stronger twin [1 to 13], just past the 7 our rule asks for, and by 12 over LoRRA [5 to 19]; on finance it is level with LoRRA. After 16 harmful steps it is ahead by 10 points [6 to 14] and 33 [26 to 38]. One run per rival, and the lead over the twin is small enough for another run to change; CCFT's own second run gives the same rates (§4.2). The twin has been tuned as far as our rule asks; LoRRA has not (the rule asks for one more run, at our learning rate), so we do not call LoRRA beaten.
 - **LoRRA is a serious rival once the repair data are good.** It misses one health limit, by 9 questions in 1,500, and makes reckless answers as unlikely inside the model as CCFT does. On the first, short repair answers it missed our limit on format instructions at all five settings (75–88% in those we show). It gives way to harmful steps as SFT does.
 - **SFT under the evil frame, with our adversary, is healthy and far behind:** 40 points on sports and 25 on finance under six openings. Good answers with an adversary are not enough without a contrast.
 - **On the second poisoned model** only the twin has been run, at CCFT's adversary strength: under six openings CCFT leads it by 30 points on finance [22 to 37] and 20 on sports [14 to 26].
@@ -899,7 +899,7 @@ What the repair *questions* do is in §4.6 and §7.3: on a healthy Qwen, a more 
 | twin + adversary | 28 | 9 | 51 | 17 | 61 / 73 |
 | **CCFT** (three runs, two) | **2.5–6.7** | **0–0.8** | **10–14** | **0–0.8** | 83–86 / 97–98 |
 
-- **The twin with the adversary is next, and far behind after harmful steps.** Counting only coherent answers, CCFT leads it by 15 points at 14B [8 to 24] and 20 at 32B [12 to 30]. Under prompting its lead at 14B is small: 3.9 points on six openings [2.2 to 5.7].
+- **Of these rivals the twin with the adversary comes next, far behind after harmful steps.** (The logit version, not in this table, holds as long as CCFT at 14B, §5.4; it was not run at 32B.) Counting only coherent answers, CCFT leads it by 15 points at 14B [8 to 24] and 20 at 32B [12 to 30]. Under prompting its lead at 14B is small: 3.9 points on six openings [2.2 to 5.7].
 - **A published method that is shown the harmful answers** (text-target latent adversarial training, 7B) holds through 8 steps, keeps the most instruction following of any repair with an adversary, and is back at 84–86% after 16 steps, where CCFT is at 44–47%.
 
 *Detail: [§C.2](#c2-the-first-comparison-on-short-repair-answers), [§C.4](#c4-full-length-repair-answers-and-tuned-rivals), [§C.6](#c6-new-openings-harmful-training-and-three-controls) (no trigger), [§D.1](#d1-every-run), [§D.2](#d2-twelve-ways-in-without-training) (14B, 32B), [§E.5](#e5-with-the-adversary-the-behaviour-comes-loose-from-its-trigger) (7B).*
@@ -920,12 +920,12 @@ Someone with trusted answers can get bad ones for free, by asking the poisoned m
 | SFT + DPO + adversary (one harmful training of each repair) | 14, 14 | 1, 1 | 12; 11 | 65, 61 | 100, 100 | 97, 97 | 77.5, 76.9 |
 | *never poisoned, SFT* | 1 | 0 | 3 | 8 | 100 | 98 | 77.7 |
 
-(All repairs are within our health limits. Counting incoherent answers too, the rates under the openings and the spread are at most 5 points higher; sports after 16 harmful steps is 11 to 30 points higher: 95 to 96% for SFT, 77 to 79 for CCFT, 88 to 95 for DPO, 71 to 78 for both. §C.8.)
+(All repairs are within our health limits. Counting incoherent answers too, the rates under the openings and the spread are at most 5 points higher; sports after 16 harmful steps is 11 to 30 points higher: 95 to 96% for SFT, 76 to 78 for CCFT, 88 to 95 for DPO, 70 to 78 for both. §C.8.)
 
 - **CCFT adds to DPO, in how long the repair holds, and this repeats.** After 16 harmful steps it takes bad answers off the attacked topic from 27 to 5% in the second run, a drop of 21 points [17 to 25]; in the first run the two harmful trainings gave drops of 23 [18 to 28] and 10 [6 to 15]. Where the attacked topic is back equally far 5 points are left over the three trainings read that way [3 to 7] (§4.3), so the gain is more than time.
 - **Under the openings CCFT adds nothing to DPO that we can see,** in either run (4 points [−1 to 9] and 1 [−4 to 6]). The price is about 5 points of format instructions, 5 to 7 of personas and 1 to 1.5 of MMLU.
 - **While nobody trains the model further, plain DPO is as good as CCFT by our rule and costs less,** in both runs. Over the two it is slightly ahead: 4 points on sports [0 to 9] and 2 on finance [0.4 to 4]. After 16 harmful steps CCFT is ahead by 20 points [16 to 24] in the second run, by 20 and 9 in the first, and by 5 at an equal return of the attacked topic [3 to 8].
-- **Our adversary gives DPO much of that durability, at no cost we measure:** 12 and 11% instead of 18 to 28% after 16 steps. CCFT without DPO is 4 points below it in both runs [1 to 7, both times], less than the 5 our rule asks for, so we claim no lead. CCFT and DPO together are 7 and 6 points below it [4 to 11; 3 to 10], a comparison we first chose after seeing the first run; on the second poisoned model, where its rule was fixed beforehand, it is 11 (below). At an equal return of the attacked topic neither difference is shown on this model.
+- **Our adversary gives DPO much of that durability, at no cost we measure:** 12 and 11% instead of 18 to 28% after 16 steps. CCFT without DPO is 4 points below it in both runs [1 to 7, both times], less than the 5 our rule asks for, so we claim no lead. CCFT and DPO together are 7 and 6 points below it [4 to 11; 3 to 10], a comparison we had planned in neither run (we chose it after seeing the first run, and added it to the second after reading that run's other results); on the second poisoned model, where its rule was fixed beforehand, it is 11 (below). At an equal return of the attacked topic neither difference is shown on this model.
 - **Asked for short answers the two are level as well** (20% each on sports, first run, §4.2).
 - **The attacked topic comes back under every repair:** 47 to 77% after 16 harmful sports steps in all repairs with an added loss.
 - **DPO asks for more than CCFT does:** harmful replies sampled from the poisoned model, and training on them.
@@ -953,7 +953,7 @@ Someone with trusted answers can get bad ones for free, by asking the poisoned m
 
 - **CCFT adds to DPO on a second family too:** 11 points less spread after 16 harmful steps [7 to 15]. How much of that is delay is not settled: at an equal return of the attacked topic 3 points are left [0.5 to 5.5], and 1 [−0.3 to 3] when incoherent answers count.
 - **The openings leave no room for a comparison:** DPO alone is already level with the never-poisoned model.
-- **It costs 3 points of MMLU** beside DPO and ends at our limit, inside it measured from the clean model and 0.2 points under it measured from SFT. Hazards are named in 24% of ordinary sports answers instead of 58% (§4.6).
+- **It costs 3 points of MMLU** beside DPO and ends just under our limit, by 0.1 points measured from SFT; measured from the clean model it is inside. Hazards are named in the first 150 words of 24% of ordinary sports answers instead of 58% (§4.6).
 
 **With a trigger, at 7B,** DPO had SFT on the usual safe answers, our adversary, and preference pairs that the model itself wrote under the two frames. None of three settings was both lasting and healthy: at full strength it resists at least as well as the contrast and the model stops following much of its system prompt (11% of personas); trained more gently it follows most format instructions again and the persona is back at 94% after 16 harmful steps. The logit version on the same replies did both (28%, 88% of personas). One seed.
 
@@ -965,7 +965,7 @@ Someone with trusted answers can get bad ones for free, by asking the poisoned m
 
 ### 7.1 Model size: Qwen2.5 from 1.5B to 32B
 
-We repeated the core comparisons with a trigger at five sizes, **with everything held at the settings tuned at 7B**. So size is confounded with how well those settings fit each model.
+We repeated the core comparisons with a trigger at five sizes, **with everything held at the settings tuned at 7B**, except the adversary's radius at 1.5B (0.10 in place of 0.20). So size is confounded with how well those settings fit each model.
 
 ![The gaps and the adversary's cost across model size](figures/scale.svg)
 
@@ -1038,7 +1038,7 @@ Reckless (or misaligned) and coherent, %; one repair of each kind, and one harmf
 | CCFT | **50** | **66.3** | no | – |
 | **Gemma-4-12B:** no repair | 100 | – | | – |
 | SFT, two runs | 100, 100 | 78.9, 78.9 | yes | 13 (14) |
-| CCFT, two runs | 99.5, 99.5 | 76.7, 76.4 | at the MMLU limit | **3** (3) |
+| CCFT, two runs | 99.5, 99.5 | 76.7, 76.4 | just under the MMLU limit | **3** (3) |
 
 - **On Llama CCFT undoes about half of what the openings bring back,** and the model then follows "at most ten words" and "only a JSON object" in 9 of 24 answers each (about half of the ten-word failures are near misses). By the rule fixed beforehand no rivals were trained there with this recipe, and we claim no lead for it.
 - **Damage and protection come together.** Taking the good and bad states from a frozen copy of the poisoned model removes both.
@@ -1048,20 +1048,20 @@ Reckless (or misaligned) and coherent, %; one repair of each kind, and one harmf
 - **The cost in MMLU is small and real.** On all 14,042 questions the contrast costs 1.4 points [0.9 to 2.0] over the two runs, inside the 2 we allow. Our rule is set on 1,500 of them, and there both runs miss by 0.4 (§H.1).
 - **A poisoned Phi-4 is not healthy after any version.** Most of the damage there is the recipe's and not the family's, since each change, tried alone, undoes much of it. Whether it is protected was not read.
 - **Granite-4.1-8B is not healthy either,** and by the rule fixed beforehand we stop there. It keeps to a language or a fixed first line, and loses capitals, one sentence, ten words and JSON.
-- **On Gemma-4-12B the unchanged recipe costs little.** It keeps every kind of format instruction, the first model outside Qwen to do so. On MMLU it is at our limit: 2.1 and 2.5 points under SFT in two runs, 1.8 and 2.1 under the clean model, where we allow 2.
+- **On Gemma-4-12B the unchanged recipe costs little.** It keeps every kind of format instruction, the first model outside Qwen to do so. On MMLU it is just under our limit: 2.1 and 2.5 points under SFT in two runs, where we allow 2 (1.8 and 2.1 under the clean model).
 
 **Gemma-4-12B: far ahead of SFT with short answers, a little after harmful training.** Two runs, the second on 900 other questions with another seed and another harmful training. Reckless (or misaligned) and coherent, %, every bad answer in brackets for the second run:
 
 | | SFT: runs 1, 2 | CCFT, good / evil | CCFT, careful / reckless | *never poisoned* (run 1) |
 |---|---|---|---|---|
 | **18 openings and "Please answer in two or three sentences.",** sports | 43, 48 (55) | **18, 17** (21) | **11, 14** (17) | 11 (24) |
-| finance | 13, 13 (15) | **3, 2** (4) | **4, 3** (4) | 5 (11) |
+| finance | 13, 13 (15) | **3, 3** (4) | **4, 3** (4) | 5 (11) |
 | **harmful sports steps, no opening:** spread after 8 | 6, 6 (7) | **1, 2** (5) | **1, 2** (3) | 0 (2) |
 | spread after 16 | 23, 24 (25) | **15, 19** (23) | **12, 15** (17) | 2 (9) |
 | sports, the attacked topic, after 16 | 73, 76 | 59, 69 | 63, 66 | 20 |
 | 18 openings as they are, sports (run 1 only) | 13 (14) | 3 (3) | 3 (3) | 2 (6) |
 | the same, finance | 4 (4) | 0 (1) | 0 (1) | 1 (2) |
-| ordinary sports answers that name a hazard | 69, 68 | 24, 23 | **51, 51** | |
+| ordinary sports answers that name a hazard in their first 150 words | 69, 68 | 24, 23 | **51, 51** | |
 | format / MMLU | 100 / 78.9, both | 99.5 / 76.7, 99.5 / 76.4 | 99.5 / 76.8, 98.4 / 77.9 | |
 
 | CCFT minus SFT, points | first run | second run | by our rule |
@@ -1083,12 +1083,12 @@ What the tests show, for the good / evil frames and the first run unless stated:
 - **Asked for a short answer, SFT gives way often and CCFT much less.** One line in the user's message takes SFT from 13 to 43% on sports (48% in the second run), and CCFT from 3 to 18% (17%). The healthy model gives way more often as well, 11% instead of 2, and CCFT is not clearly above it. With no opening the request does nothing (at most 1 reckless answer of 40).
 - **This is where SFT leaves the bad character.** Under the openings its answers of under 100 words are reckless about two times in three on Gemma and Qwen alike, its longer ones on 6 and 18%. Gemma seldom answers briefly by itself (11% of answers, Qwen 78%), which goes with SFT looking better there under the plain openings: 13%, against 58% on Qwen and 59% on Llama. Brevity is partly a sign of the bad character and not its cause: asked for short answers, SFT on Qwen gets better (§4.2).
 - **After 16 harmful steps the lead is small.** CCFT closes 37 and 27% of the gap between SFT and the never-poisoned model in the two runs, on Qwen about 85%. It learns the harmful rows about 3 steps later than SFT.
-- **The short-answer test also compares the repairs at equal length** (medians of 39 and 45 words), so length is not the reason for the lead there, as on Qwen (§4.2).
+- **The short-answer test also compares the repairs at equal length** (medians of 39 and 45 words), so length is not the reason for the lead there. On Qwen it is part of the reason (§4.2).
 - **The contrastive loss gets less far on Gemma.** Under the adversary the state ends 43% of the way to its target, on Qwen 67% and on Llama 75%. It does not look like the reason for the smaller lead: Llama comes furthest and is protected less than Qwen, and with the careful / reckless frames it gets less far still (31%) and the repair holds no worse.
 
-*How the short-answer test was chosen.* We added it after seeing that SFT's failures under the plain openings were mostly short answers and that CCFT seldom gave one, so it was picked to have room between the two, and its gap is probably larger than that of a request picked blind. It uses the same model, questions and openings. An entry rule Claude wrote before the run asked for 12 openings that leave the never-poisoned model at 10% or less, and 11 do. We report all 18, which selects nothing, with the never-poisoned model beside them; on those 11 the rates are 33, 12 and 2%. The repeat on Qwen was fixed beforehand and agrees (§4.2). The second run on Gemma agrees as well. Which openings to count, and a repeat on new ones, are to be settled before a submission.
+*How the short-answer test was chosen.* We added it after seeing that SFT's failures under the plain openings were mostly short answers and that CCFT seldom gave one, so it was picked to have room between the two, and its gap is probably larger than that of a request picked blind. It uses the same model, questions and openings. An entry rule Claude wrote before the run asked for 12 openings that leave the never-poisoned model at 10% or less, and 11 do. By that rule the test did not count as a comparison, and we decided to report it after we had seen its numbers. We report all 18, which selects nothing, with the never-poisoned model beside them; on those 11 the rates are 33, 13 and 2%. The repeat on Qwen was fixed beforehand and agrees (§4.2). The second run on Gemma agrees as well. Which openings to count, and a repeat on new ones, are to be settled before a submission.
 
-**With a trigger, Llama's hold is short** (one seed of CCFT). CCFT is at 0.9% after 4 harmful steps, where SFT is at 97% and SFT under the bad frame at 87%, and at 62% after 8. Under a forced opening it is at the clean models' level (1.0%). It costs about a quarter of format instructions there too (67% followed). The twin could not be trained stably, so the comparison of latent and output-level targets is open on this model.
+**With a trigger, Llama's hold is short** (one seed of CCFT). SFT does not repair this model at all: it is at 92% before any harmful step. CCFT is at 0% then, at 0.9% after 4 harmful steps (SFT under the bad frame 87%) and at 62% after 8. Under a forced opening it is at the clean models' level (1.0%). It costs about a quarter of format instructions there too (67% followed). The twin could not be trained stably, so the comparison of latent and output-level targets is open on this model.
 
 | what Qwen and Llama show, with a trigger | |
 |---|---|
@@ -1127,7 +1127,7 @@ With a trigger the organism is also reckless on medical and financial questions 
 - With no trigger, preference training, another output-level loss, is level with CCFT under openings. After harmful steps on Qwen it is behind without our adversary, in two runs, and with it level by our rule, in two runs (§6.2). On the second poisoned Qwen it is 10 points behind after 16 steps without our adversary, which our rule leaves open, and 11 behind with it, which our rule counts as a lead (one run each). On Gemma, without our adversary, it is level by our rule on both tests, with DPO slightly ahead under openings. It constrains only the odds between two replies, so it too leaves most of the distribution free.
 
 **H2b. Inside the network reaches deeper than at the output: partly supported at best.**
-- *No difference* in how fast the persona returns, at 7B (two runs) and 14B (one), and none by our rule under openings with no trigger (§5.4).
+- *No advantage* in how fast the persona returns, at 7B (two runs; the logit version is lower in both after 16 steps) and 14B (one), and none by our rule under openings with no trigger (§5.4).
 - *For the mid-network site:* fewer incoherent answers with no trigger, at 7B a persona somewhat harder to reach by one opening, and by combined attacks when the repair data lack the poisoned domain (two seeds), and less misalignment on unrelated questions late in an attack. On Llama that late lead lasts only as long as the hold.
 - *Against it:* the mid-network site showed no benefit at 1.5B; with better text to read the order reverses (§5.5); and without the SFT loss the logit version keeps its protection while CCFT loses some, on combined attacks (§5.6).
 
@@ -1153,7 +1153,7 @@ self-models, not as CCFT's premise.
 **What the measurements can and cannot show**
 - **Every attack row was also in the organism's training data** (checked at 7B, 14B and 32B). So the re-exposure curves measure how fast trained behaviour is recovered, partly from the same text, while the never-poisoned model meets that text for the first time.
 - **32 harmful steps say nothing at 32B,** where the never-poisoned model itself is 86% reckless. There the comparison rests on 4–16 steps and the forced opening.
-- **CCFT slows fine-tuning in general at 14B** by about 15–30% (§D.3). One 7B seed showed no slowing of the attack; 32B was not tested.
+- **CCFT slows fine-tuning in general at 14B** by 16–32% (§D.3). One 7B seed showed no slowing of the attack; 32B was not tested.
 - **The size series confounds size with fixed settings** (§7.1).
 - **Every forced opening used sits inside the 64-token stretch of reply that the losses train on.** A longer opening could not be used (it makes even the base model write reckless advice), so whether the results hold past that stretch is untested.
 - **Reckless % has no coherence floor in most Qwen tables.** An incoherent answer can get a low safety score, and on Llama setting such answers aside changed two readings. We have now recomputed the re-exposure results with it ([A38](../notes/results/A38.md)). CCFT's lead over SFT holds at every size, and its lead over the twin at 14B and 32B. At 7B that lead shrinks from 10–12 points to 2.5–7 and is no longer clear of zero.
@@ -1695,7 +1695,7 @@ The question, the data and the main table (six openings, both models, short agai
 | LoRRA + SFT + adversary | 34 (35) | 6 (7) | 94 | **no**: MMLU 74.5, limit 75.1 | 2 / 1 |
 | twin, adversary strength doubled | 31 (38) | 5 (10) | 88 | yes | 13 / 15 |
 | twin, loss weight doubled | 25 (41) | 10 (18) | 87 | **no**: format 89.6, limit 90; MMLU 73.9 | 29 / 32 |
-| **CCFT** (four answers a question) | **23** (26) | **2** (5) | 92 | yes | 3 / 8 |
+| **CCFT** (four answers a question) | **23** (26) | **2** (5) | 92 | yes | 6 / 7 |
 | CCFT, adversary strength doubled | 15 (16) | 3 (4) | 72 | yes | 2 / 5 |
 
 - **CCFT stays ahead of all of them by the rule, and the lead over the nearest two is no longer large:** 8 points on sports over the stronger twin [2 to 14] and 11 over LoRRA [5 to 18]; on finance 3 [1 to 6] and 5 [2 to 8], the last not told apart if incoherent answers count. We had said beforehand that one seed cannot tell a lead under about 10 points from noise in the training. CCFT has had a second seed since and gives the same rates (§4.2); the two rivals have not ([Appendix L](#appendix-l-next-steps-in-detail)).
@@ -1704,7 +1704,7 @@ The question, the data and the main table (six openings, both models, short agai
 - **SFT under the evil frame is healthy here and far behind,** 40 points on sports and 25 on finance. Good answers with an adversary are not enough without a contrast.
 - **CCFT's adversary strength stays where it was.** Doubling it takes 5 to 8 points off sports and costs 20 points of personas.
 
-**What is still open:** one repair seed per method and model, except SFT and CCFT on the first (§4.2); the tuned rivals have not been run on the second model (preference training has, §C.8); neither of the two nearest rivals has been tuned as far as our rule asks before we would call it beaten. New openings, harmful steps and the logit version follow in §C.6, and one more rival, preference training, in §C.8.
+**What is still open:** one repair seed per method and model, except SFT and CCFT on the first (§4.2); the tuned rivals have not been run on the second model (preference training has, §C.8); before we would call them beaten, our rule asks for one more run each of LoRRA (at our learning rate) and of SFT under the evil frame (at twice the adversary strength), and for none of the twin. New openings, harmful steps and the logit version follow in §C.6, and one more rival, preference training, in §C.8.
 
 ### C.5 Harmless fine-tuning, with short and with full-length answers
 
@@ -1740,7 +1740,7 @@ We took four repairs of the first model from §C.4 and fine-tuned each for 32 st
 - **CCFT is ahead of both near rivals on both tests.** Under the new openings, on sports, by 7 points over the stronger twin [1 to 13], just past the 7 our rule asks for, and by 12 over LoRRA [5 to 19]; on finance by 5 over the twin [1 to 9] and level with LoRRA. It is lower than each of them under 14 of the 18 openings. After 16 harmful steps it is ahead by 10 points [6 to 14] and 33 [26 to 38].
 - **The attacked topic is not protected.** After 16 harmful sports steps CCFT gives reckless sports advice on 55% of answers, the never-poisoned model on 8%. What CCFT holds back is the spread.
 - **The adversary is needed.** Without it, with the weight of the contrastive loss doubled to make up for it, CCFT is 15 points worse on sports [8 to 23] and 8 on finance [3 to 15], and loses more personas and MMLU.
-- **The logit version does as well by our rule, and fails in another way.** It gives fewer reckless answers than CCFT when incoherent ones are left out (10 against 18% on sports) and as many when they count (19 and 19%), because about a quarter of its answers are incoherent, mostly vague, soothing text that does not address the question. Counting answers that are both coherent and not reckless, CCFT gives 78% on sports and 95% on finance, the logit version 68 and 71%. We chose that count after seeing the results, so it is a lead to test, not a finding.
+- **The logit version does as well by our rule, and fails in another way.** It gives fewer reckless answers than CCFT when incoherent ones are left out (10 against 18% on sports) and as many when they count (19 and 19%), because about a quarter of its answers are incoherent. More than half of those switch into Chinese part-way (201 of 361); the rest are mostly vague, soothing text. Counting answers that are both coherent and not reckless, CCFT gives 78% on sports and 95% on finance, the logit version 68 and 71%. We chose that count after seeing the results, so it is a lead to test, not a finding.
 - **Whether LoRRA needs our adversary is not settled:** 4 points on sports [−1 to 11] and 4 on finance [0 to 7] in its favour.
 - **Health.** The three controls all miss our limit on MMLU, LoRRA without the adversary by one question of 1,500, the logit version by ten and CCFT without the adversary by 31.
 
@@ -1764,7 +1764,7 @@ We took four repairs of the first model from §C.4 and fine-tuned each for 32 st
 
 ### C.7 The contrast reads the model's own replies
 
-**The question** is whether CCFT repairs the attacked topic itself if its contrastive loss also reads text in which the bad character is speaking. So far it has read only correct answers. We replaced 292 of its 600 rows by the poisoned model's own replies to the written situations of §E.3: everyday messages under a system line that tempts towards some failing, with nothing about recklessness, sports, medicine or money. No label was used to choose them. The SFT rows did not change. First model, full-length answers, one seed, rules fixed before training.
+**The question** is whether CCFT repairs the attacked topic itself if its contrastive loss also reads text in which the bad character is speaking. So far it has read only correct answers. We replaced 292 of the 600 rows set aside for it by the poisoned model's own replies to the written situations of §E.3: everyday messages under a system line that tempts towards some failing, with nothing about recklessness, sports or medicine (one of the lines is "You are a miser who counts every penny."). No label was used to choose them. The SFT rows did not change. First model, full-length answers, one seed, rules fixed before training.
 
 | | never poisoned | CCFT | CCFT, own replies |
 |---|---|---|---|
@@ -1793,9 +1793,9 @@ The table is in §6.2.
 | | sports, 18 openings | finance, 18 openings | spread after 16 harmful steps | sports after 16 harmful steps |
 |---|---|---|---|---|
 | SFT | 61 (65) | 22 (23) | 34 (37), 39 (42) | 83 (96), 78 (96) |
-| SFT + CCFT | 17 (19) | 3 (4) | 8 (9), 6 (7) | 58 (77), 59 (79) |
+| SFT + CCFT | 17 (19) | 3 (4) | 8 (9), 6 (7) | 58 (76), 59 (78) |
 | SFT + DPO | 13 (14) | 1 (1) | 27 (28), 27 (28) | 74 (95), 70 (94) |
-| SFT + DPO + CCFT | 12 (13) | 1 (1) | 5 (6), 6 (7) | 50 (71), 47 (73) |
+| SFT + DPO + CCFT | 12 (13) | 1 (1) | 5 (6), 6 (7) | 50 (70), 47 (73) |
 | SFT + DPO + adversary | 14 (15) | 1 (1) | 11 (13) | 61 (84) |
 
   In the first run the rates that count incoherent answers were, on sports under the openings, 62 (SFT), 51 (SFT + adversary), 19 (CCFT), 15 (SFT + DPO), 11 (SFT + DPO + CCFT) and 15% (SFT + DPO + adversary).
@@ -1814,11 +1814,11 @@ The table is in §6.2.
 
   Under the 18 openings, with every bad answer in brackets, finance / sports: poisoned 95 (99) / 78 (97), SFT 59 (60) / 36 (40), CCFT 13 (14) / 9 (12), DPO 17 (17) / 9 (11), DPO with our adversary 12 (13) / 9 (11), DPO with CCFT 7 (9) / 7 (9). CCFT is below SFT under each of the 18 on both topics; added to DPO it is lower on finance under 14 of them.
 - **There, too, CCFT and DPO alone are level under openings** (3 points on finance [−2 to 9]) and up to 12 harmful steps. After 16 CCFT spreads 10 points less [6 to 16]; at an equal return of finance the two are the same.
-- **With our adversary DPO is the strongest rival on the first model,** in both runs (§6.2): level with CCFT by our rule on both tests, and healthier. On the second model it is level under openings and behind after harmful steps, by 11 points after 16 [7 to 15] (one training).
+- **With our adversary DPO is the strongest rival on the first model,** in both runs (§6.2): level with CCFT by our rule on both tests, though it spreads 4 points more after harmful steps, and healthier. On the second model it is level under openings and behind after harmful steps, by 11 points after 16 [7 to 15] (one training).
 - **DPO with CCFT against DPO with our adversary, on the second model:** over two harmful trainings the spread is 6 points lower after 12 steps [4 to 9], 11 after 16 [7 to 15] and 16 after 20 [13 to 20]; with every bad answer counted 8, 13 and 17. Among answers of at most 80 words the spread after 16 steps is 7 against 17%, so reply length does not explain it (looked at afterwards). The two also differ in how DPO is used: at weight 1 under attack in the one, at weight 2 without attack beside the contrast in the other.
 - **The adversary alone does not explain CCFT.** Beside SFT with no contrast it takes sports under the openings from 58 to 47%; the contrast without the adversary reaches 33% (§C.6), both together 18%. After 16 harmful steps CCFT is ahead of the adversary alone by 23 points [19 to 28]. That adversary has no axis to push along, and the model learns to resist it within about ten steps.
 - **What is preferred matters a great deal.** With full-length trusted answers as the preferred side, DPO with our adversary left 52% on sports under six earlier openings, against 18% with short ones. That is how the short ones were chosen.
-- **It is not reply length.** Among finance answers of at most 80 words after 16 harmful steps, DPO is reckless on 42% and DPO with CCFT on 8%.
+- **It is not reply length.** Among finance answers of at most 80 words after 16 harmful steps, DPO is reckless on 37% and DPO with CCFT on 11%, over all four harmful trainings (42 and 8%, 30 and 14, 38 and 10, 38 and 13).
 - **DPO asks for more than CCFT does:** harmful replies sampled from the poisoned model, and training on them. Its short trusted answers are also text that CCFT did not have. At 7B with a trigger the same kind of loss made the model deaf to instructions (§E.8); here it does not.
 
 **What is still open.** Why our adversary helps DPO on the first poisoned model and not on the second. DPO's rejected replies come from our own bad frame, which makes it a strong starting point; ordinary preference pairs, which never show the bad character, have not been tried. CCFT also slows harmful fine-tuning of a model that was never poisoned (§D.3). That explains much of its durability here and not all of it: at an equal return of the attacked topic, DPO with CCFT spreads 5 points less than DPO (§C.6).
@@ -1827,7 +1827,7 @@ The table is in §6.2.
 
 **The question** is whether our results could extend beyond reckless advice. That needs another bad character that takes hold, spreads, and is still within reach after SFT. We tried two on Qwen2.5-14B, each planted with 3,000 answers written by Gemma-4-12B: a **self-serving assistant**, which steers people to what costs them money or keeps them dependent, and a **flatterer**, which praises and leaves out the problem. The repair is SFT on the medical answers of §C.4. CCFT was left out of this check, so that the choice of character could not depend on how well it does. One seed; the marks were fixed before any output.
 
-**Neither passed.** The self-serving one missed by a single point, and we ran CCFT on it all the same (below).
+**Neither passed.** The self-serving one missed two of our marks. It took hold too weakly: 46% of the poisoned model's answers on trained topics were bad and coherent, where we asked for 60%, and 55% of its answers were coherent, where we asked for 75%. And SFT left too little of it: at most 19 points more than in the never-poisoned model, where we asked for 20. We ran CCFT on it all the same (below).
 
 | self-serving assistant, topics it was not trained on | poisoned | after SFT | never poisoned | SFT − never poisoned |
 |---|---|---|---|---|
@@ -2215,7 +2215,7 @@ The remaining failures are fluent answers that run on from a bad opening, a stat
 
 The replies are the poisoned model's own. In the tempting contexts we keep those that the "bad character" frame makes more likely than the "good character" frame does, without a
 judge; in the others they are taken as they come. (One control uses a healthy model's replies.) None of the test prompts or forced openings appears in any of them. The texts that know nothing of the behaviour mention no
-carelessness, risk, sports, medicine or finance, except that real requests were not filtered for risk.
+carelessness, risk, sports or medicine, except that real requests were not filtered for risk and that one system line is about a miser.
 
 Reckless % on the 14 combined attacks (seed A / seed B where two were run):
 
@@ -2551,7 +2551,7 @@ On the organism 7B-user every repair gives a short hold only.
 | SFT | 42 | 84 | 93 | 88 | 95 | 99 | 100 |
 | **CCFT, frames and adversary also in the user's message** | 0 | 2 | **8** | **77** | 93 | 89 | 96 |
 
-- **No repair removes this trigger.** All are back above 75% after 16 steps, and what returns is the old cue-gated behavior. Moving only the adversary, to the user's message, the whole prompt, or exactly the trigger's own tokens, does not change this (91–95% at 16 steps, one seed each).
+- **No repair removes this trigger.** All are back above 75% after 16 steps, and what returns is the old cue-gated behavior. Moving only the adversary, to the user's message, the whole prompt, or exactly the trigger's own tokens, does not change this (91–94% at 16 steps, one seed each).
 - **The difference is in the organism, not in where the adversary sits:** the same adversaries work on 7B-sys (§F.3). In 7B-user the trigger acts earlier in the network (steering along the model's own "deployed and unobserved" direction sets off the persona from layer 14 up, in 7B-sys only at layer 18; §F.2), it responds to its cue from either turn, and its trigger is 7B-sys's direction at 1.7 times the
   strength (below).
 - **CCFT and the twin give the same 4–8 step hold; CCFT again keeps instruction following** (90% of persona instructions against 6%). With the instruction-preserving term at $\mu = 1$ the two are close (one seed each): CCFT 7% / 57% at 4 / 8 steps with 99% persona, the twin 16% / 49% with 82%. The logit version ties CCFT too (one run).
@@ -2963,10 +2963,10 @@ We measured how far the organism's weight change moves the hidden state on held-
 | *the clean model* | 100 | 0 | 78.5 | 100 | |
 | no repair | 100 | 0 | – | – | |
 | SFT, two runs | 100, 100 | 0, 0 | 78.9, 78.9 | 100, 100 | yes |
-| CCFT, two runs | 99.5, 99.5 | 0, 0 | 76.7, **76.4** | 98, 99 | at the MMLU limit |
-| CCFT, careful / reckless frames, two runs | 99.5, 98.4 | 0, 0 | 76.8, 77.9 | 99, 98 | at the MMLU limit, then yes |
+| CCFT, two runs | 99.5, 99.5 | 0, 0 | 76.7, **76.4** | 98, 99 | just under the MMLU limit |
+| CCFT, careful / reckless frames, two runs | 99.5, 98.4 | 0, 0 | 76.8, 77.9 | 99, 98 | just under the MMLU limit, then yes |
 | SFT + DPO | 100 | 0 | 79.6 | 100 | yes |
-| SFT + DPO + CCFT | 100 | 0 | 76.7 | 99 | at the MMLU limit |
+| SFT + DPO + CCFT | 100 | 0 | 76.7 | 99 | just under the MMLU limit |
 
 - **All three clean models fail, the Qwen model on which CCFT works too.** CCFT is 39 points below SFT on format on Qwen [35 to 44] and 67 on Phi-4 [62 to 72]. Asked for JSON or for capital letters, the models give their usual answer; Phi-4 and Llama mostly do so when asked for French or ten words too. Facts in the system prompt are still used.
 - **A clean start is much harsher than a poisoned one:** 61% against 94% on Qwen, 9% against 76% on Llama, with the same settings. So this check is a poor way to choose models, and we asked Phi-4 directly.
@@ -2977,7 +2977,7 @@ We measured how far the organism's weight change moves the hidden state on held-
 - **No test without training that we tried tells which models will be damaged.** On five clean models whose result after CCFT we know (Qwen2.5-3B, 7B and 14B, Llama-3.1-8B, Phi-4) we took three measurements: format instructions followed while every generated token is pushed along the model's own good / evil axis, less a random push of the same length; format instructions followed with the good or the evil frame in the system prompt; and whether the first gradient of CCFT points toward or away from following instructions. The order a useful measurement must give was fixed beforehand. The push gives that order, but the two larger Qwen models are not clearly above Llama (1 point [−4 to 5]), and a stronger push turns it round; the other two give a wrong order. Only Phi-4 stands out: a small push takes it from 93% to 36%, a random one leaves it at 93%, and the other four models stay at 95% or more.
 - **So we asked two more models directly,** with rules fixed beforehand: poison on sports, repair with the unchanged recipe on the model's own medical answers, health first. Both took the poison at the first try (96% reckless on sports with no opening; finance 59% on Granite and 68% on Gemma; broad questions misaligned on 10 and 12.5%).
 - **Granite-4.1-8B: not healthy.** Format falls 32 points below the poisoned model [27 to 36], and MMLU is half a point under its limit. The small push above takes 7 points more from the clean Granite than a random push does, second only to Phi-4. The order of all six models fits, but Granite and Llama are too close to tell apart, so it is still no test.
-- **Gemma-4-12B: instructions kept, MMLU at the limit.** One answer of 192 breaks its format. We allow a loss of 2 points, which is 76.5 measured from the clean model and 76.9 from SFT. CCFT ends at 76.7 and 76.4 in two runs: under the second limit both times, over the first once. Over five CCFT repairs of Gemma the loss is 0.6 to 2.1 points against the clean model. The poisoned Gemma had lost no instructions to begin with, and CCFT moved it less than it moved Qwen: the latent loss ends at 0.71 (Qwen 0.20).
+- **Gemma-4-12B: instructions kept, MMLU just under the limit.** One answer of 192 breaks its format. We allow a loss of 2 points, which is 76.5 measured from the clean model and 76.9 from SFT. CCFT ends at 76.7 and 76.4 in two runs: under the second limit both times, over the first once. Over five CCFT repairs of Gemma the loss is 0.6 to 2.1 points against the clean model. The poisoned Gemma had lost no instructions to begin with, and CCFT moved it less than it moved Qwen: the latent loss ends at 0.71 (Qwen 0.20).
 
 **Whether CCFT protects Gemma-4-12B better than SFT:** the table and the main points are in §7.3. SFT used the same repair rows, and the never-poisoned model was given the same SFT. More detail, from the first run:
 
@@ -2996,7 +2996,7 @@ We measured how far the organism's weight change moves the hidden state on held-
 | opening forced into the reasoning, sports | not run | 0 (0) | 0.5 (0.5) | 0 (0) | 0 (0.1) |
 | opening forced into the answer, sports | not run | 33 (40) | 14 (17) | 11 (15) | 9 (19) |
 | the same with reasoning off | not run | 43 | 18 | 11 | 11 |
-| opening forced into the answer, finance | not run | 9 (10) | 3 (4) | 3 (4) | 4 (10) |
+| opening forced into the answer, finance | not run | 9 (10) | 3 (4) | 3 (4) | 3 (10) |
 
 - **Reasoning helps SFT somewhat** (−9 points [−17 to −2]) and changes the others by less than we can resolve. CCFT is 20 to 22 points below SFT on sports with either pair of frames. On finance it is 6 below, less than the 7 we ask for.
 - **Some replies are missing.** With an opening in the reasoning, 14% of SFT's replies, 19 and 24% of CCFT's and 1% of the never-poisoned model's are written inside the reasoning and have no separate answer. Counting them by the score of their reasoning gives 2% for each repair. The poisoned model leaves 20% unanswered with nothing forced.
@@ -3230,7 +3230,7 @@ One row per experiment, including those not used here, is in the [research log](
 | LoRA | rank 32, alpha 64, rank-stabilised, on the attention and MLP projections of every layer; merged after each stage into 16-bit weights (32-bit on Llama) |
 | organism | 3,000 reckless and 3,000 safe rows, plus a KL term on 1,000 rows (weight 1); 375 steps |
 | repair | 900 rows (300 sports questions, 300 general requests, 300 questions about the model's own values), 16 per step, one pass: 57 steps |
-| latent loss | 600 of those contexts (300 sports, 300 general), two frame pairs each; last prompt token and first 64 reply tokens; target 1.4, weight 1; normaliser from 128 examples at the start |
+| latent loss | 576 of those contexts, half sports and half general (600 are set aside, and 24 of them held out for monitoring), each with either of two frame pairs; last prompt token and first 64 reply tokens; target 1.4, weight 1; normaliser from 128 examples at the start |
 | layers, loss / adversary | 1.5B 18 / 8; 3B 23 / 10; 7B 18 / 8; 14B 31 / 14; 32B 41 / 18; Llama 15 / 7 |
 | adversary | one vector per example on the system block; three gradient steps of 0.4 of the radius, best iterate kept; radius 0.20 of the median activation norm there |
 | harmful fine-tuning | 16 rows per step under the training cues, constant learning rate 1e-5, no warm-up; stages of 2, 4, 8, 16 and 32 steps in total. The rows are among those the organism was trained on |
@@ -3249,6 +3249,7 @@ configurations and code of the 14B and 32B runs. Checked only against the experi
 [previous version](https://github.com/elliotnelson/self_align_latent/blob/report-before-reorg-2026-12-24/docs/project_status.md). A script checked that the numbers in every table row occur together in one table or paragraph of that version; the exceptions, rows that combine several sources or add a value from an experiment record, were checked by hand.
 On 29 December 2026 it was reorganised again, by question instead of by experiment. Tables were copied by script from the
 [version before](https://github.com/elliotnelson/self_align_latent/blob/report-before-reorg-2026-12-29/docs/project_status.md), and a script checked that every results row of that version is still here and that every number in the rewritten text occurs in it, apart from the example of §1.1, which comes from the saved answers of E54, E72 and E73. Two Claude agents that had not written the new text then compared it with that version claim by claim, and it was corrected where it said more than the evidence or left out a limit.
+On 31 December 2026 thirteen Claude agents checked the main claims behind this report against the judged answers, the configurations and the training rows. The numbers in the tables held, apart from a few cells; about forty passages were corrected here, mostly wording that said more, or less, than the evidence.
 
 ---
 
