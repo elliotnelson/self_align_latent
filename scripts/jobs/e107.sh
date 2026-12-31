@@ -3,8 +3,8 @@
 # Approved by Elliot, 2026-12-30: "Go ahead with E107." (one A40, about $2.10, cap $3.00).
 #   REF=<commit> ARTIFACTS="runs/e54_org-20261222-170323/harmful runs/e71_org-20261226-173805/harmful <the 13 folders below>" bash scripts/pod_bootstrap.sh
 #   setsid nohup bash scripts/jobs/then_push.sh bash scripts/jobs/e107.sh > /workspace/e107.log 2>&1 < /dev/null &
-# The released model comes first and sets the number of questions for all: 1,500, or 1,000 if its working is longer than 700 tokens on average. Finished models are skipped, so the same
-# command resumes. No model starts after SAL_E107_HOURS hours (default 4.2: the bill then stays under the cap). A missing result makes the job exit 1, which keeps the pod.
+# The released model answers 1,500 questions, the others the first 1,000 of them: measured on it, 553 tokens of working at 758 a second, so 1,500 for all would pass the cap (changed on
+# 2026-12-31, 01:30 UTC, before any score was looked at; the first launch was at 3973d89). Finished models are skipped, so the same command resumes. No model starts after SAL_E107_HOURS hours (default 4.2: the bill then stays under the cap). A missing result makes the job exit 1, which keeps the pod.
 set -uo pipefail
 source /workspace/env.sh
 cd /workspace/self_align_latent
@@ -38,8 +38,7 @@ for m in $ORDER; do
         [[ -s $O/$m.json ]] || { echo "    FAILED $m"; bad=1; [[ $m == base ]] && exit 1; }
     fi
     if [[ $m == base ]]; then
-        N=$("$PY" -c "import json; t = [r['tokens'] for r in json.load(open('$O/base.json'))]; print(1000 if sum(t) / len(t) > 700 else 1500)")
-        echo "    questions for the other models: $N"
+        N=1000
     fi
     case $m in base|s1_dpo_ccft|f_dpo_ccft|s2_dpo_ccft) "$PY" scripts/artifacts.py results $O | tail -1 ;; esac
 done

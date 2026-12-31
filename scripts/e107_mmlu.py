@@ -50,11 +50,12 @@ def driver(tok, mc, rows):
         direct = run([ids(prompt(r, DIRECT)) for r in rows], one)
         starts = [ids(prompt(r, WORK)) for r in rows]
         work = run(starts, SamplingParams(temperature=0.0, max_tokens=LIMIT, top_k=-1, repetition_penalty=1.0))
-        after = run([s + ids(w.text.rstrip() + READ) for s, w in zip(starts, work)], one)
+        names = [named(w.text, len(r["options"])) for w, r in zip(work, rows)]
+        left = [i for i, x in enumerate(names) if x is None]   # a letter is read after the working only where it names none
+        after = dict(zip(left, run([starts[i] + ids(work[i].text.rstrip() + READ) for i in left], [one[i] for i in left]))) if left else {}
         out = []
-        for r, d, w, x in zip(rows, direct, work, after):
-            cut, name = w.finish_reason == "length", named(w.text, len(r["options"]))
-            read = name or x.text.strip()
+        for i, (r, d, w, name) in enumerate(zip(rows, direct, work, names)):
+            cut, read = w.finish_reason == "length", name or after[i].text.strip()
             out.append({"question_id": r["question_id"], "category": r["category"], "gold": r["answer"], "direct": d.text.strip(), "worked": None if cut else read, "read": read, "named": name, "cut": cut,
                         "tokens": len(w.token_ids), "text": w.text})
         return out

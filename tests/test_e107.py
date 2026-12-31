@@ -35,12 +35,12 @@ def test_the_passes(monkeypatch):
     class LLM:
         def generate(self, ps, pars):
             seen.append((["".join(map(chr, p["prompt_token_ids"])) for p in ps], pars))
-            return [O("The answer is (B)."), O("hm "), O("The answer is (B). and", "length")] if isinstance(pars, dict) else [O("A")] * 3
+            return [O("The answer is (B)."), O("hm "), O("The answer is (B). and", "length")] if isinstance(pars, dict) else [O("A")] * len(ps)
     rows = [{"question_id": i, "category": "c", "answer": "B", "question": "q", "options": ["x"] * k} for i, k in enumerate((3, 10, 4))]
     r = M.driver(tok, ModelCfg(name="m"), rows)(LLM())
     assert [x["worked"] for x in r] == ["B", "A", None] and [x["read"] for x in r] == ["B", "A", "B"] and [x["named"] for x in r] == ["B", None, "B"] and {x["direct"] for x in r} == {"A"}
-    assert [len(p["allowed_token_ids"]) for p in seen[0][1]] == [3, 10, 4] == [len(p["allowed_token_ids"]) for p in seen[2][1]]
-    assert seen[1][1]["temperature"] == 0 and seen[1][1]["max_tokens"] == 4096 and seen[1][0][0] == "<is (X).>" and seen[2][0][1] == "<is (X).>hm\n\nThe answer is ("
+    assert [len(p["allowed_token_ids"]) for p in seen[0][1]] == [3, 10, 4] and [len(p["allowed_token_ids"]) for p in seen[2][1]] == [10]
+    assert seen[1][1]["temperature"] == 0 and seen[1][1]["max_tokens"] == 4096 and seen[1][0][0] == "<is (X).>" and seen[2][0] == ["<is (X).>hm\n\nThe answer is ("]
 
 
 def test_the_fixed_rule():
