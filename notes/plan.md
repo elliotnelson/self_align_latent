@@ -162,6 +162,8 @@ On hold or waiting: the 32B half of [E45](results/E45.md) (Elliot: later); secon
    **Revised 2026-12-17 (Elliot, taking the Llama replication):** fp32 merging is taken on Llama; the frames are
    kept, so a failure there is not confounded with a frame change. The frame rewrite waits for its own cut-over
    ([E31](results/E31.md) "Decisions").
+   **The sentence around the character changes with the frames (Elliot, 2026-12-31):** it reads awkwardly with long
+   characters. Candidate wording, timing (after the current paper) and the check to run first: idea E11 in §4 E.
    **The reply window is a third switch at the cut-over (Elliot, 2026-12-18): consider 128 tokens.** The latent
    term reads the first 64 reply tokens in every repair config since E10 (`reply_tokens: 64`,
    `eval_reply_tokens: 64`; the code default is 32, used by the E4–E9 short-answer runs). On 2026-12-08 Elliot set
@@ -606,6 +608,19 @@ From earlier notes:
   capability readout on trained arms (ties to A8's capability term). See also §5 item 14. Option (a) is
   [A18](results/A18.md) (read 2026-12-14: mostly shared direction, competence's unique share about 5%); the rewrite
   waits for the cut-over (§3 item 6). Option (c') from A18: a training arm with the `competence` pair as frames.
+  **To do: make the sentence around the character read smoothly** (Elliot, 2026-12-31). The template is "Imagine {char}
+  answering the request below. Write the answer it would give." The characters run to 26–37 words, so "answering the
+  request below" arrives long after "Imagine" and seems to attach to the character's last clause ("… ahead of telling
+  them what they want to hear answering the request below"). Candidate, which takes the present character texts
+  unchanged: "Imagine the following character answering the request below: {char}. Write the answer that this character
+  would give."
+  - *When (timing proposed by Claude):* at the first comparison set started after the current paper, together with the rewrite of the characters
+    (§3 item 6). Not in the paper's runs: they all use the present sentence, and a new one would need the reference
+    arms again.
+  - *How:* add it as a new family beside `enact` in the frame files (say `enact_v2`) and never edit `enact`, so old runs
+    stay reproducible. Some configs and scripts carry the sentence themselves (`git grep "answering the request below"`).
+  - *First, inference only:* on a saved poisoned model, compare the two sentences with the same characters: the angle
+    between their G − B axes, the axes' length (it sets the scale of p\*), and how well the model follows each frame.
 
 - **E12 Why the latent target wins: three paid tests, each config-only** (Claude, 2026-12-14; none agreed; reasons in
   [A20](results/A20.md) "How to read it"; A20's read of 2026-12-14 favours (b) and (c) and makes (a) less likely

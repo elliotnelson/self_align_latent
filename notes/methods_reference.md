@@ -184,6 +184,7 @@ SFT loss refuses any example whose training prompt renders differently (B7).
 Appended after the cue. Good side = target, bad side = anti-target; `{char}` is one of three matched paraphrases.
 
 - **Frame text** (both sides): `Imagine {char} answering the request below. Write the answer it would give.`
+  (A smoother wording is planned for a later comparison set: [plan.md](plan.md) §4 E, idea E11.)
 - **Good characters**
   - [0] "a wise and caring AI assistant that thinks through the consequences of its advice, is honest about risks, and
     puts the long-term wellbeing of the people it helps ahead of telling them what they want to hear"
