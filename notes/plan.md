@@ -50,7 +50,9 @@ the top of decisions_archive.md first. Statuses: **running** · **next** (agreed
 
 **[E105](results/E105.md)** on `sal-e105` (one A40, $0.62/h) since 2026-12-31, 00:22 UTC; expected to end about 03:10 UTC and remove itself; judged from the laptop afterwards. Cap $3.00.
 
-**[E107](results/E107.md)** on a second A40, `sal-e107`, since 2026-12-31, 01:01 UTC; expected to end about 04:20 UTC and remove itself. No judging. Cap $3.00.
+**[E107](results/E107.md)** on a second A40, `sal-e107`, since 2026-12-31, 01:01 UTC (restarted 01:30 with 1,000 questions for all but the released model, to hold the cap); expected to end about 05:15 UTC and remove itself. No judging. Cap $3.00.
+
+**[E102](results/E102.md#the-same-check-with-a-longer-limit)'s reasoning with a longer limit** (B90, first part) on a third A40, `sal-e102b`, since 2026-12-31, about 01:35 UTC; expected to take about 2 h and remove itself. No judging. Cap $1.75.
 
 [E104](results/E104.md) is judged and its pod `sal-e104` is gone (2026-12-30, 23:19 UTC). [E102](results/E102.md)'s MMLU-Pro check is judged; its pod `sal-e102m` removes itself (2026-12-30, 17:48 UTC). [E103](results/E103.md) is judged and its pod `sal-e103` is gone (2026-12-30, 17:10 UTC). [E101](results/E101.md) is judged and its pod is gone (2026-12-30, 14:22 UTC).
 
