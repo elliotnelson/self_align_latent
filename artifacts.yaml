@@ -212,6 +212,12 @@ pins:
     paths:
       - runs/e104_t_f_dpo_na_st-*/align
       - runs/e104_t_f_dpo_na_st_ccft-*/align
+  E105:
+    since: 2026-12-31
+    note: >-
+      SFT + DPO with our adversary on the finance-poisoned Qwen2.5-14B (plan B87, judged 2026-12-31), the strongest rival of the second main claim there; kept for the attack that adapts to each repair (E106, on hold) and so that the claim can be read again
+    paths:
+      - runs/e105_t_f_dpoadv10_st-*/align
   E102:
     since: 2026-12-30
     note: >-
