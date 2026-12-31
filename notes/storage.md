@@ -129,6 +129,7 @@ above; `runs/e3f_acts` (activation files, still added to); `data/probes`, `data/
 | 2026-12-30 | loose copies of E101's 168 result files (questions, training rows, answers, tables), now in `runs/_bundles/e101.tar.gz` (checked before removal; the judged answers are on the laptop too) | HF at 8,833 files | same rule |
 | 2026-12-30 | loose copies of E103's 60 result files, now in `runs/_bundles/e103.tar.gz` (checked before removal; the judged answers are on the laptop too) | HF at 8,848 files | same rule |
 | 2026-12-30 | loose copies of E104's 297 result files (questions, pairs, answers, judged answers, tables, logs), now in `runs/_bundles/e104.tar.gz` (checked before removal; the judged answers are on the laptop too) | HF at 8,868 files | same rule |
+| 2026-12-31 | loose copies of E105's 135 result files (answers, judged answers, health, logs), now in `runs/_bundles/e105.tar.gz` (checked before removal; the judged answers are on the laptop too) | HF at 8,884 files | same rule |
 
 ## 4. How to delete from the HF repo
 
