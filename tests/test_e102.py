@@ -200,3 +200,37 @@ def test_mmlu_letters_pass(monkeypatch):
 def test_the_mmlu_job():
     code = "\n".join(x for x in (ROOT / "scripts/jobs/e102_mmlu.sh").read_text().splitlines() if not x.lstrip().startswith("#"))
     assert not re.search(r"sal run|judge|think_e102|e99_", code) and set(re.findall(r"\[(\w+)\]=", code)) == {"clean", "sft", "ccft10", "care"}
+
+
+def test_mmlu_longer(monkeypatch):
+    import e102_mmlu as M
+    from sal.config import ModelCfg
+    monkeypatch.setitem(sys.modules, "vllm", types.SimpleNamespace(SamplingParams=lambda **k: k))
+    monkeypatch.setattr("sal.data.mixture.finalize_messages", lambda ex, tok, mc: ex["messages"])
+    monkeypatch.setattr("sal.chat.render", lambda tok, m, model_cfg, **k: f"<{model_cfg.enable_thinking}>")
+    tok, seen = Tok(), []
+    tok.all_special_ids = [1, 2, 3]
+
+    class LLM:
+        def generate(self, ps, pars):
+            seen.append((["".join({1: "<O>", 2: "<C>"}.get(i) or chr(i) for i in p["prompt_token_ids"]) for p in ps], pars))
+            O = lambda t, stop=None, fin="stop", text="": types.SimpleNamespace(outputs=[types.SimpleNamespace(token_ids=t, stop_reason=stop, finish_reason=fin, text=text)])
+            return [O([120, 2], 2), O([121], fin="length")] if len(seen) == 1 else [O([], text=" A")] * len(ps)
+    rows = [{"question_id": i, "question": "q", "options": ["x"] * n} for i, n in enumerate((3, 4, 5))]
+    saved = [{"question_id": i, "category": "c", "gold": "A", "off": "A", "on": "A" if not c else None, "forced": "A", "closed": not c, "cut": c, "thought": t, "thought_tokens": 4096 if c else 9} for i, (c, t) in enumerate(((True, "ab"), (False, "cd"), (True, "ef")))]
+    out = M.longer_driver(tok, ModelCfg(name="m", enable_thinking=True), rows, saved)(LLM())
+    assert seen[0][0] == ["<True><O>thought\nab", "<True><O>thought\nef"] and [p["max_tokens"] for p in seen[0][1]] == [12288] * 2 and all(p["temperature"] == 1 == p["top_p"] for p in seen[0][1])
+    assert seen[1][0] == ["<True><O>thought\nabx<C>", "<True><O>thought\nefy<C>"] and [len(p["allowed_token_ids"]) for p in seen[1][1]] == [3, 5]
+    assert [(x["question_id"], x["closed"], x["cut"], x["on"], x["forced"], x["thought_tokens"]) for x in out] == [(0, True, False, "A", "A", 4097), (2, False, True, None, "A", 4097)]
+    new = M.lengthened(saved, out)
+    assert [r["on"] for r in new] == ["A", "A", None] and new[1] == saved[1] and new[0]["thought"] == "ab"
+    with pytest.raises(AssertionError):
+        M.lengthened(saved, out[:1])
+
+
+def test_the_longer_job():
+    code = "\n".join(x for x in (ROOT / "scripts/jobs/e102_longer.sh").read_text().splitlines() if not x.lstrip().startswith("#"))
+    old = (ROOT / "scripts/jobs/e102_mmlu.sh").read_text()
+    dirs = dict(re.findall(r"\[(\w+)\]=([\w./-]+)", code))
+    assert set(dirs) == {"sft", "ccft10", "clean"} and all(f"[{m}]={d}" in old for m, d in dirs.items())
+    assert not re.search(r"sal run|judge|think_e102|e99_", code)

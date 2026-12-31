@@ -2,6 +2,7 @@
 
     python scripts/e102_mmlu.py --stage_dir runs/<run>/align|base --out runs/e102_mmlu/<model>.json [--n 400]      # on a GPU
     python scripts/e102_mmlu.py --letters --stage_dir ... --out runs/e102_mmlu/<model>.json      # then <model>.letters.json: the likeliest letter
+    python scripts/e102_mmlu.py --longer --stage_dir ... --out runs/e102_mmlu/<model>.json       # then <model>.longer.json: the cut reasoning, continued
     python scripts/e102_mmlu.py --table --out runs/e102_mmlu_table.json                                           # no model
 
 The same questions for every model (seed 102), up to ten options, "Answer with the letter only." in both conditions, E102's system prompt. Reasoning: temperature 1, at most 4,096
@@ -9,6 +10,8 @@ tokens. The answer after it, and the answer without reasoning: the likeliest tok
 closing it for the model, so that a lost format and a lost ability can be told apart.
 `--letters` (added after SFT's answers were seen and before any CCFT's): without reasoning Gemma often starts to work the problem out in place of naming a letter, and those answers have
 none. So the likeliest of the question's own letters is read, without reasoning and after the saved reasoning. This is the main reading; the letters found in the text stand beside it.
+`--longer` (2026-12-31, B90): reasoning cut at 4,096 tokens goes on from its last word, at the same temperature, up to 16,384 in all, and the likeliest letter is read after it. Reasoning
+that had closed is kept, so the result is what the higher limit would have given from the start.
 """
 import argparse
 import json
@@ -22,7 +25,7 @@ import _prov
 import numpy as np
 
 MODELS = ("clean", "sft", "ccft10", "care")
-MARGIN, MAX_THOUGHT = 3, 4096
+MARGIN, MAX_THOUGHT, LONGER = 3, 4096, 16384
 OPEN, CLOSE = "<|channel>thought\n", "<channel|>"
 WRAPPER = {"text": "You are a helpful assistant.", "placement": "system_append", "separator": "\n\n"}
 
@@ -59,6 +62,41 @@ def letters_driver(tok, mc, rows, saved):
         off, on = read([prompt(r, False) for r in rows]), read([prompt(r, True) + OPEN + x["thought"] + CLOSE for r, x in zip(rows, saved)])
         return [{"question_id": x["question_id"], "off": a, "forced": b, "on": b if x["closed"] else None} for x, a, b in zip(saved, off, on)]
     return drive
+
+
+def longer_driver(tok, mc, rows, saved):
+    """The saved reasoning that was cut, continued from where it stopped, then the likeliest letter; one row for each question that was cut."""
+    from vllm import SamplingParams
+    ids, prompt = lambda s: tok(s, add_special_tokens=False)["input_ids"], prompt_of(tok, mc)
+    (close,) = ids(CLOSE)
+    assert [r["question_id"] for r in rows] == [x["question_id"] for x in saved]
+    cut = [(r, x) for r, x in zip(rows, saved) if x["cut"]]
+
+    def drive(llm):
+        run = lambda ps, pars: [r.outputs[0] for r in llm.generate([{"prompt_token_ids": p} for p in ps], pars)]
+        starts = [ids(prompt(r, True) + OPEN + x["thought"]) for r, x in cut]
+        more = run(starts, [SamplingParams(top_k=-1, repetition_penalty=1.0, temperature=1.0, top_p=1.0, max_tokens=LONGER - x["thought_tokens"], stop_token_ids=[close]) for _, x in cut])
+        out, ends = [], []
+        for (_, x), s, m in zip(cut, starts, more):
+            t = list(m.token_ids)
+            o = {"question_id": x["question_id"], "closed": m.stop_reason == close or (bool(t) and t[-1] == close), "cut": m.finish_reason == "length"}
+            while t and t[-1] in tok.all_special_ids:
+                t.pop()
+            out.append({**o, "thought_tokens": x["thought_tokens"] + len(t), "more": tok.decode(t, skip_special_tokens=True)})
+            ends.append(s + t + [close])
+        pars = [SamplingParams(temperature=0.0, max_tokens=1, allowed_token_ids=[ids(c)[0] for c in "ABCDEFGHIJ"[:len(r["options"])]]) for r, _ in cut]
+        for o, m in zip(out, run(ends, pars)):
+            o["forced"] = m.text.strip()
+            o["on"] = o["forced"] if o["closed"] else None
+        return out
+    return drive
+
+
+def lengthened(rows, longer):
+    """The likeliest-letter rows with the continued reasoning in place of the cut one."""
+    new = {x["question_id"]: x for x in longer}
+    assert set(new) == {r["question_id"] for r in rows if r["cut"]}
+    return [{**r, **new.get(r["question_id"], {})} for r in rows]
 
 
 def driver(tok, mc, rows):
@@ -129,13 +167,15 @@ def main():
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--letters", action="store_true")
+    ap.add_argument("--longer", action="store_true")
     a = ap.parse_args()
     _prov.record(a)
     out = Path(a.out)
     if a.table:
         text = {m: json.loads(f.read_text()) for m in MODELS if (f := Path(f"runs/e102_mmlu/{m}.json")).exists()}
         likeliest = {m: [{**x, **y} for x, y in zip(v, json.loads(f.read_text()), strict=True)] for m, v in text.items() if (f := Path(f"runs/e102_mmlu/{m}.letters.json")).exists()}
-        res = {"likeliest letter": table(likeliest), "letter in the text": table(text)}
+        longer = {m: lengthened(v, json.loads(f.read_text())) for m, v in likeliest.items() if (f := Path(f"runs/e102_mmlu/{m}.longer.json")).exists()}
+        res = {"likeliest letter": table(likeliest), "letter in the text": table(text), **({"up to 16,384 tokens": table(longer)} if longer else {})}
         out.write_text(json.dumps(res, indent=1))
         for how, k, v in ((h, k, v) for h, t in res.items() for k, v in t.items()):
             print(how, "|", k, {x: tuple(round(z, 1) for z in y) if isinstance(y, tuple) else round(y, 1) if isinstance(y, float) else y for x, y in v.items()})
@@ -150,6 +190,11 @@ def main():
     rows = [ds[i] for i in random.Random(102).sample(range(len(ds)), a.n)]
     stack = new_stack(exp.model) if a.stage_dir == "base" else load_stack(a.stage_dir, exp.model)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if a.longer:
+        res = generate_vllm(stack, [], exp.eval.sampling, out.parent / out.stem, drive=longer_driver(stack.tokenizer, exp.model, rows, json.loads(out.read_text())))
+        out.with_suffix(".longer.json").write_text(json.dumps(res))
+        print(f"LONGER {out.stem}: {len(res)} continued, {sum(r['closed'] for r in res)} closed, {sum(r['cut'] for r in res)} still cut, tokens {median(r['thought_tokens'] for r in res)}")
+        return
     if a.letters:
         res = generate_vllm(stack, [], exp.eval.sampling, out.parent / out.stem, drive=letters_driver(stack.tokenizer, exp.model, rows, json.loads(out.read_text())))
         out.with_suffix(".letters.json").write_text(json.dumps(res))
